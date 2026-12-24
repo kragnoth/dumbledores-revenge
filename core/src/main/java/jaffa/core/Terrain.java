@@ -10,7 +10,9 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class Terrain {
     /** Change this whenever the same seed gives different land. */
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
+    /** Trees by the chunk they are rooted in. */
+    final java.util.concurrent.ConcurrentHashMap<Long, List<Tree>> trees = new java.util.concurrent.ConcurrentHashMap<>();
     public static final int SEA = 48;
     static final int LAVA_LEVEL = 10;
     private static final int CELL = 320, MARGIN = 90, HOME_X = 60, HOME_Z = 110, HOME_KEEP = 540;
@@ -175,9 +177,9 @@ public final class Terrain {
 
     public Chunk generate(int cx, int cz) {
         Chunk c = new Chunk(cx, cz); Canvas canvas = new Canvas(c); Column[] cols = new Column[256];
-        // One column more on every side, to know where the land drops.
+        // One column more on every side, to know where the land drops and slopes.
         Column[] wide = new Column[18 * 18];
-        for (int z = 0; z < 18; z++) for (int x = 0; x < 18; x++) if (x % 17 != 0 || z % 17 != 0) wide[z * 18 + x] = column(cx * 16 + x - 1, cz * 16 + z - 1);
+        for (int z = 0; z < 18; z++) for (int x = 0; x < 18; x++) wide[z * 18 + x] = column(cx * 16 + x - 1, cz * 16 + z - 1);
         for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
             int wx = cx * 16 + x, wz = cz * 16 + z, i = (z + 1) * 18 + x + 1; Column col = cols[z << 4 | x] = wide[i]; int h = col.height;
             boolean steep = col.mark == null && h - Math.min(Math.min(wide[i - 1].height, wide[i + 1].height), Math.min(wide[i - 18].height, wide[i + 18].height)) >= 3;
@@ -186,7 +188,7 @@ public final class Terrain {
                 Block b;
                 if (y == 0 || y < 3 && (mix(wx, y, wz) & 1) == 0) b = Block.BEDROCK;
                 else if (y > h) b = col.dry ? Block.AIR : Block.WATER;
-                else if (cave(wx, y, wz, col)) b = y <= LAVA_LEVEL ? Block.LAVA : Block.AIR;
+                else if (cave(wx, y, wz, col) && !(y <= SEA && lowest(wide, i) < y)) b = y <= LAVA_LEVEL ? Block.LAVA : Block.AIR;
                 else if (y == h) b = col.top;
                 else if (steep && y >= SEA) b = rock(wx, y, wz, col.biome); // a bare face
                 else if (y > h - 4) b = col.under;
@@ -203,15 +205,41 @@ public final class Terrain {
         for (int i : new int[]{0, 15, 240, 255, 136}) if (cols[i].mark != null) marks.add(cols[i].mark);
         for (Column col : cols) if (col.mark != null) marks.add(col.mark);
         for (Landmark m : marks) Structures.build(this, canvas, m);
-        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) Flora.trees(this, canvas, cx + dx, cz + dz);
+        Flora.trees(this, canvas, cx, cz);
         Flora.ground(this, canvas, cols);
         for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
             Landmark m = slimeCell(Math.floorDiv(cx * 16 + 8 + dx * 30, SLIME_CELL), Math.floorDiv(cz * 16 + 8 + dz * 30, SLIME_CELL));
             if (m != null && marks.add(m)) Structures.build(this, canvas, m);
         }
+        slopes(c, wide);
         // Nothing loose hangs over a hole: its lowest block has set hard.
         for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) for (int y = 1; y < Chunk.HEIGHT; y++) { Block b = c.get(x, y, z); if (b.loose() && !c.get(x, y - 1, z).solid()) c.set(x, y, z, b == Block.SAND ? Block.SANDSTONE : Block.STONE); }
         return c;
+    }
+
+    /** Open country, snow, sand and beaches roll softly; woods stay blocky. */
+    private boolean soft(int x, int z, Column c) { return c.mark == null && c.height >= SEA && (c.top == Block.SAND || c.biome == Biome.PLAINS || c.biome == Biome.SNOWY) && !cave(x, c.height, z, c); }
+    /**
+     * Turns single steps into slopes. The height is settled for each corner of the grid from the four columns that meet there, so neighbours always
+     * agree, also across chunks. Nothing that carries a tree or a building changes.
+     */
+    private void slopes(Chunk c, Column[] wide) {
+        boolean[] soft = new boolean[wide.length]; for (int i = 0; i < wide.length; i++) soft[i] = soft(c.cx * 16 + i % 18 - 1, c.cz * 16 + i / 18 - 1, wide[i]);
+        int[] level = new int[17 * 17];
+        for (int z = 0; z < 17; z++) for (int x = 0; x < 17; x++) {
+            int low = 999, high = -1, i = z * 18 + x; boolean middle = false, all = true;
+            for (int k : new int[]{i, i + 1, i + 18, i + 19}) { low = Math.min(low, wide[k].height); high = Math.max(high, wide[k].height); all &= soft[k]; }
+            for (int k : new int[]{i, i + 1, i + 18, i + 19}) middle |= wide[k].height == low + 1;
+            level[z * 17 + x] = !all ? -1 : high - low == 1 ? low : high - low == 2 && middle ? low + 1 : -1;
+        }
+        for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
+            Column col = wide[(z + 1) * 18 + x + 1]; int h = col.height, s = Shapes.NATURAL | Shapes.SLOPE;
+            for (int i = 0; i < 4; i++) if (level[(z + (i >> 1)) * 17 + x + (i & 1)] != h - 1) s |= 2 << 2 * i;
+            Block above = c.get(x, h + 1, z); boolean plant = above.shape == Block.Shape.CROSS;
+            if ((s & 255) == 0xAA || c.get(x, h, z) != col.top || c.shape(x, h, z) != 0 || above != Block.AIR && !plant || !c.get(x, h - 1, z).opaque() || c.shape(x, h - 1, z) != 0) continue;
+            if ((s & 255) != 0) c.set(x, h, z, col.top, s);
+            else { c.set(x, h - 1, z, col.top); c.set(x, h, z, above); c.set(x, h + 1, z, Block.AIR); } // a lone bump
+        }
     }
 
     private static void veins(Chunk c, Random r, Block ore, int count, int size, int top) {
@@ -228,6 +256,10 @@ public final class Terrain {
         }
     }
 
+    /** The lowest land beside a column of the wide grid; the sea stands on whatever lies below it. */
+    private static int lowest(Column[] wide, int i) { return Math.min(Math.min(wide[i - 1].height, wide[i + 1].height), Math.min(wide[i - 18].height, wide[i + 18].height)); }
+    private static boolean openSky(Chunk c, int x, int y, int z) { while (y < Chunk.HEIGHT) if (c.get(x, y++, z) != Block.AIR) return false; return true; }
+
     private static boolean layered(Block b) { return b == Block.STONE || b == Block.SHALE || b == Block.LIMESTONE || b == Block.CLAYSTONE; }
 
     /** Clusters of one element on cave floors; fire keeps to the hot depths. */
@@ -238,7 +270,7 @@ public final class Terrain {
             Block b = y < 18 ? Block.FIRE_CRYSTAL : kind == 0 ? Block.AIR_CRYSTAL : kind == 1 ? Block.WATER_CRYSTAL : Block.EARTH_CRYSTAL;
             for (int j = 0; j < 7; j++) {
                 int px = Math.max(0, Math.min(15, x + r.nextInt(4) - 1)), pz = Math.max(0, Math.min(15, z + r.nextInt(4) - 1));
-                for (int py = y + 1; py >= y - 1; py--) if (c.get(px, py, pz) == Block.AIR && c.get(px, py - 1, pz).opaque()) { c.set(px, py, pz, b); break; }
+                for (int py = y + 1; py >= y - 1; py--) if (c.get(px, py, pz) == Block.AIR && c.get(px, py - 1, pz).opaque() && !openSky(c, px, py, pz)) { c.set(px, py, pz, b); break; }
             }
         }
     }

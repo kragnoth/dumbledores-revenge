@@ -33,14 +33,17 @@ final class Mesher {
 
     private Mesh run(byte[][] around, byte[][] biomes, int[][] shapes) {
         if (shaped) { Arrays.fill(shape, (short) 0); shaped = false; }
-        for (int c = 0; c < 9; c++) for (int p : shapes[c]) { int i = p >>> 16; shape[(i >> 8) * LAYER + (c / 3 * 16 + (i >> 4 & 15)) * W + c % 3 * 16 + (i & 15)] = (short) p; shaped = true; }
+        for (int c = 0; c < 9; c++) for (int p : shapes[c]) { int i = p >>> 16; if (!Shapes.whole(p & 0xFFFF)) { shape[(i >> 8) * LAYER + (c / 3 * 16 + (i >> 4 & 15)) * W + c % 3 * 16 + (i & 15)] = (short) p; shaped = true; } }
         for (int c = 0; c < 9; c++) for (int y = 0; y < H; y++) for (int z = 0; z < 16; z++)
             System.arraycopy(around[c], y << 8 | z << 4, blocks, y * LAYER + (c / 3 * 16 + z) * W + c % 3 * 16, 16);
+        // A twig in the leaves counts as leaves for everything but its own picture.
+        if (shaped) for (int i = 0; i < shape.length; i++) if (shape[i] != 0 && Shapes.leafy(shape[i])) blocks[i] = Shapes.leaves(Block.of(blocks[i]), shape[i]).id();
         daylight(); blocklight(); mixTints(biomes);
         solidN = waterN = 0; lights = new java.util.HashMap<>();
         for (int y = 0; y < H; y++) for (int z = 16; z < 32; z++) for (int x = 16; x < 32; x++) {
             Block b = Block.of(blocks[y * LAYER + z * W + x]);
-            int s = shaped ? shape[y * LAYER + z * W + x] : 0; if (s != 0) { shaped(b, s, x, y, z); continue; }
+            int s = shaped ? shape[y * LAYER + z * W + x] : 0; if (s != 0 && !b.leafy()) { shaped(b, s, x, y, z); continue; }
+            if (b.leafy()) { if (buried(x, y, z)) continue; if (s != 0 && (air(x, y - 1, z) || air(x + 1, y, z) || air(x - 1, y, z) || air(x, y, z + 1) || air(x, y, z - 1))) branch(wood(b), s, x, y, z); }
             switch (b.shape) {
                 case CUBE, LIQUID -> { if (b != Block.AIR) for (int f = 0; f < 6; f++) {
                     Block next = at(x + N[f][0], y + N[f][1], z + N[f][2]);
@@ -115,7 +118,7 @@ final class Mesher {
     private boolean dark(int i) { return light[i] < 14 && (!OPAQUE[blocks[i]] || shape[i] != 0); }
     private int flow(int from, int to, int side, int tail) {
         if (OPAQUE[blocks[to]] && shape[to] == 0 || (shape[from] | shape[to]) != 0 && (cover(from, side) | cover(to, side ^ 1)) == 15) return tail;
-        int v = light[from] - (CLEAR[blocks[to]] || shape[to] != 0 ? 1 : 2);
+        int v = light[from] - (CLEAR[blocks[to]] || shape[to] != 0 && OPAQUE[blocks[to]] ? 1 : 2);
         if (v <= light[to]) return tail;
         light[to] = (byte) v;
         return push(to, tail);
@@ -189,13 +192,14 @@ final class Mesher {
 
     /** Whether the end of a post or rail is hidden by the post in the cell on that side. */
     private static boolean meets(int s, int next, int side) {
-        if (!Shapes.post(next)) return false;
+        if (!Shapes.post(next) || Shapes.grown(next)) return false;
         if (Shapes.fence(next)) return side < 2 ? Shapes.fence(s) || Shapes.width(s) <= 4 : Shapes.fence(s) && (next >> (side ^ 1) & 1) != 0;
         // A fence's rails reach up to 15/16.
         return Shapes.axis(next) == (side < 2 ? 1 : side < 4 ? 0 : 2) && Shapes.width(next) >= (Shapes.fence(s) && side > 1 ? 14 : Shapes.width(s));
     }
     private void shaped(Block b, int s, int x, int y, int z) {
         if (Shapes.slope(s)) { slope(b, s, x, y, z); return; }
+        if (Shapes.grown(s)) { branch(b, s, x, y, z); return; }
         float[][] boxes = Shapes.post(s) ? Shapes.drawn(s) : null;
         for (int f = 0; f < 6; f++) {
             int side = SIDE[f], axis = side < 2 ? 1 : side < 4 ? 0 : 2, high = side == 1 || side == 2 || side == 4 ? 1 : 0, nx = x + N[f][0], ny = y + N[f][1], nz = z + N[f][2], there = cover(nx, ny, nz, side ^ 1);
@@ -220,6 +224,64 @@ final class Mesher {
             }
         }
     }
+    // ---- living wood ----
+
+    private boolean air(int x, int y, int z) { return at(x, y, z) == Block.AIR; }
+    private int shapeAt(int x, int y, int z) { return y < 0 || y >= H ? 0 : shape[y * LAYER + z * W + x]; }
+    /** Leaves with nothing but leaves and wood around them: the ones outside draw their inner sides too, so no hole shows. */
+    private boolean buried(int x, int y, int z) {
+        for (int f = 0; f < 6; f++) { int nx = x + N[f][0], ny = y + N[f][1], nz = z + N[f][2]; if (!at(nx, ny, nz).leafy() && cover(nx, ny, nz, SIDE[f] ^ 1) != 15 && !Shapes.grown(shapeAt(nx, ny, nz))) return false; }
+        return true;
+    }
+    private static Block wood(Block leaves) { return switch (leaves) { case REDWOOD_LEAVES -> Block.REDWOOD_LOG; case GREATWOOD_LEAVES -> Block.GREATWOOD_LOG; case SILVERWOOD_LEAVES -> Block.SILVERWOOD_LOG; default -> Block.LOG; }; }
+    /** Which face looks along each direction of {@link Funnels#SIDES}. */
+    private static final int[] FACE = {1, 0, 4, 5, 2, 3};
+    private static int axis(int d) { return d < 2 ? 1 : d < 4 ? 0 : 2; }
+    private static float end(int d) { return d == 1 || d == 2 || d == 4 ? 1 : 0; }
+
+    /** Tapers from cell to cell, bends where it turns, and keeps its bark along the limb. */
+    private void branch(Block b, int s, int x, int y, int z) {
+        float own = Shapes.width(s) / 32f; float[] r = new float[6]; boolean[] cap = new boolean[6]; int n = 0, one = -1, two = -1, pair = -1;
+        for (int d = 0; d < 6; d++) {
+            if ((s >> d & 1) == 0) continue;
+            int[] o = Funnels.SIDES[d]; int nx = x + o[0], ny = y + o[1], nz = z + o[2], q = shapeAt(nx, ny, nz); boolean joined = Shapes.grown(q) && (q >> (d ^ 1) & 1) != 0;
+            r[d] = joined ? Math.min(own, Shapes.width(q) / 32f) : own; cap[d] = !joined && cover(nx, ny, nz, d ^ 1) != 15;
+            n++; if (one < 0) one = d; else if (two < 0) two = d; if ((d & 1) == 1 && (s >> (d - 1) & 1) != 0 && pair < 0) pair = d - 1;
+        }
+        if (n == 0) { one = 0; r[0] = own; cap[0] = true; }
+        if (n < 2) { int a = axis(one); float far = end(one) == 1 ? .25f : .75f; limb(b, a, end(one), r[one], far, own * .6f, x, y, z); if (cap[one]) cap(b, one, end(one), r[one], x, y, z); cap(b, one ^ 1, far, own * .6f, x, y, z); return; }
+        if (n == 2 && pair < 0) { bend(b, one, two, r[one], r[two], x, y, z); if (cap[one]) cap(b, one, end(one), r[one], x, y, z); if (cap[two]) cap(b, two, end(two), r[two], x, y, z); return; }
+        if (pair >= 0) limb(b, axis(pair), end(pair), r[pair], end(pair + 1), r[pair + 1], x, y, z);
+        else for (int d = 0; d < 6; d++) if ((s >> d & 1) == 0) cap(b, d, .5f + (end(d) - .5f) * 2 * own, own, x, y, z);
+        for (int d = 0; d < 6; d++) if ((s >> d & 1) != 0) { if (d != pair && d != pair + 1 || pair < 0) limb(b, axis(d), pair < 0 ? .5f + (end(d) - .5f) * 2 * own : .5f, own, end(d), r[d], x, y, z); if (cap[d]) cap(b, d, end(d), r[d], x, y, z); }
+    }
+    /** Four sides between two squares on one axis. */
+    private void limb(Block b, int axis, float t0, float r0, float t1, float r1, int x, int y, int z) {
+        for (int d = 0; d < 6; d++) {
+            int a = axis(d); if (a == axis) continue; int k = 3 - axis - a; float up = end(d) * 2 - 1; float[] p = new float[12];
+            for (int i = 0; i < 4; i++) { float r = i == 0 || i == 3 ? r0 : r1; p[i * 3 + axis] = i == 0 || i == 3 ? t0 : t1; p[i * 3 + a] = .5f + up * r; p[i * 3 + k] = .5f + (i < 2 ? -r : r); }
+            bark(b, FACE[d], axis, x, y, z, p);
+        }
+    }
+    /** One slanted piece from the middle of a side to the middle of the one beside it. */
+    private void bend(Block b, int d1, int d2, float r1, float r2, int x, int y, int z) {
+        int a1 = axis(d1), a2 = axis(d2), k = 3 - a1 - a2; float e1 = end(d1), e2 = end(d2), s1 = e1 * 2 - 1, s2 = e2 * 2 - 1;
+        for (int side = -1; side <= 1; side += 2) {
+            float[] in = new float[12], flat = new float[12];
+            // in: the hollow side for 1, the outer one for -1.
+            for (int i = 0; i < 4; i++) { boolean first = i == 0 || i == 3; float r = first ? r1 : r2; in[i * 3 + a1] = first ? e1 : .5f + side * s1 * r; in[i * 3 + a2] = first ? .5f + side * s2 * r : e2; in[i * 3 + k] = .5f + (i < 2 ? -r : r);
+                float w = i < 2 ? -1 : 1; flat[i * 3 + a1] = first ? e1 : .5f + w * s1 * r; flat[i * 3 + a2] = first ? .5f + w * s2 * r : e2; flat[i * 3 + k] = .5f + side * r; }
+            int look = a1 == 1 ? d1 : a2 == 1 ? d2 : d1; if (side < 0) look ^= 1;
+            bark(b, FACE[look], a1 == axis(look) ? a2 : a1, x, y, z, in); bark(b, FACE[k == 1 ? side > 0 ? 1 : 0 : k == 0 ? side > 0 ? 2 : 3 : side > 0 ? 4 : 5], a1 == 1 ? a2 : a1, x, y, z, flat);
+        }
+    }
+    private void bark(Block b, int f, int along, int x, int y, int z, float[] p) {
+        corners(b, f, x, y, z); sideways = along != (N[f][1] != 0 ? 2 : 1); poly(f, x, y, z, Textures.layer(b, 1), tint(b, x, z), 1, 0, p); sideways = false;
+    }
+    private void cap(Block b, int d, float at, float r, int x, int y, int z) { corners(b, FACE[d], x, y, z); poly(FACE[d], x, y, z, Textures.layer(b, 0), tint(b, x, z), 1, 0, rect(axis(d), at, .5f - r, .5f - r, .5f + r, .5f + r)); }
+    /** Turns the picture a quarter, for limbs that lie. */
+    private boolean sideways;
+
     private void slope(Block b, int s, int x, int y, int z) {
         boolean up = Shapes.base(s) == Shapes.UPRIGHT, hang = Shapes.base(s) == Shapes.CEILING; int k = s & 3;
         for (int f = 0; f < 6; f++) {
@@ -266,7 +328,7 @@ final class Mesher {
         for (int k = 0; k < 4; k++) {
             int i = Math.min(k, n - 1); if (back) i = n - 1 - i; float px = p[i * 3], py = p[i * 3 + 1], pz = p[i * 3 + 2];
             float r = .5f + (px - .5f) * rx + (py - .5f) * ry + (pz - .5f) * rz, u = .5f + (py - .5f) * uy + (pz - .5f) * uz, m = mix == 0 ? 0 : mix == 1 ? py : 1 - py;
-            v[k] = new float[]{x - 16 + px, y + py, z - 16 + pz, r, 1 - u, layer, blend(lit, lit2, r, u, m), Math.min(1, bright * blend(shade, shade2, r, u, m)), blend(warm, warm2, r, u, m), tint};
+            v[k] = new float[]{x - 16 + px, y + py, z - 16 + pz, sideways ? u : r, sideways ? r : 1 - u, layer, blend(lit, lit2, r, u, m), Math.min(1, bright * blend(shade, shade2, r, u, m)), blend(warm, warm2, r, u, m), tint};
         }
         int start = n == 4 && v[0][7] + v[2][7] < v[1][7] + v[3][7] ? 1 : 0; for (int k = 0; k < 4; k++) put(false, v[k + start & 3]);
     }
@@ -297,8 +359,10 @@ final class Mesher {
     private void cross(Block b, int x, int y, int z) {
         // Plants stand a little off centre, so meadows do not look like a grid.
         int h = (x * 73 ^ z * 151) * 2654435 >>> 7; float ox = b.light > 0 ? 0 : (h & 7) / 28f - .125f, oz = b.light > 0 ? 0 : (h >> 3 & 7) / 28f - .125f, a = .1f, e = .9f;
-        card(b, x, y, z, a + ox, y, a + oz, e + ox, y, e + oz, e + ox, y + 1, e + oz, a + ox, y + 1, a + oz);
-        card(b, x, y, z, a + ox, y, e + oz, e + ox, y, a + oz, e + ox, y + 1, a + oz, a + ox, y + 1, e + oz);
+        // On a slope they stand as deep as the ground is in the middle.
+        int g = shapeAt(x, y - 1, z); float f = Shapes.ground(g) ? y - 1 + (float) Shapes.height(g, .5, .5) : y;
+        card(b, x, y, z, a + ox, f, a + oz, e + ox, f, e + oz, e + ox, f + 1, e + oz, a + ox, f + 1, a + oz);
+        card(b, x, y, z, a + ox, f, e + oz, e + ox, f, a + oz, e + ox, f + 1, a + oz, a + ox, f + 1, e + oz);
     }
     /** Lies against the walls beside it, or hangs in line with the walls beside the vines above. */
     private void vine(Block b, int x, int y, int z) {
@@ -321,6 +385,23 @@ final class Mesher {
         else { if (solidN + FLOATS > solid.length) solid = Arrays.copyOf(solid, solid.length * 2); System.arraycopy(v, 0, solid, solidN, FLOATS); solidN += FLOATS; }
     }
 
+    /** Part of a tree as one piece. Cells as in {@link ToClient.Fell}; the result is relative to the middle of the cut cell's floor. */
+    static float[] tree(int[] cells, byte biome) {
+        Chunk[] all = new Chunk[25]; for (int i = 0; i < 25; i++) { all[i] = new Chunk(i % 5, i / 5); Arrays.fill(all[i].biomes, biome); }
+        boolean[] used = new boolean[25];
+        for (int i = 0; i < cells.length; i += 5) {
+            int x = cells[i] + 40, y = cells[i + 1] + 40, z = cells[i + 2] + 40; if (x < 16 || z < 16 || x > 63 || z > 63 || y < 0 || y >= H) continue;
+            int c = (z >> 4) * 5 + (x >> 4); used[c] = true; all[c].set(x & 15, y, z & 15, Block.of((byte) cells[i + 3]), cells[i + 4]);
+        }
+        float[] out = new float[0];
+        for (int c = 0; c < 25; c++) if (used[c]) {
+            byte[][] around = new byte[9][], biomes = new byte[9][]; int[][] shapes = new int[9][];
+            for (int i = 0; i < 9; i++) { Chunk n = all[c + (i / 3 - 1) * 5 + i % 3 - 1]; around[i] = n.blocks; biomes[i] = n.biomes; shapes[i] = n.packed(); }
+            float[] v = build(around, biomes, shapes).solid(); int at = out.length; out = Arrays.copyOf(out, at + v.length); System.arraycopy(v, 0, out, at, v.length);
+            for (int i = at; i < out.length; i += FLOATS) { out[i] += c % 5 * 16 - 40.5f; out[i + 1] -= 40; out[i + 2] += c / 5 * 16 - 40.5f; }
+        }
+        return out;
+    }
     /** A lone block centred on its origin, for lit TNT and flying debris. */
     static float[] cube(Block b) { return cube(b, 0); }
     /** A loose eighth of a block, a little larger than life. */

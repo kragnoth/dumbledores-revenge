@@ -10,6 +10,7 @@ final class Canvas {
     /** Only valid where {@link #has} is true; elsewhere returns null. */
     Block get(int x, int y, int z) { return has(x, y, z) ? chunk.get(x - x0, y, z - z0) : null; }
     void put(int x, int y, int z, Block b) { if (has(x, y, z)) chunk.set(x - x0, y, z - z0, b); }
+    void put(int x, int y, int z, Block b, int shape) { if (has(x, y, z)) chunk.set(x - x0, y, z - z0, b, shape); }
     /** Leaves, vines and other soft things never replace what is already there. */
     void soft(int x, int y, int z, Block b) { if (get(x, y, z) == Block.AIR) put(x, y, z, b); }
     void box(int ax, int ay, int az, int bx, int by, int bz, Block b) {

@@ -17,6 +17,9 @@ final class ClientWorld implements AutoCloseable {
     /** A block on its way down. landed is the speed it hit the ground with, 0 before that; it stays in view until the ground is redrawn. */
     static final class Fall { Block block; int shape; double x, y, z, px, py, pz, age, landed, after; }
     final Map<Integer, Fall> falls = new HashMap<>(); final List<Fall> landings = new ArrayList<>();
+    /** A tree or limb on its way down. The picture is made by the workers. */
+    static final class Felled { ToClient.Fell what; volatile float[] mesh; double age; boolean thudded; }
+    final List<Felled> felled = new ArrayList<>();
     static final class Tnt { double x, y, z, px, py, pz; int fuse; double age; }
 
     final World world = new World(); final Sky sky = new Sky();
@@ -27,6 +30,8 @@ final class ClientWorld implements AutoCloseable {
     /** Machines by chunk, then by block index. */
     final Map<Long, Map<Integer, Machine>> machines = new HashMap<>();
     final Map<Integer, Pile> piles = new HashMap<>();
+    /** Piles that went away and machines that began a stroke since the last frame, for the sounds. */
+    final List<Pile> taken = new ArrayList<>(); final List<ToClient.Work> works = new ArrayList<>();
     /** Item numbers and how many, in the order they were first picked up. */
     int[] bagItems = {}, bagCounts = {}; boolean bagChanged;
     final Map<Integer, Tnt> tnt = new HashMap<>();
@@ -51,13 +56,17 @@ final class ClientWorld implements AutoCloseable {
             case ToClient.BlockSet b -> set(b.x(), b.y(), b.z(), Block.of(b.block()), b.shape());
             case ToClient.Falling f -> { Fall o = falls.get(f.id()); if (o == null) { o = new Fall(); o.block = Block.of(f.block()); o.shape = f.shape(); o.x = f.x(); o.y = f.y(); o.z = f.z(); falls.put(f.id(), o); } o.px = o.x; o.py = o.y; o.pz = o.z; o.x = f.x(); o.y = f.y(); o.z = f.z(); o.age = 0; }
             case ToClient.Landed l -> { Fall o = falls.get(l.id()); if (o != null && o.landed == 0) { o.landed = Math.max(1, l.speed()); landings.add(o); } }
+            case ToClient.Fell f -> {
+                Felled o = new Felled(); o.what = f; felled.add(o); Chunk c = world.chunkAt((int) Math.floor(f.x()), (int) Math.floor(f.z())); byte biome = c == null ? 0 : c.biomes[((int) Math.floor(f.z()) & 15) << 4 | (int) Math.floor(f.x()) & 15];
+                pool.execute(() -> { try { o.mesh = Mesher.tree(f.cells(), biome); } catch (Throwable t) { failure = t; } });
+            }
             case ToClient.Machine m2 -> { Block b = world.get(m2.x(), m2.y(), m2.z()); if (b.machine()) { Machine was = machine(m2.x(), m2.y(), m2.z()), now = new Machine(b, m2.axis(), m2.speed(), m2.item()); if (was != null && (b != Block.CRAFTER || m2.item() != 0)) now.work = was.work; place(m2.x(), m2.y(), m2.z(), now); } }
             case ToClient.Sky s -> sky.hear(s);
-            case ToClient.Work w -> { Machine q = machine(w.x(), w.y(), w.z()); if (q != null) q.work = 1e-4f; }
+            case ToClient.Work w -> { Machine q = machine(w.x(), w.y(), w.z()); if (q != null) q.work = 1e-4f; works.add(w); }
             case ToClient.Bag b -> { bagItems = b.items(); bagCounts = b.counts(); bagChanged = true; }
             case ToClient.Chest c -> chests.add(c);
             case ToClient.Note n -> notes.add(n.text());
-            case ToClient.DropGone d -> piles.remove(d.id());
+            case ToClient.DropGone d -> { Pile p = piles.remove(d.id()); if (p != null) taken.add(p); }
             case ToClient.Drop d -> {
                 Pile p = piles.get(d.id());
                 if (p == null) { p = new Pile(); p.x = d.x(); p.y = d.y(); p.z = d.z(); piles.put(d.id(), p); }
