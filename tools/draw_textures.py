@@ -22,6 +22,8 @@ R = {k: [rgb(c) for c in v.split()] for k, v in {
  "slime_grass": "#1B4D2F #2D824F #3AA85B #4AC16D #69CB86", "slime_dirt": "#013E3E #015B5B #017777 #0B8F8F #2BABAB", "slime_leaf": "#0A4C55 #12808A #18A9B0 #33C4C6 #6ADADA",
  "slime": "#1C6B6B #2A9A94 #3FC0B4 #6AD8CB #A5EEE4", "roof": "#2A1812 #45271B #633A27 #7F4D34 #9C6646", "screen": "#8C8069 #B5A98E #D8CDB2 #E8DFC9 #F6F0E0",
  "gear": "#33241A #55402C #7A5C3D #9A7850 #B8956A", "wheel": "#2A1C14 #45301F #63462C #7E5C3A #9A744B", "steel": "#2E3134 #54595C #7D8385 #A3A9A8 #C9CDC9", "brass": "#4A3010 #7C5418 #B0812A #D6AB48 #F0D58A",
+ "copper": "#5A2410 #9A4420 #CC6A34 #EA9258 #FFC494", "tin": "#4E565E #87929A #B4BEC4 #D6DEE2 #F6FAFB", "bronze": "#43290F #7C5220 #AE7B34 #D3A353 #F2D08C", "diamond": "#125A66 #2C98A6 #5CCBD4 #9BE8EA #E6FFFF",
+ "flame": "#A8300B #E8641A #F9A02C #FFD65A #FFF6C4", "bedding": "#4A0C10 #7E161B #B3262A #D2413F #EC7468", "sheet": "#7C7768 #B9B3A2 #DDD8C8 #F0ECE0 #FFFFFF", "meat": "#3F190D #6E301A #9A4C2A #BF6C40 #E0996A", "apple": "#4E0B10 #8E1519 #C42625 #E04A3C #F79A84",
  "coalitem": "#0D0D0F #1D1D21 #2F3036 #474950 #7B7F88", "crushed": "#4A3226 #7A543F #A67A5F #C9A48A #E8D2C0",
  "obsidian": "#0E0A16 #160F22 #1D1630 #281F43 #332755", "silver": "#718699 #9AAAB7 #B8C5CC #D0D8DD #E7ECEE", "silver_leaf": "#213B48 #3A667D #4A8CA0 #5EA1B5 #9CC4D4",
  "great": "#211913 #34271D #4A3C2A #5F4C36 #745D42", "great_leaf": "#1B2610 #2A3B19 #415424 #546B2E #668338", "amber": "#8C5209 #CF790E #F3B946 #FFE09A",
@@ -191,11 +193,11 @@ def planks():
 PENT = {8: ("...00...", "..0220..", ".022110.", "02221110", "02211110", ".021110.", ".021110.", "..0000.."),
         7: ("...0...", "..020..", ".02210.", "0221110", ".02110.", ".02110.", ".00000."),
         6: ("..00..", ".0220.", "022110", "021110", ".0110.", ".0000.")}
-def ore(base, ramp, nodules, chips, rusty):
+def ore(base, ramp, nodules, chips, rusty, stamps=None):
     """Hand-placed pentagon stamps (x, y, size, quarter turns), set into the unchanged stone tile."""
     img = paint(base, R["stone"]).copy(); lay = np.full((N, N), -1); shadow = np.zeros((N, N), bool)
     for x0, y0, size, turn in nodules:
-        st = np.rot90(np.array([[-1 if c == "." else int(c) for c in r] for r in PENT[size]]), turn)
+        st = np.rot90(np.array([[-1 if c == "." else int(c) for c in r] for r in (stamps or PENT)[size]]), turn)
         body = [(y, x) for y in range(size) for x in range(size) if st[y, x] > 0]
         my = sum(y for y, _ in body)/len(body); mx = sum(x for _, x in body)/len(body)
         for y in range(size):
@@ -457,8 +459,8 @@ def lump(ramp, seed, n=6):
         img[m] = r[2]; img[m & (dx + dy < -s*.35)] = r[3]; img[m & (dx + dy > s*.45)] = r[1]; img[e] = r[0]
         dot(img, cx - s*.4, cy - s*.4, q4[4]); dot(img, cx - s*.4 + 1, cy - s*.4, q4[4])
     return img
-def ingot():
-    img = clear(); q4 = R["steel"]; r = [np.append(c, 255) for c in q4]
+def ingot(ramp="steel"):
+    img = clear(); q4 = R[ramp]; r = [np.append(c, 255) for c in q4]
     for y in range(9, 24):
         off = (23 - y)//2
         for x in range(3 + off, 25 + off - (4 if y < 15 else 0)): img[y, x] = r[3] if y < 15 else r[2]
@@ -474,6 +476,125 @@ def plate():
     for y, x in ((7, 7), (7, 23), (23, 7), (23, 23)): img[y:y+2, x:x+2] = r[1]; img[y, x] = r[4]
     for t in range(9): dot(img, 11 + t, 19 - t, q4[4])
     return img
+# Things drawn from outlines: a mask, then light from the upper left and a closed dark contour.
+def area(*points):
+    m = Image.new("1", (N, N)); ImageDraw.Draw(m).polygon(points, fill=1); return np.array(m)
+def oval(x0, y0, x1, y1):
+    m = Image.new("1", (N, N)); ImageDraw.Draw(m).ellipse((x0, y0, x1, y1), fill=1); return np.array(m)
+def moved(m, dx, dy):
+    o = np.zeros_like(m); o[max(0, dy):N+min(0, dy), max(0, dx):N+min(0, dx)] = m[max(0, -dy):N+min(0, -dy), max(0, -dx):N+min(0, -dx)]; return o
+def solid(img, m, ramp, depth=2, edge=0):
+    r = [np.append(c, 255) for c in R[ramp]]; inner = m & moved(m, 1, 0) & moved(m, -1, 0) & moved(m, 0, 1) & moved(m, 0, -1)
+    img[m] = r[2]; img[m & ~moved(m, -depth-1, -depth-1)] = r[1]; img[inner & ~moved(m, depth+1, depth+1)] = r[3]
+    shine = inner & ~(moved(inner, 1, 0) & moved(inner, 0, 1)); y, x = np.nonzero(shine)
+    if len(x): k = x + y; low = k.min(); keep = k < low + 7; img[y[keep], x[keep]] = r[4]
+    img[m & ~inner] = r[edge]; return img
+def torch():
+    img = clear(); solid(img, area((14, 13), (17, 13), (17, 31), (14, 31)), "wood", 1); solid(img, area((13, 11), (18, 11), (18, 14), (13, 14)), "coalitem", 1); flame(img, 15.5, 12, 11); return img
+def flame(img, x, base, height, around=True):
+    """A pointed tongue in flat bands, the hottest inside."""
+    for k, (v, size) in enumerate(((0, 1), (1, .84), (2, .66), (3, .46), (4, .26))):
+        if not around and k == 0: continue
+        for i in range(round(height * size)):
+            u = i / (height * size); w = height * .4 * size * math.sin(math.pi * min(1, .28 + .72 * u)) ** .8; c = x + math.sin(u * 2.6) * height * .07 * u
+            for j in np.arange(-w, w + .01, .5): dot(img, c + j, base - i, R["flame"][v])
+def lantern():
+    img = clear(); ring = oval(11, 0, 20, 9) & ~oval(13, 2, 18, 7); solid(img, ring, "steel", 1); solid(img, area((9, 7), (22, 7), (25, 12), (6, 12)), "steel", 1)
+    glass = area((8, 13), (23, 13), (23, 26), (8, 26)); img[glass] = (*rgb("#5E3A12"), 255); img[area((10, 13), (21, 13), (21, 26), (10, 26))] = (*rgb("#A8691C"), 255); flame(img, 15.5, 25, 12, False)
+    for x in (7, 23): solid(img, area((x, 12), (x+1, 12), (x+1, 26), (x, 26)), "steel", 1)
+    solid(img, area((6, 26), (25, 26), (26, 31), (5, 31)), "steel", 1); return img
+def furnace(lit):
+    img = paint(cobble(), R["cobble"]).copy(); f = R["cobble"]
+    for k in range(3):
+        v = (4, 2, 0)[k]; img[k, k:N-k] = img[k:N-k, k] = f[v]; img[N-1-k, k:N-k] = img[k:N-k, N-1-k] = f[max(0, v-1)]
+    dark = rgb("#14110F"); arch = area((9, 16), (22, 16), (25, 19), (25, 28), (6, 28), (6, 19)); rim = arch | moved(arch, 1, 0) | moved(arch, -1, 0) | moved(arch, 0, -1) | moved(arch, 0, 1); rim |= moved(rim, 0, -1)
+    img[rim] = f[3]; img[moved(rim, -1, -1) & rim & ~moved(rim, 1, 1)] = f[4]; img[arch] = dark; img[6:11, 7:25] = f[3]; img[7:10, 8:24] = dark
+    if lit:
+        a = np.dstack([img, np.full((N, N), 255, np.uint8)])
+        for x, h in ((10, 8), (21, 9), (15.5, 11)): flame(a, x, 27, h)
+        img[arch] = a[arch][:, :3]; img[8, 9:23] = R["flame"][1]; img[8, 12:20] = R["flame"][3]; img[28, 6:26] = R["flame"][0]
+    for x in (11, 15, 16, 20): img[17:28, x] = f[0]
+    return img
+def door():
+    """Half a block wide and two high: the middle sixteen columns are the whole door."""
+    img = clear(); w = [np.append(c, 255) for c in R["plank"]]; s = [np.append(c, 255) for c in R["steel"]]
+    img[:, 8:24] = w[2]
+    for x in (12, 16, 20): img[:, x] = w[0]; img[:, x+1 if x < 20 else x+1] = w[3]
+    for x, y, n in ((10, 13, 5), (14, 22, 4), (18, 12, 4), (22, 23, 5)): img[y:y+n, x] = w[1]
+    img[:, 8] = img[0, 8:24] = w[0]; img[:, 23] = img[31, 8:24] = w[0]; img[1, 9:23] = img[1:31, 9] = w[4]; img[30, 9:23] = img[2:31, 22] = w[1]
+    img[4:10, 12:20] = w[0]; img[5:9, 13:19] = (*rgb("#14110F"), 255)
+    for x in (14, 17): img[5:9, x] = s[2]
+    for y in (12, 25): img[y:y+3, 9:20] = s[2]; img[y, 9:20] = s[4]; img[y+2, 9:20] = s[0]; img[y+1, 11] = img[y+1, 17] = s[0]
+    img[17:21, 19:22] = s[0]; img[17:20, 19:21] = s[3]; img[17, 19] = s[4]; return img
+def ladder():
+    img = clear()
+    for y in (2, 10, 18, 26): solid(img, area((4, y), (27, y), (27, y+3), (4, y+3)), "wood", 1)
+    w = [np.append(c, 255) for c in R["wood"]]
+    for x in (4, 23):
+        for k, v in enumerate((0, 4, 2, 1, 0)): img[:, x+k] = w[v]
+        for y in (3, 11, 19, 27): img[y:y+2, x+2] = w[0]
+    return img
+def bed():
+    img = clear(); solid(img, area((1, 22), (30, 22), (30, 27), (1, 27)), "wood", 1)
+    for x in (1, 27): solid(img, area((x, 22), (x+3, 22), (x+3, 31), (x, 31)), "wood", 1)
+    solid(img, area((0, 7), (3, 7), (3, 31), (0, 31)), "wood", 1); solid(img, area((28, 14), (31, 14), (31, 31), (28, 31)), "wood", 1)
+    solid(img, area((4, 16), (27, 16), (27, 23), (4, 23)), "sheet", 1); solid(img, area((4, 12), (11, 11), (13, 14), (13, 18), (4, 18)), "sheet", 2)
+    solid(img, area((13, 14), (24, 13), (28, 15), (28, 25), (13, 25)), "bedding", 2); img[15:25, 13:16] = np.append(R["sheet"][3], 255); img[15:25, 15] = np.append(R["sheet"][1], 255); img[14:25, 13] = np.append(R["bedding"][0], 255)
+    for ramp, a, b in (("sheet", 0, 1), ("sheet", 4, 3), ("bedding", 4, 3)): img[(img[..., :3] == R[ramp][a]).all(-1) & (img[..., 3] > 0)] = np.append(R[ramp][b], 255) # twelve colours at most
+    return img
+def glass():
+    img = clear(); r = [np.append(rgb(c), 255) for c in "#5F8C9C #8FBCC9 #B7DBE3 #D9F0F4 #FFFFFF".split()]
+    img[0] = img[:, 0] = r[3]; img[31] = img[:, 31] = r[1]; img[1, 1:31] = img[1:31, 1] = r[2]; img[30, 1:31] = img[1:31, 30] = r[0]
+    for start, n, v in ((13, 7, 4), (14, 6, 4), (17, 9, 3), (41, 6, 3), (42, 6, 4)):
+        for k in range(n): x = (start - n) // 2 + k + (start % 2); y = start - x; img[y, x] = r[v] if 2 <= x < 30 and 2 <= y < 30 else img[y, x]
+    return img
+def bucket(fill=None):
+    img = clear(); arc = oval(5, 1, 26, 22) & ~oval(7, 3, 24, 20); arc[11:] = False; solid(img, arc, "steel", 1)
+    solid(img, area((4, 11), (27, 11), (23, 30), (8, 30)), "steel", 4); s = [np.append(c, 255) for c in R["steel"]]
+    img[21, 7:25] = s[0]; img[22, 7:25] = s[3]; img[oval(3, 7, 28, 15)] = s[0]; img[oval(4, 8, 27, 14)] = s[4]; inside = oval(6, 9, 25, 13); img[inside] = (*rgb("#1B1D20"), 255)
+    if fill: r = [np.append(rgb(c), 255) for c in fill.split()]; img[inside] = r[1]; img[10, 9:17] = r[2]; img[11, 14:23] = r[2]; img[10, 10:13] = r[3]; img[inside & ~moved(inside, 0, 1)] = r[0]
+    return img
+def stroke3(img, x, y, n, light, dark):
+    for k in range(n): dot(img, x + k * .7, y + k, light); dot(img, x + 1 + k * .7, y + k, light); dot(img, x + 2 + k * .7, y + k, dark)
+def apple():
+    img = clear(); solid(img, oval(4, 9, 19, 29) | oval(12, 9, 27, 29), "apple", 4); r = R["apple"]
+    for x in range(13, 19): dot(img, x, 10 + (x in (14, 17)) + 2 * (x in (15, 16)), r[0])
+    for y, x in ((14, 8), (15, 8), (14, 9), (13, 9), (16, 7)): dot(img, x, y, r[4])
+    for y in range(3, 12): dot(img, 16 + (y < 6), y, R["wood"][0]); dot(img, 17 + (y < 6), y, R["wood"][1])
+    solid(img, area((18, 7), (21, 3), (27, 3), (25, 7), (21, 9)), "cactus", 1); return img
+def cooked_meat():
+    img = clear(); bone = area((17, 19), (20, 16), (27, 23), (24, 26)) | oval(22, 24, 27, 29) | oval(25, 20, 30, 25); solid(img, bone, "sheet", 1)
+    solid(img, oval(2, 2, 20, 18) | area((10, 17), (18, 8), (23, 17), (18, 22)), "meat", 4)
+    for x, y, n in ((8, 9, 6), (12, 7, 6), (15, 12, 5)): stroke3(img, x, y, n, R["meat"][1], R["meat"][0])
+    return img
+def armour(kind):
+    img = clear(); s = [np.append(c, 255) for c in R["steel"]]; dark = (*rgb("#14110F"), 255)
+    if kind == "helmet":
+        solid(img, area((5, 12), (9, 6), (15, 4), (16, 4), (22, 6), (26, 12), (26, 27), (20, 27), (20, 19), (11, 19), (11, 27), (5, 27)), "steel", 2); img[13:15, 6:26] = s[0]; img[15, 6:26] = s[4]; img[5:19, 15] = s[4]; img[5:19, 16] = s[1]
+        for x in (8, 22): img[22:24, x:x+2] = s[0]; img[22, x] = s[4]
+    elif kind == "chestplate":
+        solid(img, area((3, 6), (10, 3), (12, 8), (19, 8), (21, 3), (28, 6), (30, 14), (24, 16), (24, 28), (7, 28), (7, 16), (1, 14)), "steel", 2); img[9:22, 15] = s[4]; img[9:22, 16] = s[0]; img[21, 8:24] = s[0]; img[22, 8:24] = s[4]
+        for x in (8, 23): img[8:20, x] = s[0]
+        for x in (4, 26): img[8:10, x:x+2] = s[0]; img[8, x] = s[4]
+    elif kind == "leggings":
+        solid(img, area((6, 3), (25, 3), (27, 29), (18, 29), (16, 13), (15, 13), (13, 29), (4, 29)), "steel", 2); img[6, 7:25] = s[0]; img[7, 7:25] = s[4]; img[3:7, 14:18] = [np.append(c, 255) for c in (R["brass"][3],)][0]; img[4:6, 15:17] = dark
+        for a, b in ((5, 14), (18, 27)): img[18, a:b] = s[0]; img[19, a:b] = s[4]
+    else:
+        for x in (2, 17): solid(img, area((x+3, 5), (x+11, 5), (x+11, 20), (x+12, 22), (x+12, 27), (x, 27), (x, 22), (x+3, 19)), "steel", 2); img[9, x+4:x+11] = s[0]; img[10, x+4:x+11] = s[4]; img[25, x+1:x+12] = s[0]
+    return img
+def diamond():
+    """A cut stone seen from the side: a flat table, a belt of small facets, a point."""
+    img = clear(); solid(img, area((9, 6), (22, 6), (29, 13), (16, 28), (15, 28), (2, 13)), "diamond", 3); r = [np.append(c, 255) for c in R["diamond"]]
+    img[area((10, 7), (15, 7), (11, 12), (4, 12))] = r[3]; img[area((16, 7), (21, 7), (20, 12), (12, 12))] = r[4]; img[area((22, 7), (27, 12), (21, 12))] = r[2]
+    img[area((4, 14), (10, 14), (14, 26))] = r[3]; img[area((11, 14), (20, 14), (15, 26))] = r[2]; img[area((21, 14), (27, 14), (17, 26))] = r[1]; img[13, 3:29] = r[0]
+    for a, b in ((10, 15), (21, 16)):
+        for y in range(14, 27): img[y, round(a + (b - a) * (y - 14) / 13)] = r[0]
+    for y, x in ((9, 15), (8, 16), (17, 8), (18, 8)): img[y, x] = (255, 255, 255, 255)
+    return img
+SQUARE = {6: "000000 022210 022110 021110 011110 000000".split(), 7: "0000000 0222210 0222110 0221110 0211110 0111110 0000000".split()}
+HEXAGON = {6: "..00.. .0220. 022110 022110 .0110. ..00..".split(), 7: "..000.. .02220. 0222110 0221110 0211110 .01110. ..000..".split()}
+KIDNEY = {6: ".0000. 022220 022210 02110. 0110.. .00...".split(), 7: "..0000. .022220 0222210 022110. 02110.. 01110.. .000...".split()}
+SPOTS = [(3,4,7,0),(16,2,6,1),(25,9,7,2),(11,14,7,3),(1,19,6,0),(21,21,7,1),(9,26,6,2)]
 def tool(kind, ramp):
     """Lies across the picture, handle at the lower left. s runs along the handle, t across it."""
     yy, xx = np.mgrid[:N, :N]; s = ((xx - 15.5) - (yy - 15.5))/2**.5; t = ((xx - 15.5) + (yy - 15.5))/2**.5; img = clear(); a = abs(t)
@@ -526,7 +647,7 @@ def chest(side):
     return img
 
 # Drawings that stand alone, so tiling checks do not apply.
-LOOSE = {"belt", "funnel", "chest_top", "chest_side", "crusher", "crafter", "casing", "casing_hole", "chain", "shaft", "cog", "wheel_wood", "motor", "motor_hole", "log_end", "silverwood_end", "greatwood_end", "rune", "meteor", "redwood_end", "grass_side", "snowy_grass_side", "slimy_grass_side", "tnt_side", "tnt_top", "tnt_bottom", "sandstone_side", "sandstone_top", "cactus_side", "cactus_top", "screen_wall", "congealed_slime", "roof_tile"}
+LOOSE = {"furnace_front", "furnace_front_lit", "belt", "funnel", "chest_top", "chest_side", "crusher", "crafter", "casing", "casing_hole", "chain", "shaft", "cog", "wheel_wood", "motor", "motor_hole", "log_end", "silverwood_end", "greatwood_end", "rune", "meteor", "redwood_end", "grass_side", "snowy_grass_side", "slimy_grass_side", "tnt_side", "tnt_top", "tnt_bottom", "sandstone_side", "sandstone_top", "cactus_side", "cactus_top", "screen_wall", "congealed_slime", "roof_tile"}
 
 def cloth(ramp, seams):
     """Woven cloth or leather: soft patches, a stitched seam and folds."""
@@ -705,9 +826,12 @@ def build():
      "greatwood_side": ramped(log_side(), "great"), "greatwood_end": log_end("great"), "greatwood_leaves": leaves("great_leaf"), "shimmerleaf": shimmerleaf(),
      "shale": ramped(strata((2, 7, 15, 20, 28), 3), "shale"), "limestone": ramped(strata((4, 14, 19, 29), 8), "limestone"), "claystone": ramped(strata((1, 10, 16, 25), 5), "claystone"),
      "belt": ramped(belt(), "belt"), "funnel": machine("steel", "brass", "brass"), "chest_top": chest(False), "chest_side": chest(True),
-     "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel")) for k in ("pickaxe", "axe", "shovel", "sword", "hammer", "hoe")}, "item_stick": stick(), "item_chisel": tool("chisel", "steel"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(), "motor_hole": machine("wheel", "brass", "brass"),
+     "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel")) for k in ("pickaxe", "axe", "shovel", "sword", "hammer", "hoe")}, "item_stick": stick(), "item_chisel": tool("chisel", "steel"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(),
+     "torch": torch(), "lantern": lantern(), "furnace_front": furnace(False), "furnace_front_lit": furnace(True), "door": door(), "ladder": ladder(), "bed": bed(), "glass": glass(),
+     "item_bucket": bucket(), "item_bucket_water": bucket("#234F86 #2C6199 #3873AC #6FA6D0"), "item_bucket_lava": bucket("#8E2A08 #D8560C #F79A24 #FFE07A"), "item_apple": apple(), "item_cooked_meat": cooked_meat(), **{f"item_iron_{k}": armour(k) for k in ("helmet", "chestplate", "leggings", "boots")},
+     "copper_ore": ore(s, R["copper"], SPOTS, [(14,9),(29,18)], False, KIDNEY), "tin_ore": ore(s, R["tin"], SPOTS, [(14,9),(29,18)], False, SQUARE), "diamond_ore": ore(s, R["diamond"], SPOTS, [(14,9),(29,18)], False, HEXAGON),
+     **{f"item_{k}_lump": lump(k, seed) for k, seed in (("copper", 9), ("tin", 5), ("bronze", 2), ("diamond", 30))}, **{f"item_{k}_ingot": ingot(k) for k in ("copper", "tin", "bronze")}, "item_diamond": diamond(), "glove": cloth("glove", (6, 24)), "sleeve": cloth("linen", (3, 27)), **{f"cracks_{i}": cracks(i) for i in range(1, 6)}, "motor_hole": machine("wheel", "brass", "brass"),
      "farmland": farmland(False), "farmland_wet": farmland(True), **{f"{k}_crop_{i}": crop(k, i) for k in ("wheat", "barley") for i in range(4)}, **{f"item_{k}": sheaf(k) for k in ("wheat", "barley")}, **{f"item_{k}_seeds": seeds(k) for k in ("wheat", "barley")}, "item_bread": bread(), "trellis": trellis(), **{f"crop_cabbage_{i}": cabbage(i) for i in range(4)}, **{f"crop_pumpkin_{i}": pumpkin(i) for i in range(4)}, **{f"crop_{k}_{i}": climber(k, i) for k in ("beans", "tomato", "grapes") for i in range(4)}, **{f"item_{k}": produce(k) for k in ("cabbage", "pumpkin", "beans", "tomato", "grapes")},
-     "glove": cloth("glove", (6, 24)), "sleeve": cloth("linen", (3, 27)), **{f"cracks_{i}": cracks(i) for i in range(1, 6)},
      "air_crystal": crystals("air"), "fire_crystal": crystals("fire"), "water_crystal": crystals("aqua"), "earth_crystal": crystals("earth"),
      "amber_stone": ore(s, R["amber"], [(5,5,7,0),(19,9,8,2),(9,20,8,1),(24,23,6,3)], [(15,3),(28,17)], False), "rune": rune(), "blood": paint(np.array([1, 2, 3, 4])[water_index()], R["blood"])}
     side = ramped(d, "slime_dirt").copy(); m = over[..., 3] > 0; col = over[..., :3].copy()
