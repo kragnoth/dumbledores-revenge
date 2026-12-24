@@ -1,3 +1,3 @@
 state: done
-now: Animals (17, agent/animals) have the newest herds and main in them, tests pass, ready for a look.
-waiting: 16 goes in first; nobody has listened to the sounds yet
+now: The right tool gives more (agent/right-tool) and the herd tests without luck (agent/herds-test) are ready for a look.
+waiting: no new pictures or models until the new art direction is chosen

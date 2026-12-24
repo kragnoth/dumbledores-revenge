@@ -56,6 +56,7 @@ final class Hover {
         }
         if (kind == Block.CHIME) { out.removeLast(); Block under = cw.world.get(t.x(), t.y() - 1, t.z()); out.add("sounds of " + Music.voice(under) + (Music.loud(under) < 1 ? ", muffled" : "")); }
         if (kind == Block.TNT) out.add("right click to light");
+        if (cw.mode == Mode.SURVIVAL && Digging.lumpy(kind) && shape != Shapes.PLACED) out.add("more with a stone pickaxe");
         return new Info(plant != null ? plant.item() : Items.of(kind), out);
     }
     /** Whether this animal has a use for what is in the hand. */

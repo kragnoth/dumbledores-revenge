@@ -14,7 +14,7 @@ public final class Shapes {
     public static final int SLOPE = 0x1000, POST = 0x2000, FITTING = 0x3000, CEILING = 0x100, UPRIGHT = 0x200, PILLAR = 3 << 9, FENCE = 4 << 9, FENCE_FIXED = 5 << 9;
     /** Made by the world, not built. Together with POST it is living wood, whose arms say what it holds on to; with SLOPE it is sloping ground, worth a whole block. */
     public static final int NATURAL = 0x4000;
-    /** A whole block that a player put down, for leaves: these never wither. */
+    /** A whole block that a player put down: leaves never wither then, and ore gives no more than it cost. */
     public static final int PLACED = 0x3001;
     static final int LEAFY = 1 << 9, LEAFY_B = 2 << 9;
     private static final int KIND = 0x3000, WIDTH = 7 << 6, STYLE = 7 << 9;

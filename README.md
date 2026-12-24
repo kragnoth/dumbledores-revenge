@@ -84,6 +84,7 @@ Plains, snow, deserts and beaches roll in slopes; woods stay blocky. A slope giv
 ## Tools and what they are for
 - Every block is tagged with what it is made of (`Digging.matter`). Each matter has one right tool, and some have others that help about half as much: axes for wood, woodwork and leaves; pickaxes for rock and metal, and a little for gravel; shovels for earth, sand and snow; hoes for leaves and soil.
 - A new block does not compile until somebody has tagged it.
+- In survival, coal, copper, tin and diamond ore give two lumps to a pickaxe or hammer of stone or better, and one to a bare hand or anything else. Ore that somebody laid always gives one (`Digging.gives`).
 
 ## Farming
 - Wild wheat grows in plains and forests, wild barley in plains, snowy land and redwoods, in small patches. Digging it up gives grain and seeds.
