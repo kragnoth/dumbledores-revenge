@@ -42,6 +42,7 @@ public final class GameServer implements AutoCloseable {
     private final Terrain terrain;
     private final Herds herds;
     private final HistoryBook history;
+    private double[] start;
     private final Storage storage;
     private final Sky sky = new Sky();
     private final Stars stars = new Stars();
@@ -970,31 +971,30 @@ public final class GameServer implements AutoCloseable {
         return c;
     }
 
-    /** The nearest dry, open, grassy spot to the origin, close by if possible one with a free view of the geyser; looking at it either way. */
+    /** A dry, open, grassy spot near the origin, looking at the geyser: of those close by the one that sees most of it over hills and trees. */
     private double[] spawn() throws IOException {
-        Landmark far = terrain.find("OIL_GEYSER", 0, 0); double[] first = null;
-        for (int r = 0; r < 4000; r += 8) { if (r > 48 && first != null) return first; for (int i = 0; i < Math.max(1, r / 2); i++) {
+        if (start != null && open((int) Math.floor(start[0]), (int) start[1] - 1, (int) Math.floor(start[2]))) return start.clone();
+        Landmark far = terrain.find("OIL_GEYSER", 0, 0); double[] best = null; double least = Double.MAX_VALUE;
+        for (int r = 0; r < 4000 && (best == null || r <= 48); r += 8) for (int i = 0; i < Math.max(1, r / 2); i++) {
             double a = 2 * Math.PI * i / Math.max(1, r / 2);
             int x = (int) (r * Math.cos(a)), z = (int) (r * Math.sin(a)), h = terrain.height(x, z);
-            if (h < Terrain.SEA + 3) continue;
-            load(x >> 4, z >> 4);
-            if (world.get(x, h, z) == Block.GRASS && world.get(x, h + 1, z) == Block.AIR && world.get(x, h + 2, z) == Block.AIR) {
-                double[] p = {x + .5, h + 1, z + .5, far == null ? 0 : Math.toDegrees(Math.atan2(far.x() - x, z - far.z())), 0};
-                if (far == null || r > 48 || seen(p, far)) return p;
-                if (first == null) first = p;
-            }
-        } }
-        return new double[]{.5, Chunk.HEIGHT, .5, 0, 0};
-    }
-
-    /** Whether neither hills nor, close by, trees hide the upper half of a tall landmark. */
-    private boolean seen(double[] p, Landmark far) throws IOException {
-        double dx = far.x() + .5 - p[0], dz = far.z() + .5 - p[2], way = Math.hypot(dx, dz), eye = p[1] + Rules.EYE, rise = (72 - eye) / way;
-        for (double d = 1; d < way - 12; d++) {
-            int x = (int) Math.floor(p[0] + dx / way * d), y = (int) Math.floor(eye + rise * d), z = (int) Math.floor(p[2] + dz / way * d);
-            if (d < 40) { load(x >> 4, z >> 4); if (world.get(x, y, z) != Block.AIR) return false; } else if (terrain.height(x, z) >= y) return false;
+            if (h < Terrain.SEA + 3 || !open(x, h, z)) continue;
+            double[] p = {x + .5, h + 1, z + .5, far == null ? 0 : Math.toDegrees(Math.atan2(far.x() - x, z - far.z())), 0};
+            double hidden = far == null ? 0 : hidden(p, far); if (hidden < least) { least = hidden; best = p; }
         }
-        return true;
+        if (best == null) return new double[]{.5, Chunk.HEIGHT, .5, 0, 0};
+        start = best; return best.clone();
+    }
+    private boolean open(int x, int h, int z) throws IOException { load(x >> 4, z >> 4); return world.get(x, h, z) == Block.GRASS && world.get(x, h + 1, z) == Block.AIR && world.get(x, h + 2, z) == Block.AIR; }
+    /** Up to which height hills, and as far as land is drawn also trees, hide a landmark from here. */
+    double hidden(double[] p, Landmark far) throws IOException {
+        double dx = far.x() + .5 - p[0], dz = far.z() + .5 - p[2], way = Math.hypot(dx, dz), eye = p[1] + Rules.EYE, steepest = -1;
+        for (double d = 1; d < way - 12; d++) {
+            int x = (int) Math.floor(p[0] + dx / way * d), z = (int) Math.floor(p[2] + dz / way * d), top = terrain.height(x, z);
+            if (d < 160) { load(x >> 4, z >> 4); for (int y = Math.min(Chunk.HEIGHT - 1, top + 30); y > top; y--) if (world.get(x, y, z).solid()) { top = y; break; } }
+            steepest = Math.max(steepest, (top + 1 - eye) / d);
+        }
+        return eye + steepest * way;
     }
 
     void save() throws IOException {
