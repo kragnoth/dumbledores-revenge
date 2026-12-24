@@ -15,10 +15,16 @@ public final class GameServer implements AutoCloseable {
     private record Cut(long cell, Block block, int before, int after, int at) { boolean undoes(long k, Block b, int from, int to) { return cell == k && block == b && after == from && before == to; } }
     /** A block laid from the bag: for a while its builder gets it back as it was. */
     private record Laid(long cell, Block block, int at) {}
+    /** Something asked for at a time and from a place. */
+    private record Late(ToServer what, double at, double x, double y, double z) {}
+    private static final int MOST_LATE = 64;
     private static final class Session {
         final Deque<Cut> cuts = new ArrayDeque<>(); final Deque<Laid> laid = new ArrayDeque<>();
         final Link<ToServer, ToClient> link; final int id; final Set<Long> known = new HashSet<>();
         String name; /** the chest this player looked into last */ Long chest; Map<Integer, Integer> bag = new LinkedHashMap<>(); int view; double x, y, z; float yaw, pitch; /** the cut that was refused once because it would bring a building down */ long warned; int warnedAt = -1000;
+        Mode mode = Mode.CREATIVE; final Toil toil = new Toil(); final Footing footing = new Footing(); double pulledBack = -9, placedAt = -9, cutting = Double.NEGATIVE_INFINITY;
+        /** What they did while a break still has to wait, in order, and when the first of it may happen. */
+        final Deque<Late> queue = new ArrayDeque<>(); double busyUntil = -1;
         Session(Link<ToServer, ToClient> link, int id) { this.link = link; this.id = id; }
     }
     private static final class LitTnt {
@@ -87,7 +93,7 @@ public final class GameServer implements AutoCloseable {
     /** One twentieth of a second. Tests call this directly instead of start(). */
     void tick() throws IOException {
         for (Session s; (s = joining.poll()) != null; ) sessions.add(s);
-        for (Session s : sessions) for (ToServer m; (m = s.link.poll()) != null; ) handle(s, m);
+        for (Session s : sessions) { catchUp(s); for (ToServer m; (m = s.link.poll()) != null; ) receive(s, m); }
         fluids.tick(ticks); tickTnt(); tickFalls(); tickFelled(false); tickDrops(); tickMachines(); if (ticks % Rules.TICKS_PER_SECOND == 0) tickFields();
         for (Gears.Part p : gears.changed) tell(p);
         gears.changed.clear();
@@ -95,22 +101,99 @@ public final class GameServer implements AutoCloseable {
         if (++ticks % AUTOSAVE_TICKS == 0) save();
     }
 
+    // ---- modes ----
+
+    /** Seconds that run evenly: by the clock in a real game, by ticks when a test calls them. */
+    private double now() { return running ? System.nanoTime() / 1e9 : ticks / (double) Rules.TICKS_PER_SECOND; }
+    /** Sorts out what a mode does not allow, whatever the client believes. */
+    private void receive(Session s, ToServer m) throws IOException {
+        boolean acts = switch (m) { case ToServer.Dig d -> true; case ToServer.Break b -> true; case ToServer.Place p -> true; case ToServer.Carve c -> true; case ToServer.Use u -> true; case ToServer.Stow w -> true; case ToServer.Throw t -> true; case ToServer.Craft c -> true; case ToServer.Give g -> true; case ToServer.Ignite i -> true; default -> false; };
+        if (!acts || s.mode == Mode.CREATIVE) { handle(s, m); return; }
+        if (s.mode == Mode.SPECTATOR) { refuse(s, m); return; }
+        if (m instanceof ToServer.Give) { note(s, "Only creative players get things from nowhere."); return; }
+        // Whatever it says, it comes from the bag.
+        m = switch (m) {
+            case ToServer.Place p -> new ToServer.Place(p.x(), p.y(), p.z(), p.block(), p.axis(), true, p.shape()); case ToServer.Carve c -> new ToServer.Carve(c.x(), c.y(), c.z(), c.before(), c.after(), c.tool(), true);
+            case ToServer.Use u -> new ToServer.Use(u.x(), u.y(), u.z(), u.item(), true); case ToServer.Throw t -> new ToServer.Throw(t.item(), t.count(), true); default -> m;
+        };
+        if (s.queue.size() >= MOST_LATE) { refuse(s, m); return; }
+        s.queue.add(new Late(m, now(), s.x, s.y, s.z)); catchUp(s);
+    }
+    /** Does what is waiting, as far as its time has come. */
+    private void catchUp(Session s) throws IOException {
+        while (!s.queue.isEmpty() && now() >= s.busyUntil) {
+            Late l = s.queue.peek();
+            if (l.what instanceof ToServer.Break b && s.busyUntil < 0) {
+                Block was = world.get(b.x(), b.y(), b.z()); long cell = Gears.key(b.x(), b.y(), b.z()); int item = s.bag.containsKey(b.item()) ? b.item() : 0;
+                int blows = fresh(s, cell, was) || s.warned == cell && ticks - s.warnedAt < 200 ? 1 : Digging.swings(was, Items.tool(item), Items.tier(item));
+                double due = blows == 0 ? l.at : s.toil.due(cell, was, blows, l.at); s.busyUntil = due;
+                // So long a wait is no hiccup: show what is really there meanwhile.
+                if (due > now() + 1) correct(s, b.x(), b.y(), b.z());
+                if (due > now()) return;
+            }
+            s.queue.poll(); s.busyUntil = -1; double x = s.x, y = s.y, z = s.z; s.x = l.x; s.y = l.y; s.z = l.z; // from where it was done
+            if (l.what instanceof ToServer.Dig d) { if (inReach(s, d.x(), d.y(), d.z())) s.toil.begin(Gears.key(d.x(), d.y(), d.z()), world.get(d.x(), d.y(), d.z()), l.at); } else if (!(l.what instanceof ToServer.Carve c) || cuts(s, c)) handle(s, l.what);
+            s.x = x; s.y = y; s.z = z;
+        }
+    }
+    private static final double CUT_SECONDS = .15;
+    /** Cutting with a chisel gives pieces, so it cannot go faster than a hand does it. Taking back a whole row of cuts at once is fine. */
+    private boolean cuts(Session s, ToServer.Carve c) {
+        if (Shapes.volume(c.after()) >= Shapes.volume(c.before())) return true;
+        double now = now(), from = Math.max(s.cutting, now - Rules.TAKE_BACK_COUNT * CUT_SECONDS); if (from + CUT_SECONDS > now + 1e-9) { correct(s, c.x(), c.y(), c.z()); return false; }
+        s.cutting = from + CUT_SECONDS; return true;
+    }
+    /** Shows a client that nothing happened. */
+    private void refuse(Session s, ToServer m) {
+        switch (m) { case ToServer.Break b -> correct(s, b.x(), b.y(), b.z()); case ToServer.Place p -> correct(s, p.x(), p.y(), p.z()); case ToServer.Carve c -> correct(s, c.x(), c.y(), c.z()); default -> { } }
+    }
+    private void change(Session s, Mode to) throws IOException {
+        if (to == s.mode) { note(s, to.says); return; }
+        Mode from = s.mode; for (Late l : s.queue) refuse(s, l.what); s.queue.clear(); s.busyUntil = -1; s.toil.stop();
+        // What was built or cut under other rules cannot be taken back under these.
+        s.laid.clear(); s.cuts.clear(); s.chest = null; s.mode = to; s.link.send(new ToClient.Mode(to)); note(s, to.says);
+        if (from == Mode.SPECTATOR) { double[] p = room(s.x, s.y, s.z); put(s, p[0], p[1], p[2]); } else s.footing.reset(s.x, s.y, s.z, now());
+    }
+    /** Moves a player and waits for their client to agree. */
+    private void put(Session s, double x, double y, double z) {
+        s.x = x; s.y = y; s.z = z; s.placedAt = now(); s.footing.reset(x, y, z, now()); s.link.send(new ToClient.Teleport("here", x, y, z, s.yaw, s.pitch));
+    }
+    /** The nearest place where a player fits. */
+    private double[] room(double x, double y, double z) throws IOException {
+        y = Math.max(1, Math.min(Chunk.HEIGHT, y)); Body b = new Body(Rules.PLAYER_WIDTH, Rules.PLAYER_HEIGHT); int far = 10, bx = (int) Math.floor(x), by = (int) Math.floor(y), bz = (int) Math.floor(z);
+        for (int cz = bz - far >> 4; cz <= bz + far >> 4; cz++) for (int cx = bx - far >> 4; cx <= bx + far >> 4; cx++) load(cx, cz);
+        if (fits(b, x, y, z)) return new double[]{x, y, z};
+        double[] best = null; double least = 1e9;
+        for (int dy = -far; dy <= far; dy++) for (int dz = -far; dz <= far; dz++) for (int dx = -far; dx <= far; dx++) {
+            double px = bx + dx + .5, py = by + dy, pz = bz + dz + .5, d = sq(px - x) + sq(py - y) + sq(pz - z); if (d >= least || py < 1 || !fits(b, px, py, pz)) continue;
+            least = d; best = new double[]{px, py, pz};
+        }
+        if (best != null) return best;
+        int top = Chunk.HEIGHT; while (top > 1 && !world.get(bx, top - 1, bz).solid()) top--; return new double[]{bx + .5, top, bz + .5};
+    }
+    private boolean fits(Body b, double x, double y, double z) { b.x = x; b.y = y; b.z = z; return !b.collides(world) && world.get((int) Math.floor(x), (int) Math.floor(y), (int) Math.floor(z)).fluid() != Block.LAVA; }
+
     private void handle(Session s, ToServer message) throws IOException {
         if (s.name == null && !(message instanceof ToServer.Join)) return;
         switch (message) {
             case ToServer.Join j -> {
                 if (s.name != null) return;
                 s.name = j.name(); s.view = Math.max(2, Math.min(MAX_VIEW, j.viewRadius()));
-                s.bag = storage.loadBag(s.name);
+                s.bag = storage.loadBag(s.name); s.mode = storage.loadMode(s.name);
                 double[] p = storage.loadPlayer(s.name);
                 if (p == null) p = spawn();
                 s.x = p[0]; s.y = p[1]; s.z = p[2]; s.yaw = (float) p[3]; s.pitch = (float) p[4];
-                s.link.send(new ToClient.Welcome(s.id, s.x, s.y, s.z, s.yaw, s.pitch)); showBag(s);
+                s.link.send(new ToClient.Welcome(s.id, s.x, s.y, s.z, s.yaw, s.pitch)); showBag(s); s.link.send(new ToClient.Mode(s.mode)); s.footing.reset(s.x, s.y, s.z, now());
             }
             // Movement is trusted for now; check speed and collisions here before allowing strangers to connect.
             case ToServer.Move m -> {
-                if (Double.isFinite(m.x()) && Double.isFinite(m.y()) && Double.isFinite(m.z())) { s.x = m.x(); s.y = m.y(); s.z = m.z(); s.yaw = m.yaw(); s.pitch = m.pitch(); }
+                if (!Double.isFinite(m.x()) || !Double.isFinite(m.y()) || !Double.isFinite(m.z())) return;
+                // Just put somewhere: what was sent before the client knew does not count.
+                if (now() - s.placedAt < 1) { if (sq(m.x() - s.x) + sq(m.y() - s.y) + sq(m.z() - s.z) > 16) return; s.placedAt = -9; }
+                if (s.mode == Mode.SURVIVAL && !s.footing.allows(world, m.x(), m.y(), m.z(), now(), s.known.contains(Chunk.key((int) Math.floor(m.x()) >> 4, (int) Math.floor(m.z()) >> 4)))) { if (now() - s.pulledBack > .4) { s.pulledBack = now(); put(s, s.footing.x, s.footing.y, s.footing.z); } return; }
+                { s.x = m.x(); s.y = m.y(); s.z = m.z(); s.yaw = m.yaw(); s.pitch = m.pitch(); }
             }
+            case ToServer.Dig d -> { } // only counts in survival
             case ToServer.Break b -> {
                 if (inReach(s, b.x(), b.y(), b.z()) && world.get(b.x(), b.y(), b.z()).breakable()) dig(s, b.x(), b.y(), b.z());
                 else correct(s, b.x(), b.y(), b.z());
@@ -224,7 +307,7 @@ public final class GameServer implements AutoCloseable {
     }
 
     /** Every command, for /help and for completing them while typing. */
-    public static final List<String> COMMANDS = List.of("/help", "/what (names the structure)", "/give ITEM COUNT", "/tp X Y Z", "/visit PLACE", "/where", "/seed", "/fly", "/recipe ITEM", "/clear");
+    public static final List<String> COMMANDS = List.of("/help", "/what (names the structure)", "/give ITEM COUNT", "/tp X Y Z", "/visit PLACE", "/where", "/seed", "/fly", "/recipe ITEM", "/clear", "/creative", "/survival", "/spectator");
     private void say(Session s, String text) throws IOException {
         if (text.length() > 200) return;
         if (!text.startsWith("/")) { for (Session o : sessions) if (o.name != null) note(o, s.name + ": " + text); return; }
@@ -232,7 +315,9 @@ public final class GameServer implements AutoCloseable {
         try {
             switch (w[0].toLowerCase(Locale.ROOT)) {
                 case "/help" -> { for (String c : COMMANDS) note(s, c); }
+                case "/creative", "/survival", "/spectator" -> change(s, Mode.named(w[0].substring(1)));
                 case "/give" -> {
+                    if (s.mode != Mode.CREATIVE) { note(s, "Only creative players get things from nowhere."); return; }
                     boolean counted = w.length > 2 && w[w.length - 1].matches("\\d+"); String name = String.join("_", Arrays.copyOfRange(w, 1, counted ? w.length - 1 : w.length));
                     int item = Items.named(name), n = counted ? Math.min(9999, Integer.parseInt(w[w.length - 1])) : 1;
                     if (item == 0) note(s, "There is no " + (name.isEmpty() ? "item without a name" : name) + "."); else { give(s, item, n); note(s, n + " " + Items.name(item).replace('_', ' ') + " put in your bag."); }
@@ -270,7 +355,7 @@ public final class GameServer implements AutoCloseable {
 
     private void move(Session s, String place, double x, double y, double z) {
         if (!(Math.abs(x) < 1e6 && Math.abs(z) < 1e6 && Math.abs(y) < 1000)) { note(s, "That is too far away."); return; }
-        s.x = x; s.y = y; s.z = z; s.link.send(new ToClient.Teleport(place, x, y, z, s.yaw, s.pitch));
+        s.x = x; s.y = y; s.z = z; s.footing.reset(x, y, z, now()); s.link.send(new ToClient.Teleport(place, x, y, z, s.yaw, s.pitch));
     }
 
     private Drop drop(int item, int count, double x, double y, double z) {
@@ -439,7 +524,7 @@ public final class GameServer implements AutoCloseable {
                 d.count += o.count; o.count = 0; d.wait = Math.max(d.wait, o.wait); lose(o); show(d);
             }
             if (d.count <= 0 || --d.wait > 0 || carried) continue;
-            for (Session s : sessions) if (s.name != null && near(b, s.x, s.y + .7, s.z, 1.3)) { Items.gain(s.bag, d.item, d.count); showBag(s); lose(d); break; }
+            for (Session s : sessions) if (s.name != null && s.mode.touches() && near(b, s.x, s.y + .7, s.z, 1.3)) { Items.gain(s.bag, d.item, d.count); showBag(s); lose(d); break; }
         }
         while (drops.size() > 800) lose(drops.getFirst());
     }
@@ -525,7 +610,7 @@ public final class GameServer implements AutoCloseable {
         int x = m.x(), z = m.z() + (m.kind() == null ? 0 : m.kind().radius + 26), y = Math.max(Math.max(terrain.height(x, z), m.ground()), Terrain.SEA) + 18;
         load(x >> 4, z >> 4);
         while (y < Chunk.HEIGHT && (world.get(x, y, z) != Block.AIR || world.get(x, y + 1, z) != Block.AIR)) y++;
-        s.x = x + .5; s.y = y; s.z = z + .5; s.yaw = 0; s.pitch = 12;
+        s.x = x + .5; s.y = y; s.z = z + .5; s.yaw = 0; s.pitch = 12; s.footing.reset(s.x, s.y, s.z, now());
         s.link.send(new ToClient.Teleport(place, s.x, s.y, s.z, s.yaw, s.pitch));
         return true;
     }
@@ -542,7 +627,7 @@ public final class GameServer implements AutoCloseable {
 
     private boolean occupied(int x, int y, int z, int shape) {
         Body b = new Body(Rules.PLAYER_WIDTH - .02, Rules.PLAYER_HEIGHT);
-        for (Session s : sessions) if (s.name != null) { b.x = s.x; b.y = s.y + .01; b.z = s.z; if (b.overlaps(x, y, z, shape)) return true; }
+        for (Session s : sessions) if (s.name != null && s.mode.touches()) { b.x = s.x; b.y = s.y + .01; b.z = s.z; if (b.overlaps(x, y, z, shape)) return true; }
         return false;
     }
 
@@ -627,6 +712,7 @@ public final class GameServer implements AutoCloseable {
         double cx = t.body.x, cy = t.body.y + .5, cz = t.body.z;
         int r = (int) Math.ceil(Rules.TNT_POWER);
         broadcast(t.body, new ToClient.Explosion(t.id, cx, cy, cz, Rules.TNT_POWER));
+        for (Session s : sessions) if (sq(s.x - cx) + sq(s.y + .9 - cy) + sq(s.z - cz) < 14 * 14) s.footing.blast(now());
         int bx = (int) Math.floor(cx), by = (int) Math.floor(cy), bz = (int) Math.floor(cz);
         Map<Long, Integer> cut = new LinkedHashMap<>(); Set<Long> stood = new LinkedHashSet<>();
         for (int y = by - r; y <= by + r + 1; y++) for (int z = bz - r; z <= bz + r; z++) for (int x = bx - r; x <= bx + r; x++) { int s = world.shape(x, y, z); if (Shapes.grown(s) && (s & 1) != 0 && ground(x, y - 1, z)) stood.add(Gears.key(x, y, z)); }
@@ -713,7 +799,7 @@ public final class GameServer implements AutoCloseable {
         for (Fall f : falls) { int[] y = loot(f.block, f.shape); if (y != null) lying.add(still(y[0], y[1], f.body.x, f.body.y, f.body.z)); }
         for (Felled f : felled) for (var e : f.eighths.entrySet()) { double[] at = free(f.spots.get(0)); if (e.getValue() >= 8) lying.add(still(Items.of(e.getKey()), e.getValue() / 8, at[0], at[1], at[2])); if (e.getValue() % 8 > 0) lying.add(still(Items.pieces(e.getKey()), e.getValue() % 8, at[0], at[1], at[2])); }
         storage.saveMachines(gears, lying, chests);
-        for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.x, s.y, s.z, s.yaw, s.pitch);
+        for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.mode, s.x, s.y, s.z, s.yaw, s.pitch);
     }
 
     World world() { return world; }

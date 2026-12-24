@@ -6,6 +6,8 @@ public sealed interface ToClient {
     record ChunkData(int cx, int cz, byte[] blocks, byte[] biomes, int[] shapes) implements ToClient {}
     /** The server moved the player, for example on a tour. */
     record Teleport(String place, double x, double y, double z, float yaw, float pitch) implements ToClient {}
+    /** The player's own mode, on joining and whenever it changes. */
+    record Mode(jaffa.core.Mode mode) implements ToClient {}
     record ChunkGone(int cx, int cz) implements ToClient {}
     record BlockSet(int x, int y, int z, byte block, int shape) implements ToClient {}
     /** A machine's axis and speed, sent after its block and whenever the speed changes. */
