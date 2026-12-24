@@ -87,6 +87,20 @@ final class Storage {
         replace(dir.resolve("furnaces.bin"), bytes.toByteArray());
     }
 
+    java.util.Map<Long, jaffa.core.Cookware> loadCookware() throws IOException {
+        var out = new java.util.HashMap<Long, jaffa.core.Cookware>(); Path f = dir.resolve("cookware.bin"); if (!Files.exists(f)) return out;
+        try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(f)))) {
+            int v = in.readInt(); if (v != 1) throw new IOException(f + " has unknown version " + v);
+            for (int n = in.readInt(); n > 0; n--) out.put(in.readLong(), jaffa.core.Cookware.read(in));
+        }
+        return out;
+    }
+    void saveCookware(java.util.Map<Long, jaffa.core.Cookware> all) throws IOException {
+        var bytes = new ByteArrayOutputStream(); var out = new DataOutputStream(bytes); out.writeInt(1); out.writeInt(all.size());
+        for (var e : all.entrySet()) { out.writeLong(e.getKey()); e.getValue().write(out); }
+        replace(dir.resolve("cookware.bin"), bytes.toByteArray());
+    }
+
     /** The bed of a player as x, y, z, or null. */
     int[] loadBed(String name) throws IOException {
         String s = read(playerFile(name)).getProperty("bed"); return s == null ? null : java.util.Arrays.stream(s.split(" ")).mapToInt(Integer::parseInt).toArray();

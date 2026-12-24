@@ -1,5 +1,6 @@
 package jaffa.core;
 
+import java.io.*;
 import java.util.*;
 
 /**
@@ -56,5 +57,14 @@ public final class Cookware {
     }
     /** Empties it because it was dug up: food, or what went in as it was. */
     public List<Integer> spill() { List<Integer> out = List.copyOf(in); in.clear(); reset(); return out; }
+    /** Everything about it, so that a restart changes nothing. */
+    public void write(DataOutput out) throws IOException {
+        out.writeByte(kind.ordinal()); out.writeByte(in.size()); for (int i : in) out.writeInt(i); out.writeShort(cooked); out.writeByte(waited); out.writeBoolean(golden); out.writeBoolean(done);
+    }
+    public static Cookware read(DataInput from) throws IOException {
+        int k = from.readUnsignedByte(), n = from.readUnsignedByte(); if (k >= Kind.values().length || n > MOST) throw new IOException("Not a pan or pot: " + k + " with " + n);
+        Cookware c = new Cookware(Kind.values()[k]); for (; n > 0; n--) c.in.add(from.readInt());
+        c.cooked = from.readUnsignedShort(); c.waited = from.readUnsignedByte(); c.golden = from.readBoolean(); c.done = from.readBoolean(); return c;
+    }
     private void reset() { cooked = waited = 0; golden = done = false; }
 }
