@@ -4,7 +4,7 @@ import jaffa.core.*;
 
 /** The local player's movement. Runs here at once so controls feel instant; the server is told where we end up. */
 final class Player {
-    private static final double WALK = 4.6, RUN = 7;
+    private static final double WALK = 4.6, RUN = 7, CLIMB = 3;
     // The camera. Times are in seconds, lengths in blocks.
     private static final double STEP_EASE = .05, STAIRS_EASE = .07, STAIRS_GAP = .3, MAX_LAG = .8;
     private static final double DIP_DOWN = .08, DIP_BACK = .15, DIP_LEAST = .01, DIP_MOST = .3;
@@ -71,7 +71,7 @@ final class Player {
         double toX = body.vx + (wx - body.vx) * grip, toY, toZ = body.vz + (wz - body.vz) * grip;
         if (fly) { double up = (wish.jump ? 1 : 0) - (wish.down ? 1 : 0); toY = body.vy + (up * (wish.run ? 30 : 11) - body.vy) * (1 - Math.exp(-dt * 9)); }
         else if (swim) toY = body.vy + ((wish.jump ? 4.5 : -2.2) - body.vy) * (1 - Math.exp(-dt * 5));
-        else { if (wish.jump && body.onGround) body.vy = Rules.JUMP_SPEED; toY = Math.max(-Rules.TOP_FALL, body.vy - Rules.GRAVITY * dt); }
+        else { if (wish.jump && body.onGround) body.vy = Rules.JUMP_SPEED; toY = Math.max(-Rules.TOP_FALL, body.vy - Rules.GRAVITY * dt); if (onLadder(w)) toY = body.vy = climb(wish, toY); }
         body.step = fly ? 0 : Rules.PLAYER_STEP; double from = body.y; boolean stood = body.onGround; double speedY = body.vy;
         boolean hit = body.glide(w, toX, toY, toZ, dt);
         double rise = body.y - from; head(w, dt, swim, stood, rise, speedY);
@@ -106,6 +106,10 @@ final class Player {
         for (int by = y - 1; by <= y + 1; by++) for (int z = (int) Math.floor(body.z - r); z <= (int) Math.floor(body.z + r); z++) for (int x = (int) Math.floor(body.x - r); x <= (int) Math.floor(body.x + r); x++) if (Shapes.slope(w.shape(x, by, z))) return true;
         return false;
     }
+
+    private boolean onLadder(World w) { return w.get((int) Math.floor(body.x), (int) Math.floor(body.y + .1), (int) Math.floor(body.z)) == Block.LADDER; }
+    /** Speed on a ladder, the same at every frame rate: up when walking or jumping, holding on with down, else slowly down. */
+    private static double climb(Wish wish, double vy) { return wish.down ? 0 : wish.forward > 0 || wish.jump ? CLIMB : Math.max(-CLIMB, vy); }
 
     void push(ToClient.Explosion e) {
         double dx = body.x - e.x(), dy = body.y + .9 - e.y(), dz = body.z - e.z(), d = Math.max(.6, Math.sqrt(dx * dx + dy * dy + dz * dz)), range = e.power() * 2.2;

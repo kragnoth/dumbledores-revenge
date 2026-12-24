@@ -12,6 +12,7 @@ final class Swing {
         SHOVEL(.06, .08, .03, .13, p(.50, -.42, -.80, -18, -70, 0), p(.52, -.40, -.62, -34, -74, -6), p(.26, -.30, -1.10, -72, -84, 6)),
         SWORD(.08, .08, .02, .22, p(.50, -.42, -.80, -16, -64, 0), p(.70, -.26, -.74, 4, -50, -42), p(-.06, -.36, -.92, -66, -78, 58)),
         HAMMER(.22, .08, .09, .41, p(.50, -.42, -.80, -10, -72, 0), p(.44, -.08, -.66, 58, -78, 0), p(.20, -.32, -1.02, -96, -86, 6)),
+        HOE(.10, .07, .03, .15, p(.50, -.42, -.80, -14, -70, 0), p(.48, -.24, -.72, 38, -76, 0), p(.24, -.34, -1.04, -78, -84, 4)),
         CHISEL(.05, .05, .04, .08, p(.46, -.40, -.78, -40, -66, 0), p(.46, -.36, -.68, -30, -66, 0), p(.24, -.28, -.98, -62, -78, 0));
         final double wind, strike, stop, back; private final double[] rest, wound, hit;
         Kind(double wind, double strike, double stop, double back, double[] rest, double[] wound, double[] hit) { this.wind = wind; this.strike = strike; this.stop = stop; this.back = back; this.rest = rest; this.wound = wound; this.hit = hit; }
@@ -20,21 +21,21 @@ final class Swing {
         double total() { return contact() + stop + back; }
         static Kind of(int item) {
             if (item == Items.of(Items.Material.CHISEL)) return CHISEL;
-            return switch (Items.tool(item)) { case PICKAXE -> PICKAXE; case AXE -> AXE; case SHOVEL -> SHOVEL; case SWORD -> SWORD; case HAMMER -> HAMMER; case NONE -> HAND; };
+            return switch (Items.tool(item)) { case PICKAXE -> PICKAXE; case AXE -> AXE; case SHOVEL -> SHOVEL; case SWORD -> SWORD; case HAMMER -> HAMMER; case HOE -> HOE; case NONE -> HAND; };
         }
         /** The hand at a point of the stroke, from -1 wound up over 0 at rest to 1 on contact. */
         double[] pose(double k) { double[] to = k < 0 ? wound : hit, out = new double[6]; for (int i = 0; i < 6; i++) out[i] = rest[i] + (to[i] - rest[i]) * Math.abs(k); return out; }
     }
 
-    private Kind kind = Kind.HAND; private double t = -1, rate = 1, rest; private boolean queued, blow;
+    private Kind kind = Kind.HAND; private double t = -1, rate = 1, rest; private boolean queued, blow, digs;
 
-    /** A click. It is remembered during a stroke, and cuts the last third of the return short. */
+    /** A click. It is remembered during a stroke, and cuts the last third of the return short in the open air; digging keeps its beat, or fast clicking would dig faster. */
     void press() { queued = true; }
     /** Starts a stroke that only shows, such as a tap with the chisel. */
     void tap(Kind k) { if (t < 0 || t > kind.contact()) { start(k, 0); blow = false; } }
     /** No new stroke for a while. */
     void rest(double seconds) { rest = seconds; }
-    private void start(Kind k, double seconds) { kind = k; t = 0; rate = seconds > 0 ? k.total() / seconds : 1; queued = false; blow = true; }
+    private void start(Kind k, double seconds) { kind = k; t = 0; rate = seconds > 0 ? k.total() / seconds : 1; queued = false; blow = true; digs = seconds > 0; }
 
     /**
      * @param held whether the button is down  @param seconds for a whole stroke at a block, or 0 for the natural time in the open air
@@ -45,7 +46,7 @@ final class Swing {
         boolean wants = (held || queued) && rest == 0;
         if (t < 0) { if (wants) start(now, seconds); return false; }
         double before = t; t += dt * rate; boolean contact = blow && before < kind.contact() && t >= kind.contact();
-        if (t >= kind.total() || queued && rest == 0 && t > kind.total() - kind.back / 3) {
+        if (t >= kind.total() || queued && !digs && rest == 0 && t > kind.total() - kind.back / 3) {
             // Goes on without a jump, and keeps the beat when frames are uneven.
             double over = Math.max(0, t - kind.total()) / rate; if (wants) { start(now, seconds); t = Math.min(over * rate, kind.contact() * .5); } else t = -1;
         }
