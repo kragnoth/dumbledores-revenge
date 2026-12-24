@@ -18,6 +18,10 @@ final class Textures {
     }
     static final int CASING_HOLE = layer("casing_hole"), CHAIN = layer("chain"), MOTOR_HOLE = layer("motor_hole");
     static final int[] MATERIALS = java.util.Arrays.stream(Items.Material.values()).mapToInt(m -> layer("item_" + m.name().toLowerCase(Locale.ROOT))).toArray();
+    private static final int[] WHEAT = stages("wheat_crop_"), BARLEY = stages("barley_crop_");
+    private static int[] stages(String n) { int[] l = new int[Farming.STEPS + 1]; for (int i = 0; i < l.length; i++) l[i] = layer(n + i); return l; }
+    /** @param left steps it still has to grow */
+    static int crop(Block b, int left) { return (b == Block.BARLEY_CROP ? BARLEY : WHEAT)[Math.min(left, Farming.STEPS)]; }
     static final int GLOVE = layer("glove"), SLEEVE = layer("sleeve"), CRACKS = layer("cracks_1"); static { for (int i = 2; i <= Mining.STAGES; i++) layer("cracks_" + i); }
     /** Which dots of a picture are filled, for things held in the hand. */
     private static final Map<Integer, boolean[]> FILLED = new HashMap<>();

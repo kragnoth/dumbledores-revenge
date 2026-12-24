@@ -224,6 +224,13 @@ public final class Main {
         Block at = cw.world.get(t.x(), t.y(), t.z()), mine = Items.block(held()); boolean funnel = mine == Block.FUNNEL_IN || mine == Block.FUNNEL_OUT;
         // Funnels go onto chests, so only they need no sneaking there.
         if (!sneak && (at == Block.CHEST && !funnel || (at == Block.FUNNEL_IN || at == Block.FUNNEL_OUT) && !mine.machine() && mine != Block.CHEST || at == Block.BELT && mine == Block.AIR)) { if (!laying.touches()) return; link.send(new ToServer.Use(t.x(), t.y(), t.z(), held(), bag)); nextPlace += .2; return; }
+        if (Items.tool(held()) == Items.Tool.HOE || Farming.crop(held()) != Block.AIR) {
+            // Tufts and flowers are in the way of the ground below them.
+            int down = !at.solid() && !at.crop() && at.shape == Block.Shape.CROSS ? 1 : 0; if (bag && screen.count(held()) == 0) return;
+            if (Farming.act(cw.world, t.x(), t.y() - down, t.z(), held()) == Farming.Act.NONE) return;
+            if (Items.tool(held()) == Items.Tool.HOE) swing.tap(Swing.Kind.HOE); else renderer.poke = 0;
+            link.send(new ToServer.Use(t.x(), t.y() - down, t.z(), held(), bag)); return;
+        }
         // Pointing at a plant builds in its place, not beside it.
         Block b = Items.block(held()); if (b.shapeable()) { build(t, b); return; }
         boolean onto = cw.world.get(t.x(), t.y(), t.z()).replaceable(); if (bag && screen.count(held()) == 0) return; if (b == Block.AIR) return;
@@ -255,7 +262,7 @@ public final class Main {
     private void pick() {
         World.Hit t = target(); if (t == null) return;
         Block b = cw.world.get(t.x(), t.y(), t.z());
-        int[] bar = screen.hotbars[screen.row]; int item = Items.of(b);
+        int[] bar = screen.hotbars[screen.row]; int item = b.crop() ? Farming.seed(b) : b.farmland() ? Items.of(Block.FARMLAND) : Items.of(b);
         for (int i = 0; i < bar.length; i++) if (bar[i] == item) { screen.slot = i; break; }
         if (!Items.valid(item)) return;
         bar[screen.slot] = item; screen.families[screen.row][screen.slot] = Placing.family(cw.world.shape(t.x(), t.y(), t.z())).ordinal(); heldAt = glfwGetTime();

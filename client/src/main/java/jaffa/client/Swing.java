@@ -12,6 +12,7 @@ final class Swing {
         SHOVEL(.06, .08, .03, .13, p(.50, -.42, -.80, -18, -70, 0), p(.52, -.40, -.62, -34, -74, -6), p(.26, -.30, -1.10, -72, -84, 6)),
         SWORD(.08, .08, .02, .22, p(.50, -.42, -.80, -16, -64, 0), p(.70, -.26, -.74, 4, -50, -42), p(-.06, -.36, -.92, -66, -78, 58)),
         HAMMER(.22, .08, .09, .41, p(.50, -.42, -.80, -10, -72, 0), p(.44, -.08, -.66, 58, -78, 0), p(.20, -.32, -1.02, -96, -86, 6)),
+        HOE(.10, .07, .03, .15, p(.50, -.42, -.80, -14, -70, 0), p(.48, -.24, -.72, 38, -76, 0), p(.24, -.34, -1.04, -78, -84, 4)),
         CHISEL(.05, .05, .04, .08, p(.46, -.40, -.78, -40, -66, 0), p(.46, -.36, -.68, -30, -66, 0), p(.24, -.28, -.98, -62, -78, 0));
         final double wind, strike, stop, back; private final double[] rest, wound, hit;
         Kind(double wind, double strike, double stop, double back, double[] rest, double[] wound, double[] hit) { this.wind = wind; this.strike = strike; this.stop = stop; this.back = back; this.rest = rest; this.wound = wound; this.hit = hit; }
@@ -20,7 +21,7 @@ final class Swing {
         double total() { return contact() + stop + back; }
         static Kind of(int item) {
             if (item == Items.of(Items.Material.CHISEL)) return CHISEL;
-            return switch (Items.tool(item)) { case PICKAXE -> PICKAXE; case AXE -> AXE; case SHOVEL -> SHOVEL; case SWORD -> SWORD; case HAMMER -> HAMMER; case NONE -> HAND; };
+            return switch (Items.tool(item)) { case PICKAXE -> PICKAXE; case AXE -> AXE; case SHOVEL -> SHOVEL; case SWORD -> SWORD; case HAMMER -> HAMMER; case HOE -> HOE; case NONE -> HAND; };
         }
         /** The hand at a point of the stroke, from -1 wound up over 0 at rest to 1 on contact. */
         double[] pose(double k) { double[] to = k < 0 ? wound : hit, out = new double[6]; for (int i = 0; i < 6; i++) out[i] = rest[i] + (to[i] - rest[i]) * Math.abs(k); return out; }

@@ -140,6 +140,10 @@ final class Flora {
             if (col.biome == Biome.SWAMP && h < Terrain.SEA && h > Terrain.SEA - 4) { if (roll < .07) c.soft(wx, Terrain.SEA + 1, wz, Block.LILY_PAD); continue; }
             Block on = c.get(wx, h, wz);
             if (on == Block.SAND && col.biome == Biome.DESERT) { if (roll < .008) c.soft(wx, h + 1, wz, Block.DEAD_BUSH); continue; }
+            if (on == Block.GRASS || on == Block.SNOWY_GRASS) { // wild grain in small, scattered patches
+                double patch = t.strange.at(wx / 13.0, 27.5, wz / 13.0); Block grain = patch > (col.biome == Biome.PLAINS ? .46 : .54) && roll < .5 ? Farming.wild(col.biome, t.strange.at(wx / 120.0, 41.5, wz / 120.0)) : Block.AIR;
+                if (grain != Block.AIR) { c.soft(wx, h + 1, wz, grain); continue; }
+            }
             if (on != Block.GRASS) continue;
             double drift = t.strange.at(wx / 11.0, 3.5, wz / 11.0);
             if (drift > .28 && roll < (col.biome == Biome.PLAINS ? .3 : .1)) {

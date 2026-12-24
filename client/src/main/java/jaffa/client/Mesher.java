@@ -21,6 +21,8 @@ final class Mesher {
     private final byte[] blocks = new byte[LAYER * H], sky = new byte[LAYER * H], glow = new byte[LAYER * H];
     /** {@link Shapes} of each cell; mostly 0. */
     private final short[] shape = new short[LAYER * H]; private boolean shaped;
+    /** Steps that crops still have to grow, by cell; no entry for ripe ones. */
+    private final java.util.Map<Integer, Integer> stages = new java.util.HashMap<>();
     /** Which of the two lights is spreading now. */
     private byte[] light;
     private final int[][] tints = new int[4][256];
@@ -37,7 +39,8 @@ final class Mesher {
         for (int c = 0; c < 9; c++) for (int y = 0; y < H; y++) for (int z = 0; z < 16; z++)
             System.arraycopy(around[c], y << 8 | z << 4, blocks, y * LAYER + (c / 3 * 16 + z) * W + c % 3 * 16, 16);
         // A twig in the leaves counts as leaves for everything but its own picture.
-        if (shaped) for (int i = 0; i < shape.length; i++) if (shape[i] != 0 && Shapes.leafy(shape[i])) blocks[i] = Shapes.leaves(Block.of(blocks[i]), shape[i]).id();
+        stages.clear();
+        if (shaped) for (int i = 0; i < shape.length; i++) if (shape[i] != 0) { if (Shapes.leafy(shape[i])) blocks[i] = Shapes.leaves(Block.of(blocks[i]), shape[i]).id(); else if (Block.of(blocks[i]).crop()) { stages.put(i, (int) shape[i]); shape[i] = 0; } }
         daylight(); blocklight(); mixTints(biomes);
         solidN = waterN = 0; lights = new java.util.HashMap<>();
         for (int y = 0; y < H; y++) for (int z = 16; z < 32; z++) for (int x = 16; x < 32; x++) {
@@ -350,7 +353,7 @@ final class Mesher {
 
     /** A flat picture seen from both sides. Corners run from bottom left, anticlockwise, relative to the block's column. */
     private void card(Block b, int x, int y, int z, float... p) {
-        int layer = Textures.layer(b, 1); float l = sky(x, y, z) / 15f, g = glow(x, y, z) / 15f, t = tint(b, x, z);
+        int layer = b.crop() ? Textures.crop(b, stages.getOrDefault(y * LAYER + z * W + x, 0)) : Textures.layer(b, 1); float l = sky(x, y, z) / 15f, g = glow(x, y, z) / 15f, t = tint(b, x, z);
         for (int side = 0; side < 2; side++) for (int k = 0; k < 4; k++) {
             int c = side == 0 ? k : 3 - k;
             put(false, x - 16 + p[c * 3], p[c * 3 + 1], z - 16 + p[c * 3 + 2], c == 1 || c == 2 ? 1 : 0, c >= 2 ? 0 : 1, layer, l, b.light > 0 ? 1 : .92f, g, t);
@@ -358,7 +361,7 @@ final class Mesher {
     }
     private void cross(Block b, int x, int y, int z) {
         // Plants stand a little off centre, so meadows do not look like a grid.
-        int h = (x * 73 ^ z * 151) * 2654435 >>> 7; float ox = b.light > 0 ? 0 : (h & 7) / 28f - .125f, oz = b.light > 0 ? 0 : (h >> 3 & 7) / 28f - .125f, a = .1f, e = .9f;
+        int h = (x * 73 ^ z * 151) * 2654435 >>> 7; float ox = b.light > 0 || b.crop() ? 0 : (h & 7) / 28f - .125f, oz = b.light > 0 || b.crop() ? 0 : (h >> 3 & 7) / 28f - .125f, a = .1f, e = .9f;
         // On a slope they stand as deep as the ground is in the middle.
         int g = shapeAt(x, y - 1, z); float f = Shapes.ground(g) ? y - 1 + (float) Shapes.height(g, .5, .5) : y;
         card(b, x, y, z, a + ox, f, a + oz, e + ox, f, e + oz, e + ox, f + 1, e + oz, a + ox, f + 1, a + oz);
