@@ -13,7 +13,7 @@ public final class Items {
         COPPER_LUMP, TIN_LUMP, BRONZE_LUMP, DIAMOND_LUMP, COPPER_INGOT, TIN_INGOT, BRONZE_INGOT, DIAMOND, BUCKET, BUCKET_WATER, BUCKET_LAVA, APPLE, COOKED_MEAT,
         IRON_HELMET, IRON_CHESTPLATE, IRON_LEGGINGS, IRON_BOOTS,
         BRONZE_PICKAXE, BRONZE_AXE, BRONZE_SHOVEL, BRONZE_SWORD, BRONZE_HAMMER, DIAMOND_PICKAXE, DIAMOND_AXE, DIAMOND_SHOVEL, DIAMOND_SWORD, DIAMOND_HAMMER,
-        WOOL, /** for sheep */ SHEARS }
+        WOOL, /** for sheep */ SHEARS, /** goes on water */ RAFT }
     public enum Tool { NONE, PICKAXE, AXE, SHOVEL, SWORD, HAMMER, HOE }
     private static int hoe(int item) { int i = item - FIRST_MATERIAL - Material.WOODEN_HOE.ordinal(); return i >= 0 && i < 3 ? i : -1; }
     /** What kind of tool this is. */
@@ -136,6 +136,7 @@ public final class Items {
         craft(of(Material.STICK), 4, "P", "P");
         craft(of(Material.CHISEL), 1, "I", "/");
         craft(of(Material.BREAD), 1, "WWW"); craft(of(Material.BREAD), 1, "YYY");
+        craft(of(Material.RAFT), 1, "PPP", "LLL");
         craft(of(Material.SHEARS), 1, " I", "I ");
         craft(Block.TRELLIS, 4, "///", "/ /", "///");
         String heads = "POIZD";

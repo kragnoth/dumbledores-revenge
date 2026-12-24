@@ -1,3 +1,3 @@
 state: working
-now: 16 is ready with the newest main (peg drum, history, motor); 21 follows on top of it, then 25; the steady frames wait finished but for their pull request.
+now: 21 and 25 are ready, with main f8dfdb8 and the animals (17); the pull request of the steady frames is next.
 waiting: nothing

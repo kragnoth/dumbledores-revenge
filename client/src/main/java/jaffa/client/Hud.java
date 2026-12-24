@@ -63,8 +63,8 @@ final class Hud {
         if (!t.isEmpty() && s.bar.length > 0) { float tw = Ui.width(t) + 11; boolean beside = right + tw + 2 <= w; float x = beside ? right : 4, y = beside ? h - 22 : h - 86; Theme.plate(ui, x, y, tw, 15, Theme.SOFT); ui.text(t, x + 6, y + 4, Theme.TEXT); }
     }
 
-    /** What the player looks at. A plain block is only named for a moment; what turns, grows or opens stays. @param busy laying blocks, when names only get in the way  @param right where the map begins */
+    /** What the player looks at. A plain block is only named for a moment; what turns, grows, opens or lives stays. @param busy laying blocks, when names only get in the way  @param right where the map begins */
     void looks(Ui ui, Hover.Info i, double now, boolean busy, float right) {
-        String is = i == null ? "" : i.lines().getFirst(); if (!is.equals(looked)) { looked = is; lookedAt = now; } if (i == null || i.lines().size() == 1 && (busy || now - lookedAt > PLAIN)) return; Hover.draw(ui, i, right);
+        String is = i == null ? "" : i.lines().getFirst(); if (!is.equals(looked)) { looked = is; lookedAt = now; } if (i == null || i.item() != 0 && i.lines().size() == 1 && (busy || now - lookedAt > PLAIN)) return; Hover.draw(ui, i, right);
     }
 }

@@ -32,6 +32,7 @@ class HudTest {
         Hud h = new Hud(); Hover.Info stone = new Hover.Info(LOG, List.of("stone")), press = new Hover.Info(LOG, List.of("press", "not turning"));
         assertTrue(looks(h, stone, 1, false)); assertTrue(looks(h, stone, 3, false)); assertFalse(looks(h, stone, 4, false)); assertTrue(looks(h, press, 5, true)); assertTrue(looks(h, press, 50, true)); assertFalse(looks(h, stone, 51, true)); assertTrue(looks(h, stone, 51.5, false));
     }
+    @Test void anAnimalHasNoPictureAndStaysNamed() { Hud h = new Hud(); Hover.Info sheep = new Hover.Info(0, List.of("sheep")); assertTrue(looks(h, sheep, 1, true)); assertTrue(looks(h, sheep, 60, false)); Paper p = new Paper(426, 240); Hover.draw(p, sheep, 340); assertTrue(p.icons.isEmpty()); }
     private static boolean looks(Hud h, Hover.Info i, double now, boolean busy) { Paper p = new Paper(426, 240); h.looks(p, i, now, busy, 340); return !p.words.isEmpty(); }
     @Test void lettersAreReadableAtEverySize() {
         // Guides for readable text ask for 18 dots at a height of 1080, and 26 is better.

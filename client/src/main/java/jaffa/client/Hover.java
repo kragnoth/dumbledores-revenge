@@ -58,6 +58,18 @@ final class Hover {
         if (kind == Block.TNT) out.add("right click to light");
         return new Info(plant != null ? plant.item() : Items.of(kind), out);
     }
+    /** Whether this animal has a use for what is in the hand. */
+    static boolean helps(ClientWorld.Beast b, int held) {
+        if (b.pose == jaffa.core.creature.Animal.Pose.PERCH) return false;
+        return held == Items.of(Items.Material.WHEAT) || held == Items.of(Items.Material.SHEARS) && b.kind == jaffa.core.creature.Animal.SHEEP && (b.look & jaffa.core.creature.Animal.SHORN) == 0;
+    }
+    static String missing(int held) { return "No " + Ui.nice(Items.name(held)) + " in your bag."; }
+    /** @param held what is in the hand, for what a right click would do; @param have whether there is any of it, or it is free */
+    static Info about(ClientWorld.Beast b, int held, boolean have) {
+        boolean sheep = b.kind == jaffa.core.creature.Animal.SHEEP, shorn = (b.look & jaffa.core.creature.Animal.SHORN) != 0; List<String> out = new ArrayList<>(); out.add((sheep && shorn ? "shorn " : "") + Ui.nice(b.kind.name()));
+        if (b.pose == jaffa.core.creature.Animal.Pose.PERCH) out.add("quite at home here"); else if (helps(b, held)) out.add(!have ? "no " + Ui.nice(Items.name(held)) + " in your bag" : held == Items.of(Items.Material.WHEAT) ? "right click to feed" : "right click to shear");
+        return new Info(0, out);
+    }
     private static boolean paired(ClientWorld cw, World.Hit t, ClientWorld.Machine m) {
         int dx = m.axis == 2 ? 2 : 0, dz = 2 - dx;
         for (int s = -1; s <= 1; s += 2) {
@@ -67,11 +79,11 @@ final class Hover {
         return false;
     }
 
-    /** At the top in the middle, or as far left of the map as it must. */
+    /** An animal has no picture. At the top in the middle, or as far left of the map as it must. */
     static void draw(Ui ui, Info i, float right) {
-        List<String> t = i.lines(); float w = 0; for (String s : t) w = Math.max(w, Ui.width(Ui.first(s))); w = Math.min(w + 32, right - 6); float h = Math.max(18, 7 + t.size() * Ui.LINE), x = Math.max(2, (float) Math.floor(Math.min((ui.width() - w) / 2, right - 3 - w)));
-        Theme.plate(ui, x, 4, w, h, Theme.SOFT); ui.icon(i.item(), x + 13, 4 + Math.min(h / 2, 12), 15, 1);
-        for (int k = 0; k < t.size(); k++) ui.text(Font.cut(Ui.first(t.get(k)), w - 30), x + 25, 9 + k * Ui.LINE, k == 0 ? Theme.TEXT : Theme.QUIET);
+        List<String> t = i.lines(); int side = i.item() == 0 ? 7 : 25; float w = 0; for (String s : t) w = Math.max(w, Ui.width(Ui.first(s))); w = Math.min(w + side + 7, right - 6); float h = Math.max(18, 7 + t.size() * Ui.LINE), x = Math.max(2, (float) Math.floor(Math.min((ui.width() - w) / 2, right - 3 - w)));
+        Theme.plate(ui, x, 4, w, h, Theme.SOFT); if (i.item() != 0) ui.icon(i.item(), x + 13, 4 + Math.min(h / 2, 12), 15, 1);
+        for (int k = 0; k < t.size(); k++) ui.text(Font.cut(Ui.first(t.get(k)), w - side - 5), x + side, 9 + k * Ui.LINE, k == 0 ? Theme.TEXT : Theme.QUIET);
         ui.layer();
     }
 }

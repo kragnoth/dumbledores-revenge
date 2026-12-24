@@ -156,6 +156,7 @@ public final class Main {
         if (cw.mode != mode) enter(cw.mode);
         if (cw.teleport != null) {
             var t = cw.teleport; cw.teleport = null; player.body.x = t.x(); player.body.y = t.y(); player.body.z = t.z(); player.body.vx = player.body.vy = player.body.vz = 0;
+            if (player.raft != null) { player.getOff(); link.send(new ToServer.Leave()); } player.decks.forget();
             player.yaw = t.yaw(); player.pitch = t.pitch(); player.fly = mode.flies(); place = " - " + t.place().toLowerCase(Locale.ROOT).replace('_', ' ');
         }
         if (cw.bagChanged) { cw.bagChanged = false; cues.bag(cw); screen.bag(cw.bagItems, cw.bagCounts); }
@@ -179,9 +180,12 @@ public final class Main {
         cw.landings.clear();
         ClientWorld.Machine belt = cw.machine((int) Math.floor(player.body.x), (int) Math.floor(player.body.y - .1), (int) Math.floor(player.body.z)); double run = belt == null || belt.kind != Block.BELT ? 0 : Rules.beltSpeed(belt.speed);
         player.beltX = belt == null || belt.axis == 0 ? 0 : -run; player.beltZ = belt == null || belt.axis != 0 ? 0 : run;
-        for (double left = dt; left > 0; left -= 1 / 60.0) player.update(cw.world, wish, Math.min(left, 1 / 60.0));
+        Raft rode = rafts(dt); int rodeId = player.raftId;
+        for (double left = dt; left > 0; left -= 1 / 60.0) { double part = Math.min(left, 1 / 60.0); player.update(cw.world, wish, part); cues.moved(cw.world, player, part); }
+        if (player.fly && player.raft != null) player.getOff();
+        if (rode != null && player.raft == null) { link.send(new ToServer.Leave()); Rafting.Craft c = cw.rafts.all.get(rodeId); if (c != null) c.put(rode); } // here it is where it was ridden to, not where it was last heard of
         if (player.sprung != null) { Springs.Flight f = player.sprung; player.sprung = null; ClientWorld.Machine m = cw.machine(f.x, f.y, f.z); if (m != null) m.work = 1e-4f; cues.worked(cw, new ToClient.Work(f.x, f.y, f.z)); }
-        cues.moved(cw.world, player, dt); cues.around(cw, player, dt); weather.update(cw.world, cw.sky, player, dt);
+        cw.herd.update(dt); cues.animals(cw.herd, dt); for (Creatures.Look l : cw.herd.munches()) { renderer.burst(Block.WHEAT_CROP, l.x + Math.sin(l.facing) * .7, l.front(.7) + .1, l.z + Math.cos(l.facing) * .7, 3, .4); cues.munched(l); } cues.around(cw, player, dt); weather.update(cw.world, cw.sky, player, dt);
         link.send(new ToServer.Move(player.body.x, player.body.y, player.body.z, player.yaw, player.pitch));
         cw.schedule(player.body.x, player.body.z);
     }
@@ -199,7 +203,7 @@ public final class Main {
         int[] w = new int[1], h = new int[1]; glfwGetFramebufferSize(window, w, h);
         if (w[0] == 0 || h[0] == 0) return;
         preview(); arcs();
-        renderer.draw(cw, player, stage.style, opt.view, screenOpen || menu != null ? null : target(), w[0], h[0], dt); cw.music.play(cw, player, renderer.clock(), sounds); renderer.present(stage.style, w[0], h[0]);
+        renderer.draw(cw, player, stage.style, opt.view, screenOpen || menu != null || animal() != null ? null : target(), w[0], h[0], dt); cw.music.play(cw, player, renderer.clock(), sounds); renderer.present(stage.style, w[0], h[0]);
         if (spawned && map.update(cw, player.body.x, player.body.z, dt)) renderer.paint.map(map.pixels, Minimap.SIZE);
         stage.glass(w[0], h[0], menu != null ? Menu.LEAST : screenOpen ? Screen.LEAST : Hud.LEAST, this::overlay);
     }
@@ -229,7 +233,7 @@ public final class Main {
         double now = glfwGetTime(); if (screenOpen) { screen.draw(ui); return; }
         int x = (int) Math.floor(player.body.x), z = (int) Math.floor(player.body.z); Chunk c = cw.world.chunkAt(x, z);
         float right = map.draw(ui, player.yaw, c == null ? "" : Ui.title(Biome.of(c.biomes[(z & 15) << 4 | x & 15]).name()), x + " " + (int) Math.floor(player.body.y) + " " + z);
-        if (hover) hud.looks(ui, Hover.about(cw, Hover.look(cw.world, player, target())), now, now < nextPlace, right);
+        if (hover) { Herd.Hit a = animal(); hud.looks(ui, a != null ? Hover.about(a.beast(), held(), !bag || screen.count(held()) > 0) : Hover.about(cw, Hover.look(cw.world, player, target())), now, now < nextPlace, right); }
         boolean shapes = Items.block(held()).shapeable();
         if (held() != lastHeld) { lastHeld = held(); link.send(new ToServer.Hold(lastHeld)); hud.holds(held() == 0 ? "" : Ui.title(Items.name(held())) + (family() == Placing.Family.BLOCK || !shapes ? "" : ", " + Ui.nice(family().name())), shapes && settings.tips && !settings.learned.contains("shape") ? "[C] hold to choose a shape" : null, now); }
         if (shaping()) hud.holds("", null, -9);
@@ -241,13 +245,26 @@ public final class Main {
 
     private World.Hit target() { return !mode.touches() ? null : cw.world.raycast(player.body.x, player.eyeY(), player.body.z, player.lookX(), player.lookY(), player.lookZ(), Rules.REACH); }
 
+    /** The animal pointed at, or null. */
+    private Herd.Hit animal() { return mode.touches() ? aim().animal() : null; }
+    private Aim aim() { World.Hit t = target(); return Aim.at(cw.herd, cw.rafts, player, t == null ? Rules.REACH : Math.sqrt(Math.pow(t.px() - player.body.x, 2) + Math.pow(t.py() - player.eyeY(), 2) + Math.pow(t.pz() - player.body.z, 2))); }
+    /** The button went down on an animal, so until it is let go it neither digs nor lays. */
+    private boolean petting;
+
     private void act(double now, double dt) {
         boolean left = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS, right = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS;
         if (stale) { stale = left || right; left = right = false; }
         if (!left) nextBreak = 0;
-        if (left && !wasLeft && held() != CHISEL && !shaping()) swing.press(); wasLeft = left;
+        if (!left && !right) petting = false;
+        if (!petting && raftClick(left, right)) { petting = true; wasLeft = left; strike(dt, false); return; } // before the arm starts, or it would hit what is behind
+        boolean pressed = left && !wasLeft; if (pressed && held() != CHISEL && !shaping()) swing.press(); wasLeft = left;
         if (!right) { nextPlace = 0; laying.release(); }
         if (!left && !right) { filled.clear(); sweep = null; }
+        if ((left || right) && !petting) {
+            Herd.Hit a = animal();
+            if (a != null && pressed) { link.send(new ToServer.Strike(a.id())); petting = true; } else if (a != null && right && nextPlace == 0 && bag && screen.count(held()) == 0 && Hover.helps(a.beast(), held())) { console.add(Hover.missing(held())); petting = true; } else if (a != null && right && nextPlace == 0) { link.send(new ToServer.Tend(a.id(), owned(), bag)); petting = true; if (held() == Items.of(Items.Material.WHEAT)) cw.herd.offer(a.id()); } else if (a != null) { strike(dt, false); return; }
+        }
+        if (petting) { strike(dt, false); return; }
         if (held() == CHISEL) {
             World.Hit t = target(); boolean first = left ? nextBreak == 0 : nextPlace == 0;
             // It still opens chests and turns motors, but never digs.
@@ -258,10 +275,28 @@ public final class Main {
         strike(dt, left);
         if (right && now >= nextPlace) { nextPlace = now + REPEAT; use(); }
     }
+    /** Gets on or off as the server says; what the player rides now. */
+    private Raft rafts(double dt) {
+        Rafting r = cw.rafts; for (Rafting.Craft c : r.all.values()) c.age += dt; player.decks.all = r.all.values(); if (r.lost == player.raftId) player.getOff(); r.lost = -2;
+        Rafting.Craft on = r.all.get(r.boarded); r.boarded = -1; if (on != null) player.board(on.id, on.x, on.y, on.z, on.yaw);
+        return player.raft;
+    }
+    /** Whether the buttons went down on a raft, or to launch one. */
+    private static final int RAFT = Items.of(Items.Material.RAFT);
+    private boolean raftClick(boolean left, boolean right) {
+        if (!left && !right || !mode.touches()) return false;
+        World.Hit t = target(); Aim a = aim(); Rafting.Craft c = a.raft();
+        if (left ? wasLeft : nextPlace != 0) return false; // it was pressed for something else
+        if (c != null) { link.send(left ? new ToServer.TakeRaft(c.id) : new ToServer.Board(c.id)); return true; }
+        if (a.animal() != null || left || owned() != RAFT) return false;
+        World.Hit water = Hover.look(cw.world, player, t); if (water != null && cw.world.get(water.x(), water.y(), water.z()).liquid()) link.send(new ToServer.Launch(water.x(), water.y(), water.z(), player.yaw, bag));
+        return true;
+    }
     /** Moves the arm on. At a block it keeps the beat of digging, and quicker when building for free; in the open air each tool has its own weight. */
     private void strike(double dt, boolean held) {
         if (!mode.touches()) { renderer.swing = null; renderer.cracks = 0; return; }
-        World.Hit t = target(); boolean at = t != null && cw.world.get(t.x(), t.y(), t.z()).breakable();
+        // An arm swung at an animal must not dig what is behind it.
+        World.Hit t = petting || animal() != null ? null : target(); boolean at = t != null && cw.world.get(t.x(), t.y(), t.z()).breakable();
         boolean contact = swing.update(dt, held, Swing.Kind.of(owned()), !at ? 0 : bag ? Digging.SWING : REPEAT); cues.swung(swing, contact, t != null, player); if (contact && t != null) blow(t);
         renderer.swing = screenOpen ? null : swing; renderer.inHand = owned(); double now = glfwGetTime();
         renderer.cracks = t == null ? 0 : mining.cracks(t.x(), t.y(), t.z(), cw.world.get(t.x(), t.y(), t.z()), now); if (t != null) { renderer.crackX = t.x(); renderer.crackY = t.y(); renderer.crackZ = t.z(); }
@@ -458,7 +493,7 @@ public final class Main {
     }
     /** Shows what the next click would make. */
     private void preview() {
-        World.Hit t = screenOpen ? null : target(); cw.music.aimed = hole(t); if (t == null || !spawned) return;
+        World.Hit t = screenOpen || animal() != null ? null : target(); cw.music.aimed = hole(t); if (t == null || !spawned) return;
         Block b = Items.block(held());
         if (b.shapeable()) { int on = cw.world.shape(t.x(), t.y(), t.z()); if (!laying.outline() && family() == Placing.Family.BLOCK && (on == 0 || Shapes.fitting(on))) return; Placing.Plan p = plan(t, b); if (p != null) renderer.marks.add(new Renderer.Mark(p.x(), p.y(), p.z(), p.shape(), 0xD0FFFFFF)); return; }
         if (held() != CHISEL || !cw.world.get(t.x(), t.y(), t.z()).shapeable()) return;

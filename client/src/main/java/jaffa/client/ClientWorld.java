@@ -19,7 +19,10 @@ final class ClientWorld implements AutoCloseable {
     final Map<Integer, Fall> falls = new HashMap<>(); final List<Fall> landings = new ArrayList<>();
     /** An animal in view. p.. is where it was one message ago, age the seconds since, as for {@link Pile}. */
     static final class Beast { jaffa.core.creature.Animal kind; jaffa.core.creature.Animal.Pose pose; int look; double x, y, z, px, py, pz, age; float yaw, pyaw; }
+    /** The animals as they are drawn. */
+    final Herd herd = new Herd(this);
     final Map<Integer, Beast> animals = new HashMap<>();
+    final Rafting rafts = new Rafting();
     /** A tree or limb on its way down. The picture is made by the workers. */
     static final class Felled { ToClient.Fell what; volatile float[] mesh; double age; boolean thudded; }
     final List<Felled> felled = new ArrayList<>();
@@ -53,8 +56,10 @@ final class ClientWorld implements AutoCloseable {
     private final ThreadPoolExecutor pool = new ThreadPoolExecutor(workers, workers, 0, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), r -> { Thread t = new Thread(r, "mesher"); t.setDaemon(true); return t; });
     private volatile Throwable failure;
 
-    void receive(Link<ToClient, ToServer> link) {
-        for (ToClient m; (m = link.poll()) != null; ) switch (m) {
+    void receive(Link<ToClient, ToServer> link) { for (ToClient m; (m = link.poll()) != null; ) receive(m); }
+    void receiveAll(ToClient... messages) { for (ToClient m : messages) receive(m); }
+    private void receive(ToClient message) {
+        switch (message) {
             case ToClient.Welcome w -> welcome = w;
             case ToClient.ChunkData c -> { world.put(new Chunk(c.cx(), c.cz(), c.blocks(), c.biomes()).unpack(c.shapes())); machines.remove(Chunk.key(c.cx(), c.cz())); mapDirty.add(Chunk.key(c.cx(), c.cz())); touch(c.cx(), c.cz()); }
             case ToClient.Teleport t -> teleport = t;
@@ -86,6 +91,10 @@ final class ClientWorld implements AutoCloseable {
             case ToClient.AnimalMove a -> { Beast o = animals.get(a.id()); if (o != null) { o.px = o.x; o.py = o.y; o.pz = o.z; o.pyaw = o.yaw; o.x = a.x(); o.y = a.y(); o.z = a.z(); o.yaw = a.yaw(); o.age = 0; } }
             case ToClient.AnimalPose a -> { Beast o = animals.get(a.id()); if (o != null) { o.pose = jaffa.core.creature.Animal.Pose.values()[a.pose()]; o.look = a.look(); } }
             case ToClient.AnimalGone a -> animals.remove(a.id());
+            case ToClient.Raft r -> rafts.appear(r, welcome == null ? -1 : welcome.playerId());
+            case ToClient.RaftMove r -> rafts.moved(r);
+            case ToClient.RaftRider r -> rafts.rider(r, welcome == null ? -1 : welcome.playerId());
+            case ToClient.RaftGone r -> rafts.gone(r.id());
             case ToClient.Explosion e -> { tnt.remove(e.tntId()); explosions.add(e); }
             case ToClient.Tnt t -> {
                 Tnt o = tnt.get(t.id());

@@ -51,7 +51,7 @@ public final class World {
         double tx = first(ox, dx), ty = first(oy, dy), tz = first(oz, dz), t = 0;
         int nx = 0, ny = 0, nz = 0;
         while (t <= reach) {
-            if (get(x, y, z).target()) {
+            if (get(x, y, z).target() && (t > 0 || get(x, y, z) != Block.CLOUD)) { // out of a cloud one looks at what is beyond
                 int s = shape(x, y, z);
                 if (s == 0) return new Hit(x, y, z, nx, ny, nz, ox + dx * t, oy + dy * t, oz + dz * t);
                 double[] h = Shapes.ray(s, ox - x, oy - y, oz - z, dx, dy, dz);
