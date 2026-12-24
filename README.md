@@ -23,7 +23,7 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 | M / H | map size or off / hover text on or off |
 | Hold C with a block in hand | choose its shape with 1-9 or the wheel: block, slab, upright slab, stair, slope, gentle slope, strip, post, fence |
 | Chisel in hand | left takes a corner off, right puts one back; keep the button down and sweep to repeat it. Hold C: wheel turns the block, 1-9 gives it that shape |
-| Ctrl+Z | undo a change made with the chisel |
+| Ctrl+Z | undo a change made with the chisel, or put back what the hammer broke in the last 30 seconds, for what came out of it |
 | V | placing: by itself, precise, quick |
 | X | exact building: nothing joins or turns by itself |
 | B | switch between building for free and using up your bag |
@@ -33,7 +33,7 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 | Right / left mouse on a raft | get on / put it back into the bag |
 | W A S D, Space on a raft | push off and steer, get off; an empty raft can be stood on |
 | Right mouse on a door | open or close it |
-| Right mouse on a bed | come back here with `/home` |
+| Right mouse on a bed | come back here with `/home`; when it is dark, also lie down |
 | Right mouse with a bucket | fill it from still water or lava, or pour it out; one click each |
 | Walk or jump at a ladder | climb; left Shift holds on |
 | Right mouse on a funnel | let only the thing in hand through; again to clear |
@@ -77,7 +77,7 @@ For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch |
 Plains, snow, deserts and beaches roll in slopes; woods stay blocky. A slope gives a whole block when dug, and anything heavy put on it levels the ground beneath.
 
 ## Hands and tools
-- The hand shows what you hold. Every tool has its own stroke: wind-up, a quick strike, a short stop on contact, and the way back. Hammers are slow in the open air, swords sweep, shovels stab.
+- The hand shows what you hold. Every tool has its own stroke: wind-up, a quick strike, a short stop on contact, and the way back. A hammer breaks rock three by three, outlined beforehand, in three times what a pickaxe needs for one; left Shift takes one block. Hammers are slow in the open air, swords sweep, shovels stab.
 - Digging from the bag takes strokes. The right tool and better material need fewer; hands break everything, slowly. Cracks grow with each blow and heal after five seconds.
 - Building for free, everything comes off in one quick stroke, and so does whatever you laid in the last 30 seconds.
 - For pictures: `--hold ITEM`, and `--swing SECONDS` holds the button down that long.
@@ -113,7 +113,7 @@ Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the r
 In survival `/tp`, `/visit`, `/star` and changing time or weather are off. Commands: `/creative /survival /spectator /help /what /past /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /time /weather /star /bob /volume 0..10 /interface small|large|tips /clear /home` (`/clear` empties your bag, `/bob` turns the swaying view off or on, `/interface tips` the help for beginners).
 
 ## Sky
-A day takes 20 minutes and starts at eight in the morning. `/time` tells the hour, `/time set dusk` or `/time set 18:30` changes it, `/time stop` and `/time run` hold and free the clock.
+A day takes 20 minutes and starts at eight in the morning. When all who play lie in bed, it is dawn three seconds later; spectators do not count. Only the clock jumps: crops, furnaces, machines, storms and stars go on from where they were. `/time` tells the hour, `/time set dusk` or `/time set 18:30` changes it, `/time stop` and `/time run` hold and free the clock.
 Rain is a dark wall that comes over the horizon and walks across the land; it falls as snow in snowy land and as blown dust in the desert.
 `/weather rain` calls one from nearby, `/weather rain now` puts it overhead, `/weather clear` ends it, `/weather off` and `/weather on` switch weather for the world.
 Every 40 to 60 minutes a star falls, 120 to 250 blocks from someone. It leaves a crater with 6 to 12 stones that are too hot to dig for four to seven minutes, and smoke for ten.
