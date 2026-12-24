@@ -12,9 +12,11 @@ uniform bool uModel;                    // turns: only what the bake added to th
 const float BAKED[6] = float[](1., .5, .8, .8, .64, .64);
 uniform vec2 uLit;                    // light on a machine part; negative x = use the light in the vertices
 out vec3 vUv; out vec3 vLight; out vec3 vTint; out vec3 vRel;
+out vec3 vSurf;                        // place in the chunk, and 1 where water meets land
 void main() {
+    int way = int(aTint.a * 255. + .5) & 15; vSurf = vec3(aPos.xz, way == 14 ? 1. : way == 13 ? .45 : 0.);
     vec3 rel = uOffset + uTurn * aPos * uScale;
-    vUv = aUv; vLight = uLit.x < 0. ? aLight : vec3(uLit.x, aLight.y, uLit.y); int way = int(aTint.a * 255. + .5) & 15; vLight.y = !uModel ? aLight.y * uSide[way] : way < 6 ? aLight.y / BAKED[way] : 1.; vRel = rel; vTint = aTint.rgb * 255. / 127.;
+    vUv = aUv; vLight = uLit.x < 0. ? aLight : vec3(uLit.x, aLight.y, uLit.y); vLight.y = !uModel ? aLight.y * uSide[way] : way < 6 ? aLight.y / BAKED[way] : 1.; vRel = rel; vTint = aTint.rgb * 255. / 127.;
     float run = fract(aUv.z);                                 // running liquid: water .25, lava .4
     if (run > .1 && run < .2) vUv.y -= uSlide;                // top of a belt
     else if (run > .1) vUv.y -= uTime * (run > .3 ? .25 : 1.);

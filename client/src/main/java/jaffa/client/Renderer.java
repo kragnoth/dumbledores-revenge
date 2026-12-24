@@ -205,9 +205,10 @@ final class Renderer implements Ui {
         worldShader.set("uLit", -1, 0);
         if (cracks > 0) cracks(cw.world, ex, ey, ez);
         if (!under) { cw.stars.draw(worldShader, i -> starCards.get(i).draw(), ex, ey, ez, reach); worldShader.set("uFog", reach * style.fogStart, reach * style.fogEnd); }
-        worldShader.set("uScale", 1).set("uAlpha", .72f);
+        worldShader.set("uScale", 1).set("uAlpha", .72f).set("uWater", true);
         glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDisable(GL_CULL_FACE); glDepthMask(false);
         for (int i = seen.size() - 1; i >= 0; i--) { offset(seen.get(i).getKey(), ex, ey, ez); seen.get(i).getValue().water.draw(); }
+        worldShader.use().set("uWater", false);
         if (!under) heaven.fall(cw.world, flat, vp, ex, ey, ez);
         glDepthMask(true);
 

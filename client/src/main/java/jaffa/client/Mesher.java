@@ -171,6 +171,10 @@ final class Mesher {
         }
     }
 
+    /** Notes on corners of water that touch land, in place of a face; the second for water with land all round, which would be nothing but foam. */
+    static final int SHORE = 14, NARROW = 13;
+    /** Whether any of the cells round a corner of the water at x, z is land; ax, az is the one across. */
+    private boolean land(int ax, int y, int az, int x, int z) { return at(ax, y, z).solid() || at(x, y, az).solid() || at(ax, y, az).solid(); }
     private static final float[] CROWN = {1.2f, 1, .85f, .74f};
     /** Leaves get darker the more of them are above, so a crown looks round. */
     private void crown(int f, int x, int y, int z) {
@@ -185,11 +189,13 @@ final class Mesher {
         boolean w = b.fluid() == Block.WATER;
         // Sides of running liquid slide downwards; the fraction tells the shader how fast.
         float slide = !b.liquid() || b.source() || ny != 0 ? 0 : w ? .25f : .4f;
+        int coast = 0; if (w && f == 0) for (int c = 0; c < 4; c++) if (land(x + ((c == 1 || c == 2 ? 1 : -1) * rx + (c > 1 ? 1 : -1) * ux), y, z + ((c == 1 || c == 2 ? 1 : -1) * rz + (c > 1 ? 1 : -1) * uz), x, z)) coast |= 1 << c;
         for (int k = 0; k < 4; k++) {
             int c = k + start & 3; float r = c == 1 || c == 2 ? .5f : -.5f, u = c >= 2 ? .5f : -.5f;
             float py = y + .5f + ny * .5f + r * ry + u * uy;
             if (b.liquid() && py > y + .5f) py = y + surface(b, x, z, y, nx * .5f + r * rx + u * ux > 0 ? 1 : -1, nz * .5f + r * rz + u * uz > 0 ? 1 : -1);
-            put(w, x - 16 + .5f + nx * .5f + r * rx + u * ux, py, z - 16 + .5f + nz * .5f + r * rz + u * uz, r + .5f, .5f - u, layer + slide, lit[c], shade[c], warm[c], tint);
+            float to = w && f == 0 && (coast & 1 << c) != 0 ? look(tint, coast == 15 ? NARROW : SHORE) : tint;
+            put(w, x - 16 + .5f + nx * .5f + r * rx + u * ux, py, z - 16 + .5f + nz * .5f + r * rz + u * uz, r + .5f, .5f - u, layer + slide, lit[c], shade[c], warm[c], to);
         }
     }
     // ---- parts of blocks ----
