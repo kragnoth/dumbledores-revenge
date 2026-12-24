@@ -26,7 +26,7 @@ final class Flora {
     /** Trees that were there before this one and might touch it. */
     private static List<Tree> earlier(Terrain t, Tree g) {
         List<Tree> out = new ArrayList<>(); int ox = g.x >> 4, oz = g.z >> 4;
-        for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++) for (Tree o : grown(t, ox + dx, oz + dz)) { if (o == g) return out; if (o.near(g)) out.add(o); }
+        for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++) for (Tree o : grown(t, ox + dx, oz + dz)) { if (o.x == g.x && o.z == g.z) return out; if (o.near(g)) out.add(o); }
         return out;
     }
     private static List<Tree> grown(Terrain t, int ox, int oz) {
