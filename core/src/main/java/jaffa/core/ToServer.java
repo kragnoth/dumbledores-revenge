@@ -8,6 +8,10 @@ public sealed interface ToServer {
     record Dig(int x, int y, int z) implements ToServer {}
     /** The last blow has landed. Item is what is in the hand, 0 for nothing. */
     record Break(int x, int y, int z, int item) implements ToServer { public Break(int x, int y, int z) { this(x, y, z, 0); } }
+    /** The last blow of a hammer has landed: the block and those around it, across the axis of the blow (0 x, 1 y, 2 z). See {@link Hammer}. */
+    record Crush(int x, int y, int z, int axis, int item) implements ToServer {}
+    /** Puts back what a hammer broke around this block moments ago, for what came out of it. */
+    record Restore(int x, int y, int z, boolean bag) implements ToServer {}
     /** With bag set, the thing is taken from the player's bag; otherwise it is free, as this is a sandbox. Axis (0 x, 1 y, 2 z) only matters for machines. Shape is what the cell holds afterwards; it may add to a shape of the same block. */
     record Place(int x, int y, int z, byte block, byte axis, boolean bag, int shape) implements ToServer {
         public Place(int x, int y, int z, byte block, byte axis, boolean bag) { this(x, y, z, block, axis, bag, 0); }

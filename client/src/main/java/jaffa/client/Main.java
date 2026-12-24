@@ -274,12 +274,24 @@ public final class Main {
     }
     /** The moment a tool lands: chips, a crack or the break, all at once. */
     private void blow(World.Hit t) {
-        Block b = cw.world.get(t.x(), t.y(), t.z()); if (b == Block.AIR) return;
+        Block b = cw.world.get(t.x(), t.y(), t.z()); if (b == Block.AIR) return; List<int[]> nine = nine(t); if (!nine.isEmpty()) { crush(t, b, nine); return; }
         if (!mining.blow(t.x(), t.y(), t.z(), b, owned(), !bag, glfwGetTime())) { if (mining.began()) link.send(new ToServer.Dig(t.x(), t.y(), t.z())); renderer.chips(b, t, 6); cues.struck(b, t.x(), t.y(), t.z()); return; }
         if (bag) swing.rest(Digging.pause(mining.blows() * Digging.SWING));
         renderer.chips(b, t, 6); renderer.burst(b, t.x() + .5, t.y() + .5, t.z() + .5, bag ? 22 : 10, 1.5); cues.broke(b, t.x(), t.y(), t.z());
         cw.set(t.x(), t.y(), t.z(), Block.AIR); link.send(new ToServer.Break(t.x(), t.y(), t.z(), owned()));
     }
+    /** What the hammer in hand breaks here, or nothing if it does not or left Shift asks for one block only. */
+    private List<int[]> nine(World.Hit t) { return t == null || !Hammer.is(owned()) || glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS ? List.of() : Hammer.cells(cw.world, t.x(), t.y(), t.z(), way(t)); }
+    private static int way(World.Hit t) { return t.nx() != 0 ? 0 : t.ny() != 0 ? 1 : 2; }
+    private void crush(World.Hit t, Block b, List<int[]> nine) {
+        if (!mining.blow(cw.world, nine, way(t), owned(), !bag, glfwGetTime())) { if (mining.began()) link.send(new ToServer.Dig(t.x(), t.y(), t.z())); renderer.chips(b, t, 9); cues.struck(b, t.x(), t.y(), t.z()); return; }
+        if (bag) swing.rest(Digging.pause(mining.blows() * Digging.SWING));
+        renderer.chips(b, t, 6); cues.broke(b, t.x(), t.y(), t.z());
+        for (int[] c : nine) { renderer.burst(cw.world.get(c[0], c[1], c[2]), c[0] + .5, c[1] + .5, c[2] + .5, 7, 1.5); cw.set(c[0], c[1], c[2], Block.AIR); }
+        link.send(new ToServer.Crush(t.x(), t.y(), t.z(), way(t), owned())); undo.push(new int[]{t.x(), t.y(), t.z(), CRUSHED, -1, -1, (int) glfwGetTime()}); if (undo.size() > Rules.TAKE_BACK_COUNT) undo.removeLast();
+    }
+    /** Instead of a block, in what can be undone. */
+    private static final int CRUSHED = -1;
     private final Laying laying = new Laying();
     /** Whether the button may lay a block here now. Unlike opening a chest this is asked again in every frame. */
     private boolean lays(World.Hit t, int x, int y, int z) {
@@ -437,7 +449,10 @@ public final class Main {
     }
     private static boolean recent(int[] change) { return glfwGetTime() - change[6] < Rules.TAKE_BACK_SECONDS - 1; }
     private void undo() {
+        while (!undo.isEmpty() && undo.peek()[3] == CRUSHED && (!recent(undo.peek()) || !cw.world.get(undo.peek()[0], undo.peek()[1], undo.peek()[2]).replaceable())) undo.pop();
         if (undo.isEmpty()) return;
+        // It stays on the list until the blocks are back, as the bag may lack something yet.
+        if (undo.peek()[3] == CRUSHED) { link.send(new ToServer.Restore(undo.peek()[0], undo.peek()[1], undo.peek()[2], bag)); return; }
         int[] u = undo.pop(); Block b = Block.of(u[3]); if (cw.world.get(u[0], u[1], u[2]) != b || cw.world.shape(u[0], u[1], u[2]) != u[5]) { console.add("That block has changed since."); return; }
         int tool = !bag || screen.count(CHISEL) > 0 ? CHISEL : 0;
         int more = Shapes.volume(u[4]) - Shapes.volume(u[5]); if (tool == 0 || more > 0 && !affords(b, more) && !(recent(u) && affords(Items.crumbs(b), more))) { undo.push(u); console.add("That takes a chisel and the pieces again."); return; }
@@ -465,6 +480,7 @@ public final class Main {
     /** Shows what the next click would make. */
     private void preview() {
         World.Hit t = screenOpen || animal() != null ? null : target(); cw.music.aimed = hole(t); if (t == null || !spawned) return;
+        for (int[] c : nine(t)) renderer.marks.add(new Renderer.Mark(c[0], c[1], c[2], cw.world.shape(c[0], c[1], c[2]), 0xC0101010));
         Block b = Items.block(held());
         if (b.shapeable()) { int on = cw.world.shape(t.x(), t.y(), t.z()); if (!laying.outline() && family() == Placing.Family.BLOCK && (on == 0 || Shapes.fitting(on))) return; Placing.Plan p = plan(t, b); if (p != null) renderer.marks.add(new Renderer.Mark(p.x(), p.y(), p.z(), p.shape(), 0xD0FFFFFF)); return; }
         if (held() != CHISEL || !cw.world.get(t.x(), t.y(), t.z()).shapeable()) return;

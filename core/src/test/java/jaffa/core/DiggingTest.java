@@ -34,9 +34,21 @@ class DiggingTest {
         double wood = 3 * Digging.seconds(Block.LOG, NONE, 0), stone = 3 * Digging.seconds(Block.STONE, Items.of(Items.Material.WOODEN_PICKAXE)); assertTrue(wood + stone < 30, wood + " + " + stone);
         assertTrue(Digging.seconds(Block.STONE, NONE, 0) < 5, "buried without tools");
     }
+    @Test void aHammerIsForNineAndAPickaxeForOne() {
+        World w = new World(); w.put(new Chunk(0, 0)); for (int x = 0; x < 9; x++) for (int y = 0; y < 9; y++) for (int z = 0; z < 9; z++) w.set(x, y, z, Block.STONE);
+        Items.Material[] picks = {Items.Material.WOODEN_PICKAXE, Items.Material.STONE_PICKAXE, Items.Material.IRON_PICKAXE, Items.Material.DIAMOND_PICKAXE}, hammers = {Items.Material.WOODEN_HAMMER, Items.Material.STONE_HAMMER, Items.Material.IRON_HAMMER, Items.Material.DIAMOND_HAMMER};
+        for (int i = 0; i < 4; i++) {
+            double pick = Digging.seconds(Block.STONE, Items.of(picks[i])), one = Digging.seconds(Block.STONE, Items.of(hammers[i])); assertTrue(one > pick && one <= 2 * pick, "one block: " + one);
+            for (int axis = 0; axis < 3; axis++) { var c = Hammer.cells(w, 4, 4, 4, axis); assertEquals(9, c.size()); assertArrayEquals(new int[]{4, 4, 4}, c.getFirst()); for (int[] o : c) assertEquals(4, o[axis]); assertEquals(3 * pick, Hammer.blows(w, c, Items.of(hammers[i]), k -> false) * Digging.SWING, 1e-9); }
+        }
+        // The slowest of them sets the pace, and what is no rock stays out of it.
+        w.set(5, 5, 4, Block.IRON_ORE); assertEquals(9, Hammer.blows(w, Hammer.cells(w, 4, 4, 4, 2), Items.of(Items.Material.IRON_HAMMER), k -> false));
+        Block[] no = {Block.DIRT, Block.LOG, Block.PLANKS, Block.CHEST, Block.FURNACE, Block.OBSIDIAN, Block.BEDROCK, Block.HOT_METEOR}; for (int i = 0; i < 8; i++) { int k = i < 4 ? i : i + 1; w.set(3 + k % 3, 3 + k / 3, 4, no[i]); } assertEquals(1, Hammer.cells(w, 4, 4, 4, 2).size());
+        for (Block b : no) { w.set(4, 4, 4, b); assertTrue(Hammer.cells(w, 4, 4, 4, 2).isEmpty(), b.name()); }
+    }
     @Test void itemsAndOddTiersAreUnderstood() {
         assertEquals(.6, Digging.seconds(Block.STONE, Items.of(Items.Material.IRON_PICKAXE)), 1e-9); assertEquals(1.2, Digging.seconds(Block.LOG, Items.of(Items.Material.STONE_AXE)), 1e-9);
-        for (int item : new int[]{0, Items.of(Block.DIRT), Items.of(Items.Material.CHISEL), Items.of(Items.Material.IRON_HAMMER)}) assertEquals(3.6, Digging.seconds(Block.STONE, item), 1e-9);
+        for (int item : new int[]{0, Items.of(Block.DIRT), Items.of(Items.Material.CHISEL)}) assertEquals(3.6, Digging.seconds(Block.STONE, item), 1e-9);
         assertEquals(Digging.swings(Block.STONE, PICKAXE, 4), Digging.swings(Block.STONE, PICKAXE, 9), "beyond the best known it stays the best"); assertEquals(2, Digging.swings(Block.STONE, PICKAXE, 3)); assertEquals(12, Digging.swings(Block.STONE, PICKAXE, -1));
     }
     @Test void thePauseIsAFifthWithinLimits() {

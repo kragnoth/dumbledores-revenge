@@ -19,7 +19,7 @@ public final class Digging {
         LEAVES(Tool.HOE, 2, 1, 1, 1, Tool.AXE, Tool.SWORD), PULP(Tool.AXE, 2, 1, 1, 1, Tool.SWORD), JELLY(Tool.SHOVEL, 3, 2, 2, 1, Tool.SWORD),
         SNOW(Tool.SHOVEL, 2, 1, 1, 1), EARTH(Tool.SHOVEL, 3, 2, 2, 1, Tool.HOE), GRAVEL(Tool.SHOVEL, 4, 3, 2, 1, Tool.PICKAXE),
         TRUNK(Tool.AXE, 10, 6, 4, 2), JOINERY(Tool.AXE, 6, 4, 3, 2), WOODWORK(Tool.AXE, 4, 2, 2, 1, Tool.PICKAXE, Tool.HAMMER), METALWORK(Tool.PICKAXE, 4, 2, 2, 1, Tool.AXE, Tool.HAMMER),
-        ROCK(Tool.PICKAXE, 12, 5, 3, 2), HARD_ROCK(Tool.PICKAXE, 16, 8, 5, 3), OBSIDIAN(Tool.PICKAXE, 60, 40, 25, 12);
+        ROCK(Tool.PICKAXE, 12, 5, 3, 2, Tool.HAMMER), HARD_ROCK(Tool.PICKAXE, 16, 8, 5, 3, Tool.HAMMER), OBSIDIAN(Tool.PICKAXE, 60, 40, 25, 12);
         public final Tool tool; private final int[] swings; private final Set<Tool> helps;
         Matter(Tool tool, int hand, int wood, int stone, int iron, Tool... helps) { this.tool = tool; swings = new int[]{hand, wood, stone, iron}; this.helps = Set.of(helps); }
         /** Whether this tool is better than a bare hand here, if only a little. */
@@ -57,7 +57,10 @@ public final class Digging {
      */
     public static int swings(Block b, Tool tool, int tier) {
         Matter m = matter(b); int hand = m.swings[0]; if (!m.suits(tool)) return hand;
-        int right = m.swings[Math.max(0, Math.min(m.swings.length - 1, tier))]; if (tier > 3) right = (2 * right + 1) / 3; return tool == m.tool ? right : (hand + right) / 2;
+        int right = m.swings[Math.max(0, Math.min(m.swings.length - 1, tier))]; if (tier > 3) right = (2 * right + 1) / 3;
+        // One block of rock is work for a pickaxe; a hammer is made for nine, see Hammer.
+        if (tool == Tool.HAMMER && (m == Matter.ROCK || m == Matter.HARD_ROCK)) return Math.min(hand, right + (right + 1) / 2);
+        return tool == m.tool ? right : (hand + right) / 2;
     }
     /** Seconds until it breaks, endless if it never does. */
     public static double seconds(Block b, Tool tool, int tier) { int n = swings(b, tool, tier); return n == 0 ? Double.POSITIVE_INFINITY : n * SWING; }
