@@ -610,14 +610,14 @@ public final class GameServer implements AutoCloseable {
         }
         if (!s.mode.touches()) return; // who flies through walls has not been there
         Landmark m = terrain.at((int) Math.floor(s.x), (int) Math.floor(s.y), (int) Math.floor(s.z));
-        if (m != null && s.book.visit(m.kind())) { showBook(s); note(s, "A new stamp in your book: " + title(m) + "."); }
+        if (m != null && s.book.visit(m.kind())) { showBook(s); note(s, "Set foot there: " + title(m) + ". Stamped."); }
     }
     /** Believes the client that nothing is in the way, but not where the place is or where the player looks. */
     private void spot(Session s, ToServer.Spot o) {
         if (s.tall == null || !s.mode.touches()) return;
         for (Skyline.Tall t : s.tall) if (t.x() == o.x() && t.z() == o.z() && t.distance(s.x, s.z) <= Skyline.RANGE && Skyline.pointed(t, s.x, s.y + Rules.EYE, s.z, s.yaw, s.pitch)) {
             int from = Skyline.side(t.x(), t.z(), s.x, s.z); String name = title(new Landmark(t.kind(), t.x(), t.z(), t.ground(), 0));
-            if (s.book.see(t.kind(), from)) { showBook(s); note(s, "In your book: " + name + ", seen from the " + Skyline.WAYS[from] + "."); }
+            if (s.book.see(t.kind(), from)) { showBook(s); note(s, "Sighted: " + name + ", from the " + Skyline.WAYS[from] + ". It is in the book."); }
             return;
         }
     }
