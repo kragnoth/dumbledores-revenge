@@ -1,3 +1,3 @@
-state: working
-now: building the dungeon generator as pure Java in core (package jaffa.core.dungeon)
-waiting: nothing
+state: done
+now: the dungeon generator and 15 small ruins are finished and in pull request 9
+waiting: review by the main session
