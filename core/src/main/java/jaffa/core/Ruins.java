@@ -228,4 +228,18 @@ public final class Ruins {
         });
         return out;
     }
+
+    /** A chest with what was left in it. */
+    public record Find(int x, int y, int z, Map<Integer, Integer> items) {}
+    /** The chests that stand in the ruins of a chunk when it is new. */
+    public List<Find> finds(int cx, int cz) {
+        List<Find> out = new ArrayList<>();
+        for (Site s : in(cx, cz)) s.things(Block.CHEST, cx, cz, p -> {
+            int x = s.x + p[0], y = s.y + p[1], z = s.z + p[2]; Random r = new Random(t.mix(x, 1000 + y, z)); Map<Integer, Integer> items = new LinkedHashMap<>(); List<Hold> holds = s.ruin.holds();
+            for (Hold h : holds) if (r.nextInt(100) < h.percent()) items.merge(h.item(), h.least() + r.nextInt(h.most() - h.least() + 1), Integer::sum);
+            if (items.isEmpty() && !holds.isEmpty()) items.put(holds.getFirst().item(), holds.getFirst().least()); // never for nothing
+            out.add(new Find(x, y, z, items));
+        });
+        return out;
+    }
 }

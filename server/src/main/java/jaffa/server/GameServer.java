@@ -951,6 +951,7 @@ public final class GameServer implements AutoCloseable {
     /** Sets up what stands in the ruins of new land. The chunk is saved from then on, so this happens once. */
     private void furnish(Chunk c) {
         for (Gears.Part p : terrain.ruins.parts(c.cx, c.cz)) { gears.add(p); unsaved.add(Chunk.key(c.cx, c.cz)); }
+        for (Ruins.Find f : terrain.ruins.finds(c.cx, c.cz)) { Chest h = new Chest(); f.items().forEach(h::put); chests.put(Gears.key(f.x(), f.y(), f.z()), h); unsaved.add(Chunk.key(c.cx, c.cz)); }
     }
     private Chunk load(int cx, int cz) throws IOException {
         Chunk c = world.chunk(cx, cz);

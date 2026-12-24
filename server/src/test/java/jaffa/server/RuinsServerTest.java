@@ -27,6 +27,28 @@ class RuinsServerTest {
         }
     }
 
+    @Test void aChestIsFilledOnceAndStaysAsItWasLeft() throws Exception {
+        Ruins.Site m = new Terrain(42).ruins.mill(); int shaft = Items.of(Block.SHAFT), wheat = Items.of(Items.Material.WHEAT), x = m.x + 1, y = m.y + 1, z = m.z + 9; int[] left = new int[1];
+        for (int round = 0; round < 2; round++) try (GameServer s = new GameServer(dir, 42)) {
+            var a = new GameServerTest.Fake(s, "a", null); go(s, a, x + 2.5, y, z - .5);
+            for (int visit = 0; visit < 2; visit++) {
+                a.link.send(new ToServer.Use(x, y, z, 0, false)); run(s, 2, a); boolean first = round == 0 && visit == 0; assertEquals(first ? 1 : null, a.chest.get(shaft), "round " + round + ", visit " + visit);
+                if (first) { left[0] = a.chest.get(wheat) - 2; a.link.send(new ToServer.Stow(x, y, z, shaft, 1, false)); a.link.send(new ToServer.Stow(x, y, z, wheat, 2, false)); run(s, 2, a); assertEquals(1, a.bag.get(shaft)); }
+                assertEquals(left[0], a.chest.get(wheat));
+                if (visit == 0) { go(s, a, x + 400, 110, z); run(s, 120, a); go(s, a, x + 2.5, y, z - .5); } // long enough away for the land to be forgotten
+            }
+        }
+    }
+    @Test void whatChestsHoldIsModestAndNeverNothing() {
+        int chests = 0; for (long seed = 1; seed <= 3; seed++) {
+            Terrain t = new Terrain(seed); for (Ruins.Site s : t.ruins.in(-800, -800, 800, 800, 0)) for (int cx = s.x >> 4; cx <= s.x + s.wide - 1 >> 4; cx++) for (int cz = s.z >> 4; cz <= s.z + s.deep - 1 >> 4; cz++) for (Ruins.Find f : t.ruins.finds(cx, cz)) {
+                chests++; assertEquals(Block.CHEST, t.generate(cx, cz).get(f.x() & 15, f.y(), f.z() & 15), s.ruin.name()); assertFalse(f.items().isEmpty()); assertEquals(f, t.ruins.finds(cx, cz).stream().filter(q -> q.x() == f.x() && q.y() == f.y() && q.z() == f.z()).findFirst().orElseThrow());
+                assertTrue(f.items().values().stream().mapToInt(n -> n).sum() <= 40, s.ruin.name());
+            }
+        }
+        assertTrue(chests > 30, chests + " chests");
+    }
+
     /** A world as the version before ruins left it: its chunks stay, and what is new keeps away from them. */
     @Test void aWorldOfTheVersionBeforeOpensAsItIs() throws Exception {
         Ruins.Site m = new Terrain(42).ruins.mill();
