@@ -18,6 +18,6 @@ Where I had to choose:
 - Before the fire has worked on it, an empty hand gets the last piece back. Once it cooks, only digging it up does, and then everything comes out as it went in.
 - One bowl per thing that went in, so cooking makes no extra items.
 
-**Same recipe twice:** trellis (27) and ladder (9) are both `/ /`, `///`, `/ /`, found by a trial merge. `FittingsTest` checks for this. My advice: the ladder keeps it, the trellis becomes `/ /`, ` / `, `/ /` for 3. The same test also asks that every item from COPPER_LUMP on can be made, so once the crops stand behind mine, CABBAGE to GRAPES need adding to its exceptions.
+**Same recipe twice:** trellis (27) and ladder (9) are both `/ /`, `///`, `/ /`, found by a trial merge. `FittingsTest` checks for this. My advice: the ladder keeps it, the trellis becomes `/ /`, ` / `, `/ /` for 3.
 
 Still to do, once the note is there: types for the new crops (cabbage, tomato, pumpkin: veg; beans: hearty; grapes: fruit) with fried greens for the pan and hearty stew for the pot, the COOKWARE block and its shape, contents in the note and back after a restart, top face of the furnace for cookware and front for the furnace, digging up either of the two, the dish's name when pointing at the pot, eating, funnels last.
