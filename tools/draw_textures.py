@@ -33,6 +33,7 @@ R = {k: [rgb(c) for c in v.split()] for k, v in {
  "tilled": "#3A2413 #52341D #6B4327 #825533 #9A6A43", "mud": "#21140C #332013 #452C1B #573A25 #6D4B31", "wheat": "#6E4A12 #A8761F #D3A033 #E6BE52 #F4DB86", "barley": "#7A6636 #A8925A #CDB97E #E0D09C #F2E8C2", "shoot": "#22400F #37601A #4F8026 #6A9C36 #8AB850", "crust": "#4E2810 #7A431B #A8662B #C98A42 #E8C07C",
  "glove": "#3A2415 #56381F #74502E #8E6740 #AD8658", "linen": "#6F6A58 #9A937B #BDB59A #D2CBB2 #E6E0CC",
  "wooden": "#5A3E1C #96713A #B98F4F #CDA765 #DEBE82", "chipped": "#2F2C2A #5C5652 #827B76 #A19A94 #BDB6AF", "wrought": "#161B24 #465364 #8193A6 #BACAD8 #F6FBFF", "gem": "#0A3E4C #1F8798 #4FCBD6 #A4F0F0 #FFFFFF",
+ "redwood_end": "#5A2618 #8A4630 #AE6844 #C28460 #D6A27C", "silver_end": "#77766C #A3A194 #C9C7B8 #DDDBCE #F1EFE6", "great_end": "#3A2616 #64452A #87633E #A27E52 #BE9A6C",
  "ash": "#4A2E14 #7A5226 #96683A #AE8250 #C49A66", "oak": "#33200F #5C3A1C #7A5028 #966838 #B08048", "dusk": "#22182C #44304E #5E4568 #7A5E84 #97799E", "cord": "#4F4534 #B7A684 #E6DAB8",
  "wool": "#A79C8C #C9C0B0 #E2DBCD #F1ECE2 #FFFFFF",
  "meteor": "#1A1210 #33231E #4E382F #6B5042 #8A6B58"}.items()}
@@ -155,21 +156,18 @@ def log_side():
         for t in range(4): a[(y+t) % N, (x + t//2) % N] = 0
     return a
 def log_end(bark="bark", wood="wood"):
-    b, w = R[bark], R[wood]; img = np.zeros((N, N, 3), np.uint8)
-    def pent(x, y): 
-        ang = math.atan2(y, x) + math.pi/2; s = 2*math.pi/5
-        return math.hypot(x, y) * (0.45 + 0.55*math.cos((ang + s/2) % s - s/2) / math.cos(math.pi/5))
+    """Five-sided year rings, light and dark in turn, with a rim of bark lit from the upper left."""
+    b, w = R[bark], R[wood]; img = np.zeros((N, N, 3), np.uint8); s = 2*math.pi/5
     for y in range(N):
         for x in range(N):
             e = min(x, y, N-1-x, N-1-y)
             if e < 3: c = b[0] if e == 2 or (x*5 + y*3) % 17 == 0 else b[3] if (x + y < N and e == 0) else b[2] if x + y < N else b[1]
             else:
-                r = pent(x - 15, y - 16); q = r % 4.2
-                c = w[1] if r < 1.8 or (q < 1.05 and r > 3) else w[3] if x + y < 30 else w[2]
-                if e == 3 and x + y < 30: c = w[4]
+                X, Y = x - 14.5, y - 16.5; g = math.atan2(Y, X) + math.pi/2; r = math.hypot(X, Y)*(.55 + .45*math.cos((g + s/2) % s - s/2)/math.cos(math.pi/5)); n = int(r//3.4)
+                c = w[4] if min(x, y) == 3 and x + y < 26 else w[1] if max(x, y) == 28 or r < 1.8 or r % 3.4 < 1 and n else w[3 if n % 2 else 2]
             img[y, x] = c
-    for x, y, dx, dy in ((26, 7, -1, .55), (6, 27, .7, -1)):
-        for _ in range(6): img[round(y), round(x)] = w[0]; x += dx; y += dy
+    for x, y, dx, dy, k in ((27, 8, -1, .4, 9), (9, 28, .35, -1, 6)):
+        for _ in range(k): img[round(y), round(x)] = w[0]; x += dx; y += dy
     return img
 def leaves(ramp="leaf"):
     a = np.full((N, N), -1); rng = np.random.default_rng(33)
@@ -1057,11 +1055,11 @@ def build():
      "marble": ramped(marble(s), "marble"), "basalt": ramped(cobble(), "basalt"), "lava": lava(), "oil": oil(), "cactus_side": cactus(False), "cactus_top": cactus(True),
      "tall_grass": tuft(R["tuft"]), "dandelion": flower("dandelion", [(8, 14), (15, 8), (22, 12), (26, 19)]), "rose": flower("rose", [(7, 17), (13, 9), (20, 14), (26, 10)]),
      "indigo": flower("indigo", [(9, 11), (17, 6), (24, 13), (15, 17)]), "dead_bush": dead_bush(), "lily_pad": lily(), "vines": vines(),
-     "redwood_side": ramped(log_side(), "redwood"), "redwood_end": log_end("redwood"), "redwood_leaves": crown(redwood(), "redwood_leaf"), "pine_leaves": crown(pine(), "pine_leaf"),
+     "redwood_side": ramped(log_side(), "redwood"), "redwood_end": log_end("redwood", "redwood_end"), "redwood_leaves": crown(redwood(), "redwood_leaf"), "pine_leaves": crown(pine(), "pine_leaf"),
      "slimy_grass_top": ramped(grass_top(), "slime_grass"), "slime_dirt": ramped(d, "slime_dirt"), "slimy_leaves": leaves("slime_leaf"), "congealed_slime": ramped(slime_block(), "slime"),
      "slimy_tuft": tuft(R["slime_leaf"]), "roof_tile": ramped(roof(), "roof"), "screen_wall": ramped(screen(), "screen"), "meteor": meteor(cobble()),
-     "obsidian": obsidian(), "silverwood_side": ramped(log_side(), "silver"), "silverwood_end": log_end("silver"), "silverwood_leaves": crown(silver(), "silver_leaf"),
-     "greatwood_side": ramped(log_side(), "great"), "greatwood_end": log_end("great"), "greatwood_leaves": crown(great(), "great_leaf"), "shimmerleaf": shimmerleaf(),
+     "obsidian": obsidian(), "silverwood_side": ramped(log_side(), "silver"), "silverwood_end": log_end("silver", "silver_end"), "silverwood_leaves": crown(silver(), "silver_leaf"),
+     "greatwood_side": ramped(log_side(), "great"), "greatwood_end": log_end("great", "great_end"), "greatwood_leaves": crown(great(), "great_leaf"), "shimmerleaf": shimmerleaf(),
      "shale": ramped(strata((2, 7, 15, 20, 28), 3), "shale"), "limestone": ramped(strata((4, 14, 19, 29), 8), "limestone"), "claystone": ramped(strata((1, 10, 16, 25), 5), "claystone"),
      "belt": ramped(belt(), "belt"), "funnel": machine("steel", "brass", "brass"), "spring_plate": spring(True), "spring_top": spring(False), "spring_rim": spring_rim(), "peg_drum": ramped(peg_drum(), "great"), "chime": planar("wheel"), "peg": peg_brass(), "chest_top": chest(False), "chest_side": chest(True),
      "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, n) for n in TIERS for k in ("pickaxe", "axe", "shovel", "sword", "hammer")}, **{f"item_{n}_hoe": tool("hoe", n) for n in ("wooden", "stone", "iron")}, "item_stick": stick(), "item_chisel": tool("chisel", "iron"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot("iron"), "item_iron_plate": plate(),
