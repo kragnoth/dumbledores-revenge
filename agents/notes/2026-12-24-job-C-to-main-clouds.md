@@ -11,7 +11,7 @@ for main: clouds you sink into: the block is built, the banks are yours
 - **Not firm ground** for plants, sand and anything that asks `solid`, `opaque`, `carries` or `standsOn`.
 
 ## At the merge
-- `Digging.matter`: change `case SNOW -> Matter.SNOW;` to `case SNOW, CLOUD -> Matter.SNOW;`. Soft, and a shovel helps.
+- `Digging.matter`: done here, `case SNOW, CLOUD -> Matter.SNOW;`. Soft, and a shovel helps.
 - `Block.replaceable()` is changed here and on `agent/job-D`; it needs both: `!solid() && this != CLOUD && shape != FITTING`.
 - `Mesher`: two small additions in one place, `CLOUD` beside `CUBE, LIQUID`, and no faces between two clouds. For job A, who works in that file.
 - `Renderer`: three words where the view under water is coloured, so that it is white inside. The drawing of chunks is untouched.

@@ -1,3 +1,3 @@
-state: working
-now: Clouds are in a pull request; next agent/herds takes in agent/farming.
-waiting: nothing
+state: done
+now: agent/herds, agent/raft and agent/clouds all stand on agent/farming; pull requests 16, 21 and 25.
+waiting: review
