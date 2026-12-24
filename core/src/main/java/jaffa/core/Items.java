@@ -62,8 +62,12 @@ public final class Items {
     }
 
     private static final Map<Integer, Integer> PRESS = Map.of(of(Material.IRON_INGOT), of(Material.IRON_PLATE), of(Block.SAND), of(Block.SANDSTONE), of(Block.GRASS), of(Block.DIRT));
-    private static final Map<Integer, Integer> SMELT = Map.of(of(Material.CRUSHED_IRON), of(Material.IRON_INGOT), of(Block.IRON_ORE), of(Material.IRON_INGOT), of(Block.COBBLESTONE), of(Block.STONE), of(Block.LOG), of(Material.COAL),
-        of(Material.COPPER_LUMP), of(Material.COPPER_INGOT), of(Material.TIN_LUMP), of(Material.TIN_INGOT), of(Material.BRONZE_LUMP), of(Material.BRONZE_INGOT), of(Block.SAND), of(Block.GLASS));
+    private static final Block[] LOGS = {Block.LOG, Block.REDWOOD_LOG, Block.SILVERWOOD_LOG, Block.GREATWOOD_LOG};
+    /** Rock that gives itself when dug, but serves as well as cobblestone. */
+    private static final Block[] ROCKS = {Block.MARBLE, Block.BASALT, Block.SHALE, Block.LIMESTONE, Block.CLAYSTONE};
+    private static final Map<Integer, Integer> SMELT = new HashMap<>(Map.of(of(Material.CRUSHED_IRON), of(Material.IRON_INGOT), of(Block.IRON_ORE), of(Material.IRON_INGOT), of(Block.COBBLESTONE), of(Block.STONE),
+        of(Material.COPPER_LUMP), of(Material.COPPER_INGOT), of(Material.TIN_LUMP), of(Material.TIN_INGOT), of(Material.BRONZE_LUMP), of(Material.BRONZE_INGOT), of(Block.SAND), of(Block.GLASS)));
+    static { for (Block b : LOGS) SMELT.put(of(b), of(Material.COAL)); }
     private static final Map<Integer, Result> CRUSH = Map.of(of(Block.IRON_ORE), new Result(of(Material.CRUSHED_IRON), 2, .75), of(Block.COAL_ORE), new Result(of(Material.COAL), 3, .5),
         of(Block.STONE), new Result(of(Block.COBBLESTONE), 1, 1), of(Block.COBBLESTONE), new Result(of(Block.SAND), 1, 1), of(Block.SANDSTONE), new Result(of(Block.SAND), 1, 1), of(Block.METEOR), new Result(of(Material.CRUSHED_IRON), 4, .5));
     /** 0 if pressing does nothing. */
@@ -116,7 +120,9 @@ public final class Items {
         CRAFT.add(new Recipe(Method.CRAFT, g, new Result(out, count, 1)));
     }
     static {
-        craft(Block.PLANKS, 4, "L");
+        for (Block b : LOGS) CRAFT.add(new Recipe(Method.CRAFT, new int[][]{{of(b)}}, new Result(of(Block.PLANKS), 4, 1)));
+        for (Block b : ROCKS) CRAFT.add(new Recipe(Method.CRAFT, new int[][]{{of(b)}}, new Result(of(Block.COBBLESTONE), 1, 1)));
+        craft(of(Material.IRON_PLATE), 1, "II"); // beaten by hand, for the first press; that needs only half the iron
         craft(Block.SHAFT, 8, "I", "I");
         craft(Block.COG, 1, "P", "S"); craft(Block.LARGE_COG, 1, "P", "S", "P");
         craft(Block.GEARBOX, 1, " C ", "CPC", " C "); craft(Block.CHAIN_DRIVE, 2, "#S#");

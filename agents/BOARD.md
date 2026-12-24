@@ -10,7 +10,7 @@
 | Trees with branches, felling, soft ground, ruins | main | waiting | shaped blocks | |
 | Tools, ores, furnace, missing recipes | main | waiting | shaped blocks | |
 | Weight, swing, sound | main | waiting | feel notes, tools | |
-| Job D: loot and dungeon design, dungeon generator, small ruins, everyday things | job D agent | done | review | `research/design/LOOT_AND_DUNGEONS.md`, `core/.../dungeon`, `core/.../ruins` |
+| Job D: loot and dungeon design, dungeon generator, small ruins, everyday things, skyline, cooking and eating | job D agent | done | review | `research/design/LOOT_AND_DUNGEONS.md`, `core/.../dungeon`, `core/.../ruins` |
 | Hallmarked-style loot, generated dungeons, adventure | main | waiting | weight and tools | |
 | Belts, funnels, chests, cliffs, biome colours, `/what` | main | done | | |
 | Job A: playtest our own game | job A | done | user's approval of the pull request; `agents/notes/job-A-bugs.md` waits for main | `research/feel/PLAYTEST_OUR_GAME.md` |
