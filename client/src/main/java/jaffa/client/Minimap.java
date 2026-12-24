@@ -15,6 +15,9 @@ final class Minimap {
 
     void zoom() { scale = scale == 0 ? 1 : scale == 4 ? 0 : scale * 2; wait = 0; }
 
+    /** The next {@link #update} looks anew. */
+    void again() { wait = 0; }
+
     /** Returns true when the picture changed. */
     boolean update(ClientWorld cw, double x, double z, double dt) {
         for (long k : cw.mapDirty) tiles.remove(k);

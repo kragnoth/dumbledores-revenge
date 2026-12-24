@@ -31,8 +31,12 @@ final class Renderer {
     final List<Mark> marks = new ArrayList<>();
     /** Small floating dots to draw this frame: x, y, z, size. */
     final List<double[]> dots = new ArrayList<>();
+    private final Drawable[] tongues = new Drawable[Tune.NOTES];
     private final List<Drawable> materials = new ArrayList<>(), starCards = new ArrayList<>();
     private double clock;
+    /** Seconds the machines have been turning. */
+    double clock() { return clock; }
+    private final Map<String, Drawable> tunes = new HashMap<>();
     private final List<Bit> bits = new ArrayList<>();
     private final java.util.Random random = new java.util.Random();
     private int fbo, colour, depth, w, h;
@@ -63,6 +67,7 @@ final class Renderer {
         glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_FLOAT, false, 28, 12);
         for (Block b : Block.values()) if (b != Block.AIR) cubes.put(b, upload(b.machine() ? Models.icon(b) : b.shape == Block.Shape.FITTING ? Models.card(Textures.layer(b, 1)) : Mesher.cube(b)));
         for (Models.Part p : Models.Part.values()) models.put(p, upload(Models.build(p)));
+        for (int n = 0; n < tongues.length; n++) tongues[n] = upload(Models.tongueOf(n));
         for (int layer : Textures.MATERIALS) materials.add(upload(Models.card(layer)));
         for (int layer : Textures.STARS) starCards.add(upload(Models.card(layer)));
         glEnable(GL_CULL_FACE); glDepthFunc(GL_LEQUAL); // the grass fringe is drawn exactly on top of its block
@@ -90,6 +95,20 @@ final class Renderer {
             ChunkMesh old = chunks.put(b.key(), new ChunkMesh(upload(b.mesh().solid()), upload(b.mesh().water()), b.mesh().light()));
             if (old != null) old.free();
         }
+    }
+
+    /** Lets go of everything that belongs to one world, before another is shown. */
+    void forget() {
+        for (ChunkMesh m : chunks.values()) m.free(); chunks.clear(); for (Drawable d : trees.values()) d.free(); trees.clear(); bits.clear(); marks.clear(); dots.clear();
+        shake = 0; swing = null; cracks = 0; inHand = shown = 0; poke = 9; handSet = airSet = false;
+    }
+    private ClientWorld nowhere;
+    /** Only the sky. */
+    void empty(Style style, int winW, int winH, double dt) {
+        if (nowhere == null) nowhere = new ClientWorld(); resize(Math.max(1, Math.round((float) winW / winH * style.lines)), style.lines); clock += dt;
+        heaven.update(nowhere, 0, 80, 0, rgb(Biome.PLAINS.skyHigh), rgb(Biome.PLAINS.skyLow), dt);
+        Matrix4f vp = new Matrix4f().perspective(Math.toRadians(70f), (float) w / h, .05f, 300).rotateX(Math.toRadians(-14f)).rotateY(Math.toRadians((float) (clock * 1.5 % 360)));
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo); glViewport(0, 0, w, h); glDepthMask(true); glClear(GL_DEPTH_BUFFER_BIT); glDisable(GL_DEPTH_TEST); glDisable(GL_BLEND); heaven.sky(vp, null, emptyVao); glEnable(GL_CULL_FACE);
     }
 
     private void resize(int nw, int nh) {
@@ -328,6 +347,16 @@ final class Renderer {
                         worldShader.set("uOffset", (float) (x + .5 - ex), (float) (foot + way * .045 - ey), (float) (z + .5 - ez)); models.get(Models.Part.SPRING_BASE).draw();
                         for (int c = 0; c < 3; c++) { worldShader.set("uTurn", new Matrix3f(turn).rotateY(c * .55f)).set("uOffset", (float) (x + .5 - ex), (float) (foot + way * (.09 + (high - .15) * (c + .5) / 3) - ey), (float) (z + .5 - ez)); models.get(Models.Part.SPRING_COIL).draw(); }
                         boolean side = f > Springs.DOWN; worldShader.set("uTurn", side ? new Matrix3f(turn).rotateZ(-.09f) : turn).set("uOffset", (float) (x + .5 - ex), (float) (foot + way * high - ey), (float) (z + .5 - ez)); models.get(side ? Models.Part.SPRING_ARROW : Models.Part.SPRING_PLATE).draw();
+                    }
+                    case PEG_DRUM -> {
+                        Tune t = cw.music.tunes.get(Gears.key(x, y, z)); int turn = t == null ? 0 : t.turn * 90; part(Models.Part.PEG_DRUM, q.axis, q.speed, turn);
+                        if (t != null && !t.empty()) { if (tunes.size() > 200) { tunes.values().forEach(Drawable::free); tunes.clear(); } tunes.computeIfAbsent(Arrays.toString(t.pegs), k -> upload(Models.pegs(t))).draw(); }
+                        Music.Hole h = cw.music.aimed;
+                        if (h != null && h.note() >= 0 && h.x() == x && h.y() == y && h.z() == z) { worldShader.set("uFlash", .55f); tunes.computeIfAbsent(h.step() + "/" + h.note(), k -> upload(Models.pegOf(h.step(), h.note()))).draw(); worldShader.set("uFlash", 0); }
+                    }
+                    case CHIME -> {
+                        part(Models.Part.CHIME, q.axis, 0, 0);
+                        for (int n = 0; n < Tune.NOTES; n++) { worldShader.set("uTurn", Models.towards(q.axis).rotateY((float) Math.toRadians(cw.music.bent(x, y, z, n, clock)))); tongues[n].draw(); }
                     }
                     case SHAFT -> part(Models.Part.SHAFT, q.axis, q.speed, 0);
                     // Neighbouring cogs sit half a tooth apart, so that they mesh.

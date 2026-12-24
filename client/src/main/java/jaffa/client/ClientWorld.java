@@ -17,12 +17,15 @@ final class ClientWorld implements AutoCloseable {
     /** A block on its way down. landed is the speed it hit the ground with, 0 before that; it stays in view until the ground is redrawn. */
     static final class Fall { Block block; int shape; double x, y, z, px, py, pz, age, landed, after; }
     final Map<Integer, Fall> falls = new HashMap<>(); final List<Fall> landings = new ArrayList<>();
+    /** An animal in view. p.. is where it was one message ago, age the seconds since, as for {@link Pile}. */
+    static final class Beast { jaffa.core.creature.Animal kind; jaffa.core.creature.Animal.Pose pose; int look; double x, y, z, px, py, pz, age; float yaw, pyaw; }
+    final Map<Integer, Beast> animals = new HashMap<>();
     /** A tree or limb on its way down. The picture is made by the workers. */
     static final class Felled { ToClient.Fell what; volatile float[] mesh; double age; boolean thudded; }
     final List<Felled> felled = new ArrayList<>();
     static final class Tnt { double x, y, z, px, py, pz; int fuse; double age; }
 
-    final World world = new World(); final Sky sky = new Sky(); final FallingStars stars = new FallingStars();
+    final World world = new World(); final Sky sky = new Sky(); final FallingStars stars = new FallingStars(); final Music music = new Music();
     /** Chunks whose look from above may have changed. */
     final Set<Long> mapDirty = new HashSet<>();
     final List<ToClient.Chest> chests = new ArrayList<>();
@@ -65,6 +68,7 @@ final class ClientWorld implements AutoCloseable {
             }
             case ToClient.Machine m2 -> { Block b = world.get(m2.x(), m2.y(), m2.z()); if (b.machine()) { Machine was = machine(m2.x(), m2.y(), m2.z()), now = new Machine(b, m2.axis(), m2.speed(), m2.item()); if (was != null && (b != Block.CRAFTER || m2.item() != 0)) now.work = was.work; place(m2.x(), m2.y(), m2.z(), now); } }
             case ToClient.Mode k -> mode = k.mode();
+            case ToClient.Drum d -> music.tunes.put(Gears.key(d.x(), d.y(), d.z()), new Tune(d.pegs(), d.turn()));
             case ToClient.Sky s -> sky.hear(s);
             case ToClient.Star s -> stars.hear(s);
             case ToClient.Work w -> { Machine q = machine(w.x(), w.y(), w.z()); if (q != null) q.work = 1e-4f; works.add(w); }
@@ -78,6 +82,10 @@ final class ClientWorld implements AutoCloseable {
                 if (p == null) { p = new Pile(); p.x = d.x(); p.y = d.y(); p.z = d.z(); piles.put(d.id(), p); }
                 p.px = p.x; p.py = p.y; p.pz = p.z; p.x = d.x(); p.y = d.y(); p.z = d.z(); p.item = d.item(); p.count = d.count(); p.age = 0;
             }
+            case ToClient.Animal a -> { Beast o = new Beast(); o.kind = jaffa.core.creature.Animal.values()[a.kind()]; o.pose = jaffa.core.creature.Animal.Pose.values()[a.pose()]; o.look = a.look(); o.x = o.px = a.x(); o.y = o.py = a.y(); o.z = o.pz = a.z(); o.yaw = o.pyaw = a.yaw(); animals.put(a.id(), o); }
+            case ToClient.AnimalMove a -> { Beast o = animals.get(a.id()); if (o != null) { o.px = o.x; o.py = o.y; o.pz = o.z; o.pyaw = o.yaw; o.x = a.x(); o.y = a.y(); o.z = a.z(); o.yaw = a.yaw(); o.age = 0; } }
+            case ToClient.AnimalPose a -> { Beast o = animals.get(a.id()); if (o != null) { o.pose = jaffa.core.creature.Animal.Pose.values()[a.pose()]; o.look = a.look(); } }
+            case ToClient.AnimalGone a -> animals.remove(a.id());
             case ToClient.Explosion e -> { tnt.remove(e.tntId()); explosions.add(e); }
             case ToClient.Tnt t -> {
                 Tnt o = tnt.get(t.id());

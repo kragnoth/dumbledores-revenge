@@ -70,8 +70,6 @@ class PathsTest {
     }
 
     // ---- slabs, stairs, slopes and fences ----
-    /** Four bodies of different sizes that step up one block and drop two. */
-    private enum Animal { COW(.9, 1.4), SHEEP(.8, 1.1), PIG(.8, .85), CHICKEN(.4, .65); static final Species.Move MOVE = new Species.Move(1, 2, 0, false, null); final double width, height; Animal(double w, double h) { width = w; height = h; } }
     static final int SLAB = 0b1111, STAIR = 0b10101111, RAMP = Shapes.slope(0, 0, 2, 0, 2);
     private static final Species.Move FLAT = new Species.Move(0, 0, 0, false, null);
     /** Steps of one shape going up towards +x, from x = 2, four high, with a level top. */

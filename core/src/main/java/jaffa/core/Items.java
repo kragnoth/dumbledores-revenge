@@ -12,7 +12,8 @@ public final class Items {
         WOODEN_HOE, STONE_HOE, IRON_HOE, WHEAT, WHEAT_SEEDS, BARLEY, BARLEY_SEEDS, BREAD, CABBAGE, PUMPKIN, BEANS, TOMATO, GRAPES,
         COPPER_LUMP, TIN_LUMP, BRONZE_LUMP, DIAMOND_LUMP, COPPER_INGOT, TIN_INGOT, BRONZE_INGOT, DIAMOND, BUCKET, BUCKET_WATER, BUCKET_LAVA, APPLE, COOKED_MEAT,
         IRON_HELMET, IRON_CHESTPLATE, IRON_LEGGINGS, IRON_BOOTS,
-        BRONZE_PICKAXE, BRONZE_AXE, BRONZE_SHOVEL, BRONZE_SWORD, BRONZE_HAMMER, DIAMOND_PICKAXE, DIAMOND_AXE, DIAMOND_SHOVEL, DIAMOND_SWORD, DIAMOND_HAMMER }
+        BRONZE_PICKAXE, BRONZE_AXE, BRONZE_SHOVEL, BRONZE_SWORD, BRONZE_HAMMER, DIAMOND_PICKAXE, DIAMOND_AXE, DIAMOND_SHOVEL, DIAMOND_SWORD, DIAMOND_HAMMER,
+        WOOL, /** for sheep */ SHEARS }
     public enum Tool { NONE, PICKAXE, AXE, SHOVEL, SWORD, HAMMER, HOE }
     private static int hoe(int item) { int i = item - FIRST_MATERIAL - Material.WOODEN_HOE.ordinal(); return i >= 0 && i < 3 ? i : -1; }
     /** What kind of tool this is. */
@@ -113,7 +114,7 @@ public final class Items {
         int[][] g = new int[rows.length][rows[0].length()];
         for (int y = 0; y < g.length; y++) for (int x = 0; x < g[0].length; x++) g[y][x] = switch (rows[y].charAt(x)) {
             case ' ' -> 0; case 'P' -> of(Block.PLANKS); case 'L' -> of(Block.LOG); case 'S' -> of(Block.SHAFT); case 'C' -> of(Block.COG); case 'I' -> of(Material.IRON_INGOT); case '#' -> of(Material.IRON_PLATE);
-            case 'K' -> of(Material.COAL); case 'A' -> of(Block.SAND); case 'B' -> of(Block.STONE); case 'O' -> of(Block.COBBLESTONE); case '/' -> of(Material.STICK); case 'Z' -> of(Material.BRONZE_INGOT); case 'D' -> of(Material.DIAMOND); case 'T' -> of(Block.TORCH); case 'V' -> of(Block.VINES); case 'W' -> of(Material.WHEAT); case 'Y' -> of(Material.BARLEY);
+            case 'K' -> of(Material.COAL); case 'A' -> of(Block.SAND); case 'B' -> of(Block.STONE); case 'O' -> of(Block.COBBLESTONE); case '/' -> of(Material.STICK); case 'Z' -> of(Material.BRONZE_INGOT); case 'D' -> of(Material.DIAMOND); case 'T' -> of(Block.TORCH); case 'w' -> of(Material.WOOL); case 'W' -> of(Material.WHEAT); case 'Y' -> of(Material.BARLEY);
             case 'c' -> of(Material.COPPER_LUMP); case 't' -> of(Material.TIN_LUMP); case 'd' -> of(Material.DIAMOND_LUMP); case 'Q' -> of(Material.COPPER_INGOT); case 'N' -> of(Material.TIN_INGOT); default -> throw new IllegalArgumentException(rows[y]);
         };
         CRAFT.add(new Recipe(Method.CRAFT, g, new Result(out, count, 1)));
@@ -125,15 +126,17 @@ public final class Items {
         craft(Block.SHAFT, 8, "I", "I");
         craft(Block.COG, 1, "P", "S"); craft(Block.LARGE_COG, 1, "P", "S", "P");
         craft(Block.GEARBOX, 1, " C ", "CPC", " C "); craft(Block.CHAIN_DRIVE, 2, "#S#");
-        craft(Block.WATER_WHEEL, 1, "PPP", "PSP", "PPP"); craft(Block.MOTOR, 1, "###", "KCK", "###");
+        craft(Block.WATER_WHEEL, 1, "PPP", "PSP", "PPP"); // no recipe for the motor: power for nothing belongs to creative building
         craft(Block.PRESS, 1, "S", "#", "I"); craft(Block.CRAFTER, 3, "#", "C", "P");
         craft(Block.CRUSHING_WHEEL, 2, " ### ", "#BPB#", "#PSP#", "#BPB#", " ### ");
         craft(Block.TNT, 1, "KAK", "AKA", "KAK");
         craft(Block.BELT, 4, "S#S"); craft(Block.CHEST, 1, "PPP", "P P", "PPP"); craft(Block.FUNNEL_IN, 2, "P", "#"); craft(Block.FUNNEL_OUT, 2, "#", "P");
         craft(Block.SPRING_PAD, 1, "###", "I I", "###");
+        craft(Block.PEG_DRUM, 1, "#P#", "PSP", "#P#"); craft(Block.CHIME, 1, "###", "PPP");
         craft(of(Material.STICK), 4, "P", "P");
         craft(of(Material.CHISEL), 1, "I", "/");
         craft(of(Material.BREAD), 1, "WWW"); craft(of(Material.BREAD), 1, "YYY");
+        craft(of(Material.SHEARS), 1, " I", "I ");
         craft(Block.TRELLIS, 4, "///", "/ /", "///");
         String heads = "POIZD";
         for (int t = 0; t < heads.length(); t++) {
@@ -142,7 +145,7 @@ public final class Items {
             if (t < 3) craft(of(Material.WOODEN_HOE) + t, 1, h + h, " /", " /"); // no hoes of bronze and diamond yet
         }
         craft(Block.FURNACE, 1, "OOO", "O O", "OOO"); craft(Block.TORCH, 4, "K", "/"); craft(Block.LANTERN, 1, "#", "T", "#");
-        craft(Block.DOOR, 1, "PP", "PP", "PP"); craft(Block.LADDER, 3, "/ /", "///", "/ /"); craft(Block.BED, 1, "VVV", "PPP");
+        craft(Block.DOOR, 1, "PP", "PP", "PP"); craft(Block.LADDER, 3, "/ /", "///", "/ /"); craft(Block.BED, 1, "www", "PPP");
         // Three parts copper to one of tin, before or after smelting.
         craft(of(Material.BRONZE_LUMP), 4, "cc", "ct"); craft(of(Material.BRONZE_INGOT), 4, "QQ", "QN");
         craft(of(Material.DIAMOND), 1, "d", "A"); craft(of(Material.BUCKET), 1, "# #", " # ");

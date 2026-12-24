@@ -10,10 +10,11 @@ final class Theme {
         /** Behind things: dark enough for light things, light enough for their dark outlines, and cool because nearly all of them are warm or grey. */
         PAD = 0xFF8E98B8, PAD_EDGE = 0xFF6C7594, PAD_OVER = 0xFFBEC6DE, PAD_NONE = 0xFF3A393E;
     static final int LINE = 10, SLOT = 18, BUTTON = 13;
-    enum State { PLAIN, OVER, ON, OFF }
+    /** GRAVE is for what cannot be undone. */
+    enum State { PLAIN, OVER, ON, OFF, GRAVE }
     private Theme() {}
 
-    private static void outline(Ui ui, float x, float y, float w, float h, int argb) { ui.fill(x + 1, y, w - 2, 1, argb); ui.fill(x + 1, y + h - 1, w - 2, 1, argb); ui.fill(x, y + 1, 1, h - 2, argb); ui.fill(x + w - 1, y + 1, 1, h - 2, argb); }
+    static void outline(Ui ui, float x, float y, float w, float h, int argb) { ui.fill(x + 1, y, w - 2, 1, argb); ui.fill(x + 1, y + h - 1, w - 2, 1, argb); ui.fill(x, y + 1, 1, h - 2, argb); ui.fill(x + w - 1, y + 1, 1, h - 2, argb); }
     /** The frame of a window. What is inside keeps 4 away from its edge. */
     static void frame(Ui ui, float x, float y, float w, float h) {
         ui.fill(x + 1, y + 1, w - 2, h - 2, INK); ui.fill(x + 2, y, w - 4, 1, INK); ui.fill(x + 2, y + h - 1, w - 4, 1, INK); ui.fill(x, y + 2, 1, h - 4, INK); ui.fill(x + w - 1, y + 2, 1, h - 4, INK);
@@ -27,9 +28,9 @@ final class Theme {
     static void rule(Ui ui, float x, float y, float w) { ui.fill(x, y, w, 1, DARK); }
 
     static void button(Ui ui, String label, float x, float y, float w, float h, State s) {
-        int face = switch (s) { case PLAIN -> 0xFF4A3B2E; case OVER -> 0xFF6C5742; case ON -> 0xFF965414; case OFF -> 0xFF26211D; }, top = switch (s) { case PLAIN -> 0xFF6C5742; case OVER -> 0xFF967A5C; case ON -> 0xFFD68830; case OFF -> 0xFF302A25; }, low = switch (s) { case PLAIN -> 0xFF32271E; case OVER -> 0xFF4A3B2E; case ON -> DARK; case OFF -> 0xFF1E1A17; };
+        int face = switch (s) { case PLAIN, GRAVE -> 0xFF4A3B2E; case OVER -> 0xFF6C5742; case ON -> 0xFF965414; case OFF -> 0xFF26211D; }, top = switch (s) { case PLAIN, GRAVE -> 0xFF6C5742; case OVER -> 0xFF967A5C; case ON -> 0xFFD68830; case OFF -> 0xFF302A25; }, low = switch (s) { case PLAIN, GRAVE -> 0xFF32271E; case OVER -> 0xFF4A3B2E; case ON -> DARK; case OFF -> 0xFF1E1A17; };
         ui.fill(x + 1, y + 1, w - 2, h - 2, face); outline(ui, x, y, w, h, INK); ui.fill(x + 1, y + 1, w - 2, 1, top); ui.fill(x + 1, y + h - 2, w - 2, 1, low);
-        if (!label.isEmpty()) ui.middle(Font.cut(label, w - 4), x, w, y + (float) Math.floor((h - 7) / 2), s == State.OFF ? 0xFF8C8273 : s == State.PLAIN ? TEXT : WHITE);
+        if (!label.isEmpty()) ui.middle(Font.cut(label, w - 4), x, w, y + (float) Math.floor((h - 7) / 2), s == State.OFF ? 0xFF8C8273 : s == State.GRAVE ? BAD : s == State.PLAIN ? TEXT : WHITE);
     }
     /** The hollow that text is typed into, or a bar fills. */
     static void well(Ui ui, float x, float y, float w, float h, int edge) { ui.fill(x + 1, y + 1, w - 2, h - 2, WELL); outline(ui, x, y, w, h, edge); }
