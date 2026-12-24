@@ -26,6 +26,8 @@ public final class GameServer implements AutoCloseable {
         Mode mode = Mode.CREATIVE; final Toil toil = new Toil(); final Footing footing = new Footing(); double lackedAt = -9, pulledBack = -9, placedAt = -9, cutting = Double.NEGATIVE_INFINITY;
         /** What they did while a break still has to wait, in order, and when the first of it may happen. */
         final Deque<Late> queue = new ArrayDeque<>(); double busyUntil = -1;
+        /** What the client says is in the hand; in survival it counts only if it is in the bag too. */
+        int held; Herds.Eye eye() { return new Herds.Eye(id, x, y, z, mode == Mode.SURVIVAL && !bag.containsKey(held) ? 0 : held, known, link::send, mode == Mode.SPECTATOR); }
         Session(Link<ToServer, ToClient> link, int id) { this.link = link; this.id = id; }
     }
     private static final class LitTnt {
@@ -38,6 +40,7 @@ public final class GameServer implements AutoCloseable {
     private final Gears gears = new Gears();
     private final Fluids fluids = new Fluids(world, this::pour);
     private final Terrain terrain;
+    private final Herds herds;
     private final HistoryBook history;
     private final Storage storage;
     private final Sky sky = new Sky();
@@ -74,6 +77,7 @@ public final class GameServer implements AutoCloseable {
         storage = new Storage(folder);
         terrain = new Terrain(storage.seed(seedIfNew));
         storage.loadMachines(gears, drops, chests); gears.changed.clear(); Properties p = storage.loadSky(); sky.load(p); stars.load(p); furnaces = storage.loadFurnaces(); tunes = Tune.load(storage.load("drums.bin")); history = storage.loadHistory(terrain.seed, terrain::biome);
+        herds = new Herds(world, terrain.seed, this::nextId, this::drop); herds.load(storage.load("animals.bin"));
     }
 
     /** Safe to call from any thread. */
@@ -125,6 +129,7 @@ public final class GameServer implements AutoCloseable {
         for (Gears.Part p : gears.changed) tell(p);
         gears.changed.clear();
         streamChunks();
+        herds.tick(ticks, sessions.stream().filter(s -> s.name != null).map(Session::eye).toList());
         if (sky.tick(random, places())) for (Session s : sessions) s.link.send(sky.message());
         for (ToClient.Star m : stars.tick(random, places(), terrain, land)) for (Session s : sessions) s.link.send(m);
         if (++ticks % AUTOSAVE_TICKS == 0) save();
@@ -137,15 +142,15 @@ public final class GameServer implements AutoCloseable {
     /** Sorts out what a mode does not allow, whatever the client believes. */
     private void receive(Session s, ToServer m) throws IOException {
         // No default here: whoever adds a message has to say whether it touches the world.
-        boolean acts = switch (m) { case ToServer.Dig d -> true; case ToServer.Break b -> true; case ToServer.Place p -> true; case ToServer.Carve c -> true; case ToServer.Use u -> true; case ToServer.Stow w -> true; case ToServer.Throw t -> true; case ToServer.Craft c -> true; case ToServer.Give g -> true; case ToServer.Ignite i -> true; case ToServer.Turn t -> true; case ToServer.Peg p -> true; case ToServer.Crank c -> true;
-            case ToServer.Join j -> false; case ToServer.Move v -> false; case ToServer.Say t -> false; case ToServer.Visit v -> false; };
+        boolean acts = switch (m) { case ToServer.Dig d -> true; case ToServer.Break b -> true; case ToServer.Place p -> true; case ToServer.Carve c -> true; case ToServer.Use u -> true; case ToServer.Stow w -> true; case ToServer.Throw t -> true; case ToServer.Craft c -> true; case ToServer.Give g -> true; case ToServer.Ignite i -> true; case ToServer.Turn t -> true; case ToServer.Strike k -> true; case ToServer.Tend t -> true; case ToServer.Peg p -> true; case ToServer.Crank c -> true;
+            case ToServer.Join j -> false; case ToServer.Move v -> false; case ToServer.Say t -> false; case ToServer.Visit v -> false; case ToServer.Hold h -> false; };
         if (!acts || s.mode == Mode.CREATIVE) { handle(s, m); return; }
         if (s.mode == Mode.SPECTATOR) { refuse(s, m); return; }
         if (m instanceof ToServer.Give) { note(s, "Only creative players get things from nowhere."); return; }
         // Whatever it says, it comes from the bag.
         m = switch (m) {
             case ToServer.Place p -> new ToServer.Place(p.x(), p.y(), p.z(), p.block(), p.axis(), true, p.shape()); case ToServer.Carve c -> new ToServer.Carve(c.x(), c.y(), c.z(), c.before(), c.after(), c.tool(), true);
-            case ToServer.Use u -> new ToServer.Use(u.x(), u.y(), u.z(), u.item(), true); case ToServer.Throw t -> new ToServer.Throw(t.item(), t.count(), true); default -> m;
+            case ToServer.Use u -> new ToServer.Use(u.x(), u.y(), u.z(), u.item(), true); case ToServer.Throw t -> new ToServer.Throw(t.item(), t.count(), true); case ToServer.Tend t -> new ToServer.Tend(t.id(), t.item(), true); default -> m;
         };
         if (s.queue.size() >= MOST_LATE) { refuse(s, m); return; }
         s.queue.add(new Late(m, now(), s.x, s.y, s.z)); catchUp(s);
@@ -310,6 +315,9 @@ public final class GameServer implements AutoCloseable {
             case ToServer.Craft c -> craft(s, c);
             case ToServer.Give g -> give(s, g.item(), g.count());
             case ToServer.Say t -> say(s, t.text());
+            case ToServer.Hold h -> s.held = h.item();
+            case ToServer.Strike k -> herds.strike(s.eye(), k.id());
+            case ToServer.Tend t -> { if (!t.bag() || s.bag.containsKey(t.item())) { if (herds.tend(s.eye(), t.id(), t.item()) && t.bag() && t.item() == Items.of(Items.Material.WHEAT)) take(s, t.item()); } }
             case ToServer.Ignite i -> { if (inReach(s, i.x(), i.y(), i.z()) && world.get(i.x(), i.y(), i.z()) == Block.TNT) light(i.x(), i.y(), i.z(), Rules.FUSE_TICKS); }
         }
     }
@@ -904,6 +912,7 @@ public final class GameServer implements AutoCloseable {
             if (d > Rules.TNT_POWER - b.resistance * .28 - random.nextDouble() * .9) continue;
             if (b == Block.TNT) light(x, y, z, CHAIN_FUSE + random.nextInt(CHAIN_FUSE)); else { if (Shapes.grown(world.shape(x, y, z))) cut.put(Gears.key(x, y, z), world.shape(x, y, z)); set(x, y, z, Block.AIR); }
         }
+        herds.scare(cx, cy, cz, 5 * Rules.TNT_POWER);
         stood.removeIf(k -> ground(Felling.x(k), Felling.y(k) - 1, Felling.z(k)));
         // Each tree turns round its own foot.
         if (!cut.isEmpty() || !stood.isEmpty()) for (Felling.Part p : Felling.cut(world, cut, stood, this::set)) { long at = Collections.min(p.wood(), Comparator.comparingInt(Felling::y)); fell(p, Felling.x(at), Felling.y(at) - 1, Felling.z(at), cx, cz); }
@@ -997,11 +1006,12 @@ public final class GameServer implements AutoCloseable {
         for (Fall f : falls) { int[] y = loot(f.block, f.shape); if (y != null) lying.add(still(y[0], y[1], f.body.x, f.body.y, f.body.z)); }
         for (LitTnt t : lit) lying.add(still(Items.of(Block.TNT), 1, t.body.x, t.body.y, t.body.z));
         for (Felled f : felled) for (var e : f.eighths.entrySet()) { double[] at = free(f.spots.get(0)); if (e.getValue() >= 8) lying.add(still(Items.of(e.getKey()), e.getValue() / 8, at[0], at[1], at[2])); if (e.getValue() % 8 > 0) lying.add(still(Items.pieces(e.getKey()), e.getValue() % 8, at[0], at[1], at[2])); }
-        storage.saveMachines(gears, lying, chests); storage.saveFurnaces(furnaces); Properties p = sky.save(); stars.save(p); storage.saveSky(p); storage.save("drums.bin", Tune.save(tunes)); storage.saveHistory(history);
+        storage.saveMachines(gears, lying, chests); storage.saveFurnaces(furnaces); Properties p = sky.save(); stars.save(p); storage.saveSky(p); storage.save("drums.bin", Tune.save(tunes)); storage.saveHistory(history); storage.save("animals.bin", herds.save());
         for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.mode, s.bed, s.x, s.y, s.z, s.yaw, s.pitch);
     }
 
     World world() { return world; }
+    Herds herds() { return herds; }
     double time() { return sky.time; }
     List<Drop> drops() { return drops; }
     /** For tests: a thing that lies still in the air for a moment. */

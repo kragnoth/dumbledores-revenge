@@ -110,6 +110,7 @@ class CoreTest {
         assertFalse(have.contains(Items.of(Items.Material.IRON_PLATE))); Set<Items.Method> can = EnumSet.of(Items.Method.CRAFT, Items.Method.DIG);
         for (boolean more = true; more; ) {
             more = false; if (have.contains(Items.of(Block.FURNACE))) can.add(Items.Method.SMELT); if (have.contains(Items.of(Block.PRESS))) can.add(Items.Method.PRESS); if (have.contains(Items.of(Block.CRUSHING_WHEEL))) can.add(Items.Method.CRUSH);
+            if (have.contains(Items.of(Items.Material.SHEARS))) more |= have.add(Items.of(Items.Material.WOOL)); // from a sheep, once there are shears
             for (Items.Recipe r : Items.recipes()) if (can.contains(r.method()) && have.containsAll(r.needs().keySet())) more |= have.add(r.out().item());
         }
         for (Items.Recipe r : Items.recipes()) assertTrue(have.contains(r.out().item()), "nobody can ever make " + Items.name(r.out().item()));

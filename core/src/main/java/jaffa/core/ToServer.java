@@ -29,6 +29,12 @@ public sealed interface ToServer {
     record Throw(int item, int count, boolean bag) implements ToServer {}
     /** Sandbox tour: go to the nearest place of this kind (a {@link Landmark.Kind} or {@link Biome} name). */
     record Visit(String place) implements ToServer {}
+    /** What is in the hand now, 0 for nothing. Animals follow wheat. */
+    record Hold(int item) implements ToServer {}
+    /** Hits an animal. It is not harmed, but it runs. */
+    record Strike(int id) implements ToServer {}
+    /** Right click on an animal, holding an item. */
+    record Tend(int id, int item, boolean bag) implements ToServer {}
     /** Turns a spring pad to throw the next way. {@link Use} with a hammer makes it stronger. */
     record Turn(int x, int y, int z) implements ToServer {}
     /** Puts a peg into a hole of a peg drum, or takes it out. */
