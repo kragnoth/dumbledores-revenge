@@ -24,14 +24,17 @@ final class ClientWorld implements AutoCloseable {
     final List<Felled> felled = new ArrayList<>();
     static final class Tnt { double x, y, z, px, py, pz; int fuse; double age; }
 
-    final World world = new World();
+    final World world = new World(); final Sky sky = new Sky();
     /** Chunks whose look from above may have changed. */
     final Set<Long> mapDirty = new HashSet<>();
     final List<ToClient.Chest> chests = new ArrayList<>();
+    final List<ToClient.Furnace> furnaces = new ArrayList<>();
     final List<String> notes = new ArrayList<>();
     /** Machines by chunk, then by block index. */
     final Map<Long, Map<Integer, Machine>> machines = new HashMap<>();
     final Map<Integer, Pile> piles = new HashMap<>();
+    /** Piles that went away and machines that began a stroke since the last frame, for the sounds. */
+    final List<Pile> taken = new ArrayList<>(); final List<ToClient.Work> works = new ArrayList<>();
     /** Item numbers and how many, in the order they were first picked up. */
     int[] bagItems = {}, bagCounts = {}; boolean bagChanged;
     final Map<Integer, Tnt> tnt = new HashMap<>();
@@ -47,10 +50,13 @@ final class ClientWorld implements AutoCloseable {
     private final ThreadPoolExecutor pool = new ThreadPoolExecutor(workers, workers, 0, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), r -> { Thread t = new Thread(r, "mesher"); t.setDaemon(true); return t; });
     private volatile Throwable failure;
 
+    /** Always in the order of the server. If much new land comes at once, the rest is left for the next frame. */
+    private ToClient next(Link<ToClient, ToServer> link, long end) { if (more && System.nanoTime() > end) return null; more = false; return link.poll(); }
     void receive(Link<ToClient, ToServer> link) {
-        for (ToClient m; (m = link.poll()) != null; ) switch (m) {
+        long end = System.nanoTime() + LAND_NANOS; more = false;
+        for (ToClient m; (m = next(link, end)) != null; ) switch (m) {
             case ToClient.Welcome w -> welcome = w;
-            case ToClient.ChunkData c -> { world.put(new Chunk(c.cx(), c.cz(), c.blocks(), c.biomes()).unpack(c.shapes())); machines.remove(Chunk.key(c.cx(), c.cz())); mapDirty.add(Chunk.key(c.cx(), c.cz())); touch(c.cx(), c.cz()); }
+            case ToClient.ChunkData c -> { world.put(new Chunk(c.cx(), c.cz(), c.blocks(), c.biomes()).unpack(c.shapes())); machines.remove(Chunk.key(c.cx(), c.cz())); mapDirty.add(Chunk.key(c.cx(), c.cz())); touch(c.cx(), c.cz()); more = true; }
             case ToClient.Teleport t -> teleport = t;
             case ToClient.ChunkGone g -> { long k = Chunk.key(g.cx(), g.cz()); world.chunks.remove(k); machines.remove(k); dirty.remove(k); versions.merge(k, 1, Integer::sum); gone.add(k); }
             case ToClient.BlockSet b -> set(b.x(), b.y(), b.z(), Block.of(b.block()), b.shape());
@@ -61,11 +67,13 @@ final class ClientWorld implements AutoCloseable {
                 pool.execute(() -> { try { o.mesh = Mesher.tree(f.cells(), biome); } catch (Throwable t) { failure = t; } });
             }
             case ToClient.Machine m2 -> { Block b = world.get(m2.x(), m2.y(), m2.z()); if (b.machine()) { Machine was = machine(m2.x(), m2.y(), m2.z()), now = new Machine(b, m2.axis(), m2.speed(), m2.item()); if (was != null && (b != Block.CRAFTER || m2.item() != 0)) now.work = was.work; place(m2.x(), m2.y(), m2.z(), now); } }
-            case ToClient.Work w -> { Machine q = machine(w.x(), w.y(), w.z()); if (q != null) q.work = 1e-4f; }
+            case ToClient.Sky s -> sky.hear(s);
+            case ToClient.Work w -> { Machine q = machine(w.x(), w.y(), w.z()); if (q != null) q.work = 1e-4f; works.add(w); }
             case ToClient.Bag b -> { bagItems = b.items(); bagCounts = b.counts(); bagChanged = true; }
             case ToClient.Chest c -> chests.add(c);
+            case ToClient.Furnace f -> furnaces.add(f);
             case ToClient.Note n -> notes.add(n.text());
-            case ToClient.DropGone d -> piles.remove(d.id());
+            case ToClient.DropGone d -> { Pile p = piles.remove(d.id()); if (p != null) taken.add(p); }
             case ToClient.Drop d -> {
                 Pile p = piles.get(d.id());
                 if (p == null) { p = new Pile(); p.x = d.x(); p.y = d.y(); p.z = d.z(); piles.put(d.id(), p); }
@@ -96,6 +104,8 @@ final class ClientWorld implements AutoCloseable {
     }
 
     /** Hands the nearest waiting chunks to the workers. The rest wait, so nearby edits never queue behind far terrain. */
+    /** Time in one frame for handing land to the workers, and for taking in new land. */
+    private static final long ORDER_NANOS = 1_500_000, LAND_NANOS = 3_000_000;
     void schedule(double x, double z) {
         if (failure != null) throw new IllegalStateException("meshing failed", failure);
         int room = workers * 3 - pool.getQueue().size();
@@ -103,7 +113,9 @@ final class ClientWorld implements AutoCloseable {
         int px = (int) Math.floor(x) >> 4, pz = (int) Math.floor(z) >> 4;
         List<Long> next = new ArrayList<>(dirty);
         next.sort(Comparator.comparingInt(k -> { int dx = Chunk.keyX(k) - px, dz = Chunk.keyZ(k) - pz; return dx * dx + dz * dz; }));
+        long end = System.nanoTime() + ORDER_NANOS;
         for (long k : next) {
+            if (System.nanoTime() > end && Math.max(Math.abs(Chunk.keyX(k) - px), Math.abs(Chunk.keyZ(k) - pz)) > 1) return; // the rest waits, but never what is around the player
             byte[][] around = around(k), biomes = new byte[9][]; int[][] shapes = new int[9][];
             if (around == null) { if (world.chunks.get(k) == null) dirty.remove(k); continue; }
             for (int i = 0; i < 9; i++) { Chunk c = world.chunk(Chunk.keyX(k) + i % 3 - 1, Chunk.keyZ(k) + i / 3 - 1); biomes[i] = c.biomes; shapes[i] = c.packed(); }
@@ -126,6 +138,8 @@ final class ClientWorld implements AutoCloseable {
     }
 
     boolean current(Built b) { return versions.getOrDefault(b.key, 0) == b.version; }
-    boolean settled() { return built.isEmpty() && pool.getActiveCount() == 0 && pool.getQueue().isEmpty(); }
+    /** New land was the last thing taken in, so there may be more waiting. */
+    private boolean more;
+    boolean settled() { return !more && built.isEmpty() && pool.getActiveCount() == 0 && pool.getQueue().isEmpty(); }
     @Override public void close() { pool.shutdownNow(); }
 }

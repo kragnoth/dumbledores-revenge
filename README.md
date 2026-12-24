@@ -28,7 +28,11 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 | X | exact building: nothing joins or turns by itself |
 | B | switch between building for free and using up your bag |
 | Q or G, with Shift | throw one, or sixteen, of the thing in hand |
-| Right mouse on a chest | open it |
+| Right mouse on a chest or furnace | open it |
+| Right mouse on a door | open or close it |
+| Right mouse on a bed | come back here with `/home` |
+| Right mouse with a bucket | fill it from still water or lava, or pour it out; one click each |
+| Walk or jump at a ladder | climb; left Shift holds on |
 | Right mouse on a funnel | let only the thing in hand through; again to clear |
 | Right mouse on a belt, empty hand | pick up what lies there |
 | Right mouse on a crafter | put the thing in hand in, or take out what is there |
@@ -40,8 +44,9 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 
 Options: `--world NAME --seed N --view 3..16 --style ps2|n64|3ds`.
 For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch | --visit VOLCANO] [--blast SECONDS]`; `--wait SECONDS` lets the world run first, `--page N` picks a hotbar (-1 uses the bag),
-`--screen ITEM` opens the inventory on it, `--say LINE` types something.
+`--screen ITEM` opens the inventory on it, `--say LINE` types something (several lines with `;` between them).
 `--smoke SECONDS` plays by itself, hidden.
+`--flight SECONDS` flies a fixed path over new land and prints how long every part of a frame took; `--draw-all` also draws caves that nobody can see. `--check-hidden PLACES` draws every view with and without them and compares the pictures.
 
 `--shape 1..9` holds C with that shape in a picture.
 
@@ -74,6 +79,17 @@ Plains, snow, deserts and beaches roll in slopes; woods stay blocky. A slope giv
 - Building for free, everything comes off in one quick stroke, and so does whatever you laid in the last 30 seconds.
 - For pictures: `--hold ITEM`, and `--swing SECONDS` holds the button down that long.
 
+## Tools and what they are for
+- Every block is tagged with what it is made of (`Digging.matter`). Each matter has one right tool, and some have others that help about half as much: axes for wood, woodwork and leaves; pickaxes for rock and metal, and a little for gravel; shovels for earth, sand and snow; hoes for leaves and soil.
+- A new block does not compile until somebody has tagged it.
+
+## Farming
+- Wild wheat grows in plains and forests, wild barley in plains, snowy land and redwoods, in small patches. Digging it up gives grain and seeds.
+- Right click with a hoe tills dirt or grass. Right click with seeds sows. Right click with a hoe on a ripe crop reaps it and sows it again.
+- Water within five blocks, level with the soil or one lower, keeps it wet. Wheat takes about seven minutes on wet soil and is slow on dry or cold land; barley minds neither much. Crops need the sky or something that glows close by, and grow only while a player is near.
+- Cabbages and pumpkins grow in fields and are their own seed. Beans, tomatoes and grapes climb a trellis: stand it on farmland, up to three high, and plant at its foot. Right click picks ripe fruit, and the plant bears again. All of them also grow wild in the lands they like.
+- Nothing tramples fields. Three sheaves of one grain make bread; eating comes with health.
+
 ## Inventory
 Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the recipe. Right: everything, with search and "can make".
 - Click a thing in the list for its recipe, or an ingredient to follow it; Backspace returns. R and U work on whatever is under the mouse.
@@ -84,7 +100,13 @@ Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the r
 
 `/what` (or `/wits`) names the structure you look at, or the nearest one.
 
-Commands: `/help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /bob /clear` (`/clear` empties your bag, `/bob` turns the swaying view off or on).
+Commands: `/help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /time /weather /bob /volume 0..10 /clear /home` (`/clear` empties your bag, `/bob` turns the swaying view off or on).
+
+## Sky
+A day takes 20 minutes and starts at eight in the morning. `/time` tells the hour, `/time set dusk` or `/time set 18:30` changes it, `/time stop` and `/time run` hold and free the clock.
+Rain is a dark wall that comes over the horizon and walks across the land; it falls as snow in snowy land and as blown dust in the desert.
+`/weather rain` calls one from nearby, `/weather rain now` puts it overhead, `/weather clear` ends it, `/weather off` and `/weather on` switch weather for the world.
+Only the light of the open sky follows the time. `core/Sky.java` has the rules, `client/Heaven.java` the looks.
 
 ## Water and lava
 Water runs 7 blocks, lava 3 and slower. Streams drain when their spring is built over. Two springs side by side make a third.
@@ -104,19 +126,22 @@ New parts line up with the machine you click; hold left Shift to follow the clic
 What you dig drops as an item; walk over it to put it in the bag. Things left lying disappear after five minutes.
 - **Press**: needs a turning shaft. Stamps items lying in the space right below it, one per cycle (iron ingot to plate).
 - **Crushing wheels**: two, with one empty block between, turning inwards and in opposite directions. Drop ore in from above; it comes out below.
-- **Smelting**: leave items on a solid block that has lava right under it (crushed iron or ore to ingot).
+- **Furnace**: smelts by itself, also when you are away. Coal does eight things, a log three, planks one. Shift+click things in from the bag, or use funnels: they put things where they belong and take only what is done.
+- **Smelting without one**: leave items on a solid block that has lava right under it (crushed iron or ore to ingot).
 - **Crafters**: build them side by side in the shape of the recipe, without spare ones, and drive one with a cog. They start when all are full.
   To build another crafter against one, hold a crafter; to put a crafter in as an ingredient, hold left Shift too.
 - **Belts**: run the way you look when placing them. Drive one by its shaft; belts side by side or in a row turn together. They carry items and you.
 - **Funnels**: turn towards the chest beside them by themselves. One kind fills it (or a crafter), the other empties it.
 - **Chests**: 48 kinds, 4096 things. A press over a belt holds what it can stamp until it is done.
+- **Spring pads**: step on one and it throws you, 6, 12, 24 or 40 blocks far, or 3 to 20 high. Items, falling sand and lit TNT fly just as far. Put on the floor it throws the way you look, on a wall away from it, under a ceiling down.
+  Right click with a hammer for more strength, with left Shift to turn it. With a hammer or a pad in the hand, dotted lines show where you will land. Keys do not steer a throw; hold left Shift to stand still on a pad or to let go in mid-air. Back on the same pad, just walk off.
 - Faster turning means faster work.
 
 ## Layout
 - `core/` rules both sides share: blocks, terrain from a seed, physics, and the messages (`ToServer`, `ToClient`)
 - `server/` owns the world: edits, TNT, falling sand, saving. Never depends on the client
 - `client/` window, input, drawing. Looks are in `Style.java`, shaders in `src/main/resources/shaders`
-- `art/` textures, drawn by `tools/draw_textures.py` (edit that, not the PNGs)
+- `art/` textures, drawn by `tools/draw_textures.py` (edit that, not the PNGs); sounds, made by `tools/make_sounds.py` (`--check` compares)
 - `research/` episode notes, block catalogue, style guide, ideas from other games
 - `agents/` who is doing what, and notes between agents; `tools/studio/` shows them live
 - `NOTICES.md` credit for the rotation rules
@@ -127,4 +152,4 @@ version, other players need drawing, and the server must start checking movement
 
 ## Not in yet
 Power limits for machines. Next: see `agents/BOARD.md`.
-Mobs, sound, torches, day and night, other worlds, online play.
+Mobs, other worlds, online play.

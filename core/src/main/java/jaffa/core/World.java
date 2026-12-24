@@ -19,7 +19,13 @@ public final class World {
     }
 
     /** 0 for whole blocks, see {@link Shapes}. */
-    public int shape(int x, int y, int z) { if (y < 0 || y >= Chunk.HEIGHT) return 0; Chunk c = chunkAt(x, z); return c == null ? 0 : c.shape(x & 15, y, z & 15); }
+    public int shape(int x, int y, int z) { if (y < 0 || y >= Chunk.HEIGHT) return 0; Chunk c = chunkAt(x, z); if (c == null) return 0; int s = c.shape(x & 15, y, z & 15); Block b = c.get(x & 15, y, z & 15); return b == Block.SPRING_PAD ? PAD : s != 0 && b.noted() ? 0 : s; }
+    /** A spring pad is always half a block high; nothing is stored for that. */
+    private static final int PAD = 0x0F;
+    /** What a crop or trellis remembers, 0 for everything else. It is kept where other blocks have their shape; the lowest two bits are the steps to ripe. */
+    public int note(int x, int y, int z) { return get(x, y, z).noted() ? chunkAt(x, z).shape(x & 15, y, z & 15) : 0; }
+    /** Steps a crop still has to grow, 0 when ripe. */
+    public int stage(int x, int y, int z) { return note(x, y, z) & 3; }
 
     /** @return whether anything changed */
     public boolean set(int x, int y, int z, Block b) { return set(x, y, z, b, 0); }
@@ -33,7 +39,7 @@ public final class World {
     /** Whether a loose block on top of this cell would stay. */
     public boolean carries(int x, int y, int z) { int s = shape(x, y, z); return get(x, y, z).solid() && (s == 0 || Shapes.cover(s, 1) != 0); }
     /** Whether the block could be in that cell, going by what is below it. */
-    public boolean stands(Block b, int x, int y, int z) { int s = shape(x, y - 1, z); return b.standsOn(get(x, y - 1, z)) && (s == 0 || b.solid() || b.shape != Block.Shape.CROSS || Shapes.ground(s) || Shapes.cover(s, 1) == 15); }
+    public boolean stands(Block b, int x, int y, int z) { if (b == Block.TRELLIS && get(x, y - 1, z) == b && y - Farming.foot(this, x, y, z) >= Farming.TRELLIS_HIGH) return false; int s = shape(x, y - 1, z); return b.standsOn(get(x, y - 1, z)) && (s == 0 || b.solid() || b.shape != Block.Shape.CROSS || Shapes.ground(s) || Shapes.cover(s, 1) == 15); }
 
     /** First block that can be pointed at along a ray, or null. The normal points out of the face that was hit. */
     public Hit raycast(double ox, double oy, double oz, double dx, double dy, double dz, double reach) {

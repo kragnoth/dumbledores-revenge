@@ -12,7 +12,8 @@ class SightTest {
 
     private static boolean closed(World w, int x, int y, int z) { int s = w.shape(x, y, z); return w.get(x, y, z).opaque() && (s == 0 || Shapes.whole(s)); }
     static long[] mask(Chunk c) { long[] open = new long[Chunk.VOLUME / 64]; for (int i = 0; i < Chunk.VOLUME; i++) { int s = c.shape(i & 15, i >> 8, i >> 4 & 15); if (!Block.of(c.blocks[i]).opaque() || s != 0 && !Shapes.whole(s)) open[i >> 6] |= 1L << i; } return open; }
-    private void refresh() { openings.clear(); for (var e : w.chunks.entrySet()) openings.put(e.getKey(), Sight.openings(mask(e.getValue()))); }
+    private static int top(Chunk c) { int i = Chunk.VOLUME - 1; while (i >= 0 && c.blocks[i] == 0) i--; return i < 0 ? -1 : (i >> 8) / Sight.TALL; }
+    private void refresh() { openings.clear(); for (var e : w.chunks.entrySet()) openings.put(e.getKey(), Sight.openings(mask(e.getValue()), top(e.getValue()))); }
     private void land(long seed, int cx, int cz) { w.chunks.clear(); Terrain t = new Terrain(seed); for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) w.put(t.generate(cx + x, cz + z)); }
 
     /** Follows a line like the drawing would, and checks every slice on the way. Returns how many it passed. */
@@ -27,7 +28,7 @@ class SightTest {
     }
     private double shown; private int looks;
     private void lookFrom(Sight s, Random r, double x, double y, double z, int lines) {
-        s.look(openings, R, x, y, z); for (int i = 0; i < lines; i++) { double a = r.nextGaussian(), b = r.nextGaussian() * (i % 3 == 0 ? .3 : 1), c = r.nextGaussian(); if (i % 50 == 0) a = 0; if (i % 70 == 0) c = 0; if (a == 0 && b == 0 && c == 0) continue; shoot(s, x, y, z, a, b, c); }
+        s.look(openings, R, x, y, z, 255, null); for (int i = 0; i < lines; i++) { double a = r.nextGaussian(), b = r.nextGaussian() * (i % 3 == 0 ? .3 : 1), c = r.nextGaussian(); if (i % 50 == 0) a = 0; if (i % 70 == 0) c = 0; if (a == 0 && b == 0 && c == 0) continue; shoot(s, x, y, z, a, b, c); }
         int n = 0; for (int dx = -R; dx <= R; dx++) for (int dz = -R; dz <= R; dz++) n += Integer.bitCount(s.visible(((int) Math.floor(x) >> 4) + dx, ((int) Math.floor(z) >> 4) + dz) & (1 << Sight.SLICES) - 1); shown += n / (double) ((2 * R + 1) * (2 * R + 1) * Sight.SLICES); looks++;
     }
     private void fromEverywhere(Random r, int cx, int cz, int eyes, int lines) {
@@ -53,6 +54,26 @@ class SightTest {
             refresh(); fromEverywhere(r, 0, 0, 50, 500);
         }
     }
+    @Test void onlyThePictureIsAskedForAndAllOfItIsThere() {
+        Random r = new Random(6); land(42, 0, 0); refresh(); Sight s = new Sight();
+        for (int i = 0; i < 160; i++) { double x = r.nextDouble() * 16, y = 40 + r.nextDouble() * 60, z = r.nextDouble() * 16; s.look(openings, R, x, y, z, 1 << i % 8, null); for (int k = 0; k < 200; k++) shoot(s, x, y, z, Math.abs(r.nextGaussian()) * ((i & 1) == 0 ? 1 : -1), Math.abs(r.nextGaussian()) * ((i & 2) == 0 ? 1 : -1), Math.abs(r.nextGaussian()) * ((i & 4) == 0 ? 1 : -1)); }
+    }
+    @Test void nothingInThePictureIsMissing() {
+        Random r = new Random(8); land(42, 0, 0); for (int i = 0; i < 25; i++) carve(r.nextInt(80) - 40, 20 + r.nextInt(45), r.nextInt(80) - 40, 2 + r.nextInt(5)); refresh(); Sight s = new Sight();
+        for (int i = 0; i < 700; i++) {
+            var view = new org.joml.Matrix4f().perspective((float) Math.toRadians(70), 16 / 9f, .05f, 170).rotateX((float) Math.toRadians(r.nextInt(181) - 90)).rotateY((float) Math.toRadians(r.nextInt(360))); var back = new org.joml.Matrix4f(view).invert();
+            double x = r.nextDouble() * 16, y = 12 + r.nextDouble() * 90, z = r.nextDouble() * 16; s.look(openings, R, x, y, z, Sight.leans(view), new org.joml.FrustumIntersection(view));
+            for (int k = 0; k < 150; k++) { var d = back.transformProject(new org.joml.Vector3f(k < 4 ? (k & 1) * 2 - 1 : r.nextFloat() * 2 - 1, k < 4 ? k - (k & 1) - 1 : r.nextFloat() * 2 - 1, .9f)); shoot(s, x, y, z, d.x, d.y, d.z); }
+        }
+    }
+    @Test void theWaysOfLeaningCoverThePicture() {
+        Random r = new Random(7); int asked = 0;
+        for (int i = 0; i < 4000; i++) {
+            var view = new org.joml.Matrix4f().perspective((float) Math.toRadians(30 + r.nextInt(80)), .6f + r.nextFloat() * 2, .05f, 170).rotateZ((float) (r.nextDouble() * .04 - .02)).rotateX((float) Math.toRadians(r.nextInt(181) - 90)).rotateY((float) Math.toRadians(r.nextInt(8) == 0 ? r.nextInt(8) * 45 : r.nextInt(360))); int leans = Sight.leans(view); asked += Integer.bitCount(leans); var back = new org.joml.Matrix4f(view).invert();
+            for (int k = 0; k < 40; k++) { var d = back.transformProject(new org.joml.Vector3f(r.nextFloat() * 2 - 1, r.nextFloat() * 2 - 1, .9f)); int way = (d.x < 0 ? 1 : 0) | (d.y < 0 ? 2 : 0) | (d.z < 0 ? 4 : 0); assertNotEquals(0, leans >> way & 1, "a corner of the picture is missing"); }
+        }
+        assertTrue(asked < 4000 * 5.5, "" + asked / 4000.0);
+    }
     @Test void norInAMazeOfHoles() { // one cell in some is open, so lines slip through single gaps and along edges
         Random r = new Random(3);
         for (int round = 0; round < 6; round++) {
@@ -63,16 +84,16 @@ class SightTest {
     @Test void aCaveIsHiddenUntilItIsOpened() {
         for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) { Chunk c = new Chunk(x, z); Arrays.fill(c.blocks, 0, 64 * 256, Block.STONE.id()); w.put(c); }
         for (int x = -60; x < 60; x++) for (int z = -60; z < 60; z++) for (int y = 20; y < 24; y++) w.set(x, y, z, Block.AIR); refresh(); Sight s = new Sight(); int cave = 1 << 20 / Sight.TALL;
-        s.look(openings, R, .5, 65.6, .5); for (int x = -3; x <= 3; x++) assertEquals(0, s.visible(x, 0) & cave); assertNotEquals(0, s.visible(0, 0) >> 63 / Sight.TALL & 1);
-        s.look(openings, R, .5, 21.6, .5); assertNotEquals(0, s.visible(3, 3) & cave, "from inside"); assertEquals(0, s.visible(0, 0) >> 63 / Sight.TALL & 1, "and the land above is hidden");
-        for (int y = 24; y < 64; y++) w.set(3, y, 3, Block.AIR); refresh(); s.look(openings, R, 3.5, 66, 3.5); assertNotEquals(0, s.visible(0, 0) & cave, "down the shaft"); assertEquals(0, s.visible(3, 3) & cave, "but not far into the cave"); s.look(openings, R, 40, 66, 40); assertEquals(0, s.visible(0, 0) & cave, "nor from the side");
-        s.on = false; s.look(openings, R, 40, 66, 40); assertEquals(-1, s.visible(0, 0)); s.on = true; s.look(openings, R, .5, 40.5, .5); assertEquals(-1, s.visible(0, 0), "in doubt everything");
+        s.look(openings, R, .5, 65.6, .5, 255, null); for (int x = -3; x <= 3; x++) assertEquals(0, s.visible(x, 0) & cave); assertNotEquals(0, s.visible(0, 0) >> 63 / Sight.TALL & 1);
+        s.look(openings, R, .5, 21.6, .5, 255, null); assertNotEquals(0, s.visible(3, 3) & cave, "from inside"); assertEquals(0, s.visible(0, 0) >> 63 / Sight.TALL & 1, "and the land above is hidden");
+        for (int y = 24; y < 64; y++) w.set(3, y, 3, Block.AIR); refresh(); s.look(openings, R, 3.5, 66, 3.5, 255, null); assertNotEquals(0, s.visible(0, 0) & cave, "down the shaft"); assertEquals(0, s.visible(3, 3) & cave, "but not far into the cave"); s.look(openings, R, 40, 66, 40, 255, null); assertEquals(0, s.visible(0, 0) & cave, "nor from the side");
+        s.on = false; s.look(openings, R, 40, 66, 40, 255, null); assertEquals(-1, s.visible(0, 0)); s.on = true; s.look(openings, R, .5, 65.6, .5, 255, null); assertEquals(0, s.visible(0, 0) & cave); s.look(openings, R, .5, 64.05, .5, 255, null); assertEquals(-1, s.visible(0, 0), "so close to the ground that the picture cuts it open"); s.look(openings, R, .5, 40.5, .5, 255, null); assertEquals(-1, s.visible(0, 0), "in doubt everything");
     }
     @Test void theSlicesOfAMeshHoldAllItsFacesAndFitItsOpenings() {
         land(7, 30, 30); int quads = 0;
         for (int cx = 29; cx <= 31; cx++) {
             byte[][] around = new byte[9][], biomes = new byte[9][]; int[][] shapes = new int[9][]; for (int i = 0; i < 9; i++) { Chunk c = w.chunk(cx + i % 3 - 1, 30 + i / 3 - 1); around[i] = c.blocks; biomes[i] = c.biomes; shapes[i] = c.packed(); }
-            Mesher.Mesh m = Mesher.build(around, biomes, shapes); assertArrayEquals(mask(w.chunk(cx, 30)), m.openings().open()); int at = 0;
+            Mesher.Mesh m = Mesher.build(around, biomes, shapes); assertArrayEquals(mask(w.chunk(cx, 30)), m.openings().open()); assertEquals(top(w.chunk(cx, 30)), m.openings().top()); int at = 0;
             for (float[] v : new float[][] { m.solid(), m.water() }) { assertEquals(0, m.slices()[at]); assertEquals(v.length / Mesher.FLOATS / 4, m.slices()[at + Sight.SLICES]);
                 for (int j = 0; j < Sight.SLICES; j++) for (int q = m.slices()[at + j]; q < m.slices()[at + j + 1]; q++, quads++) for (int k = 0; k < 4; k++) { float y = v[(q * 4 + k) * Mesher.FLOATS + 1]; assertTrue(y >= j * Sight.TALL - .01 && y <= (j + 1) * Sight.TALL + .01, "y " + y + " in slice " + j); } at = Sight.SLICES + 1; }
         }

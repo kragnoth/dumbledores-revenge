@@ -1,4 +1,5 @@
 *.bat text eol=crlf
 gradlew text eol=lf
 *.png binary
+*.wav binary
 *.jar binary

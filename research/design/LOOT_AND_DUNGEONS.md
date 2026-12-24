@@ -76,11 +76,13 @@ Rejected: an item object everywhere (touches every message, machine, recipe, scr
 Affix counts, both bands, durability and scrap are Hallmarked's [R GRADES, WORKMANSHIP, LOOT_LOOP, README]; weights and growth are new. Resulting chances in percent [M, calculated]:
 | D | Shoddy | Common | Journeyman | Masterwork | Gearwrought | Scrap per piece |
 |---|---|---|---|---|---|---|
-| 0 | 20.0 | 45.0 | 27.0 | 7.6 | 0.4 | 1.5 |
-| 2 | 12.0 | 37.3 | 34.9 | 14.8 | 1.0 | 1.9 |
-| 4 | 6.3 | 27.0 | 39.5 | 25.2 | 2.0 | 2.3 |
-| 6 | 2.9 | 17.0 | 38.9 | 37.4 | 3.7 | 2.8 |
-| 8 | 1.2 | 9.5 | 34.0 | 49.3 | 6.0 | 3.2 |
+| 0 | 20.0 | 45.0 | 27.0 | 7.6 | 0.4 | 1.7 |
+| 2 | 12.0 | 37.3 | 34.9 | 14.8 | 1.0 | 2.2 |
+| 4 | 6.3 | 27.0 | 39.5 | 25.2 | 2.0 | 2.7 |
+| 6 | 2.9 | 17.0 | 38.9 | 37.4 | 3.7 | 3.3 |
+| 8 | 1.2 | 9.5 | 34.0 | 49.3 | 6.0 | 3.8 |
+
+Scrap per piece was corrected after the loot core was built: 600,000 finds each, iron gear, with the bonus for workmanship from section 5. [M] The first version left the bonus out, so the scrap in the dungeon table of section 6 is about a sixth too low.
 
 Crafted gear always uses D 0, with Masterwork and Gearwrought at half weight, so finding stays exciting and crafting stays useful. Material caps: wood at most Journeyman with rolls up to 40 %, stone up to 60 % [R LOOT_LOOP]; iron has no cap.
 
@@ -123,7 +125,7 @@ Flaws: Warped (W, -5 to -15 % damage), Dull (D, -8 to -20 % digging), Brittle (a
 ## 5. After the find
 **Appraisal.** Found Masterwork and better is unappraised: grade colour and base show, affixes sleep. Free at a marking bench; the walk home is the drum roll.
 
-**Salvage.** Scrap by grade, -1 for workmanship 1-3 (never below 1), +1 for 7-9, +2 for 10 [R WORKMANSHIP]. By hand at the bench, or let crushing wheels do it at 75 %, rounded down but at least 1. Funnels filter by grade, so a belt can sort a haul and crush the poor pieces: loot becomes something to build a machine for.
+**Salvage.** Only found gear gives scrap; crafted gear gives none, by hand, by crushing wheels or at the altar, or planks would become scrap without end. Scrap by grade, -1 for workmanship 1-3 (never below 1), +1 for 7-9, +2 for 10 [R WORKMANSHIP]. By hand at the bench, or let crushing wheels do it at 75 %, rounded down but at least 1. Funnels filter by grade, so a belt can sort a haul and crush the poor pieces: loot becomes something to build a machine for.
 | Use of scrap | Cost |
 |---|---|
 | Mend a quarter of the durability | 1, or 2 from Masterwork up |
@@ -138,7 +140,7 @@ Flaws: Warped (W, -5 to -15 % damage), Dull (D, -8 to -20 % digging), Brittle (a
 | Forbidden | 25 | 30 | a sixth or seventh affix with a price, e.g. +25 % digging but it eats durability twice as fast |
 | Marred | 30 | - | adds a flaw |
 | Silent | 20 | - | nothing |
-| Shattered | - | 30 | the piece is gone and leaves twice its scrap |
+| Shattered | - | 30 | the piece is gone and leaves twice its scrap (none if it was crafted) |
 
 The low flame is Hallmarked's table [R LOOT_LOOP]; the high flame is new. Fine work helps: good results x `1 + (W - 5.5) x 0.08`, bad ones x `1 -` the same [R WORKMANSHIP]. In percent [M, calculated]:
 | Workmanship | Low: ascend / forbidden / marred / silent | High: ascend / forbidden / shattered |
@@ -194,7 +196,7 @@ Tested with 1,000 seeds each for 3, 4 and 5 floors, with and without the empty m
 
 No layout failed; 3 to 10 % needed another try. One chunk of land takes 1.2 ms to make [M], so dungeons cost next to nothing. The trial used plain rooms and simple stair holes, not the text rooms, and ran outside the game. 52 rooms are a long evening; ship 3 floors first.
 
-**Rooms** are text: [DUNGEON_ROOMS.txt](DUNGEON_ROOMS.txt) has 17. A script checked that all four doors of each connect on foot with steps of one block, without entering spikes, liquid or giving floors, and that each chest, key, altar and heart can be reached. [M] It does not judge the traps. The first check found a brazier blocking a door in one room; it is fixed.
+**Rooms** are text: [rooms.txt](../../core/src/main/resources/dungeon/rooms.txt) has 17, read by `jaffa.core.dungeon.RoomSet`. A script checked that all four doors of each connect on foot with steps of one block, without entering spikes, liquid or giving floors, and that each chest, key, altar and heart can be reached. [M] It does not judge the traps. The first check found a brazier blocking a door in one room; it is fixed.
 
 **Walls you can break, and walls you cannot**
 | Wall | Rule | How you know |
@@ -247,7 +249,7 @@ public final class Dungeon {                                   // core; the same
     public static boolean shell(Plan p, int x, int y, int z);
     public static Room roomAt(Plan p, int x, int y, int z);
 }
-public final class RoomSet { static List<Layout> read(Reader in); }   // DUNGEON_ROOMS.txt, moved to resources
+public final class RoomSet { static List<Layout> read(Reader in); }   // core/src/main/resources/dungeon/rooms.txt
 public final class Loot {
     public static double[] odds(double danger);
     public static Gear.Piece roll(long seed, int id, int base, double danger);
