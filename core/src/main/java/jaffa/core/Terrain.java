@@ -37,6 +37,8 @@ public final class Terrain {
     /** Y of the highest ground block, before caves. */
     public int height(int x, int z) { return column(x, z).height; }
     public Biome biome(int x, int z) { return column(x, z).biome; }
+    /** Whether a liquid lies on the ground here: the sea, a flooded crater or a stream of lava. Pools that landmarks dig are not counted. */
+    public boolean wet(int x, int z) { Column c = column(x, z); return c.top.liquid() || c.height < SEA && !c.dry; }
 
     static double smooth(double t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
     private static double lerp(double t, double a, double b) { return a + t * (b - a); }
@@ -199,7 +201,10 @@ public final class Terrain {
             }
         }
         Random r = new Random(mix(cx, 7, cz));
-        veins(c, r, Block.COAL_ORE, 14, 12, 90); veins(c, r, Block.IRON_ORE, 10, 7, 56); veins(c, r, Block.AMBER_STONE, 3, 4, 70); veins(c, r, Block.GRAVEL, 5, 26, 70);
+        veins(c, r, Block.COAL_ORE, 14, 12, 90); veins(c, r, Block.IRON_ORE, 10, 7, 56); veins(c, r, Block.AMBER_STONE, 3, 4, 70);
+        // These have their own chance, and gravel comes last, so that a seed keeps the gravel and crystals it had.
+        Random m2 = new Random(mix(cx, 13, cz)); veins(c, m2, Block.COPPER_ORE, 9, 9, 80); veins(c, m2, Block.TIN_ORE, 6, 7, 60); veins(c, m2, Block.DIAMOND_ORE, 1, 6, 14);
+        veins(c, r, Block.GRAVEL, 5, 26, 70);
         crystals(c, r);
         Set<Landmark> marks = new LinkedHashSet<>();
         for (int i : new int[]{0, 15, 240, 255, 136}) if (cols[i].mark != null) marks.add(cols[i].mark);

@@ -11,7 +11,7 @@ final class Mesher {
     private static final int[][] N = {{0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}, {1, 0, 0}, {-1, 0, 0}};
     private static final float[] SHADE = {1, .5f, .8f, .8f, .64f, .64f}, AO = {.5f, .7f, .85f, 1};
     private static final boolean[] OPAQUE = new boolean[256], CLEAR = new boolean[256];
-    static { for (Block b : Block.values()) { OPAQUE[b.ordinal()] = b.opaque(); CLEAR[b.ordinal()] = b.replaceable() && !b.liquid() || b.machine(); } }
+    static { for (Block b : Block.values()) { OPAQUE[b.ordinal()] = b.opaque(); CLEAR[b.ordinal()] = b.replaceable() && !b.liquid() || b.machine() || b.shape == Block.Shape.FITTING || b == Block.GLASS || b == Block.TRELLIS; } }
     private static final ThreadLocal<Mesher> LOCAL = ThreadLocal.withInitial(Mesher::new);
 
     record Mesh(float[] solid, float[] water, java.util.Map<Integer, float[]> lit) {}
@@ -21,8 +21,8 @@ final class Mesher {
     private final byte[] blocks = new byte[LAYER * H], sky = new byte[LAYER * H], glow = new byte[LAYER * H];
     /** {@link Shapes} of each cell; mostly 0. */
     private final short[] shape = new short[LAYER * H]; private boolean shaped;
-    /** Steps that crops still have to grow, by cell; no entry for ripe ones. */
-    private final java.util.Map<Integer, Integer> stages = new java.util.HashMap<>();
+    /** What crops and trellises remember, by cell; no entry for 0. */
+    private final java.util.Map<Integer, Integer> notes = new java.util.HashMap<>();
     /** Which of the two lights is spreading now. */
     private byte[] light;
     private final int[][] tints = new int[4][256];
@@ -39,24 +39,26 @@ final class Mesher {
         for (int c = 0; c < 9; c++) for (int y = 0; y < H; y++) for (int z = 0; z < 16; z++)
             System.arraycopy(around[c], y << 8 | z << 4, blocks, y * LAYER + (c / 3 * 16 + z) * W + c % 3 * 16, 16);
         // A twig in the leaves counts as leaves for everything but its own picture.
-        stages.clear();
-        if (shaped) for (int i = 0; i < shape.length; i++) if (shape[i] != 0) { if (Shapes.leafy(shape[i])) blocks[i] = Shapes.leaves(Block.of(blocks[i]), shape[i]).id(); else if (Block.of(blocks[i]).crop()) { stages.put(i, (int) shape[i]); shape[i] = 0; } }
+        notes.clear();
+        if (shaped) for (int i = 0; i < shape.length; i++) if (shape[i] != 0) { if (Shapes.leafy(shape[i])) blocks[i] = Shapes.leaves(Block.of(blocks[i]), shape[i]).id(); else if (Block.of(blocks[i]).noted()) { notes.put(i, shape[i] & 0xFFFF); shape[i] = 0; } }
         daylight(); blocklight(); mixTints(biomes);
         solidN = waterN = 0; lights = new java.util.HashMap<>();
         for (int y = 0; y < H; y++) for (int z = 16; z < 32; z++) for (int x = 16; x < 32; x++) {
             Block b = Block.of(blocks[y * LAYER + z * W + x]);
-            int s = shaped ? shape[y * LAYER + z * W + x] : 0; if (s != 0 && !b.leafy()) { shaped(b, s, x, y, z); continue; }
+            int s = shaped ? shape[y * LAYER + z * W + x] : 0; if (Shapes.fitting(s)) { fitting(b, s, x, y, z); continue; } if (s != 0 && !b.leafy()) { shaped(b, s, x, y, z); continue; }
             if (b.leafy()) { if (buried(x, y, z)) continue; if (s != 0 && (air(x, y - 1, z) || air(x + 1, y, z) || air(x - 1, y, z) || air(x, y, z + 1) || air(x, y, z - 1))) branch(wood(b), s, x, y, z); }
+            if (b == Block.TRELLIS) { trellis(x, y, z); continue; }
             switch (b.shape) {
                 case CUBE, LIQUID, CLOUD -> { if (b != Block.AIR) for (int f = 0; f < 6; f++) {
                     Block next = at(x + N[f][0], y + N[f][1], z + N[f][2]);
-                    if (cover(x + N[f][0], y + N[f][1], z + N[f][2], SIDE[f] ^ 1) == 15 || b.liquid() && next.fluid() == b.fluid() || b.fluid() == Block.WATER && next.liquid() || b == Block.CLOUD && next == b) continue;
+                    if (cover(x + N[f][0], y + N[f][1], z + N[f][2], SIDE[f] ^ 1) == 15 || b == Block.GLASS && next == b || b.liquid() && next.fluid() == b.fluid() || b.fluid() == Block.WATER && next.liquid() || b == Block.CLOUD && next == b) continue;
                     face(b, f, x, y, z, Textures.layer(b, f == 0 ? 0 : f == 1 ? 2 : 1), b == Block.GRASS && f != 0 ? NO_TINT : tint(b, x, z));
                     if (b == Block.GRASS && f > 1) face(b, f, x, y, z, Textures.GRASS_FRINGE, tint(b, x, z));
                 } }
                 case CROSS -> cross(b, x, y, z);
                 case PAD -> { float t = y + .03f; card(b, x, y, z, 0, t, 1, 1, t, 1, 1, t, 0, 0, t, 0); }
                 case VINE -> vine(b, x, y, z);
+                case FITTING -> { }
                 case MACHINE -> lights.put(Chunk.index(x & 15, y, z & 15), new float[]{sky(x, y, z) / 15f, glow(x, y, z) / 15f});
             }
         }
@@ -103,7 +105,7 @@ final class Mesher {
     private void blocklight() {
         light = glow; Arrays.fill(light, (byte) 0);
         int tail = 0;
-        for (int i = 0; i < light.length; i++) { int v = Block.of(blocks[i]).light; if (v > 0) { light[i] = (byte) v; tail = push(i, tail); } }
+        for (int i = 0; i < light.length; i++) { int v = shape[i] == 0 ? Block.of(blocks[i]).light : Fittings.light(Block.of(blocks[i]), shape[i] & 0xFFFF); if (v > 0) { light[i] = (byte) v; tail = push(i, tail); } }
         spread(tail);
     }
     private void spread(int tail) {
@@ -226,6 +228,14 @@ final class Mesher {
                 }
             }
         }
+    }
+    private void fitting(Block b, int s, int x, int y, int z) {
+        if (b == Block.FURNACE) {
+            for (int f = 0; f < 6; f++) if (cover(x + N[f][0], y + N[f][1], z + N[f][2], SIDE[f] ^ 1) != 15) face(b, f, x, y, z, SIDE[f] != Fittings.side(s) ? Textures.layer(b, 1) : (s & Fittings.LIT) != 0 ? Textures.FURNACE_LIT : Textures.FURNACE, NO_TINT);
+            return;
+        }
+        float l = sky(x, y, z) / 15f, g = Math.max(b.light, glow(x, y, z)) / 15f; int layer = Textures.layer(b, 1);
+        for (FittingModel.Quad q : FittingModel.of(b, s)) for (int k = 0; k < 4; k++) { float[] p = q.p(); int i = k * 5; put(false, x - 16 + p[i], y + p[i + 1], z - 16 + p[i + 2], p[i + 3], p[i + 4], layer, l, b.light > 0 ? 1 : SHADE[q.face()], g, NO_TINT); }
     }
     // ---- living wood ----
 
@@ -353,10 +363,24 @@ final class Mesher {
 
     /** A flat picture seen from both sides. Corners run from bottom left, anticlockwise, relative to the block's column. */
     private void card(Block b, int x, int y, int z, float... p) {
-        int layer = b.crop() ? Textures.crop(b, stages.getOrDefault(y * LAYER + z * W + x, 0)) : Textures.layer(b, 1); float l = sky(x, y, z) / 15f, g = glow(x, y, z) / 15f, t = tint(b, x, z);
+        int layer = b.crop() ? Textures.crop(b, notes.getOrDefault(y * LAYER + z * W + x, 0)) : Textures.layer(b, 1); float l = sky(x, y, z) / 15f, g = glow(x, y, z) / 15f, t = tint(b, x, z);
         for (int side = 0; side < 2; side++) for (int k = 0; k < 4; k++) {
             int c = side == 0 ? k : 3 - k;
             put(false, x - 16 + p[c * 3], p[c * 3 + 1], z - 16 + p[c * 3 + 2], c == 1 || c == 2 ? 1 : 0, c >= 2 ? 0 : 1, layer, l, b.light > 0 ? 1 : .92f, g, t);
+        }
+    }
+    /** A lattice as one card, and what climbs it as a card on each side, seen only from outside: four faces where a fence would take twenty. */
+    private void trellis(int x, int y, int z) {
+        int note = notes.getOrDefault(y * LAYER + z * W + x, 0); boolean alongZ = (note & Farming.ALONG_Z) != 0; int wood = Textures.layer(Block.TRELLIS, 1);
+        pane(wood, x, y, z, .5f, alongZ, false); pane(wood, x, y, z, .5f, alongZ, true);
+        if (Farming.plant(note) != null) { int leaves = Textures.plant(note); pane(leaves, x, y, z, .62f, alongZ, false); pane(leaves, x, y, z, .38f, alongZ, true); }
+    }
+    /** @param back seen from the lower side */
+    private void pane(int layer, int x, int y, int z, float at, boolean alongZ, boolean back) {
+        float l = sky(x, y, z) / 15f, g = glow(x, y, z) / 15f;
+        for (int k = 0; k < 4; k++) {
+            int c = back != alongZ ? 3 - k : k; float u = c == 1 || c == 2 ? 1 : 0, v = c >= 2 ? 1 : 0;
+            put(false, x - 16 + (alongZ ? at : u), y + v, z - 16 + (alongZ ? u : at), u, 1 - v, layer, l, alongZ ? .84f : .95f, g, NO_TINT);
         }
     }
     private void cross(Block b, int x, int y, int z) {
@@ -406,7 +430,7 @@ final class Mesher {
         return out;
     }
     /** A lone block centred on its origin, for lit TNT and flying debris. */
-    static float[] cube(Block b) { return cube(b, 0); }
+    static float[] cube(Block b) { return cube(b, b == Block.FURNACE ? Fittings.of(b, 5) : 0); }
     /** A loose eighth of a block, a little larger than life. */
     static float[] piece(Block b) { float[] v = cube(b, 1); for (int i = 0; i < v.length; i += FLOATS) for (int k = 0; k < 3; k++) v[i + k] = (v[i + k] + .25f) * 1.3f; return v; }
     static float[] cube(Block b, int shape) {

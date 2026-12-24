@@ -62,6 +62,24 @@ class RaftsTest {
             }
         }
     }
+    /** One save fails, while writing or while putting the files in place; the game goes on, saves again, and nothing that was laid out of the bag is lost. */
+    @Test void aSaveThatFailsLosesNothing() throws Exception {
+        for (String broken : List.of("machines.bin.new", "furnaces.bin", "saving.txt.tmp")) {
+            Path live = dir.resolve("live-" + broken); int[] p; int stone = Items.of(Block.STONE), bag;
+            try (GameServer s = new GameServer(live, 42)) {
+                var a = new GameServerTest.Fake(s, "a"); p = pond(s, a); a.link.send(new ToServer.Give(stone, 5)); step(s, 2, a); s.save(); bag = a.bag.get(stone);
+                a.link.send(new ToServer.Place(p[0], 101, p[1] + 3, Block.STONE.id(), (byte) 0, true, 0)); step(s, 2, a); assertEquals(bag - 1, a.bag.get(stone));
+                Path in = live.resolve(broken); byte[] was = Files.exists(in) ? Files.readAllBytes(in) : null; Files.deleteIfExists(in); Files.createDirectories(in.resolve("full")); assertThrows(IOException.class, s::save, broken);
+                step(s, 3, a); assertThrows(IOException.class, s::save); Files.delete(in.resolve("full")); Files.delete(in); if (was != null) Files.write(in, was);
+            } // closing saves again
+            try (GameServer s = new GameServer(live, 1)) { var a = new GameServerTest.Fake(s, "a"); step(s, 60, a); assertEquals(bag - 1, a.bag.get(stone), broken); assertEquals(Block.STONE, a.world.get(p[0], 101, p[1] + 3), broken); assertFalse(Files.exists(live.resolve("saving.txt"))); }
+        }
+    }
+    @Test void anUnfinishedListIsFinishedBeforeTheNextOne() throws Exception {
+        Storage s = new Storage(dir); s.save("a", new byte[] { 1 }); s.save("b", new byte[] { 1 }); Files.delete(dir.resolve("b")); Files.createDirectories(dir.resolve("b/full"));
+        assertThrows(IOException.class, () -> s.together(() -> { s.save("b", new byte[] { 2 }); s.save("a", new byte[] { 2 }); })); assertArrayEquals(new byte[] { 1 }, s.load("a")); Files.delete(dir.resolve("b/full")); Files.delete(dir.resolve("b"));
+        s.together(() -> s.save("c", new byte[] { 3 })); assertArrayEquals(new byte[] { 2 }, s.load("a")); assertArrayEquals(new byte[] { 2 }, s.load("b")); assertArrayEquals(new byte[] { 3 }, s.load("c"));
+    }
     private int copies; private Path copyOf(Path from) throws IOException { Path to = dir.resolve("copy" + copies++); copy(from, to); return to; }
 
     @Test void savedInMidRideAndFoundAgain() throws Exception {

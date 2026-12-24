@@ -4,7 +4,7 @@ import jaffa.core.*;
 
 /** The local player's movement. Runs here at once so controls feel instant; the server is told where we end up. */
 final class Player {
-    private static final double WALK = 4.6, RUN = 7;
+    private static final double WALK = 4.6, RUN = 7, CLIMB = 3;
     // The camera. Times are in seconds, lengths in blocks.
     private static final double STEP_EASE = .05, STAIRS_EASE = .07, STAIRS_GAP = .3, MAX_LAG = .8;
     private static final double DIP_DOWN = .08, DIP_BACK = .15, DIP_LEAST = .01, DIP_MOST = .3;
@@ -25,6 +25,8 @@ final class Player {
     boolean fly;
     /** What the player rides, and its number; null and -1 on foot. */
     Raft raft; int raftId = -1;
+    /** The rafts that can be stood on. */
+    final Decks decks = new Decks();
     /** Jump was let go since getting on, so that it means getting off. */
     private boolean mayHop;
 
@@ -50,6 +52,7 @@ final class Player {
         // Cloud is thin and a fall is fast, so long frames are cut up there.
         if (!fly && dt > 1 / 100.0 && Clouds.near(w, body, dt)) { int n = (int) Math.ceil(dt * 120); for (int i = 0; i < n; i++) update(w, wish, dt / n); return; }
         boolean cloud = !fly && Clouds.holds(w, body);
+        if (fly) decks.forget(); else decks.carry(w, body); bx = (int) Math.floor(body.x); bz = (int) Math.floor(body.z);
         Block in = w.get(bx, (int) Math.floor(body.y + .6), bz);
         boolean swim = in.liquid() && !fly;
         double s = Math.sin(Math.toRadians(yaw)), c = Math.cos(Math.toRadians(yaw));
@@ -58,21 +61,23 @@ final class Player {
         if (len > 0) { wx *= speed / len; wz *= speed / len; }
         // Quick to respond on the ground, floaty in the air; explosions can still throw the player.
         if (!fly && body.onGround) { wx += beltX; wz += beltZ; }
-        double grip = 1 - Math.exp(-dt * (fly ? 9 : body.onGround ? 14 : swim || cloud ? 6 : len > 0 ? 4 : 1));
+        double[] below = len > 0 || fly || swim || cloud || body.onGround ? null : decks.below(body); if (below != null) { wx = below[0]; wz = below[1]; }
+        double grip = 1 - Math.exp(-dt * (fly ? 9 : body.onGround ? 14 : swim || cloud ? 6 : len > 0 || below != null ? 4 : 1));
         if (swim) { double[] push = Fluids.current(w, bx, (int) Math.floor(body.y + .6), bz); wx += push[0] * 1.6; wz += push[1] * 1.6; }
         double toX = body.vx + (wx - body.vx) * grip, toY, toZ = body.vz + (wz - body.vz) * grip;
         if (fly) { double up = (wish.jump ? 1 : 0) - (wish.down ? 1 : 0); toY = body.vy + (up * (wish.run ? 30 : 11) - body.vy) * (1 - Math.exp(-dt * 9)); }
         else if (swim) toY = body.vy + ((wish.jump ? 4.5 : -2.2) - body.vy) * (1 - Math.exp(-dt * 5));
         else if (cloud) { body.vy = Math.max(-Clouds.SOFTEST, body.vy); toY = body.vy + ((wish.jump ? Clouds.RISE : -Clouds.sinks(w, body)) - body.vy) * (1 - Math.exp(-dt * Clouds.GRIP)); }
-        else { if (wish.jump && body.onGround) body.vy = Rules.JUMP_SPEED; toY = Math.max(-Rules.TOP_FALL, body.vy - Rules.GRAVITY * dt); }
-        body.step = fly ? 0 : Rules.PLAYER_STEP; double from = body.y; boolean stood = body.onGround; double speedY = body.vy;
+        else { if (wish.jump && body.onGround) body.vy = Rules.JUMP_SPEED; toY = Math.max(-Rules.TOP_FALL, body.vy - Rules.GRAVITY * dt); if (onLadder(w)) toY = body.vy = climb(wish, toY); }
+        body.step = fly ? 0 : Rules.PLAYER_STEP; double from = body.y, fromX = body.x, fromZ = body.z; boolean stood = body.onGround; double speedY = body.vy;
         boolean hit = body.glide(w, toX, toY, toZ, dt);
         boolean soft = cloud || !fly && !swim && Clouds.caught(w, body, from);
+        if (swim) decks.forget(); else if (!fly) decks.land(w, body, fromX, from, fromZ, stood && body.vy <= 0);
         double rise = body.y - from; head(w, dt, swim || soft, stood, rise, speedY);
         if (swim && wish.jump && hit) body.vy = 7; // climb out onto the bank
     }
 
-    void board(int id, double x, double y, double z, double facing) { raft = new Raft(x, y, z, facing, true); raftId = id; mayHop = false; fly = false; body.x = x; body.y = y + Raft.DECK; body.z = z; body.vx = body.vy = body.vz = 0; }
+    void board(int id, double x, double y, double z, double facing) { raft = new Raft(x, y, z, facing, true); raftId = id; decks.forget(); mayHop = false; fly = false; body.x = x; body.y = y + Raft.DECK; body.z = z; body.vx = body.vy = body.vz = 0; }
     void getOff() { raft = null; raftId = -1; }
     /** Standing on a raft: the keys push it, jumping gets off. */
     private void ride(World w, Wish wish, double dt) {
@@ -81,7 +86,7 @@ final class Player {
         raft.move(w, s * wish.forward + c * wish.right, -c * wish.forward + s * wish.right, dt);
         body.x = raft.body.x; body.y = raft.body.y + Raft.DECK; body.z = raft.body.z; body.vx = raft.body.vx; body.vy = raft.body.vy; body.vz = raft.body.vz; body.onGround = false;
         head(w, dt, true, false, 0, 0); mayHop |= !wish.jump;
-        if (wish.jump && mayHop) { getOff(); body.vy = Rules.JUMP_SPEED; }
+        if (wish.jump && mayHop) { decks.hop(raftId); getOff(); body.vy = Rules.JUMP_SPEED; }
     }
 
     /** Lets the eyes follow the feet. Everything here goes by time or by the way covered, never by the number of frames. */
@@ -112,6 +117,10 @@ final class Player {
         for (int by = y - 1; by <= y + 1; by++) for (int z = (int) Math.floor(body.z - r); z <= (int) Math.floor(body.z + r); z++) for (int x = (int) Math.floor(body.x - r); x <= (int) Math.floor(body.x + r); x++) if (Shapes.slope(w.shape(x, by, z))) return true;
         return false;
     }
+
+    private boolean onLadder(World w) { return w.get((int) Math.floor(body.x), (int) Math.floor(body.y + .1), (int) Math.floor(body.z)) == Block.LADDER; }
+    /** Speed on a ladder, the same at every frame rate: up when walking or jumping, holding on with down, else slowly down. */
+    private static double climb(Wish wish, double vy) { return wish.down ? 0 : wish.forward > 0 || wish.jump ? CLIMB : Math.max(-CLIMB, vy); }
 
     void push(ToClient.Explosion e) {
         double dx = body.x - e.x(), dy = body.y + .9 - e.y(), dz = body.z - e.z(), d = Math.max(.6, Math.sqrt(dx * dx + dy * dy + dz * dz)), range = e.power() * 2.2;

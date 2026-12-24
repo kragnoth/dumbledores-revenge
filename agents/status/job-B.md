@@ -1,3 +1,3 @@
-state: done
-now: research/feel/OPEN_BLOCK_GAME_FEEL.md is finished, with measured numbers and ranked recommendations.
-waiting: review of the pull request
+state: working
+now: Swing sounds are up for review (agent/swing-sounds); the peg drum is next.
+waiting: someone to listen to the sounds
