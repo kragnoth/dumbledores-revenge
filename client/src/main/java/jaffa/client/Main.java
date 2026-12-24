@@ -24,7 +24,7 @@ public final class Main {
      *  With smoke set, it plays the normal loop in a hidden window for that many seconds, digging and building by itself. */
     private static final class Options {
         String world = "world"; long seed = new Random().nextLong(); int view = 10; Style style = Style.PS2;
-        Path shot; String visit; double[] at; boolean blast, fell, swing; String hold; int page, shape = -1; String screen, say; double after = 0, smoke = 0;
+        Path shot; String visit; double[] at; boolean blast, fell, swing; String hold; int page, shape = -1; String screen, say; double after = 0, smoke = 0, flight = 0;
         Options(String[] args) {
             for (int i = 0; i < args.length; i++) switch (args[i]) {
                 case "--world" -> world = args[++i];
@@ -43,6 +43,7 @@ public final class Main {
                 case "--shape" -> shape = Integer.parseInt(args[++i]) - 1;
                 case "--screen" -> screen = args[++i];
                 case "--say" -> say = args[++i];
+                case "--flight" -> { flight = Double.parseDouble(args[++i]); seed = 42; }
                 case "--smoke" -> smoke = Double.parseDouble(args[++i]);
                 default -> throw new IllegalArgumentException("unknown option " + args[i] + " (see README.md)");
             }
@@ -60,7 +61,7 @@ public final class Main {
 
     private Main(Options opt) throws IOException {
         this.opt = opt; style = opt.style;
-        server = new GameServer(Path.of("saves", opt.world), opt.seed);
+        server = new GameServer(opt.flight > 0 ? Files.createTempDirectory("jaffa-flight") : Path.of("saves", opt.world), opt.seed);
         Link.Pair pair = Link.pair(); link = pair.client(); server.connect(pair.server());
         link.send(new ToServer.Join("player", opt.view)); screen = new Screen(loadHotbars(), link::send); for (int r = 0; r < Screen.ROWS; r++) System.arraycopy(savedFamilies[r], 0, screen.families[r], 0, Screen.COLUMNS);
     }
@@ -92,13 +93,14 @@ public final class Main {
         if (!glfwInit()) throw new IllegalStateException("cannot start the window system");
         glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE); glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
-        boolean hidden = opt.shot != null || opt.smoke > 0;
+        boolean hidden = opt.shot != null || opt.smoke > 0 || opt.flight > 0;
         if (hidden) glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
         window = glfwCreateWindow(1280, 720, "Jaffa", NULL, NULL);
         if (window == NULL) throw new IllegalStateException("cannot open a window with OpenGL 3.3");
         glfwMakeContextCurrent(window); GL.createCapabilities(); glfwSwapInterval(hidden ? 0 : 1);
         renderer = new Renderer();
         if (opt.shot != null) { shoot(); return; }
+        if (opt.flight > 0) { flight(); return; }
         listen(); grab(!hidden);
         double last = glfwGetTime(), titleAt = last, start = last; int frames = 0, total = 0, robot = 0;
         while (!glfwWindowShouldClose(window)) {
@@ -121,7 +123,7 @@ public final class Main {
 
     private void step(double dt, Player.Wish wish) {
         if (server.failure() != null) throw new IllegalStateException("the server stopped", server.failure());
-        cw.receive(link);
+        cw.receive(link); renderer.log.mark(FrameLog.Part.RECEIVE);
         if (!spawned) {
             if (cw.welcome == null) return;
             var s = cw.welcome; player.body.x = s.x(); player.body.y = s.y(); player.body.z = s.z(); player.yaw = s.yaw(); player.pitch = s.pitch(); spawned = true;
@@ -149,7 +151,7 @@ public final class Main {
         player.beltX = belt == null || belt.axis == 0 ? 0 : -run; player.beltZ = belt == null || belt.axis != 0 ? 0 : run;
         for (double left = dt; left > 0; left -= 1 / 60.0) player.update(cw.world, wish, Math.min(left, 1 / 60.0));
         link.send(new ToServer.Move(player.body.x, player.body.y, player.body.z, player.yaw, player.pitch));
-        cw.schedule(player.body.x, player.body.z);
+        renderer.log.mark(FrameLog.Part.PLAY); cw.schedule(player.body.x, player.body.z); renderer.log.mark(FrameLog.Part.ORDER);
     }
 
     private void frame(double dt) {
@@ -450,6 +452,23 @@ public final class Main {
         double wait = glfwGetTime() + 5; while (cw.felled.isEmpty() && glfwGetTime() < wait) { step(0, still); frame(0); } if (cw.felled.isEmpty()) throw new IllegalStateException("the tree did not fall");
     }
     private boolean trunk(int x, int y, int z) { return cw.world.get(x, y, z).name().endsWith("LOG") && Shapes.grown(cw.world.shape(x, y, z)); }
+
+    /** Flies the same way over new land every time, in a world of its own, and tells how steady the frames were. */
+    private void flight() {
+        Player.Wish still = new Player.Wish(0, 0, false, false, false); player.fly = true; hover = false;
+        do { step(0, still); pilot(0); frame(0); } while (!spawned || !renderer.covers(player.body.x, player.body.z, opt.view) || !cw.settled());
+        renderer.log.start(); double start = glfwGetTime(), last = start;
+        while (last - start < opt.flight) {
+            double now = glfwGetTime(), dt = Math.min(.1, now - last); last = now;
+            renderer.log.begin(); step(dt, still); pilot(now - start); frame(dt); glFinish(); glfwSwapBuffers(window); renderer.log.mark(FrameLog.Part.CARD); renderer.log.end();
+        }
+        System.out.printf("flight of %.0f s, view %d, %s%n%s", opt.flight, opt.view, style.label, renderer.log.report(8));
+    }
+    /** Where the test flight is after some seconds: twenty blocks a second, in wide bends, high enough for hills. */
+    private void pilot(double t) {
+        double turn = .7 * Math.sin(t / 17); player.body.x = 20 * t + 90 * Math.sin(t / 23); player.body.z = -60 - 14 * t - 120 * Math.sin(t / 31); player.body.y = 88 + 8 * Math.sin(t / 9);
+        player.body.vx = player.body.vy = player.body.vz = 0; player.yaw = (float) (55 + Math.toDegrees(turn)); player.pitch = (float) (14 + 10 * Math.sin(t / 7));
+    }
 
     /** Loads the whole view, optionally sets off TNT ahead of the player, and writes one picture. */
     private void shoot() throws IOException {

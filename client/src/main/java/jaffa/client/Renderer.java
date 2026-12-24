@@ -42,6 +42,7 @@ final class Renderer implements Ui {
     private int shown; private double equip, slowYaw, slowPitch, open = 1; private boolean handSet;
     private final Map<Integer, Drawable> held = new HashMap<>(), cracked = new HashMap<>();
     int drawn;
+    final FrameLog log = new FrameLog();
 
     Renderer() {
         int[] idx = new int[MAX_QUADS * 6];
@@ -76,6 +77,7 @@ final class Renderer implements Ui {
             ClientWorld.Built b = cw.built.poll();
             if (b == null) return;
             if (!cw.current(b)) continue;
+            log.sent++; log.facesSent += (b.mesh().solid().length + b.mesh().water().length) / Mesher.FLOATS / 4;
             ChunkMesh old = chunks.put(b.key(), new ChunkMesh(upload(b.mesh().solid()), upload(b.mesh().water()), b.mesh().lit()));
             if (old != null) old.free();
         }
@@ -126,7 +128,7 @@ final class Renderer implements Ui {
     }
 
     void draw(ClientWorld cw, Player p, Style style, int viewRadius, World.Hit target, int[] bar, int[] shapes, int[] counts, int slot, int winW, int winH, double dt, java.util.function.Consumer<Ui> overlay) {
-        takeMeshes(cw);
+        takeMeshes(cw); log.mark(FrameLog.Part.SEND);
         resize(Math.max(1, Math.round((float) winW / winH * style.lines)), style.lines);
         double ex = p.body.x, ey = p.eyeY(), ez = p.body.z;
         air(cw.world, ex, ez, dt);
@@ -154,7 +156,7 @@ final class Renderer implements Ui {
             if (view.testAab(x, (float) -ey, z, x + 16, (float) (Chunk.HEIGHT - ey), z + 16)) seen.add(e);
         }
         seen.sort(Comparator.comparingDouble(e -> { double x = Chunk.keyX(e.getKey()) * 16 + 8 - ex, z = Chunk.keyZ(e.getKey()) * 16 + 8 - ez; return x * x + z * z; }));
-        drawn = seen.size();
+        drawn = log.chunks = seen.size(); log.faces = 0; for (var e : seen) log.faces += e.getValue().solid.quads + e.getValue().water.quads;
         for (var e : seen) { offset(e.getKey(), ex, ey, ez); e.getValue().solid.draw(); }
 
         clock += dt;
@@ -190,8 +192,9 @@ final class Renderer implements Ui {
         for (Mark m : marks) outline(vp, (float) (m.x - ex), (float) (m.y - ey), (float) (m.z - ez), m.shape, m.argb);
         marks.clear();
         if (swing != null) hand(cw.world, p, dt);
+        log.mark(FrameLog.Part.WORLD);
         glDisable(GL_DEPTH_TEST);
-        hud(bar, shapes, counts, slot); overlay.accept(this); layer();
+        hud(bar, shapes, counts, slot); overlay.accept(this); layer(); log.mark(FrameLog.Part.SCREEN);
         glDisable(GL_BLEND); glEnable(GL_CULL_FACE);
     }
 
