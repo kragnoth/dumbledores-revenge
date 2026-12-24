@@ -266,18 +266,21 @@ public final class Main {
         Block b = cw.world.get(x, y, z); int before = cw.world.shape(x, y, z), more = Shapes.volume(after) - Shapes.volume(before);
         if (!b.shapeable()) { if (say) console.add("That cannot be reshaped."); return false; }
         if (after == before || !Shapes.legal(after) || b.loose() && !Placing.lies(after) || player.body.overlaps(x, y, z, after)) return false;
-        if (more > 0 && !affords(b, more)) { if (say) console.add("Not enough " + Ui.nice(b.name()) + "."); return false; }
-        send(x, y, z, b, before, after, held()); undo.push(new int[]{x, y, z, b.ordinal(), before, after}); if (undo.size() > 32) undo.removeLast();
+        // What was just cut off goes back with the crumbs it gave.
+        int[] u = undo.peek(); boolean back = u != null && u[0] == x && u[1] == y && u[2] == z && u[4] == after && u[5] == before && recent(u) && affords(Items.crumbs(b), more);
+        if (more > 0 && !back && !affords(b, more)) { if (say) console.add("Not enough " + Ui.nice(b.name()) + "."); return false; }
+        send(x, y, z, b, before, after, held()); undo.push(new int[]{x, y, z, b.ordinal(), before, after, (int) glfwGetTime()}); if (undo.size() > Rules.TAKE_BACK_COUNT) undo.removeLast();
         return true;
     }
     private void send(int x, int y, int z, Block b, int before, int after, int tool) {
         renderer.burst(b, x + .5, y + .5, z + .5, 4, .6); cw.set(x, y, z, b, after); link.send(new ToServer.Carve(x, y, z, before, after, tool, bag));
     }
+    private static boolean recent(int[] change) { return glfwGetTime() - change[6] < Rules.TAKE_BACK_SECONDS - 1; }
     private void undo() {
         if (undo.isEmpty()) return;
         int[] u = undo.pop(); Block b = Block.of(u[3]); if (cw.world.get(u[0], u[1], u[2]) != b || cw.world.shape(u[0], u[1], u[2]) != u[5]) { console.add("That block has changed since."); return; }
         int tool = !bag || screen.count(CHISEL) > 0 ? CHISEL : 0;
-        int more = Shapes.volume(u[4]) - Shapes.volume(u[5]); if (tool == 0 || more > 0 && !affords(b, more)) { undo.push(u); console.add("That takes a chisel and the pieces again."); return; }
+        int more = Shapes.volume(u[4]) - Shapes.volume(u[5]); if (tool == 0 || more > 0 && !affords(b, more) && !(recent(u) && affords(Items.crumbs(b), more))) { undo.push(u); console.add("That takes a chisel and the pieces again."); return; }
         send(u[0], u[1], u[2], b, u[5], u[4], tool);
     }
     /** Digit or wheel while C is down. */

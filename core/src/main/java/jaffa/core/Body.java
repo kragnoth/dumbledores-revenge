@@ -17,13 +17,18 @@ public final class Body {
         // Short steps, so a fast body cannot skip through a wall.
         int n = Math.max(1, (int) Math.ceil(Math.max(Math.abs(dx), Math.max(Math.abs(dy), Math.abs(dz))) / MAX_STEP));
         boolean walking = onGround && step > 0 && vy <= 0; onGround = false;
+        // Something came down on it: up on top if there is room, else it may leave through what it is in, but not into anything new.
+        if (collides(w)) { double from = y, top = top(w); if (top <= from + 1 + EPS) y = top; if (collides(w)) { y = from; within = cells(w); } }
         for (int i = 0; i < n; i++) {
             if (!step(w, 0, dy / n, 0)) { onGround |= vy < 0; vy = 0; dy = 0; }
-            boolean feet = walking || onGround && step > 0; double px = x, pz = z;
+            boolean feet = walking || onGround && step > 0; double px = x, pz = z; slid = false;
             if (!sideways(w, dx / n, 0, feet)) { if (!slide(w, dx / n, 0)) { vx = 0; dx = 0; } }
             if (!sideways(w, 0, dz / n, feet)) { if (!slide(w, 0, dz / n)) { vz = 0; dz = 0; } }
+            // Sliding both ways along one wedge must not add up to more than was asked for.
+            double went = Math.hypot(x - px, z - pz), may = Math.hypot(vx * dt / n, vz * dt / n); if (slid && went > may + EPS) { double fx = x, fz = z; x = px + (x - px) * may / went; z = pz + (z - pz) * may / went; if (collides(w)) { x = fx; z = fz; } }
             if (feet && (x != px || z != pz)) follow(w);
         }
+        within = null;
     }
 
     /**
@@ -52,10 +57,11 @@ public final class Body {
         return step(w, dx, 0, dz);
     }
     /** Along an upright wedge: what is blocked one way goes on the other way if that is free. */
+    private boolean slid;
     private boolean slide(World w, double dx, double dz) {
-        double r = width / 2, a = Math.abs(dx + dz) * .7, ox = x, oz = z;
+        double r = width / 2, a = Math.abs(dx + dz) * .5, ox = x, oz = z;
         boolean wedge = false; for (int by = floor(y); by <= floor(y + height - EPS); by++) for (int bz = floor(z - r + dz); bz <= floor(z + r + dz); bz++) for (int bx = floor(x - r + dx); bx <= floor(x + r + dx); bx++) { int s = w.shape(bx, by, bz); wedge |= Shapes.slope(s) && Shapes.base(s) == Shapes.UPRIGHT; }
-        if (wedge) for (int side = -1; side <= 1; side += 2) { x = ox + Math.signum(dx) * a + (dx == 0 ? side * a : 0); z = oz + Math.signum(dz) * a + (dz == 0 ? side * a : 0); if (!collides(w)) return true; }
+        if (wedge) for (int side = -1; side <= 1; side += 2) { x = ox + Math.signum(dx) * (a - 2 * EPS) + (dx == 0 ? side * a : 0); z = oz + Math.signum(dz) * (a - 2 * EPS) + (dz == 0 ? side * a : 0); if (!collides(w)) return slid = true; }
         x = ox; z = oz; return false;
     }
     /** Keeps the feet down on slopes and low steps. */
@@ -69,12 +75,11 @@ public final class Body {
     private boolean step(World w, double dx, double dy, double dz) {
         double ox = x, oy = y, oz = z; x += dx; y += dy; z += dz;
         if (!collides(w)) return true;
-        // Landing never lifts it by a hair, or between a slope and a ceiling the head would creep into the ceiling.
         if (dy < 0) {
-            y = top(w);
-            // Something small may have fallen past the thin end of a slope.
-            for (double top; y < oy && (top = top(w)) > y; ) y = top;
-            if (y > oy && y < oy + 3 * EPS) y = oy;
+            // Onto what it touches, unless there is no room: then something came down on it, and it stays where it is.
+            for (int i = 0; i < 3; i++) { double top = top(w); if (top < 0 || top > oy + 1 + EPS) break; y = top; }
+            // Landing never lifts it by a hair, or between a slope and a ceiling the head would creep into the ceiling.
+            if (collides(w) || y > oy && y < oy + 3 * EPS) y = oy;
             return false;
         }
         // Halve the way until just before contact.
@@ -83,6 +88,13 @@ public final class Body {
         return false;
     }
 
+    /** Cells it was stuck in when the move began; they do not count until it is out. */
+    private java.util.Set<Long> within;
+    private java.util.Set<Long> cells(World w) {
+        java.util.Set<Long> in = new java.util.HashSet<>(); double r = width / 2;
+        for (int by = floor(y); by <= floor(y + height - EPS); by++) for (int bz = floor(z - r); bz <= floor(z + r); bz++) for (int bx = floor(x - r); bx <= floor(x + r); bx++) if (w.get(bx, by, bz).solid() && overlaps(bx, by, bz, w.shape(bx, by, bz))) in.add(Gears.key(bx, by, bz));
+        return in;
+    }
     public boolean collides(World w) { return top(w) >= 0; }
     /** Highest surface of anything this body is in, or -1. */
     private double top(World w) {
@@ -90,7 +102,7 @@ public final class Body {
         for (int by = floor(y); by <= floor(y + height - EPS); by++)
             for (int bz = floor(z - r); bz <= floor(z + r); bz++)
                 for (int bx = floor(x - r); bx <= floor(x + r); bx++) {
-                    if (!w.get(bx, by, bz).solid()) continue;
+                    if (!w.get(bx, by, bz).solid() || within != null && within.contains(Gears.key(bx, by, bz))) continue;
                     int s = w.shape(bx, by, bz); double x0 = x - r - bx, y0 = y - by, z0 = z - r - bz, x1 = x + r - bx, y1 = y + height - EPS - by, z1 = z + r - bz;
                     if (s == 0) best = Math.max(best, by + 1); else if (Shapes.hits(s, x0, y0 + EPS, z0, x1, y1, z1)) best = Math.max(best, by + Shapes.top(s, x0, y0 + EPS, z0, x1, y1, z1));
                 }

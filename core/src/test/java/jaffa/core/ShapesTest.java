@@ -51,6 +51,30 @@ class ShapesTest {
     @Test void slidesAlongAWedgeAndStaysOnTheGroundDownhill() {
         floor(); w.set(4, 10, 2, Block.STONE, Shapes.SLOPE | Shapes.UPRIGHT | 1); w.set(4, 11, 2, Block.STONE, Shapes.SLOPE | Shapes.UPRIGHT | 1); Body b = walk(2, 10, 2.5, 3, 0, 120); assertTrue(b.x > 4.2, "x " + b.x); assertTrue(b.z > 2.8, "z " + b.z);
     }
+    @Test void slidingAlongAWedgeIsNotFasterThanRunning() {
+        floor(); for (int i = 0; i < 12; i++) for (int k = 0; k < 2; k++) { w.set(4 + i, 10 + k, 2 + i, Block.STONE, Shapes.SLOPE | Shapes.UPRIGHT | 1); w.set(5 + i, 10 + k, 2 + i, Block.STONE); }
+        for (double[] v : new double[][]{{7, 0}, {6, 3.6}, {5, 5}}) { Body b = new Body(.6, 1.8); b.step = .55; b.x = 2.5; b.y = 10; b.z = 2.5; for (int i = 0; i < 90; i++) { double x = b.x, z = b.z; b.vx = v[0]; b.vz = v[1]; b.vy -= 26 / 60.0; b.move(w, 1 / 60.0); assertFalse(b.collides(w)); assertTrue(Math.hypot(b.x - x, b.z - z) <= Math.hypot(v[0], v[1]) / 60 + 1e-4); } assertTrue(b.z > 4, "z " + b.z); }
+    }
+    @Test void aBuriedBodyIsNotLiftedThroughTheRoof() {
+        floor(); for (int x = 0; x < 5; x++) for (int z = 0; z < 5; z++) for (int y = 12; y < 30; y++) w.set(x, y, z, Block.STONE);
+        Body b = new Body(.6, 1.8); b.step = .55; b.x = 2.8; b.y = 10; b.z = 2.5; for (int y = 10; y < 12; y++) w.set(3, y, 2, Block.SAND);
+        for (int i = 0; i < 120; i++) { b.vx = i % 40 < 20 ? 4 : -4; b.vy -= 26 / 60.0; b.move(w, 1 / 60.0); assertTrue(b.y < 10.6, "up to " + b.y); }
+        w.set(3, 10, 2, Block.AIR); w.set(3, 11, 2, Block.AIR); for (int i = 0; i < 20; i++) { b.vx = -4; b.vy -= 26 / 60.0; b.move(w, 1 / 60.0); } assertEquals(10, b.y, 1e-6); assertTrue(b.x < 2.5, "free again");
+    }
+    @Test void outOfSandButNotThroughTheWall() {
+        for (double in : new double[]{.05, .1, .3, .6, .9}) for (int way = -1; way <= 1; way += 2) {
+            floor(); for (int x = 0; x < 9; x++) for (int z = 0; z < 5; z++) { for (int y = 12; y < 20; y++) w.set(x, y, z, Block.STONE); for (int y = 10; y < 12; y++) w.set(x, y, z, z == 2 && x > 0 && x < 7 ? Block.AIR : Block.STONE); }
+            for (int y = 10; y < 12; y++) w.set(4, y, 2, Block.SAND); Body b = new Body(.6, 1.8); b.step = .55; b.x = 3.7 + in; b.y = 10; b.z = 2.5;
+            for (int i = 0; i < 150; i++) { b.vx = 4 * way; b.vz = 2; b.vy -= 26 / 60.0; b.move(w, 1 / 60.0); assertEquals(10, b.y, 1e-6); assertTrue(b.z < 2.71, "into the wall"); }
+            assertEquals(way < 0 ? 1.3 : 6.7, b.x, .01, "in " + in); for (int i = 0; i < 150; i++) { b.vx = -4 * way; b.vy -= 26 / 60.0; b.move(w, 1 / 60.0); } assertEquals(way < 0 ? 3.7 : 5.3, b.x, .01, "solid again from outside");
+        }
+    }
+    @Test void pinchedBetweenSlopesOneCanAlwaysLeave() {
+        for (int lo : new int[]{Placing.ramp(2, 0, 1, 0), Placing.ramp(2, 0, 2, 0)}) for (int hi : new int[]{Placing.ramp(2, 0, 1, 0), Placing.ramp(2, 0, 2, 0)}) for (double z = 2.31; z < 2.7; z += .03) {
+            floor(); w.set(4, 10, 2, Block.STONE, lo); w.set(4, 12, 2, Block.STONE, hi | Shapes.CEILING); Body b = new Body(.6, 1.8); b.step = .55; b.x = 2.5; b.y = 10; b.z = z;
+            for (int i = 0; i < 60; i++) { b.vx = 4 + z; b.vy -= 26 / 60.0; b.move(w, 1 / 60.0); assertFalse(b.collides(w), "at " + b.x); } for (int i = 0; i < 140; i++) { b.vx = -4; b.vy -= 26 / 60.0; b.move(w, 1 / 60.0); } assertTrue(b.x < 2.5);
+        }
+    }
     @Test void pointingGoesOverASlab() {
         floor(); w.set(3, 10, 2, Block.STONE, 0x0F); w.set(5, 10, 2, Block.PLANKS); assertEquals(5, w.raycast(.5, 10.8, 2.5, 1, 0, 0, 9).x()); World.Hit h = w.raycast(.5, 10.3, 2.5, 1, 0, 0, 9); assertEquals(3, h.x()); assertEquals(-1, h.nx());
         h = w.raycast(3.5, 12, 2.5, 0, -1, 0, 9); assertEquals(10.5, h.py(), 1e-9); assertEquals(1, h.ny()); w.set(3, 10, 2, Block.STONE, Placing.ramp(2, 0, 2, 0)); h = w.raycast(.5, 10.75, 2.5, 1, 0, 0, 9); assertEquals(3.75, h.px(), .01); assertEquals(1, h.ny());
