@@ -24,6 +24,7 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 | Hold C with a block in hand | choose its shape with 1-9 or the wheel: block, slab, upright slab, stair, slope, gentle slope, strip, post, fence |
 | Chisel in hand | left takes a corner off, right puts one back; keep the button down and sweep to repeat it. Hold C: wheel turns the block, 1-9 gives it that shape |
 | Ctrl+Z | undo a change made with the chisel |
+| V | placing: by itself, precise, quick |
 | X | exact building: nothing joins or turns by itself |
 | B | switch between building for free and using up your bag |
 | Q or G, with Shift | throw one, or sixteen, of the thing in hand |
@@ -43,6 +44,11 @@ For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch |
 `--smoke SECONDS` plays by itself, hidden.
 
 `--shape 1..9` holds C with that shape in a picture.
+
+## Placing
+- **By itself** (normal): a click lays one block. Keep the button down and it fills, but only the row, floor or wall you began. Running, jumping, falling or clicking fast makes it quick, for a wall between you and whatever is coming.
+- **Precise:** one block for each click, never more, with an outline of what comes. A second click within a blink on the block just laid is ignored.
+- **Quick:** keep the button down and blocks pour out, ten a second.
 
 ## Shapes and falling
 - Every solid building material comes in nine shapes, with no recipes. Using up your bag, a shape costs what it holds: a slab is four pieces, and eight pieces are a block. Two halves of the same material in one place join into a block.
