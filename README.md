@@ -39,7 +39,7 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 
 Options: `--world NAME --seed N --view 3..16 --style ps2|n64|3ds`.
 For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch | --visit VOLCANO] [--blast SECONDS]`; `--wait SECONDS` lets the world run first, `--page N` picks a hotbar (-1 uses the bag),
-`--screen ITEM` opens the inventory on it, `--say LINE` types something.
+`--screen ITEM` opens the inventory on it, `--say LINE` types something (several lines with `;` between them).
 `--smoke SECONDS` plays by itself, hidden.
 
 `--shape 1..9` holds C with that shape in a picture.
@@ -62,7 +62,13 @@ Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the r
 
 `/what` (or `/wits`) names the structure you look at, or the nearest one.
 
-Commands: `/help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /clear` (`/clear` empties your bag).
+Commands: `/help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /time /weather /clear` (`/clear` empties your bag).
+
+## Sky
+A day takes 20 minutes and starts at eight in the morning. `/time` tells the hour, `/time set dusk` or `/time set 18:30` changes it, `/time stop` and `/time run` hold and free the clock.
+Rain is a dark wall that comes over the horizon and walks across the land; it falls as snow in snowy land and as blown dust in the desert.
+`/weather rain` calls one from nearby, `/weather rain now` puts it overhead, `/weather clear` ends it, `/weather off` and `/weather on` switch weather for the world.
+Only the light of the open sky follows the time. `core/Sky.java` has the rules, `client/Heaven.java` the looks.
 
 ## Water and lava
 Water runs 7 blocks, lava 3 and slower. Streams drain when their spring is built over. Two springs side by side make a third.
@@ -105,4 +111,4 @@ version, other players need drawing, and the server must start checking movement
 
 ## Not in yet
 Power limits for machines. Next: see `agents/BOARD.md`.
-Mobs, sound, torches, day and night, other worlds, online play.
+Mobs, sound, torches, other worlds, online play.
