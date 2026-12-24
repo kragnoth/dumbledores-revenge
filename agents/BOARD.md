@@ -12,5 +12,7 @@
 | Job D: loot and dungeon design, dungeon generator, small ruins | job D agent | done | review | `research/design/LOOT_AND_DUNGEONS.md`, `core/.../dungeon`, `core/.../ruins` |
 | Hallmarked-style loot, generated dungeons, adventure | main | waiting | weight and tools | |
 | Belts, funnels, chests, cliffs, biome colours, `/what` | main | done | | |
+| Job A: playtest our own game | job A | done | user's approval of the pull request; `agents/notes/job-A-bugs.md` waits for main | `research/feel/PLAYTEST_OUR_GAME.md` |
 | Job B: weight of an open block game, measured | job B | done, waiting for review | | `research/feel/OPEN_BLOCK_GAME_FEEL.md` |
 | JOB C: weight and feel of modded combat, tools and trees (reading only) | agent C | done | | `research/feel/MODDED_FEEL_RESEARCH.md` |
+| Movement feel; block breaking times | job A | in review | shaped blocks (#4) | branches `agent/movement`, `agent/digging` |

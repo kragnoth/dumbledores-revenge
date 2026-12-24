@@ -6,12 +6,20 @@ import java.util.stream.Stream;
 
 /** Lines of text at the lower left, and the line being typed. */
 final class Console {
+    private static final int WIDE = 62;
     private record Line(String text, double at) {}
     private final List<Line> lines = new ArrayList<>(); private final List<String> sent = new ArrayList<>();
     private final List<String> commands; private int back; private double now; String input;
 
     Console(List<String> commands) { this.commands = commands; }
-    void add(String text) { for (int i = 0; i < Math.max(1, text.length()); i += 62) lines.add(new Line(text.substring(i, Math.min(text.length(), i + 62)), now)); while (lines.size() > 100) lines.removeFirst(); }
+    /** Long text is broken between words, or inside one that does not fit a line. */
+    void add(String text) {
+        while (text.length() > WIDE) {
+            int cut = text.lastIndexOf(' ', WIDE); boolean space = cut > 0; if (!space) cut = WIDE;
+            lines.add(new Line(text.substring(0, cut), now)); text = text.substring(space ? cut + 1 : cut);
+        }
+        lines.add(new Line(text, now)); while (lines.size() > 100) lines.removeFirst();
+    }
     boolean open() { return input != null; }
     void open(String start) { input = start; back = sent.size(); }
     void type(char c) { if (open() && c >= ' ' && input.length() < 120) input += c; }
