@@ -1,5 +1,5 @@
 """Live view of the agents. Reads their logs, changes nothing, and answers only this computer."""
-import json, os, pathlib, sys, time
+import base64, json, os, pathlib, subprocess, sys, time
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import threading
@@ -48,6 +48,44 @@ def follow(p, tail=None):
     if p not in LOGS: LOGS[p] = Log(p, tail)
     LOGS[p].read(); return LOGS[p]
 
+WEB = {"at": None, "error": None, "cards": []}
+def when(t): return datetime.fromisoformat(t.replace("Z", "+00:00")).timestamp() if t else None
+def gh(*a):
+    r = subprocess.run(["gh", *a], capture_output=True, text=True, timeout=25)
+    if r.returncode: raise RuntimeError("GitHub did not answer")
+    return json.loads(r.stdout or "null")
+def status(repo, branch):
+    """The three lines an agent keeps about itself on its own branch."""
+    job = branch.split("/")[-1]
+    try: text = base64.b64decode(gh("api", f"repos/{repo}/contents/agents/status/{job}.md?ref={branch}")["content"]).decode("utf-8", "replace")
+    except Exception: return {}
+    return {k.strip().lower(): v.strip()[:200] for k, _, v in (l.partition(":") for l in text.splitlines()[:8]) if v.strip()}
+def watch():
+    """Cloud agents cannot be seen from this computer, only what they push. Asks GitHub every 45 seconds."""
+    while True:
+        try:
+            plan = json.loads((HERE / "plan.json").read_text()); repo = plan["repo"]; jobs = dict(plan.get("web", {})); cards = []
+            prs = {p["headRefName"]: p for p in gh("pr", "list", "-R", repo, "--state", "all", "--limit", "50", "--json", "number,headRefName,state,updatedAt,isCrossRepository")if not p["isCrossRepository"]}
+            runs = {}
+            for q in gh("run", "list", "-R", repo, "--limit", "50", "--json", "headBranch,status,conclusion"): runs.setdefault(q["headBranch"], q)
+            tips = {b["name"]: b["commit"]["sha"] for b in gh("api", f"repos/{repo}/branches?per_page=100") if b["name"] != "main"}
+            low = {k.lower(): k for k in jobs}
+            for b in list(tips) + list(prs):
+                if b.lower() not in low and b != "main": jobs.setdefault(b, [b, "Branch on GitHub"])
+            for name, (title, job, *_) in jobs.items():
+                b = next((t for t in tips if t.lower() == name.lower()), None); pr = next((v for k, v in prs.items() if k.lower() == name.lower()), None); run = runs.get(b or name); last = None; say = "Nothing pushed yet"; state = "cloud" if len(jobs[name]) > 2 else "unseen"
+                if b:
+                    c = gh("api", f"repos/{repo}/commits/{tips[b]}")["commit"]; last = when(c["committer"]["date"]); say = c["message"].split("\n")[0][:140]; state = "pushed"
+                own = status(repo, b) if b else {}
+                if own: say = own.get("now", say); state = {"working": "working", "waiting": "waiting", "done": "done"}.get(own.get("state", "").lower(), state)
+                wait = own.get("waiting", ""); wait = "" if wait.lower().rstrip(".") in ("", "nothing", "none") else wait
+                if pr: state = {"OPEN": "review", "MERGED": "done"}.get(pr["state"], "resting"); say = say if b else f"Pull request {pr['number']}"; last = last or when(pr["updatedAt"])
+                check = None if not run else "Checks running" if run["status"] != "completed" else "Checks passed" if run["conclusion"] == "success" else "Checks failed" if run["conclusion"] == "failure" else None
+                cards.append({"id": name, "name": title, "job": job, "state": state, "say": say if b or pr else jobs[name][2] if len(jobs[name]) > 2 else say, "last": last, "check": check, "wait": wait, "pr": pr["number"] if pr else None})
+            WEB.update(at=time.time(), error=None, cards=cards)
+        except Exception as e: WEB["error"] = str(e) if isinstance(e, RuntimeError) else type(e).__name__
+        time.sleep(45)
+
 def snapshot():
     plan = json.loads((HERE / "plan.json").read_text()); out = []
     def card(id, name, job, log, makes=""): return {"id": id, "name": name, "job": job, "makes": makes, "state": log.state, "first": log.first, "last": log.last, "count": log.count, "acts": log.acts[::-1]}
@@ -67,7 +105,7 @@ def snapshot():
     for q in plan["queue"]:
         if q["title"] in plan["done"]: continue
         queue.append({"title": q["title"], "detail": q["detail"], "waits": [{"name": "your go" if a == "you" else names.get(a, a), "met": a in finished} for a in q["after"]]})
-    return {"now": time.time(), "agents": out, "queue": queue}
+    return {"now": time.time(), "agents": out, "queue": queue, "web": WEB}
 
 class Web(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -80,4 +118,5 @@ class Web(BaseHTTPRequestHandler):
         except Exception as e: return self.send_error(500, type(e).__name__)
         self.send_response(200); self.send_header("Content-Type", kind); self.send_header("Cache-Control", "no-store"); self.end_headers(); self.wfile.write(body)
     def log_message(self, *a): pass
+threading.Thread(target=watch, daemon=True).start()
 ThreadingHTTPServer(("127.0.0.1", 8765), Web).serve_forever()

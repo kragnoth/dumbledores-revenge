@@ -29,7 +29,7 @@ public enum Block {
     WATER_FALL("water", 100, LIQUID, Tint.WATER), LAVA_3("lava", "lava", "lava", 100, LIQUID, NONE, 15), LAVA_2("lava", "lava", "lava", 100, LIQUID, NONE, 15), LAVA_1("lava", "lava", "lava", 100, LIQUID, NONE, 15), LAVA_FALL("lava", "lava", "lava", 100, LIQUID, NONE, 15),
     BELT("belt", 2, MACHINE, NONE), FUNNEL_IN("funnel", 2, MACHINE, NONE), FUNNEL_OUT("funnel", 2, MACHINE, NONE), CHEST("chest_top", "chest_side", "chest_top", 2),
     // Layers of rock, seen in cliffs and craters.
-    SHALE("shale", 3), LIMESTONE("limestone", 3), CLAYSTONE("claystone", 2.5f);
+    SHALE("shale", 3), LIMESTONE("limestone", 3), CLAYSTONE("claystone", 2.5f), GRAVEL("gravel", .8f);
 
     public enum Shape { CUBE, LIQUID, /** two crossed cards */ CROSS, /** flat on water */ PAD, /** flat against walls */ VINE, /** drawn as a moving model, see {@link Gears} */ MACHINE }
     /** Which biome colour is mixed in. */
@@ -79,7 +79,20 @@ public enum Block {
     public boolean target() { return this != AIR && !liquid(); }
     /** Can be built over. */
     public boolean replaceable() { return !solid(); }
-    public boolean falls() { return this == SAND; }
+    /** Lies only on something, and falls when that goes. */
+    public boolean loose() { return this == SAND || this == GRAVEL; }
+    /** Can be built and cut in other shapes than a whole block. */
+    public boolean shapeable() {
+        return shape == CUBE && !leafy() && switch (this) { case AIR, BEDROCK, TNT, CACTUS, COAL_ORE, IRON_ORE, AMBER_STONE, METEOR, RUNE, CHEST, CONGEALED_SLIME -> false; default -> true; };
+    }
+    /** The tool that works this material. */
+    public Items.Tool tool() {
+        return switch (this) {
+            case LOG, PLANKS, REDWOOD_LOG, SILVERWOOD_LOG, GREATWOOD_LOG, SCREEN_WALL, CHEST, CACTUS -> Items.Tool.AXE;
+            case DIRT, GRASS, SNOWY_GRASS, SLIMY_GRASS, SLIME_DIRT, SAND, GRAVEL, SNOW, CONGEALED_SLIME -> Items.Tool.SHOVEL;
+            default -> leafy() ? Items.Tool.SWORD : shape == MACHINE || solid() ? Items.Tool.PICKAXE : Items.Tool.NONE;
+        };
+    }
     public boolean breakable() { return target() && this != BEDROCK; }
     /** Players may put this down. */
     public boolean placeable() { return breakable() || source(); }
