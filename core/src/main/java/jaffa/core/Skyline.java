@@ -8,9 +8,13 @@ import java.util.*;
  */
 public final class Skyline {
     /** How far they are seen, and how far the server looks for them, which allows for some walking between two lists. */
-    public static final int RANGE = 600, LISTED = 660, MOVED = 48;
-    /** @param ground height it stands on  @param size half widths of a slime island east to west and, times 256, north to south; else 0 */
-    public record Tall(Landmark.Kind kind, int x, int z, int ground, int size) {
+    public static final int RANGE = 600, LISTED = 660, MOVED = 48, CLIMBED = 24;
+    /** @param ground height it stands on  @param size half widths of a slime island east to west and, times 256, north to south; else 0
+     *  @param hill height of the land that hides most of it from where the list was made, and how far before it that lies; 0 if nothing does */
+    public record Tall(Landmark.Kind kind, int x, int z, int ground, int size, int hill, int before) {
+        public Tall(Landmark.Kind kind, int x, int z, int ground, int size) { this(kind, x, z, ground, size, 0, 0); }
+        /** What is lower than this cannot be seen from there, because of the hill in between. */
+        public double hidden(double px, double eye, double pz) { double d = distance(px, pz), way = d - before; return before == 0 || way < 16 ? Double.NEGATIVE_INFINITY : eye + (hill - eye) * d / way; }
         public double distance(double px, double pz) { return Math.hypot(x + .5 - px, z + .5 - pz); }
     }
     /** A piece of an outline: half as wide as said at its lower and at its upper edge. */
@@ -30,6 +34,16 @@ public final class Skyline {
         }
         return found.stream().map(m -> of(t, m)).sorted(Comparator.comparingDouble(q -> q.distance(px, pz))).toList();
     }
+    /** The same with the hills in the way. Only those further than the loaded land count, as the nearer ones are really there. */
+    public static List<Tall> around(Terrain t, double px, double eye, double pz, int loaded) {
+        return around(t, px, pz).stream().map(q -> {
+            double d = q.distance(px, pz), dx = (q.x + .5 - px) / d, dz = (q.z + .5 - pz) / d, most = Double.NEGATIVE_INFINITY; int hill = 0, before = 0;
+            for (double s = loaded; s < d - q.kind.radius - 8; s += HILLS) { int h = Math.max(SEA, t.height((int) Math.floor(px + dx * s), (int) Math.floor(pz + dz * s)) + 1); double steep = (h - eye) / s; if (steep > most) { most = steep; hill = h; before = (int) Math.round(d - s); } }
+            // Flat land hides nothing worth telling.
+            return before == 0 || eye + most * d <= SEA + 1 ? q : new Tall(q.kind, q.x, q.z, q.ground, q.size, hill, before);
+        }).toList();
+    }
+    private static final int HILLS = 6;
     static Tall of(Terrain t, Landmark m) {
         int size = 0; if (m.kind() == Landmark.Kind.SLIME_ISLAND) { Random r = new Random(m.seed()); size = 11 + r.nextInt(6); size |= 11 + r.nextInt(6) << 8; }
         return new Tall(m.kind(), m.x(), m.z(), switch (m.kind()) { case GIANT_TREE_ISLAND -> t.height(m.x(), m.z()); case OIL_GEYSER, SEA_PAGODA -> SEA; default -> m.ground(); }, size);
@@ -64,8 +78,8 @@ public final class Skyline {
         double dx = t.x + .5 - px, dz = t.z + .5 - pz, d = Math.hypot(dx, dz), a = Math.toRadians(yaw), p = Math.toRadians(pitch), lx = Math.sin(a), lz = -Math.cos(a), along = d < 1 ? 0 : (dx * lx + dz * lz) / d;
         if (along < .5 || Math.abs(p) > 1.4) return false;
         // Where the look meets the upright plane through it.
-        double way = d / along, side = Math.abs(lx * dz - lz * dx) / along, y = eye - Math.tan(p) * way, slack = 1 + d * .012;
-        for (Band b : outline(t)) if (y >= b.y0 - slack && y <= b.y1 + slack && side <= Math.max(b.low, b.high) + slack) return true;
+        double way = d / along, side = Math.abs(lx * dz - lz * dx) / along, y = eye - Math.tan(p) * way, slack = 1 + d * .012, hidden = t.hidden(px, eye, pz);
+        for (Band b : outline(t)) if (b.y1 > hidden && y >= Math.max(hidden, b.y0) - slack && y <= b.y1 + slack && side <= Math.max(b.low, b.high) + slack) return true;
         return false;
     }
 

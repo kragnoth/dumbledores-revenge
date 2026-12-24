@@ -60,6 +60,20 @@ class SkylineTest {
         assertEquals("south", Skyline.WAYS[Skyline.side(100, -300, 100, 100)]); assertEquals("east", Skyline.WAYS[Skyline.side(0, 0, 50, 0)]); assertEquals("north-west", Skyline.WAYS[Skyline.side(0, 0, -50, -50)]);
     }
 
+    /** Checked against the straight line of sight, looked at in steps of one block. */
+    @Test void hillsInBetweenHideWhatTheyShould() {
+        Random r = new Random(5); int cut = 0, whole = 0; double most = 0;
+        for (int spot = 0; spot < 40; spot++) {
+            Terrain t = new Terrain(spot % 4); double px = r.nextInt(8000) - 4000 + .5, pz = r.nextInt(8000) - 4000 + .5, eye = Math.max(Terrain.SEA, t.height((int) Math.floor(px), (int) Math.floor(pz)) + 1) + Rules.EYE;
+            for (Skyline.Tall q : Skyline.around(t, px, eye, pz, 160)) {
+                double d = q.distance(px, pz), real = Double.NEGATIVE_INFINITY; for (double s = 160; s < d - q.kind().radius - 8; s++) real = Math.max(real, eye + (Math.max(Terrain.SEA, t.height((int) Math.floor(px + (q.x() + .5 - px) / d * s), (int) Math.floor(pz + (q.z() + .5 - pz) / d * s)) + 1) - eye) / s * d);
+                double said = q.hidden(px, eye, pz); if (Double.isInfinite(said)) { whole++; assertTrue(real <= Terrain.SEA + 9, "hidden up to " + real + " but not said"); } else { cut++; most = Math.max(most, Math.abs(real - said)); }
+                assertEquals(Double.NEGATIVE_INFINITY, new Skyline.Tall(q.kind(), q.x(), q.z(), q.ground(), q.size()).hidden(px, eye, pz)); if (q.before() > 0) assertTrue(q.hidden(px, q.hill() + 60, pz) < q.hill(), "from high up one looks over it");
+            }
+        }
+        assertTrue(cut > 20 && whole > 20, cut + " cut, " + whole + " whole"); assertTrue(most < 9, "off by " + most);
+    }
+
     @Test void theBookHasOnePageForEachKind() {
         TravelBook b = new TravelBook(); assertTrue(b.see(Landmark.Kind.VOLCANO, 4)); assertFalse(b.see(Landmark.Kind.VOLCANO, 1), "another one of the same kind"); assertEquals(1, b.pages().size()); assertEquals(4, b.pages().get(Landmark.Kind.VOLCANO).from());
         assertTrue(b.visit(Landmark.Kind.VOLCANO)); assertFalse(b.visit(Landmark.Kind.VOLCANO)); assertFalse(b.see(Landmark.Kind.VOLCANO, 2)); assertTrue(b.visit(Landmark.Kind.OIL_SEEP)); assertEquals(-1, b.pages().get(Landmark.Kind.OIL_SEEP).from());

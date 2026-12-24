@@ -21,7 +21,7 @@ public final class GameServer implements AutoCloseable {
     private static final class Session {
         final Deque<Cut> cuts = new ArrayDeque<>(); final Deque<Laid> laid = new ArrayDeque<>();
         final Link<ToServer, ToClient> link; final int id; final Set<Long> known = new HashSet<>();
-        String name; /** the chest or furnace this player looked into last */ Long chest; /** where they come back */ int[] bed; TravelBook book = new TravelBook(); /** tall places around, and where the player was when they were listed */ List<Skyline.Tall> tall; double tallX, tallZ; Map<Integer, Integer> bag = new LinkedHashMap<>(); int view; double x, y, z; float yaw, pitch; /** the cut that was refused once because it would bring a building down */ long warned; int warnedAt = -1000;
+        String name; /** the chest or furnace this player looked into last */ Long chest; /** where they come back */ int[] bed; TravelBook book = new TravelBook(); /** tall places around, and where the player was when they were listed */ List<Skyline.Tall> tall; double tallX, tallY, tallZ; Map<Integer, Integer> bag = new LinkedHashMap<>(); int view; double x, y, z; float yaw, pitch; /** the cut that was refused once because it would bring a building down */ long warned; int warnedAt = -1000;
         Mode mode = Mode.CREATIVE; final Toil toil = new Toil(); final Footing footing = new Footing(); double lackedAt = -9, pulledBack = -9, placedAt = -9, cutting = Double.NEGATIVE_INFINITY;
         /** What they did while a break still has to wait, in order, and when the first of it may happen. */
         final Deque<Late> queue = new ArrayDeque<>(); double busyUntil = -1;
@@ -555,16 +555,17 @@ public final class GameServer implements AutoCloseable {
 
     /** Tells what stands on the horizon after a longer way, and stamps the book where the player is. */
     private void travel(Session s) {
-        if (s.tall == null || Math.hypot(s.x - s.tallX, s.z - s.tallZ) > Skyline.MOVED) {
-            s.tall = Skyline.around(terrain, s.x, s.z); s.tallX = s.x; s.tallZ = s.z;
-            s.link.send(new ToClient.Horizon(s.tall.stream().flatMapToInt(t -> java.util.stream.IntStream.of(t.kind().ordinal(), t.x(), t.z(), t.ground(), t.size())).toArray()));
+        if (s.tall == null || Math.hypot(s.x - s.tallX, s.z - s.tallZ) > Skyline.MOVED || Math.abs(s.y - s.tallY) > Skyline.CLIMBED) {
+            s.tall = Skyline.around(terrain, s.x, s.y + Rules.EYE, s.z, s.view * 16); s.tallX = s.x; s.tallY = s.y; s.tallZ = s.z;
+            s.link.send(new ToClient.Horizon(s.tall.stream().flatMapToInt(t -> java.util.stream.IntStream.of(t.kind().ordinal(), t.x(), t.z(), t.ground(), t.size(), t.hill(), t.before())).toArray()));
         }
+        if (!s.mode.touches()) return; // who flies through walls has not been there
         Landmark m = terrain.at((int) Math.floor(s.x), (int) Math.floor(s.y), (int) Math.floor(s.z));
         if (m != null && s.book.visit(m.kind())) { showBook(s); note(s, "A new stamp in your book: " + title(m) + "."); }
     }
     /** Believes the client that nothing is in the way, but not where the place is or where the player looks. */
     private void spot(Session s, ToServer.Spot o) {
-        if (s.tall == null) return;
+        if (s.tall == null || !s.mode.touches()) return;
         for (Skyline.Tall t : s.tall) if (t.x() == o.x() && t.z() == o.z() && t.distance(s.x, s.z) <= Skyline.RANGE && Skyline.pointed(t, s.x, s.y + Rules.EYE, s.z, s.yaw, s.pitch)) {
             int from = Skyline.side(t.x(), t.z(), s.x, s.z); String name = title(new Landmark(t.kind(), t.x(), t.z(), t.ground(), 0));
             if (s.book.see(t.kind(), from)) { showBook(s); note(s, "In your book: " + name + ", seen from the " + Skyline.WAYS[from] + "."); }
