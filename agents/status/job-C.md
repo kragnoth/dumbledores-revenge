@@ -1,3 +1,3 @@
-state: done
-now: The modded feel research is finished and its pull request is open for review.
+state: working
+now: All four points of the review of pull request 8 are fixed there; herds go on in agent/herds.
 waiting: nothing
