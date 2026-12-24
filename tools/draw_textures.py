@@ -29,7 +29,7 @@ R = {k: [rgb(c) for c in v.split()] for k, v in {
  "air": "#9C940E #C3BA12 #ECE231 #F4E285 #FFFAD0", "fire": "#5E1A06 #A8300B #F06420 #F5996C #FFD9B8", "aqua": "#0C3F80 #1172E6 #3AA1F0 #86C5F6 #DCF0FF", "earth": "#205A1B #33912C #4EB838 #80D36F #D2F5C6",
  "shimmer": "#72AAC4 #A4C9D9 #C8E2E8 #E5F1F4 #FFFFFF", "blood": "#3A0508 #5E0A0E #7E1115 #A01B1D #D0423A",
  "shale": "#3F3A36 #574F49 #6E655D #857A70 #9C9084", "limestone": "#8F8167 #AFA082 #C6B697 #D6C8AB #E6DBC2", "claystone": "#6B3E29 #8A5338 #A3694A #B87E5B #CC9672", "belt": "#141416 #232327 #323237 #45454C #62626B",
- "cabbage": "#4F7A3A #7FA85A #A6C97C #C6E09C #E4F0C4", "cabbage_out": "#1F4030 #356048 #4E8060 #6E9F78 #9AC09A", "pumpkin": "#7A3208 #B8560E #DD7A1C #F09A34 #FBC06A", "vine": "#1E3A12 #33581C #4B7828 #66953A #8AB456", "tomato": "#6E0F0C #A81D14 #D0321F #E8583A #F79A78", "bean": "#1D3F1A #2F5E26 #467E34 #629C46 #8ABD66", "pod": "#2C5218 #4C7F24 #78AB38 #9CCB56 #C8E68A", "vineleaf": "#26401A #3E5E26 #587C34 #759A46 #9CBA68", "grape": "#1C1440 #33246A #4E3A96 #7058B8 #A894DC", "slat": "#3E2E20 #6B5239 #8C7050 #AA8D68 #C6AC86",
+ "cabbage": "#4F7A3A #7FA85A #A6C97C #C6E09C #E4F0C4", "cabbage_out": "#1F4030 #356048 #4E8060 #6E9F78 #9AC09A", "pumpkin": "#7A3208 #B8560E #DD7A1C #F09A34 #FBC06A", "vine": "#1E3A12 #33581C #4B7828 #66953A #8AB456", "tomato": "#6E0F0C #A81D14 #D0321F #E8583A #F79A78", "bean": "#1D3F1A #2F5E26 #467E34 #629C46 #8ABD66", "pod": "#2C5218 #4C7F24 #78AB38 #9CCB56 #C8E68A", "vineleaf": "#26401A #3E5E26 #587C34 #759A46 #9CBA68", "ripe": "#5A6A1E #A8B03A #D8D860 #F2F0A0", "grape": "#140C34 #33246A #4E3A96 #7058B8 #A894DC", "slat": "#3E2E20 #6B5239 #8C7050 #AA8D68 #C6AC86",
  "tilled": "#3A2413 #52341D #6B4327 #825533 #9A6A43", "mud": "#21140C #332013 #452C1B #573A25 #6D4B31", "wheat": "#6E4A12 #A8761F #D3A033 #E6BE52 #F4DB86", "barley": "#7A6636 #A8925A #CDB97E #E0D09C #F2E8C2", "shoot": "#22400F #37601A #4F8026 #6A9C36 #8AB850", "crust": "#4E2810 #7A431B #A8662B #C98A42 #E8C07C",
  "glove": "#3A2415 #56381F #74502E #8E6740 #AD8658", "linen": "#6F6A58 #9A937B #BDB59A #D2CBB2 #E6E0CC",
  "wooden": "#5A3E1C #96713A #B98F4F #CDA765 #DEBE82", "chipped": "#2F2C2A #5C5652 #827B76 #A19A94 #BDB6AF", "wrought": "#161B24 #465364 #8193A6 #BACAD8 #F6FBFF", "gem": "#0A3E4C #1F8798 #4FCBD6 #A4F0F0 #FFFFFF",
@@ -985,12 +985,19 @@ def climber(kind, left):
         c = {"beans": "#F2E8EC", "tomato": "#F3D94A", "grapes": "#C9D98A"}[kind]
         for x, y in spots: [dot(img, x + a, y + b, rgb(c)) for a, b in ((0, 0), (1, 0), (0, 1), (-1, 0), (0, -1))]; dot(img, x, y, rgb("#C98A2A"))
     if left == 0:
+        fruit = clear()
         for n, (x, y) in enumerate(spots):
-            if kind == "tomato": blob(img, x, y, 3, 2.8, R["tomato"]); dot(img, x, y - 3, p[3]); dot(img, x + 1, y - 3, p[1])
+            if kind == "tomato":
+                blob(fruit, x, y, 3.5, 3.5, R["tomato"]); [dot(fruit, x - 2 + q, y - 2 + t, R["tomato"][4]) for q in (0, 1) for t in (0, 1)]
             elif kind == "beans":
-                for t in range(8): bx = x + round(1.4*math.sin(t*.4)); dot(img, bx, y - 3 + t, R["pod"][3 if t % 2 else 4]); dot(img, bx + 1, y - 3 + t, R["pod"][1 if t % 2 else 2]); dot(img, bx + 2, y - 3 + t, R["pod"][0])
+                for t in range(9): bx = x + round(1.4*math.sin(t*.4)); [dot(fruit, bx + q, y - 4 + t, R["ripe"][3 - q - (t == 8)]) for q in range(3)]
             elif n not in (1, 4):
-                for a, b in ((-2, 0), (1, 0), (-1, 2), (2, 2), (-1, 4), (1, 4), (0, 6)): blob(img, x + a, y + b, 1.6, 1.6, R["grape"])
+                for a, b in ((-2, 0), (1, 0), (-1, 2), (2, 2), (-1, 4), (1, 4), (0, 6)): blob(fruit, x + a, y + b, 1.6, 1.6, R["grape"])
+        m = fruit[..., 3] > 0; bed = m.copy()
+        for d in ((0, 1), (0, -1), (1, 0), (-1, 0)): bed |= moved(m, *d)
+        img[bed] = (*p[0], 255); img[m] = fruit[m]
+        if kind == "tomato":
+            for x, y in spots: dot(img, x, y - 4, p[3]); dot(img, x + 1, y - 4, p[2])
     return img
 def cabbage(left):
     img = clear(); p = R["cabbage"]; o = R["cabbage_out"]
