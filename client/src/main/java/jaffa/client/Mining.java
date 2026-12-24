@@ -10,13 +10,20 @@ final class Mining {
     static final int STAGES = 5;
     private long cell = -1; private Block block; private int blows, need; private double last;
     private long broken = -1; private double brokenAt;
-    private final LinkedHashMap<Long, Double> laid = new LinkedHashMap<>();
+    private record Laid(Block block, double at) {}
+    private final LinkedHashMap<Long, Laid> laid = new LinkedHashMap<>();
 
-    void laid(int x, int y, int z, double now) { laid.remove(Gears.key(x, y, z)); laid.put(Gears.key(x, y, z), now); if (laid.size() > Rules.TAKE_BACK_COUNT) laid.remove(laid.keySet().iterator().next()); }
+    void laid(int x, int y, int z, Block b, double now) { laid.remove(Gears.key(x, y, z)); laid.put(Gears.key(x, y, z), new Laid(b, now)); if (laid.size() > Rules.TAKE_BACK_COUNT) laid.remove(laid.keySet().iterator().next()); }
+    /** What has gone from its place, such as sand that fell, is no longer what was laid there. */
+    void look(World w) { laid.entrySet().removeIf(e -> w.get(Felling.x(e.getKey()), Felling.y(e.getKey()), Felling.z(e.getKey())) != e.getValue().block); }
+    /** Starts with a clear head, for another mode. */
+    void forget() { laid.clear(); cell = broken = -1; blows = 0; }
+    /** Whether the last blow was the first of several. */
+    boolean began() { return blows == 1 && cell != -1; }
     /** How many blows in all, 0 if it never breaks. */
     int need(long k, Block b, int item, boolean free, double now) {
         if (!b.breakable()) return 0;
-        laid.values().removeIf(at -> now - at > Rules.TAKE_BACK_SECONDS - 1);
+        laid.values().removeIf(l -> now - l.at > Rules.TAKE_BACK_SECONDS - 1);
         // A tree that asked before falling need not be cut through again.
         return free || laid.containsKey(k) || k == broken && now - brokenAt < 9 ? 1 : Digging.swings(b, Items.tool(item), Items.tier(item));
     }

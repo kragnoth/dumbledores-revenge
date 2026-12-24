@@ -663,7 +663,31 @@ def chest(side):
     return img
 
 # Drawings that stand alone, so tiling checks do not apply.
-LOOSE = {"peg", "chime", "spring_plate", "spring_top", "spring_rim", "furnace_front", "furnace_front_lit", "belt", "funnel", "chest_top", "chest_side", "crusher", "crafter", "casing", "casing_hole", "chain", "shaft", "cog", "wheel_wood", "motor", "motor_hole", "log_end", "silverwood_end", "greatwood_end", "rune", "meteor", "redwood_end", "grass_side", "snowy_grass_side", "slimy_grass_side", "tnt_side", "tnt_top", "tnt_bottom", "sandstone_side", "sandstone_top", "cactus_side", "cactus_top", "screen_wall", "congealed_slime", "roof_tile"}
+LOOSE = {"peg", "chime", "hot_meteor", "spring_plate", "spring_top", "spring_rim", "furnace_front", "furnace_front_lit", "belt", "funnel", "chest_top", "chest_side", "crusher", "crafter", "casing", "casing_hole", "chain", "shaft", "cog", "wheel_wood", "motor", "motor_hole", "log_end", "silverwood_end", "greatwood_end", "rune", "meteor", "redwood_end", "grass_side", "snowy_grass_side", "slimy_grass_side", "tnt_side", "tnt_top", "tnt_bottom", "sandstone_side", "sandstone_top", "cactus_side", "cactus_top", "screen_wall", "congealed_slime", "roof_tile"}
+
+def hot_meteor(c):
+    """Our meteor stone while it glows: the same chips, but every crack is alight."""
+    img = ramped(np.maximum(c - 1, 0), "meteor"); i, dx, dy, gap = cells(15, 8, 1); f = [rgb(x) for x in "#C23A0C #FF7A1E #FFC24A #FFF0B0".split()]
+    img[gap < 1.9] = f[0]; img[gap < 1.2] = f[1]; img[(gap < .75) & (i % 2 == 0)] = f[2]; img[(gap < .5) & (i % 5 == 0)] = f[3]
+    return img
+def star_trail():
+    """Head at the right, a tail in broken steps to the left. It is stretched a lot."""
+    img = np.zeros((N, N, 4), np.uint8); p = [rgb(x) for x in "#FFFFFF #EAF4FF #BCD8FF #8AB0F0".split()]; y, x = np.mgrid[:N, :N]; d = np.abs(y - 15.5); w = np.minimum(1 + 9*(x/31)**2.2, 3.2 + (31 - x)*1.6)
+    for k, (part, c) in enumerate(((1, 3), (.7, 2), (.45, 1), (.25, 0))): m = (d < w*part) & (x >= k*5); img[m] = (*p[c], 255)
+    img[(x < 14) & ((x*3 + (y//2)*5) % 7 < 2)] = 0
+    m = np.maximum(np.abs(x - 28.5), d) < 3.2; img[m] = (*p[0], 255)
+    return img
+def smoke(k):
+    """Four stages of one puff: tight and dark, then wide, pale and torn."""
+    img = np.zeros((N, N, 4), np.uint8); p = [rgb(x) for x in ("#2A2724 #3F3B37 #57524D #6E6862".split(), "#3B3835 #54504C #6E6964 #867F79".split(), "#5A5652 #746F6A #8D8781 #A39D96".split(), "#77726D #918B85 #A8A29B #BBB5AE".split())[k]]
+    blobs = [(16, 18, 9), (9, 15, 6), (23, 15, 6.5), (15, 9, 6.5), (21, 23, 5.5), (10, 23, 5)]; y, x = np.mgrid[:N, :N]; tone = np.full((N, N), -1); s = (.72, .88, 1, 1)[k]
+    for n, (bx, by, r) in enumerate(blobs):
+        dx, dy = x - (16 + (bx - 16)*s), y - (16 + (by - 16)*s); m = np.maximum(np.maximum(np.abs(dx), np.abs(dy)), (np.abs(dx) + np.abs(dy))*.74) < r*s*(1, 1, 1, .8)[k]
+        tone[m] = np.where(dx + dy*1.4 < -r*.35, 3, np.where(dx + dy < r*.5, 2, 1))[m]
+        tone[m & (np.abs(dx) + np.abs(dy) > r*s*1.25)] = 0
+    for t in range(4): img[tone == t] = (*p[t], 255)
+    if k > 1: i, dx, dy, gap = cells(46, 21, 1); img[(i % (6 if k == 2 else 3) == 0)] = 0
+    return img
 
 def lamp(ramp, blots, rim):
     """Sun or moon: a full square with a chipped inner face and a few angular blots, (x, y, half size, colour)."""
@@ -857,7 +881,7 @@ def build():
      "farmland": farmland(False), "farmland_wet": farmland(True), **{f"{k}_crop_{i}": crop(k, i) for k in ("wheat", "barley") for i in range(4)}, **{f"item_{k}": sheaf(k) for k in ("wheat", "barley")}, **{f"item_{k}_seeds": seeds(k) for k in ("wheat", "barley")}, "item_bread": bread(), "trellis": trellis(), **{f"crop_cabbage_{i}": cabbage(i) for i in range(4)}, **{f"crop_pumpkin_{i}": pumpkin(i) for i in range(4)}, **{f"crop_{k}_{i}": climber(k, i) for k in ("beans", "tomato", "grapes") for i in range(4)}, **{f"item_{k}": produce(k) for k in ("cabbage", "pumpkin", "beans", "tomato", "grapes")},
      "glove": cloth("glove", (6, 24)), "sleeve": cloth("linen", (3, 27)), **{f"cracks_{i}": cracks(i) for i in range(1, 6)},
      "air_crystal": crystals("air"), "fire_crystal": crystals("fire"), "water_crystal": crystals("aqua"), "earth_crystal": crystals("earth"),
-     "amber_stone": ore(s, R["amber"], [(5,5,7,0),(19,9,8,2),(9,20,8,1),(24,23,6,3)], [(15,3),(28,17)], False), "rune": rune(), "sun": lamp("#EE9A2E #F8C24A #FFE38A #FFF7D6", [], [(14, 26), (10, 18), (6, 10)]),
+     "amber_stone": ore(s, R["amber"], [(5,5,7,0),(19,9,8,2),(9,20,8,1),(24,23,6,3)], [(15,3),(28,17)], False), "rune": rune(), "hot_meteor": hot_meteor(cobble()), "star_trail": star_trail(), **{f"smoke_{k}": smoke(k) for k in range(4)}, "sun": lamp("#EE9A2E #F8C24A #FFE38A #FFF7D6", [], [(14, 26), (10, 18), (6, 10)]),
      "moon": lamp("#8E9BB8 #B9C4DA #DCE4F0 #7F8CAB #A3AFC9", [(11, 11, 5, 4), (10, 10, 3, 3), (21, 18, 6, 4), (22, 17, 4, 3), (12, 23, 3, 4), (23, 7, 2, 4)], [(14, 27), (12.5, 22)]), "blood": paint(np.array([1, 2, 3, 4])[water_index()], R["blood"])}
     side = ramped(d, "slime_dirt").copy(); m = over[..., 3] > 0; col = over[..., :3].copy()
     for a, b in zip(R["grass"], R["slime_grass"]): col[(over[..., :3] == a).all(-1)] = b

@@ -20,6 +20,7 @@ final class Console {
         }
         lines.add(new Line(text, now)); while (lines.size() > 100) lines.removeFirst();
     }
+    void clear() { lines.clear(); }
     boolean open() { return input != null; }
     void open(String start) { input = start; back = sent.size(); }
     void type(char c) { if (open() && c >= ' ' && input.length() < 120) input += c; }
