@@ -2,7 +2,9 @@ package jaffa.client;
 
 /** A flat drawing surface measured in chunky pixels. Within a layer, icons lie on fills and text lies on icons. */
 interface Ui {
-    int LINE = 9, ADVANCE = 6;
+    int LINE = Theme.LINE;
+    /** The most a letter takes. */
+    int ADVANCE = 6;
     float width();
     float height();
     void fill(float x, float y, float w, float h, int argb);
@@ -12,9 +14,25 @@ interface Ui {
     default void icon(int item, int shape, float cx, float cy, float size, float alpha) { icon(item, cx, cy, size, alpha); }
     /** Finishes what was drawn so far; whatever follows lies on top. */
     void layer();
+    /** Letters without the shadow, for light ground. */
+    default void bare(String s, float x, float y, int argb) { text(s, x, y, argb); }
+    /** A number in small figures with a dark edge, ending at this place. */
+    default void count(int n, float right, float y, int argb) { String s = Font.count(n); text(s, right - width(s), y, argb); }
+    /** One of the signs of {@link Font} with a dark edge. */
+    default void sign(char c, float x, float y, int argb) { text("" + c, x, y, argb); }
+    /** Any shape of four corners: x and y of each, in turn. */
+    default void quad(int argb, float... xy) { }
+    /** The map from above, as last given to {@link Paint#map}. */
+    default void map(float x, float y, float size) { }
 
-    static float width(String s) { return s.length() * ADVANCE - 1; }
+    static float width(String s) { return Font.width(s); }
     /** Item and place names as people read them. */
     static String nice(String name) { return name.toLowerCase(java.util.Locale.ROOT).replace('_', ' '); }
-    default void panel(float x, float y, float w, float h) { fill(x - 1, y - 1, w + 2, h + 2, 0xFF6B5A45); fill(x, y, w, h, 0xF01B1816); }
+    /** The same at the start of a line. */
+    static String title(String name) { return first(nice(name)); }
+    static String first(String s) { return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1); }
+    default void middle(String s, float x, float w, float y, int argb) { text(s, x + (float) Math.floor((w - width(s)) / 2), y, argb); }
+    default void right(String s, float x, float y, int argb) { text(s, x - width(s), y, argb); }
+    /** A frame round this space; it needs one pixel more on each side. */
+    default void panel(float x, float y, float w, float h) { Theme.frame(this, x - 1, y - 1, w + 2, h + 2); }
 }

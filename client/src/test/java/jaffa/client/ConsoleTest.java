@@ -14,7 +14,10 @@ class ConsoleTest {
         return out;
     }
     @Test void longLinesBreakBetweenWords() {
-        assertEquals(List.of("No structure here. The nearest is a slime island, 189 blocks", "north-east."), shown("No structure here. The nearest is a slime island, 189 blocks north-east."));
+        List<String> l = shown("No structure here. The nearest is a slime island, 189 blocks north-east."); assertEquals(2, l.size()); assertEquals("No structure here. The nearest is a slime island, 189 blocks north-east.", String.join(" ", l)); for (String s : l) assertTrue(Ui.width(s) <= 236);
     }
-    @Test void aWordLongerThanTheLineIsCut() { assertEquals(List.of("x".repeat(62), "x".repeat(8)), shown("x".repeat(70))); assertEquals(List.of(""), shown("")); }
+    @Test void aWordLongerThanTheLineIsCut() { List<String> l = shown("x".repeat(70)); assertEquals(2, l.size()); assertEquals("x".repeat(70), String.join("", l)); assertEquals(List.of(""), shown("")); }
+    @Test void linesAndTypingFitInEveryWindow() {
+        for (int[] size : Paper.WINDOWS) { Console c = new Console(List.of()); for (int i = 0; i < 20; i++) c.add("The nearest geyser is " + i + " blocks away, over the mountains and past the lake."); c.draw(Paper.of(size, Hud.LEAST, false), 0); c.open("/" + "say something long ".repeat(6)); c.draw(Paper.of(size, Hud.LEAST, true), 0); }
+    }
 }

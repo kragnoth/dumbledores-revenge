@@ -8,7 +8,7 @@ import org.joml.*;
 import org.joml.Math;
 
 /** Draws the world into a small picture, then blows it up to the window. The small picture is most of the retro look. */
-final class Renderer implements Ui {
+final class Renderer {
     private final float[] high = rgb(Biome.PLAINS.skyHigh), low = rgb(Biome.PLAINS.skyLow), deep = rgb(0x1E4C7A); private boolean airSet;
     private static final int MAX_QUADS = 1 << 18;
 
@@ -19,7 +19,7 @@ final class Renderer implements Ui {
     private record ChunkMesh(Drawable solid, Drawable water, byte[] light) { void free() { solid.free(); water.free(); } }
     private static final class Bit { Block block; final Body body = new Body(.12, .12); double life; float size; }
 
-    private final Shader worldShader = new Shader("world.vert", "world.frag"), post = new Shader("screen.vert", "post.frag"), flat = new Shader("flat.vert", "flat.frag"), image = new Shader("image.vert", "image.frag");
+    private final Shader worldShader = new Shader("world.vert", "world.frag"), post = new Shader("screen.vert", "post.frag"), flat = new Shader("flat.vert", "flat.frag");
     private final Heaven heaven = new Heaven();
     private final int textures = Textures.load(), quadIndices = glGenBuffers(), emptyVao = glGenVertexArrays(), flatVao = glGenVertexArrays(), flatVbo = glGenBuffers();
     private final Map<Long, ChunkMesh> chunks = new HashMap<>();
@@ -50,6 +50,13 @@ final class Renderer implements Ui {
     private int shown; private double equip, slowYaw, slowPitch, open = 1, warm; private boolean handSet;
     private final Map<Integer, Drawable> held = new HashMap<>(), cracked = new HashMap<>();
     int drawn;
+    final Paint paint = new Paint(quadIndices, this::model);
+    /** The interface alone, for pictures: how long the processor and the graphics card worked, in milliseconds, added up over the frames. */
+    double[] timing; private int query;
+    private void timed(Runnable draw) {
+        if (timing == null) { draw.run(); return; }
+        if (query == 0) query = glGenQueries(); var cpu = java.lang.management.ManagementFactory.getThreadMXBean(); glFinish(); long t = cpu.getCurrentThreadCpuTime(); glBeginQuery(GL_TIME_ELAPSED, query); draw.run(); glEndQuery(GL_TIME_ELAPSED); glFlush(); timing[0] += (cpu.getCurrentThreadCpuTime() - t) / 1e6; timing[1] += glGetQueryObjecti(query, GL_QUERY_RESULT) / 1e6; timing[2]++;
+    }
 
     Renderer() {
         int[] idx = new int[MAX_QUADS * 6];
@@ -94,17 +101,15 @@ final class Renderer implements Ui {
     /** Lets go of everything that belongs to one world, before another is shown. */
     void forget() {
         for (ChunkMesh m : chunks.values()) m.free(); chunks.clear(); for (Drawable d : trees.values()) d.free(); trees.clear(); creatures.forget(); bits.clear(); marks.clear(); dots.clear();
-        shake = 0; swing = null; cracks = 0; inHand = shown = 0; poke = 9; handSet = airSet = mapReady = false;
+        shake = 0; swing = null; cracks = 0; inHand = shown = 0; poke = 9; handSet = airSet = false;
     }
     private ClientWorld nowhere;
-    /** Only the sky, and what is laid over it. */
-    void empty(Style style, int winW, int winH, double dt, java.util.function.Consumer<Ui> over) {
+    /** Only the sky. */
+    void empty(Style style, int winW, int winH, double dt) {
         if (nowhere == null) nowhere = new ClientWorld(); resize(Math.max(1, Math.round((float) winW / winH * style.lines)), style.lines); clock += dt;
         heaven.update(nowhere, 0, 80, 0, rgb(Biome.PLAINS.skyHigh), rgb(Biome.PLAINS.skyLow), dt);
         Matrix4f vp = new Matrix4f().perspective(Math.toRadians(70f), (float) w / h, .05f, 300).rotateX(Math.toRadians(-14f)).rotateY(Math.toRadians((float) (clock * 1.5 % 360)));
-        glBindFramebuffer(GL_FRAMEBUFFER, fbo); glViewport(0, 0, w, h); glDepthMask(true); glClear(GL_DEPTH_BUFFER_BIT); glDisable(GL_DEPTH_TEST); glDisable(GL_BLEND); heaven.sky(vp, null, emptyVao);
-        worldShader.use().set("uThreePoint", style.threePoint).set("uFlash", 0).set("uEyeY", 0f).set("uTurn", new Matrix3f()).set("uLit", -1, 0).set("uModel", false).set("uTime", (float) (clock % 4)); heaven.light(worldShader, null);
-        glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDisable(GL_CULL_FACE); over.accept(this); layer(); glDisable(GL_BLEND); glEnable(GL_CULL_FACE);
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo); glViewport(0, 0, w, h); glDepthMask(true); glClear(GL_DEPTH_BUFFER_BIT); glDisable(GL_DEPTH_TEST); glDisable(GL_BLEND); heaven.sky(vp, null, emptyVao); glEnable(GL_CULL_FACE);
     }
 
     private void resize(int nw, int nh) {
@@ -151,7 +156,7 @@ final class Renderer implements Ui {
         }
     }
 
-    void draw(ClientWorld cw, Player p, Style style, int viewRadius, World.Hit target, int[] bar, int[] shapes, int[] counts, int slot, int winW, int winH, double dt, java.util.function.Consumer<Ui> overlay) {
+    void draw(ClientWorld cw, Player p, Style style, int viewRadius, World.Hit target, int winW, int winH, double dt) {
         takeMeshes(cw);
         resize(Math.max(1, Math.round((float) winW / winH * style.lines)), style.lines);
         double ex = p.body.x, ey = p.eyeY(), ez = p.body.z;
@@ -223,7 +228,6 @@ final class Renderer implements Ui {
         marks.clear();
         if (swing != null) hand(cw.world, p, dt);
         glDisable(GL_DEPTH_TEST);
-        hud(bar, shapes, counts, slot); overlay.accept(this); layer();
         glDisable(GL_BLEND); glEnable(GL_CULL_FACE);
     }
 
@@ -466,102 +470,19 @@ final class Renderer implements Ui {
         }
         flush(GL_LINES, vp);
     }
-    /** A regular polygon ring (or filled shape when inner is 0). */
-    private void polygon(float cx, float cy, float inner, float outer, int sides, double turn, int argb) {
-        for (int i = 0; i < sides; i++) {
-            double a = turn + 2 * Math.PI * i / sides, b = turn + 2 * Math.PI * (i + 1) / sides;
-            float ax = (float) Math.cos(a), ay = (float) Math.sin(a), bx = (float) Math.cos(b), by = (float) Math.sin(b);
-            vertex(cx + ax * inner, cy + ay * inner, 0, argb); vertex(cx + ax * outer, cy + ay * outer, 0, argb); vertex(cx + bx * outer, cy + by * outer, 0, argb);
-            vertex(cx + ax * inner, cy + ay * inner, 0, argb); vertex(cx + bx * outer, cy + by * outer, 0, argb); vertex(cx + bx * inner, cy + by * inner, 0, argb);
-        }
-    }
-    /** Three by five dots per digit, top row first. */
-    private static final int[] DIGITS = {0b111101101101111, 0b010110010010111, 0b111001111100111, 0b111001111001111, 0b101101111001001, 0b111100111001111, 0b111100111101111, 0b111001010010010, 0b111101111101111, 0b111101111001111};
-    /** Right-aligned at x, with a dark edge so it reads on any block. */
-    private void number(int n, float x, float y, float u) {
-        String s = Integer.toString(n);
-        for (int pass = 0; pass < 2; pass++) for (int c = 0; c < s.length(); c++) for (int i = 0; i < 15; i++) if ((DIGITS[s.charAt(c) - '0'] >> 14 - i & 1) != 0) {
-            float e = pass == 0 ? .9f * u : 0, dx = x + ((c - s.length()) * 4 + i % 3) * u * 1.3f, dy = y + i / 3 * u * 1.3f, a = dx - e, b = dy - e, r = dx + 1.3f * u + e, t = dy + 1.3f * u + e; int argb = pass == 0 ? 0xFF151316 : 0xFFFFFFFF;
-            vertex(a, b, 0, argb); vertex(r, b, 0, argb); vertex(r, t, 0, argb); vertex(a, b, 0, argb); vertex(r, t, 0, argb); vertex(a, t, 0, argb);
-        }
-    }
-    private record Icon(int item, int shape, float x, float y, float size, float alpha) {}
-    private record Words(String s, float x, float y, int argb) {}
-    private final List<Icon> icons = new ArrayList<>(); private final List<Words> words = new ArrayList<>();
-
     /** Things are shown as the real models, seen from above, corner on. */
-    private void drawIcons(Matrix4f m) {
-        if (icons.isEmpty()) return;
-        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, textures); glEnable(GL_CULL_FACE); glFrontFace(GL_CW);
-        Heaven.indoors(worldShader.use());
-        for (Icon i : icons) {
-            Matrix4f icon = new Matrix4f(m).translate(i.x, i.y, 0);
-            if (!card(i.item)) icon.scale(i.size * .56f, -i.size * .56f, i.size * .56f).rotateX(Math.toRadians(-30f)).rotateY(Math.toRadians(45f)); else icon.scale(i.size * .8f, -i.size * .8f, i.size * .8f);
-            worldShader.use().set("uViewProj", icon).set("uOffset", 0, 0, 0).set("uScale", 1).set("uAlpha", i.alpha).set("uFog", 1000, 2000); (i.shape == 0 ? item(i.item) : block(Block.of(i.item), i.shape)).draw();
-        }
-        glFrontFace(GL_CCW); glDisable(GL_CULL_FACE); icons.clear();
+    private void model(int item, int shape, float size, Matrix4f m) {
+        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, textures); glEnable(GL_CULL_FACE); glFrontFace(GL_CW); Heaven.indoors(worldShader.use());
+        if (!card(item)) m.scale(size * .56f, -size * .56f, size * .56f).rotateX(Math.toRadians(-30f)).rotateY(Math.toRadians(45f)); else m.scale(size * .8f, -size * .8f, size * .8f);
+        worldShader.set("uViewProj", m).set("uOffset", 0, 0, 0).set("uScale", 1).set("uAlpha", 1).set("uFlash", 0).set("uLit", -1, 0).set("uModel", false).set("uTurn", new Matrix3f()).set("uFog", 1000, 2000); (shape == 0 ? item(item) : block(Block.of(item), shape)).draw(); glFrontFace(GL_CCW);
     }
 
-    // ---- Ui ----
-
-    /** Real pixels per interface pixel: a whole number whenever everything still fits. */
-    private float unit() { float s = Math.min(w / 380f, h / 210f); return s < 1 ? s : (int) s; }
-    @Override public float width() { return w / unit(); }
-    @Override public float height() { return h / unit(); }
-    private void rect(float x, float y, float rw, float rh, int argb) {
-        float s = unit(), a = x * s, b = y * s, c = (x + rw) * s, d = (y + rh) * s;
-        vertex(a, b, 0, argb); vertex(c, b, 0, argb); vertex(c, d, 0, argb); vertex(a, b, 0, argb); vertex(c, d, 0, argb); vertex(a, d, 0, argb);
+    /** Lays the interface over the finished picture, in the window's own pixels. Comes after {@link #present}. */
+    void glass(int winW, int winH, java.util.function.Consumer<Ui> over) {
+        timed(() -> { paint.begin(winW, winH); over.accept(paint); paint.end(); });
     }
-    @Override public void fill(float x, float y, float fw, float fh, int argb) { rect(x, y, fw, fh, argb); }
-    @Override public void text(String t, float x, float y, int argb) { words.add(new Words(t, x, y, argb)); }
-    @Override public void icon(int item, float cx, float cy, float size, float alpha) { icon(item, 0, cx, cy, size, alpha); }
-    @Override public void icon(int item, int shape, float cx, float cy, float size, float alpha) { if (item != 0) { float s = unit(); icons.add(new Icon(item, shape, cx * s, cy * s, size * s, alpha)); } }
-    @Override public void layer() {
-        Matrix4f m = new Matrix4f().ortho(0, w, h, 0, -100, 100);
-        if (flatN > 0) flush(GL_TRIANGLES, m);
-        drawIcons(m);
-        for (Words t : words) { float x = (float) Math.floor(t.x), y = (float) Math.floor(t.y); Font.draw(t.s, (dx, dy, n) -> rect(x + dx + 1, y + dy + 1, n, 1, 0xC0000000)); Font.draw(t.s, (dx, dy, n) -> rect(x + dx, y + dy, n, 1, t.argb)); }
-        words.clear(); if (flatN > 0) flush(GL_TRIANGLES, m);
-    }
-
-    private final int mapTexture = glGenTextures(); private boolean mapReady;
-    void minimap(Minimap map, boolean changed, float yaw, String... below) {
-        if (map.scale == 0) return;
-        int n = Minimap.SIZE; float x = width() - n - 5, y = 5, s = unit();
-        panel(x, y, n, n + 2 + below.length * LINE);
-        for (int i = 0; i < below.length; i++) text(below[i], x + (n - Ui.width(below[i])) / 2, y + n + 3 + i * LINE, 0xFFE9E2D2);
-        layer();
-        glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, mapTexture);
-        if (changed || !mapReady) {
-            mapReady = true; glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, n, n, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, map.pixels);
-            glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        }
-        int box = glGetUniformLocation(glProgram(image), "uBox"); glUniform4f(box, 2 * x * s / w - 1, 1 - 2 * y * s / h, 2 * (x + n) * s / w - 1, 1 - 2 * (y + n) * s / h);
-        glBindVertexArray(emptyVao); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-        // The player: an arrow that points where they look, dark edge first.
-        float cx = (x + n / 2f) * s, cy = (y + n / 2f) * s; double a = Math.toRadians(yaw);
-        for (int pass = 0; pass < 2; pass++) for (int side = -1; side <= 1; side += 2) {
-            float k = (pass == 0 ? 1.5f : 1) * s; int c = pass == 0 ? 0xFF151316 : 0xFFFFFFFF; float sin = (float) Math.sin(a), cos = (float) Math.cos(a);
-            float[][] p = {{0, -4}, {2.6f * side, 3}, {0, 1.6f}}; for (float[] q : p) vertex(cx + (q[0] * cos - q[1] * sin) * k, cy + (q[0] * sin + q[1] * cos) * k, 0, c);
-        }
-        layer();
-    }
-    private static int glProgram(Shader s) { s.use(); return glGetInteger(GL_CURRENT_PROGRAM); }
-
-    private void hud(int[] bar, int[] shapes, int[] counts, int slot) {
-        float u = h / 240f, size = 20 * u, y = h - 14 * u; Matrix4f m = new Matrix4f().ortho(0, w, h, 0, -100, 100);
-        polygon(w / 2f, h / 2f, 4 * u, 5.2f * u, 5, -Math.PI / 2, 0xD8FFFFFF);
-        for (int i = 0; i < bar.length; i++) {
-            float x = w / 2f + (i - (bar.length - 1) / 2f) * (size + 2 * u); double tilt = Math.sin(i * 12.9) * .07;
-            polygon(x, y, 0, size * .69f, 4, Math.PI / 4 + tilt, 0xD0151316);
-        }
-        flush(GL_TRIANGLES, m);
-        for (int i = 0; i < bar.length; i++) if (bar[i] != 0) icons.add(new Icon(bar[i], shapes[i], w / 2f + (i - (bar.length - 1) / 2f) * (size + 2 * u), y, size, counts != null && counts[i] == 0 ? .3f : 1));
-        drawIcons(m);
-        if (counts != null) for (int i = 0; i < counts.length; i++) if (bar[i] != 0) number(counts[i], w / 2f + (i - (bar.length - 1) / 2f) * (size + 2 * u) + size * .52f, y + 2.5f * u, u);
-        if (bar.length > 0) polygon(w / 2f + (slot - (bar.length - 1) / 2f) * (size + 2 * u), y, 11.5f * u, 13.5f * u, 5, -Math.PI / 2, 0xFFE02A1E);
-        flush(GL_TRIANGLES, m);
-    }
+    float width() { return paint.width(); }
+    float height() { return paint.height(); }
 
     private static float[] rgb(int c) { return new float[]{(c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f}; }
 }

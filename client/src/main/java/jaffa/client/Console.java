@@ -6,7 +6,7 @@ import java.util.stream.Stream;
 
 /** Lines of text at the lower left, and the line being typed. */
 final class Console {
-    private static final int WIDE = 62;
+    private static final int WIDE = 236;
     private record Line(String text, double at) {}
     private final List<Line> lines = new ArrayList<>(); private final List<String> sent = new ArrayList<>();
     private final List<String> commands; private int back; private double now; String input;
@@ -14,8 +14,8 @@ final class Console {
     Console(List<String> commands) { this.commands = commands; }
     /** Long text is broken between words, or inside one that does not fit a line. */
     void add(String text) {
-        while (text.length() > WIDE) {
-            int cut = text.lastIndexOf(' ', WIDE); boolean space = cut > 0; if (!space) cut = WIDE;
+        while (Ui.width(text) > WIDE) {
+            int fit = Font.cut(text, WIDE).length(), cut = text.lastIndexOf(' ', fit); boolean space = cut > 0; if (!space) cut = fit;
             lines.add(new Line(text.substring(0, cut), now)); text = text.substring(space ? cut + 1 : cut);
         }
         lines.add(new Line(text, now)); while (lines.size() > 100) lines.removeFirst();
@@ -41,11 +41,11 @@ final class Console {
     }
 
     void draw(Ui ui, double time) {
-        now = time; float y = ui.height() - 44; int shown = 0;
-        if (open()) { String s = input + ((int) (time * 2.5) % 2 == 0 ? "_" : " "); ui.fill(3, y - 2, ui.width() - 6, 11, 0xD0000000); int fit = (int) ((ui.width() - 14) / Ui.ADVANCE); ui.text(s.substring(Math.max(0, s.length() - fit)), 6, y, 0xFFFFFFFF); }
-        for (int i = lines.size() - 1; i >= 0 && shown < (open() ? 14 : 7); i--) {
+        now = time; float y = ui.height() - 50; int shown = 0;
+        if (open()) { String s = input + ((int) (time * 2.5) % 2 == 0 ? "_" : ""); Theme.well(ui, 3, y - 3, ui.width() - 6, Theme.BUTTON, Theme.GOLD); while (Ui.width(s) > ui.width() - 16) s = s.substring(1); ui.text(s, 7, y, Theme.TEXT); y -= 4; }
+        for (int i = lines.size() - 1; i >= 0 && shown < (open() ? 14 : 5); i--) {
             Line l = lines.get(i); if (!open() && time - l.at > 8) break;
-            y -= Ui.LINE + (shown++ == 0 ? 2 : 0); ui.fill(3, y - 1, Ui.width(l.text) + 5, Ui.LINE, 0x80000000); ui.text(l.text, 6, y, 0xFFE9E2D2);
+            y -= Ui.LINE; shown++; Theme.strip(ui, 5, y - 1, Ui.width(l.text) + 6, Ui.LINE); ui.fill(3, y - 1, 2, Ui.LINE, Theme.GOLD); ui.text(l.text, 8, y, Theme.TEXT);
         }
         ui.layer();
     }
