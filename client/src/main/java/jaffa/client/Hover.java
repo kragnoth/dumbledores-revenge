@@ -27,7 +27,8 @@ final class Hover {
         List<String> out = new ArrayList<>(); int shape = cw.world.shape(t.x(), t.y(), t.z()); out.add(Ui.nice(kind.name()) + (shape == 0 ? "" : " " + Shapes.name(shape)));
         if (b.liquid()) out.add(b.source() ? "still" : b == Block.WATER_FALL || b == Block.LAVA_FALL ? "falling" : "running, " + b.level() + (kind == Block.LAVA ? " of 4" : " of 8"));
         ClientWorld.Machine m = cw.machine(t.x(), t.y(), t.z());
-        if (b.crop()) { int left = cw.world.stage(t.x(), t.y(), t.z()); out.add(left == 0 ? "ripe" : "growing, " + (Farming.STEPS - left + 1) + " of " + (Farming.STEPS + 1)); }
+        Farming.Plant plant = b == Block.CROP || b == Block.TRELLIS ? Farming.plant(cw.world.note(t.x(), t.y(), t.z())) : null; if (b == Block.CROP && plant != null) out.set(0, Ui.nice(plant.name())); if (b == Block.TRELLIS && plant != null) out.add(Ui.nice(plant.name()));
+        if (b.crop() || b == Block.TRELLIS && plant != null) { int left = cw.world.stage(t.x(), t.y(), t.z()); out.add(left == 0 ? "ripe" : "growing, " + (Farming.STEPS - left + 1) + " of " + (Farming.STEPS + 1)); }
         if (b.farmland()) out.add(b == Block.WET_FARMLAND ? "wet" : "dry, wants water within " + Farming.DAMP + " blocks");
         if (kind == Block.CHEST) out.add("right click to open");
         if (m != null && (m.kind == Block.FUNNEL_IN || m.kind == Block.FUNNEL_OUT)) {
@@ -44,7 +45,7 @@ final class Hover {
             if (m.work > 0) out.add("working " + Math.round(m.work * 100) + "%");
         }
         if (kind == Block.TNT) out.add("right click to light");
-        return new Info(Items.of(kind), out);
+        return new Info(plant != null ? plant.item() : Items.of(kind), out);
     }
     private static boolean paired(ClientWorld cw, World.Hit t, ClientWorld.Machine m) {
         int dx = m.axis == 2 ? 2 : 0, dz = 2 - dx;

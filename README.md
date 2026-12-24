@@ -82,6 +82,7 @@ Plains, snow, deserts and beaches roll in slopes; woods stay blocky. A slope giv
 - Wild wheat grows in plains and forests, wild barley in plains, snowy land and redwoods, in small patches. Digging it up gives grain and seeds.
 - Right click with a hoe tills dirt or grass. Right click with seeds sows. Right click with a hoe on a ripe crop reaps it and sows it again.
 - Water within five blocks, level with the soil or one lower, keeps it wet. Wheat takes about seven minutes on wet soil and is slow on dry or cold land; barley minds neither much. Crops need the sky or something that glows close by, and grow only while a player is near.
+- Cabbages and pumpkins grow in fields and are their own seed. Beans, tomatoes and grapes climb a trellis: stand it on farmland, up to three high, and plant at its foot. Right click picks ripe fruit, and the plant bears again. All of them also grow wild in the lands they like.
 - Nothing tramples fields. Three sheaves of one grain make bread; eating comes with health.
 
 ## Inventory

@@ -20,15 +20,16 @@ final class Textures {
     static final int[] MATERIALS = java.util.Arrays.stream(Items.Material.values()).mapToInt(m -> layer("item_" + m.name().toLowerCase(Locale.ROOT))).toArray();
     private static final int[] WHEAT = stages("wheat_crop_"), BARLEY = stages("barley_crop_");
     private static int[] stages(String n) { int[] l = new int[Farming.STEPS + 1]; for (int i = 0; i < l.length; i++) l[i] = layer(n + i); return l; }
-    /** @param left steps it still has to grow */
-    static int crop(Block b, int left) { return (b == Block.BARLEY_CROP ? BARLEY : WHEAT)[Math.min(left, Farming.STEPS)]; }
+    private static final int[][] PLANTS = Arrays.stream(Farming.Plant.values()).map(p -> stages("crop_" + p.name().toLowerCase(Locale.ROOT) + "_")).toArray(int[][]::new);
+    static int plant(int note) { Farming.Plant p = Farming.plant(note); return PLANTS[p == null ? 0 : p.ordinal()][note & 3]; }
+    static int crop(Block b, int note) { int left = note & 3; return b == Block.CROP ? plant(note) : (b == Block.BARLEY_CROP ? BARLEY : WHEAT)[Math.min(left, Farming.STEPS)]; }
     static final int GLOVE = layer("glove"), SLEEVE = layer("sleeve"), CRACKS = layer("cracks_1"); static { for (int i = 2; i <= Mining.STAGES; i++) layer("cracks_" + i); }
     /** Which dots of a picture are filled, for things held in the hand. */
     private static final Map<Integer, boolean[]> FILLED = new HashMap<>();
     static boolean[] filled(int layer) { return FILLED.get(layer); }
     static final int GRASS_FRINGE = layer("grass_side_overlay");
     private static int layer(String n) { if (!NAMES.contains(n)) NAMES.add(n); return NAMES.indexOf(n); }
-    private static final int[] AVERAGE = new int[256];
+    private static final int[] AVERAGE = new int[1024];
     /** Mean colour of a block seen from above; known once the textures are loaded. */
     static int average(Block b) { return AVERAGE[layer(b, 0)]; }
     static int layer(Block b, int group) { return LAYERS[b.ordinal()][group]; }

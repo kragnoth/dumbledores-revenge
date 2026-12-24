@@ -425,4 +425,33 @@ class GameServerTest {
             assertEquals(1, s.drops().stream().filter(d -> d.item == seeds).mapToInt(d -> d.count).sum() + a.bag.getOrDefault(seeds, 0), "the seed comes back");
         }
     }
+    @Test void beansClimbTheTrellisAndBearAgain() throws Exception {
+        int beans = Items.of(Items.Material.BEANS), hoe = Items.of(Items.Material.WOODEN_HOE); Farming.Plant p = Farming.Plant.BEANS;
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int x = a.x() + 2, y = a.y() + 1, z = a.z(); World w = s.world(); for (int i = 0; i < 6; i++) w.set(x, y + i, z, Block.AIR);
+            w.set(x, y, z, Block.DIRT); w.set(x, y - 1, z, Block.WATER); a.link.send(new ToServer.Use(x, y, z, hoe, false)); run(s, 1, a);
+            a.link.send(new ToServer.Give(beans, 2)); for (int i = 1; i <= 4; i++) a.link.send(new ToServer.Place(x, y + i, z, Block.TRELLIS.id(), (byte) 2)); run(s, 1, a);
+            for (int i = 1; i <= 3; i++) assertEquals(Block.TRELLIS, a.world.get(x, y + i, z)); assertEquals(Block.AIR, a.world.get(x, y + 4, z), "three high at most"); assertEquals(Farming.ALONG_Z, a.world.note(x, y + 2, z)); assertEquals(0, a.world.shape(x, y + 2, z));
+            for (int i = 0; i < 2; i++) a.link.send(new ToServer.Use(x, y + 2, z, beans, true)); run(s, 1, a); assertEquals(Farming.ALONG_Z | p.note(3), a.world.note(x, y + 1, z), "planted at the foot"); assertEquals(1, a.bag.get(beans), "only once");
+            int n = 0; while ((Farming.plant(a.world.note(x, y + 3, z)) != p || a.world.stage(x, y + 3, z) > 0) && n++ < 200_000) run(s, 1, a);
+            for (int i = 1; i <= 3; i++) { assertEquals(p, Farming.plant(a.world.note(x, y + i, z))); assertNotEquals(0, a.world.note(x, y + i, z) & Farming.ALONG_Z); } assertEquals(0, a.world.stage(x, y + 1, z));
+            int had = beans(s, a, beans); a.link.send(new ToServer.Use(x, y + 1, z, 0, true)); a.link.send(new ToServer.Use(x, y + 1, z, 0, true)); run(s, 1, a); assertEquals(had + p.gives, beans(s, a, beans), "picked once"); assertEquals(p.again, a.world.stage(x, y + 1, z)); assertEquals(Block.TRELLIS, a.world.get(x, y + 1, z));
+            had = beans(s, a, beans); a.link.send(new ToServer.Break(x, y + 1, z)); run(s, 1, a); for (int i = 1; i <= 3; i++) assertEquals(Block.AIR, a.world.get(x, y + i, z), "falls with its foot"); assertTrue(beans(s, a, beans) >= had + 1 + p.gives);
+            assertEquals(3, beans(s, a, Items.of(Block.TRELLIS)), "every frame comes back");
+        }
+    }
+    private static int beans(GameServer s, Fake a, int item) { return s.drops().stream().filter(d -> d.item == item).mapToInt(d -> d.count).sum() + a.bag.getOrDefault(item, 0); }
+    @Test void aCabbageIsItsOwnSeed() throws Exception {
+        int c = Items.of(Items.Material.CABBAGE), hoe = Items.of(Items.Material.WOODEN_HOE); Farming.Plant p = Farming.Plant.CABBAGE; int x, y, z;
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); x = a.x() + 2; y = a.y() + 3; z = a.z(); s.world().set(x, y, z, Block.DIRT); a.link.send(new ToServer.Give(c, 1));
+            a.link.send(new ToServer.Use(x, y, z, hoe, false)); a.link.send(new ToServer.Use(x, y, z, Items.of(Items.Material.BEANS), false)); run(s, 1, a); assertEquals(Block.AIR, a.world.get(x, y + 1, z), "beans want a trellis");
+            a.link.send(new ToServer.Use(x, y, z, c, true)); run(s, 1, a); assertEquals(p.note(3), a.world.note(x, y + 1, z)); assertFalse(a.bag.containsKey(c)); a.link.send(new ToServer.Break(x, y + 1, z)); run(s, 1, a); assertEquals(1, beans(s, a, c), "nothing lost");
+            a.link.send(new ToServer.Use(x, y, z, c, false)); run(s, 1, a);
+        }
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); assertEquals(p.note(3), a.world.note(x, y + 1, z), "kept in the save"); s.world().set(x, y + 1, z, Block.CROP, p.note(0)); int had = beans(s, a, c);
+            a.link.send(new ToServer.Use(x, y + 1, z, hoe, false)); run(s, 1, a); assertEquals(p.note(3), a.world.note(x, y + 1, z)); assertEquals(had + p.gives, beans(s, a, c));
+        }
+    }
 }
