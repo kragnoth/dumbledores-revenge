@@ -1,3 +1,3 @@
-state: done
-now: the loot and dungeon design and 17 text rooms are finished and in a pull request
-waiting: review by the main session
+state: working
+now: building the dungeon generator as pure Java in core (package jaffa.core.dungeon)
+waiting: nothing
