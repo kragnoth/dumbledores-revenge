@@ -32,6 +32,21 @@ class HerdTest {
         p.pitch = 5; p.yaw = 90; assertNull(cw.herd.pointed(p)); p.yaw = 0; cw.world.set(0, 11, -3, Block.STONE); cw.world.set(-1, 11, -3, Block.STONE); p.body.x = .1; assertNull(cw.herd.pointed(p), "behind a wall"); for (int x = -1; x <= 0; x++) cw.world.set(x, 11, -3, Block.TALL_GRASS); assertEquals(1, cw.herd.pointed(p).id(), "through the grass"); cw.world.set(0, 11, -3, Block.AIR);
         cw.receiveAll(new ToClient.AnimalGone(1)); comes(3, Animal.COW, 0, Animal.Pose.STAND, .1, 10, -7, 0); cw.herd.update(.3); assertNull(cw.herd.pointed(p), "too far");
     }
+    @Test void theNearerOfAnAnimalAndARaftGetsThePress() {
+        Rafting rafts = new Rafting(); p.yaw = 0; p.pitch = 25; double reach = Rules.REACH;
+        // Each kind stands before the raft, then behind it, and then on it.
+        for (Animal k : new Animal[] { Animal.COW, Animal.SHEEP, Animal.PIG }) for (double[] z : new double[][] { { -1.8, -3.6 }, { -3.6, -1.8 }, { -2.6, -2.6 } }) {
+            comes(1, k, 0, Animal.Pose.STAND, 0, z[0] == z[1] ? 10 + Raft.DECK : 10, z[0], 0); cw.herd.update(.3); rafts.all.clear(); rafts.appear(new ToClient.Raft(7, 0, 10, z[1], 0, 0), 9);
+            boolean animal = false, raft = false; int first = 0;
+            for (p.pitch = 10; p.pitch < 70; p.pitch += .5f) {
+                Aim a = Aim.at(cw.herd, rafts, p, reach); assertFalse(a.animal() != null && a.raft() != null, "one press, one thing"); Herd.Hit h = cw.herd.pointed(p); Rafting.Craft c = rafts.pointed(p, reach); animal |= a.animal() != null; raft |= a.raft() != null;
+                if (h != null && c == null) assertNotNull(a.animal()); if (h == null && c != null) assertNotNull(a.raft()); if (h == null && c == null) assertTrue(a.animal() == null && a.raft() == null);
+                if (h != null && c != null) { first++; if (z[0] > z[1]) assertNotNull(a.animal(), k + " before the raft"); if (z[0] < z[1]) assertNotNull(a.raft(), k + " behind the raft"); }
+            }
+            assertTrue(animal && (raft || z[0] > z[1]) && first > 0, k + " " + z[0] + " " + z[1] + " " + animal + raft + first);
+        }
+        p.pitch = 30; assertNull(Aim.at(cw.herd, rafts, p, .5).raft(), "a block is nearer than the raft");
+    }
     @Test void fedByHandItLowersItsHeadAndChews() {
         comes(1, Animal.COW, 0, Animal.Pose.LOOK, 0, 10, 0, 0); cw.herd.update(.1); cw.herd.offer(1); int bites = 0; for (int i = 0; i < 20; i++) { cw.herd.update(.01); bites += cw.herd.munches().size(); } assertEquals(0, bites, "not before it takes it");
         cw.receiveAll(new ToClient.AnimalPose(1, (byte) Animal.Pose.GRAZE.ordinal(), (byte) 0)); for (int i = 0; i < 240; i++) { cw.herd.update(1 / 60.0); bites += cw.herd.munches().size(); } assertEquals(Creatures.Act.EAT, only().act); assertEquals(4, bites, 1);
