@@ -14,9 +14,7 @@ final class Mesher {
     static { for (Block b : Block.values()) { OPAQUE[b.ordinal()] = b.opaque(); CLEAR[b.ordinal()] = b.replaceable() && !b.liquid() || b.machine() || b.shape == Block.Shape.FITTING || b == Block.GLASS || b == Block.TRELLIS; } }
     private static final ThreadLocal<Mesher> LOCAL = ThreadLocal.withInitial(Mesher::new);
 
-    record Mesh(float[] solid, float[] water, java.util.Map<Integer, float[]> lit) {}
-    /** Sky light and glow at each machine, by block index. */
-    private java.util.Map<Integer, float[]> lights;
+    record Mesh(float[] solid, float[] water, byte[] light) {}
 
     private final byte[] blocks = new byte[LAYER * H], sky = new byte[LAYER * H], glow = new byte[LAYER * H];
     /** {@link Shapes} of each cell; mostly 0. */
@@ -42,7 +40,7 @@ final class Mesher {
         notes.clear();
         if (shaped) for (int i = 0; i < shape.length; i++) if (shape[i] != 0) { if (Shapes.leafy(shape[i])) blocks[i] = Shapes.leaves(Block.of(blocks[i]), shape[i]).id(); else if (Block.of(blocks[i]).noted()) { notes.put(i, shape[i] & 0xFFFF); shape[i] = 0; } }
         daylight(); blocklight(); mixTints(biomes);
-        solidN = waterN = 0; lights = new java.util.HashMap<>();
+        solidN = waterN = 0;
         for (int y = 0; y < H; y++) for (int z = 16; z < 32; z++) for (int x = 16; x < 32; x++) {
             Block b = Block.of(blocks[y * LAYER + z * W + x]);
             int s = shaped ? shape[y * LAYER + z * W + x] : 0; if (Shapes.fitting(s)) { fitting(b, s, x, y, z); continue; } if (s != 0 && !b.leafy()) { shaped(b, s, x, y, z); continue; }
@@ -59,12 +57,17 @@ final class Mesher {
                 case PAD -> { float t = y + .03f; card(b, x, y, z, 0, t, 1, 1, t, 1, 1, t, 0, 0, t, 0); }
                 case VINE -> vine(b, x, y, z);
                 case FITTING -> { }
-                case MACHINE -> lights.put(Chunk.index(x & 15, y, z & 15), new float[]{sky(x, y, z) / 15f, glow(x, y, z) / 15f});
+                case MACHINE -> { } // drawn as a model
             }
         }
-        return new Mesh(Arrays.copyOf(solid, solidN), Arrays.copyOf(water, waterN), lights);
+        return new Mesh(Arrays.copyOf(solid, solidN), Arrays.copyOf(water, waterN), lights());
     }
 
+    /** Light in each cell of the chunk, by block index: from the sky in the upper four bits, from fire in the lower. For all that is not part of the mesh. */
+    private byte[] lights() {
+        byte[] l = new byte[Chunk.VOLUME]; for (int y = 0; y < H; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) { int i = y * LAYER + (z + 16) * W + x + 16; l[y << 8 | z << 4 | x] = (byte) (sky[i] << 4 | glow[i]); }
+        return l;
+    }
     private Block at(int x, int y, int z) { return y < 0 ? Block.BEDROCK : y >= H ? Block.AIR : Block.of(blocks[y * LAYER + z * W + x]); }
 
     /** Plain white: half of the range, because the shader doubles it. The top byte keeps the bits a valid float. */
