@@ -133,10 +133,8 @@ public final class Paths {
             for (int ny = y + m.up() + 1; ny >= y - m.drop() - 1; ny--) { // the highest place it can get to on that side
                 double there = feet(nx, ny, nz); if (there < 0) { if (ny <= y && !m.flies() && !free(nx, Math.min(here, ny + 1), nz, height)) break; continue; }
                 double up = there - here; if (m.flies() && ny != y) continue;
-                if (up > m.up() + EPS && !walks(c, here, nx, nz, there) || up < -m.drop() - EPS) continue;
-                // Up: room to rise first, then over. Down: over first, then room to fall.
-                if (up > EPS ? !free(x, here, z, height + up) && !walks(c, here, nx, nz, there) : up < -EPS && !free(nx, there, nz, height - up)) continue;
-                level[i] = Math.abs(up) <= STEP; out.add(new Step(new Cell(nx, ny, nz), up <= STEP ? up < -STEP ? 1 - up * .25 : 1 + Math.max(0, up) * .5 : walks(c, here, nx, nz, there) ? 1 + up * .5 : 1 + up)); break;
+                double jump = m.flies() ? 0 : crossing(c, here, nx, ny, nz, there); if (jump < 0) continue;
+                level[i] = Math.abs(up) <= STEP && jump == 0; out.add(new Step(new Cell(nx, ny, nz), 1 + Math.max(jump, up > 0 ? up * .5 : -up * .25))); break;
             }
         }
         // corners are cut only where both sides are open
@@ -147,23 +145,37 @@ public final class Paths {
         if (m.flies() || m.climb() > 0) for (int d = -1; d <= 1; d += 2) if (stands(x, y + d, z)) out.add(new Step(new Cell(x, y + d, z), m.flies() ? 1 : 2));
         return out;
     }
-    /** Whether feet get from one cell to the next in small steps, as on stairs and slopes. Follows what {@link Body} does. */
-    private boolean walks(Cell from, double feet, int nx, int nz, double there) {
-        double x = middleX(from), z = middleZ(from), dx = nx - from.x, dz = nz - from.z;
+    /** How high it must jump to get from one cell to the next, 0 if it can walk, or -1 if there is no way. Between shapes it follows what {@link Body} does, as there may be a ridge or a low ceiling on the way. */
+    private double crossing(Cell c, double here, int nx, int ny, int nz, double there) {
+        double up = there - here;
+        if (!shaped(c.x, Math.min(c.y, ny), c.z, Math.max(c.y, ny)) && !shaped(nx, Math.min(c.y, ny), nz, Math.max(c.y, ny)))
+            return up > m.up() + EPS || up < -m.drop() - EPS || !(up > 0 ? free(c.x, here, c.z, height + up) : free(nx, there, nz, height - up)) ? -1 : Math.max(0, up);
+        double x = middleX(c), z = middleZ(c), dx = nx - c.x, dz = nz - c.z, feet = here, jump = 0;
         for (int i = 1; i <= 8; i++) {
             double px = x + dx * i / 8, pz = z + dz * i / 8;
-            for (int tries = 0; !fits(px, feet, pz, height); tries++) { double top = top(px, feet, pz); if (tries == 3 || top - feet > STEP || top <= feet) return false; feet = top; }
+            if (!fits(px, feet, pz, height)) { // onto the highest thing it touches, in one go
+                double top = top(px, feet, pz, STEP); if (top <= feet || !fits(px, top, pz, height)) { top = top(px, feet, pz, m.up()); if (top <= feet || !fits(px, top, pz, height)) return -1; jump = Math.max(jump, top - feet); }
+                feet = top;
+            }
+            double down = top(px, feet - STEP, pz, STEP); if (down > 0 && down < feet && fits(px, down, pz, height)) feet = down;
         }
-        return Math.abs(feet - there) < .3;
+        if (feet - there > Math.max(STEP, m.drop()) + EPS || there - feet > .3 || feet > there && !free(nx, there, nz, height + feet - there)) return -1;
+        return jump > 0 && !free(c.x, here, c.z, height + jump) ? -1 : jump;
     }
-    /** The lowest surface above the feet among what the body touches there. */
-    private double top(double mx, double feet, double mz) {
+    private boolean shaped(int x, int from, int z, int to) { for (int bz = z; bz < z + wide; bz++) for (int bx = x; bx < x + wide; bx++) for (int by = from - 1; by <= to + high(); by++) if (w.shape(bx, by, bz) != 0) return true; return false; }
+    private int high() { return (int) Math.ceil(height); }
+    /** The highest surface that the body touches there, more than nothing and at most this much above its feet; or -1. */
+    private double top(double mx, double feet, double mz, double most) {
         double r = width / 2 - EPS, x0 = mx - r, x1 = mx + r, z0 = mz - r, z1 = mz + r, best = NONE;
-        for (int bz = floor(z0); bz <= floor(z1); bz++) for (int bx = floor(x0); bx <= floor(x1); bx++) for (int by = floor(feet + EPS); by <= floor(feet + STEP); by++) {
-            double up = rise(bx, by, bz, x0, z0, x1, z1); if (up > 0 && by + up > feet + EPS && by + up <= feet + STEP + EPS) best = Math.max(best, by + up);
-            int s = w.shape(bx, by, bz); if (w.get(bx, by, bz).solid() && Shapes.octants(s) && s != 0) for (float[] b : Shapes.boxes(s)) if (x1 > bx + b[0] && x0 < bx + b[3] && z1 > bz + b[2] && z0 < bz + b[5] && by + b[4] > feet + EPS && by + b[4] <= feet + STEP + EPS) best = Math.max(best, by + b[4]);
+        for (int bz = floor(z0); bz <= floor(z1); bz++) for (int bx = floor(x0); bx <= floor(x1); bx++) for (int by = floor(feet + EPS); by <= floor(feet + most); by++) {
+            double up = by + rise(bx, by, bz, x0, z0, x1, z1); if (up > by && up > feet + EPS && up <= feet + most + EPS) best = Math.max(best, up);
+            int s = w.shape(bx, by, bz); if (w.get(bx, by, bz).solid() && Shapes.octants(s) && s != 0) for (float[] b : Shapes.boxes(s)) if (x1 > bx + b[0] && x0 < bx + b[3] && z1 > bz + b[2] && z0 < bz + b[5] && by + b[4] > feet + EPS && by + b[4] <= feet + most + EPS) best = Math.max(best, by + b[4]);
         }
         return best;
+    }
+    /** How high the thing is that a body bumps into when it goes on in this direction; 0 if it cannot jump onto it, as with a fence. */
+    double obstacle(double x, double y, double z, double dx, double dz) {
+        double d = Math.max(1e-6, Math.hypot(dx, dz)), top = top(x + dx / d * .1, y, z + dz / d * .1, m.up() == 0 ? 0 : m.up() + .2); return top > y ? top - y : 0;
     }
     private static int floor(double v) { return (int) Math.floor(v); }
 }

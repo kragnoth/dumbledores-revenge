@@ -17,6 +17,7 @@ public final class GameServer implements AutoCloseable {
     private record Laid(long cell, Block block, int at) {}
     private static final class Session {
         final Deque<Cut> cuts = new ArrayDeque<>(); final Deque<Laid> laid = new ArrayDeque<>();
+        int held; Herds.Eye eye() { return new Herds.Eye(id, x, y, z, held, known, link::send); }
         final Link<ToServer, ToClient> link; final int id; final Set<Long> known = new HashSet<>();
         String name; /** the chest this player looked into last */ Long chest; Map<Integer, Integer> bag = new LinkedHashMap<>(); int view; double x, y, z; float yaw, pitch;
         Session(Link<ToServer, ToClient> link, int id) { this.link = link; this.id = id; }
@@ -31,6 +32,7 @@ public final class GameServer implements AutoCloseable {
     private final Gears gears = new Gears();
     private final Fluids fluids = new Fluids(world, this::pour);
     private final Terrain terrain;
+    private final Herds herds;
     private final Storage storage;
     private final Queue<Session> joining = new ConcurrentLinkedQueue<>();
     private final List<Session> sessions = new ArrayList<>();
@@ -54,6 +56,7 @@ public final class GameServer implements AutoCloseable {
         storage = new Storage(folder);
         terrain = new Terrain(storage.seed(seedIfNew));
         storage.loadMachines(gears, drops, chests); gears.changed.clear();
+        herds = new Herds(world, terrain.seed, this::nextId, this::drop); herds.load(storage.load("animals.bin"));
     }
 
     /** Safe to call from any thread. */
@@ -90,6 +93,7 @@ public final class GameServer implements AutoCloseable {
         for (Gears.Part p : gears.changed) tell(p);
         gears.changed.clear();
         streamChunks();
+        herds.tick(ticks, sessions.stream().filter(s -> s.name != null).map(Session::eye).toList());
         if (++ticks % AUTOSAVE_TICKS == 0) save();
     }
 
@@ -173,9 +177,9 @@ public final class GameServer implements AutoCloseable {
             case ToServer.Craft c -> craft(s, c);
             case ToServer.Give g -> give(s, g.item(), g.count());
             case ToServer.Say t -> say(s, t.text());
-            case ToServer.Hold h -> { }
-            case ToServer.Strike k -> { }
-            case ToServer.Tend t -> { }
+            case ToServer.Hold h -> s.held = h.item();
+            case ToServer.Strike k -> herds.strike(s.eye(), k.id());
+            case ToServer.Tend t -> { if (!t.bag() || s.bag.containsKey(t.item())) herds.tend(s.eye(), t.id(), t.item()); }
             case ToServer.Ignite i -> { if (inReach(s, i.x(), i.y(), i.z()) && world.get(i.x(), i.y(), i.z()) == Block.TNT) light(i.x(), i.y(), i.z(), Rules.FUSE_TICKS); }
         }
     }
@@ -544,6 +548,7 @@ public final class GameServer implements AutoCloseable {
             if (d > Rules.TNT_POWER - b.resistance * .28 - random.nextDouble() * .9) continue;
             if (b == Block.TNT) light(x, y, z, CHAIN_FUSE + random.nextInt(CHAIN_FUSE)); else set(x, y, z, Block.AIR);
         }
+        herds.scare(cx, cy, cz, 5 * Rules.TNT_POWER);
         for (LitTnt o : lit) {
             double dx = o.body.x - cx, dy = o.body.y + .5 - cy, dz = o.body.z - cz, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (d < .01 || d > 2 * Rules.TNT_POWER) continue;
@@ -612,10 +617,11 @@ public final class GameServer implements AutoCloseable {
         // What is in the air is written as things lying there, in case nothing is saved after it lands.
         List<Drop> lying = new ArrayList<>(drops);
         for (Fall f : falls) { int[] y = loot(f.block, f.shape); if (y != null) lying.add(still(y[0], y[1], f.body.x, f.body.y, f.body.z)); }
-        storage.saveMachines(gears, lying, chests);
+        storage.saveMachines(gears, lying, chests); storage.save("animals.bin", herds.save());
         for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.x, s.y, s.z, s.yaw, s.pitch);
     }
 
     World world() { return world; }
+    Herds herds() { return herds; }
     List<Drop> drops() { return drops; }
 }

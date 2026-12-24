@@ -1,3 +1,3 @@
-state: working
-now: Herds on branch agent/herds; the messages for job B are fixed in agents/notes/2026-12-24-job-C-to-job-B-animals.md.
-waiting: nothing
+state: done
+now: Herds are finished on agent/herds and in a pull request; job B draws them.
+waiting: review; and where wild wheat should grow (see agents/notes/2026-12-24-job-C-to-main-herds.md)

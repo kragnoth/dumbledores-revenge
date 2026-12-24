@@ -61,7 +61,7 @@ public final class Walker {
             climbing = !flies && (up > .02 || !body.onGround) && p.clings(at.x(), at.y(), at.z());
             if (climbing && d > .3) up += .3; // over the edge, not just up to it
             if (flies || climbing) vy = Math.max(-1, Math.min(1, up / DT / speed)) * speed * (flies ? 1 : .6);
-            else if (up > .3 && blocked && body.onGround) body.vy = Math.sqrt(2 * Rules.GRAVITY * (up + .35)); // walked against it, so it is no step
+            else if (blocked && body.onGround && d > .1) { double high = p.obstacle(body.x, body.y, body.z, dx, dz); if (high > 0) body.vy = Math.sqrt(2 * Rules.GRAVITY * (high + .35)); } // walked against it, so it is no step
         }
         double grip = flies ? .3 : body.onGround || climbing ? .6 : .35; // a push from a hit is felt for a moment
         body.vx += (vx - body.vx) * grip; body.vz += (vz - body.vz) * grip;
