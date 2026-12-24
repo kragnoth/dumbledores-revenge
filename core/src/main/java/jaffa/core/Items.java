@@ -9,13 +9,14 @@ public final class Items {
         WOODEN_PICKAXE, WOODEN_AXE, WOODEN_SHOVEL, WOODEN_SWORD, WOODEN_HAMMER, STONE_PICKAXE, STONE_AXE, STONE_SHOVEL, STONE_SWORD, STONE_HAMMER, IRON_PICKAXE, IRON_AXE, IRON_SHOVEL, IRON_SWORD, IRON_HAMMER,
         /** Changes the shape of blocks and does nothing else, so that digging never reshapes by accident. */
         CHISEL,
-        /** Animals follow it. */
-        WHEAT, WOOL, /** for sheep */ SHEARS }
-    public enum Tool { NONE, PICKAXE, AXE, SHOVEL, SWORD, HAMMER }
+        WOODEN_HOE, STONE_HOE, IRON_HOE, WHEAT, WHEAT_SEEDS, BARLEY, BARLEY_SEEDS, BREAD,
+        WOOL, /** for sheep */ SHEARS }
+    public enum Tool { NONE, PICKAXE, AXE, SHOVEL, SWORD, HAMMER, HOE }
+    private static int hoe(int item) { int i = item - FIRST_MATERIAL - Material.WOODEN_HOE.ordinal(); return i >= 0 && i < 3 ? i : -1; }
     /** What kind of tool this is. */
-    public static Tool tool(int item) { int i = item - FIRST_MATERIAL - Material.WOODEN_PICKAXE.ordinal(); return i < 0 || i >= 15 ? Tool.NONE : Tool.values()[1 + i % 5]; }
+    public static Tool tool(int item) { if (hoe(item) >= 0) return Tool.HOE; int i = item - FIRST_MATERIAL - Material.WOODEN_PICKAXE.ordinal(); return i < 0 || i >= 15 ? Tool.NONE : Tool.values()[1 + i % 5]; }
     /** 0 for bare hands, 1 wood, 2 stone, 3 iron. */
-    public static int tier(int item) { return tool(item) == Tool.NONE ? 0 : 1 + (item - FIRST_MATERIAL - Material.WOODEN_PICKAXE.ordinal()) / 5; }
+    public static int tier(int item) { return hoe(item) >= 0 ? 1 + hoe(item) : tool(item) == Tool.NONE ? 0 : 1 + (item - FIRST_MATERIAL - Material.WOODEN_PICKAXE.ordinal()) / 5; }
     /** Added to a block's number: one eighth of it, left over from shaping. Eight of them become the block again. */
     public static final int PIECES = 4096;
     public static int pieces(Block b) { return PIECES + b.ordinal(); }
@@ -50,13 +51,13 @@ public final class Items {
     /** What digging a block up gives; 0 for nothing. */
     public static int dugUp(Block b) {
         if (b.leafy()) return 0;
-        return switch (b) { case GRASS, SNOWY_GRASS -> of(Block.DIRT); case SLIMY_GRASS -> of(Block.SLIME_DIRT); case STONE -> of(Block.COBBLESTONE); case COAL_ORE -> of(Material.COAL); case WHEAT_CROP -> of(Material.WHEAT); case TALL_GRASS, SLIMY_TUFT, DEAD_BUSH -> 0; default -> of(b); };
+        return switch (b) { case GRASS, SNOWY_GRASS, FARMLAND, WET_FARMLAND -> of(Block.DIRT); case WHEAT_CROP, BARLEY_CROP -> Farming.grain(b); case SLIMY_GRASS -> of(Block.SLIME_DIRT); case STONE -> of(Block.COBBLESTONE); case COAL_ORE -> of(Material.COAL); case TALL_GRASS, SLIMY_TUFT, DEAD_BUSH -> 0; default -> of(b); };
     }
 
     private static final Map<Integer, Integer> PRESS = Map.of(of(Material.IRON_INGOT), of(Material.IRON_PLATE), of(Block.SAND), of(Block.SANDSTONE), of(Block.GRASS), of(Block.DIRT));
     private static final Map<Integer, Integer> SMELT = Map.of(of(Material.CRUSHED_IRON), of(Material.IRON_INGOT), of(Block.IRON_ORE), of(Material.IRON_INGOT), of(Block.COBBLESTONE), of(Block.STONE), of(Block.LOG), of(Material.COAL));
     private static final Map<Integer, Result> CRUSH = Map.of(of(Block.IRON_ORE), new Result(of(Material.CRUSHED_IRON), 2, .75), of(Block.COAL_ORE), new Result(of(Material.COAL), 3, .5),
-        of(Block.STONE), new Result(of(Block.COBBLESTONE), 1, 1), of(Block.COBBLESTONE), new Result(of(Block.SAND), 1, 1), of(Block.SANDSTONE), new Result(of(Block.SAND), 2, .5), of(Block.METEOR), new Result(of(Material.CRUSHED_IRON), 4, .5));
+        of(Block.STONE), new Result(of(Block.COBBLESTONE), 1, 1), of(Block.COBBLESTONE), new Result(of(Block.SAND), 1, 1), of(Block.SANDSTONE), new Result(of(Block.SAND), 1, 1), of(Block.METEOR), new Result(of(Material.CRUSHED_IRON), 4, .5));
     /** 0 if pressing does nothing. */
     public static int press(int item) { return PRESS.getOrDefault(item, 0); }
     public static int smelt(int item) { return SMELT.getOrDefault(item, 0); }
@@ -91,7 +92,7 @@ public final class Items {
         int[][] g = new int[rows.length][rows[0].length()];
         for (int y = 0; y < g.length; y++) for (int x = 0; x < g[0].length; x++) g[y][x] = switch (rows[y].charAt(x)) {
             case ' ' -> 0; case 'P' -> of(Block.PLANKS); case 'L' -> of(Block.LOG); case 'S' -> of(Block.SHAFT); case 'C' -> of(Block.COG); case 'I' -> of(Material.IRON_INGOT); case '#' -> of(Material.IRON_PLATE);
-            case 'K' -> of(Material.COAL); case 'A' -> of(Block.SAND); case 'B' -> of(Block.STONE); case 'O' -> of(Block.COBBLESTONE); case '/' -> of(Material.STICK); default -> throw new IllegalArgumentException(rows[y]);
+            case 'K' -> of(Material.COAL); case 'A' -> of(Block.SAND); case 'B' -> of(Block.STONE); case 'O' -> of(Block.COBBLESTONE); case '/' -> of(Material.STICK); case 'W' -> of(Material.WHEAT); case 'Y' -> of(Material.BARLEY); default -> throw new IllegalArgumentException(rows[y]);
         };
         CRAFT.add(new Recipe(Method.CRAFT, g, new Result(out, count, 1)));
     }
@@ -107,11 +108,12 @@ public final class Items {
         craft(Block.BELT, 4, "S#S"); craft(Block.CHEST, 1, "PPP", "P P", "PPP"); craft(Block.FUNNEL_IN, 2, "P", "#"); craft(Block.FUNNEL_OUT, 2, "#", "P");
         craft(of(Material.STICK), 4, "P", "P");
         craft(of(Material.CHISEL), 1, "I", "/");
+        craft(of(Material.BREAD), 1, "WWW"); craft(of(Material.BREAD), 1, "YYY");
         craft(of(Material.SHEARS), 1, " I", "I ");
         String heads = "POI";
         for (int t = 0; t < 3; t++) {
             String h = heads.substring(t, t + 1); int first = of(Material.WOODEN_PICKAXE) + t * 5;
-            craft(first, 1, h + h + h, " / ", " / "); craft(first + 1, 1, h + h, h + "/", " /"); craft(first + 2, 1, h, "/", "/"); craft(first + 3, 1, h, h, "/"); craft(first + 4, 1, h + h + h, h + "/" + h, " / ");
+            craft(first, 1, h + h + h, " / ", " / "); craft(first + 1, 1, h + h, h + "/", " /"); craft(first + 2, 1, h, "/", "/"); craft(first + 3, 1, h, h, "/"); craft(first + 4, 1, h + h + h, h + "/" + h, " / "); craft(of(Material.WOODEN_HOE) + t, 1, h + h, " /", " /");
         }
         ALL_RECIPES.addAll(CRAFT);
         for (int i : all()) {

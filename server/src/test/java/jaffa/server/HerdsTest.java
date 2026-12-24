@@ -49,9 +49,18 @@ class HerdsTest {
     @Test void aShornSheepGrowsWoolOnlyOnGrass() throws Exception {
         for (Block ground : new Block[] { Block.GRASS, Block.STONE }) {
             Herds h = alone(land(Biome.PLAINS, ground)); var s = h.add(Animal.SHEEP, 1.5, 10, .5); var cow = h.add(Animal.COW, -1.5, 10, .5); var e = eye(1, 0, 0, SHEARS); run(h, 0, 11, e); dropped.clear();
-            assertFalse(h.tend(e, s.id, WHEAT)); assertFalse(h.tend(e, cow.id, SHEARS)); assertTrue(h.tend(e, s.id, SHEARS)); assertFalse(h.tend(e, s.id, SHEARS), "only once"); assertTrue(s.shorn); assertEquals(1, dropped.size()); assertEquals(WOOL, dropped.get(0)[0]); assertTrue(dropped.get(0)[1] >= 1 && dropped.get(0)[1] <= 3);
+            assertFalse(h.tend(e, s.id, Items.of(Items.Material.STICK))); assertFalse(h.tend(e, cow.id, SHEARS)); assertTrue(h.tend(e, s.id, SHEARS)); assertFalse(h.tend(e, s.id, SHEARS), "only once"); assertTrue(s.shorn); assertEquals(1, dropped.size()); assertEquals(WOOL, dropped.get(0)[0]); assertTrue(dropped.get(0)[1] >= 1 && dropped.get(0)[1] <= 3);
             run(h, 11, 300, e); assertTrue(s.shorn, "not at once"); int t = 311; for (; t < 20_000 && s.shorn; t++) h.tick(t, List.of(e)); assertEquals(ground != Block.GRASS, s.shorn, ground.toString());
         }
+    }
+    @Test void theyEatWheatFromTheHandAndASheepGrowsWoolFromIt() throws Exception {
+        Herds h = alone(land(Biome.PLAINS, Block.STONE)); var s = h.add(Animal.SHEEP, 1.5, 10, .5); var e = eye(1, 0, 0, WHEAT); run(h, 0, 11, e); assertTrue(h.tend(e, s.id, SHEARS)); assertTrue(h.tend(e, s.id, WHEAT)); assertSame(Pose.GRAZE, s.pose); assertFalse(h.tend(e, s.id, WHEAT), "one at a time"); assertTrue(s.shorn);
+        run(h, 11, 45, e); assertTrue(h.tend(e, s.id, WHEAT)); assertFalse(s.shorn, "two ears make wool, even where no grass grows"); h.strike(e, s.id); run(h, 56, 1, e); assertFalse(h.tend(e, s.id, WHEAT), "not while it runs");
+    }
+    @Test void aThousandBlowsAreOne() throws Exception {
+        Herds h = alone(land(Biome.PLAINS, Block.GRASS)); var b = h.add(Animal.COW, 1.5, 10, .5); var one = eye(1, 0, .5, 0); var two = eye(2, 0, .5, 0); run(h, 0, 11, one, two); for (int i = 0; i < 4000; i++) h.strike(one, b.id); assertTrue(Math.hypot(b.body.vx, b.body.vz) < 7, "" + b.body.vx);
+        double x = b.body.x; run(h, 11, 5, one, two); for (int i = 0; i < 4000; i++) h.strike(one, b.id); assertTrue(b.body.x - x < 3, "went " + (b.body.x - x)); double v = b.body.vx; h.strike(two, b.id); assertTrue(b.body.vx > v + 4, "another player may");
+        run(h, 16, 1, one, two); b.body.x = 1.5; b.body.z = .5; run(h, 17, 3, one, two); v = b.body.vy; h.strike(one, b.id); assertEquals(4.5, b.body.vy, "and the same one a moment later");
     }
     @Test void herdsComeOnceInFittingLandsAndStayFew() {
         int[] kinds = new int[4]; int herds = 0, lands = 0;

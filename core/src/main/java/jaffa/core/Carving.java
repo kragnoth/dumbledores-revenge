@@ -21,7 +21,7 @@ public final class Carving {
     }
     private static int raise(int s, double x, double z, int by) {
         int i = (x > .5 ? 1 : 0) + (z > .5 ? 2 : 0), h = Shapes.corner(s, i) + by; if (h < 0 || h > 2) return s;
-        int n = Shapes.normal(s & ~(3 << 2 * i) | h << 2 * i); return n < 0 ? s : n;
+        int n = Shapes.normal(s & ~(Shapes.NATURAL | 3 << 2 * i) | h << 2 * i); return n < 0 ? s : n;
     }
     private static int arm(double x, double z) { double dx = x - .5, dz = z - .5; return Math.max(Math.abs(dx), Math.abs(dz)) < .126 ? -1 : Math.abs(dx) > Math.abs(dz) ? dx > 0 ? 2 : 3 : dz > 0 ? 4 : 5; }
 }

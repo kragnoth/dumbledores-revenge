@@ -18,7 +18,7 @@ final class Herds {
         final int id; final Animal kind; final int coat; final Walker legs; final Body body;
         /** The middle of its wandering; the same for a whole herd until it is led away. */
         double homeX, homeZ; Pose pose = Pose.STAND; boolean shorn, perched;
-        private int meals, left, think, bolt, leader; private boolean walks, awake; private double fearX, fearZ;
+        /** eating out of somebody's hand */ private boolean fed; private int meals, left, think, bolt, leader; private boolean walks, awake; private double fearX, fearZ;
         private final Set<Integer> seenBy = new HashSet<>(); private double sx, sy, sz; private float yaw; private int told;
         Beast(int id, Animal kind, int coat, double x, double y, double z) { this.id = id; this.kind = kind; this.coat = coat; legs = new Walker(kind.width, kind.height, Animal.MOVE); body = legs.body; body.x = homeX = x; body.y = y; body.z = homeZ = z; }
         byte look() { return (byte) (coat | (shorn ? Animal.SHORN : 0)); }
@@ -34,6 +34,9 @@ final class Herds {
     static final double SEES_WHEAT = 10, KEEPS_FOLLOWING = 16, PIG_APART = 600;
     /** How often it grazes before the wool is back, and one of how many swamp lands has the pig. */
     static final int MEALS = 6, PIG_CHANCE = 12;
+    /** Ticks between two blows of one player, a little less than a swing of the sword; and what one ear of wheat is worth in meals. */
+    static final int BLOW = 8, FEED = 3;
+    private final Map<Integer, Integer> blows = new HashMap<>(); private int now;
     private static final int VERSION = 1, SEARCHES = 3, BOLT = 80;
 
     private final World world; private final long seed; private final IntSupplier ids; private final Dropper dropper; private final Random random = new Random();
@@ -44,6 +47,7 @@ final class Herds {
     Beast add(Animal kind, double x, double y, double z) { Beast b = new Beast(ids.getAsInt(), kind, random.nextInt(Animal.COATS + 1), x, y, z); b.legs.facing = random.nextDouble() * 2 * Math.PI; b.left = random.nextInt(60); all.put(b.id, b); return b; }
 
     void tick(int ticks, List<Eye> eyes) {
+        now++;
         if (ticks % 10 == 0) {
             for (Eye e : eyes) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) settle(Math.floorDiv((int) Math.floor(e.x), LAND) + dx, Math.floorDiv((int) Math.floor(e.z), LAND) + dz, eyes);
             awake.clear();
@@ -69,7 +73,8 @@ final class Herds {
         if (b.bolt > 0) {
             b.pose = Pose.BOLT; speed = b.kind.run; if (--b.bolt == 0) rest(b, 40);
             else if ((b.think == 0 || b.legs.arrived()) && searches > 0) { searches--; b.legs.go(paths, b.legs.away(paths, random, b.fearX, b.fearZ), 1, 200); b.think = 20; }
-        } else if (leader != null) {
+        } else if (b.fed) { if (b.left == 0) { b.fed = false; b.pose = Pose.STAND; } }
+        else if (leader != null) {
             double far = b.far(leader.x, leader.z); b.walks = false; b.left = 0; b.homeX = b.body.x; b.homeZ = b.body.z;
             if (far < 2.6) { b.pose = Pose.LOOK; b.legs.stop(); b.legs.face(leader.x - b.body.x, leader.z - b.body.z); }
             else { b.pose = Pose.STAND; speed = far < 4 ? b.kind.stroll * 1.5 : b.kind.run * .8; if (b.think == 0 && searches > 0) { searches--; b.think = b.legs.go(paths, new double[] { leader.x, leader.y, leader.z }, 2, 400) ? 8 : 20; } }
@@ -102,7 +107,7 @@ final class Herds {
     /** On a slope the feet are inside the cell of the grass, else on top of it. */
     private boolean onGrass(Beast b) { return grass(cell(b.body.x), cell(b.body.y + .01), cell(b.body.z)) || grass(cell(b.body.x), cell(b.body.y - .1), cell(b.body.z)); }
     private boolean grass(int x, int y, int z) { Block b = world.get(x, y, z); return b == Block.GRASS || b == Block.SNOWY_GRASS; }
-    private static void frighten(Beast b, double x, double z, int ticks) { b.bolt = Math.max(b.bolt, ticks); b.fearX = x; b.fearZ = z; b.think = 0; b.walks = false; b.left = 0; b.legs.stop(); }
+    private static void frighten(Beast b, double x, double z, int ticks) { b.bolt = Math.max(b.bolt, ticks); b.fearX = x; b.fearZ = z; b.think = 0; b.walks = b.fed = false; b.left = 0; b.legs.stop(); }
     /** They make room for each other. */
     private void spread() {
         for (int i = 0; i < awake.size(); i++) for (int j = i + 1; j < awake.size(); j++) {
@@ -117,12 +122,16 @@ final class Herds {
     private Beast reached(Eye e, int id) { Beast b = all.get(id); return b != null && b.seenBy.contains(e.id) && Math.hypot(b.far(e.x, e.z), b.body.y + b.kind.height / 2 - e.y - Rules.EYE) <= Rules.REACH + 1.5 ? b : null; }
     /** It jumps and runs, and those beside it run too. */
     void strike(Eye e, int id) {
-        Beast b = reached(e, id); if (b == null) return; double d = Math.max(.1, b.far(e.x, e.z)); b.perched = false;
+        Beast b = reached(e, id); if (b == null || now - blows.getOrDefault(e.id, -BLOW) < BLOW) return; blows.put(e.id, now); double d = Math.max(.1, b.far(e.x, e.z)); b.perched = false;
         b.body.vx += (b.body.x - e.x) / d * 6; b.body.vz += (b.body.z - e.z) / d * 6; b.body.vy = 4.5; scare(b.body.x, b.body.y, b.body.z, 6, e.x, e.z, BOLT / 2); frighten(b, e.x, e.z, BOLT);
     }
     /** @return whether the item was of use */
     boolean tend(Eye e, int id, int item) {
-        Beast b = reached(e, id); if (b == null || b.kind != Animal.SHEEP || b.shorn || item != Items.of(Items.Material.SHEARS)) return false;
+        Beast b = reached(e, id); if (b == null) return false;
+        if (item == Items.of(Items.Material.WHEAT)) { // out of the hand
+            if (b.perched || b.bolt > 0 || b.pose == Pose.GRAZE && b.fed) return false; rest(b, 40); b.pose = Pose.GRAZE; b.fed = true; b.left = 40; if (b.shorn && (b.meals += FEED) >= MEALS) { b.shorn = false; b.meals = 0; } return true;
+        }
+        if (b.kind != Animal.SHEEP || b.shorn || item != Items.of(Items.Material.SHEARS)) return false;
         b.shorn = true; b.meals = 0; dropper.drop(Items.of(Items.Material.WOOL), 1 + random.nextInt(3), b.body.x, b.body.y + .8, b.body.z); return true;
     }
     /** A bang. */
