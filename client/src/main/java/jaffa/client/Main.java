@@ -80,7 +80,7 @@ public final class Main {
         this.opt = opt; this.stage = stage; renderer = stage.renderer; window = stage.window; settings = stage.settings; sounds = stage.sounds; cues = new Cues(sounds); weather = new WeatherSounds(sounds);
         server = new GameServer(opt.flight > 0 || opt.check > 0 ? Files.createTempDirectory("jaffa-flight") : SAVES.resolve(opt.world), opt.seed);
         Link.Pair pair = Link.pair(); link = pair.client(); server.connect(pair.server());
-        link.send(new ToServer.Join("player", opt.view)); if (opt.mode != null) link.send(new ToServer.Say("/" + opt.mode.name().toLowerCase(Locale.ROOT))); free = loadHotbars(); screen = new Screen(Bars.of(free.items, free.families).items, link::send); free.show(screen); start = new Start(settings, hud);
+        link.send(new ToServer.Join("player", opt.view)); if (opt.mode != null) link.send(new ToServer.Say("/" + opt.mode.name().toLowerCase(Locale.ROOT))); free = loadHotbars(); screen = new Screen(cw, Bars.of(free.items, free.families).items, link::send); free.show(screen); start = new Start(settings, hud);
     }
 
     public static void main(String[] args) throws IOException {
@@ -254,7 +254,7 @@ public final class Main {
         float right = map.draw(ui, player.yaw, c == null ? "" : Ui.title(Biome.of(c.biomes[(z & 15) << 4 | x & 15]).name()), x + " " + (int) Math.floor(player.body.y) + " " + z);
         if (hover) { Herd.Hit a = animal(); hud.looks(ui, a != null ? Hover.about(a.beast(), held(), !bag || screen.count(held()) > 0) : Hover.about(cw, Hover.look(cw.world, player, target())), now, now < nextPlace, right); }
         boolean shapes = Items.block(held()).shapeable();
-        if (held() != lastHeld) { lastHeld = held(); link.send(new ToServer.Hold(lastHeld)); hud.holds(held() == 0 ? "" : Ui.title(Items.name(held())) + (family() == Placing.Family.BLOCK || !shapes ? "" : ", " + Ui.nice(family().name())), shapes && settings.tips && !settings.learned.contains("shape") ? "[C] hold to choose a shape" : null, now); }
+        if (held() != lastHeld) { lastHeld = held(); link.send(new ToServer.Hold(lastHeld)); hud.holds(held() == 0 ? "" : (cw.piece(held()) == null ? Ui.title(Items.name(held())) : cw.name(held())) + (family() == Placing.Family.BLOCK || !shapes ? "" : ", " + Ui.nice(family().name())), shapes && settings.tips && !settings.learned.contains("shape") ? "[C] hold to choose a shape" : null, now); }
         if (shaping()) hud.holds("", null, -9);
         List<String> unusual = new ArrayList<>(); if (!bag) unusual.add(Font.ENDLESS + " Free"); if (laying.mode != Laying.Mode.AUTO) unusual.add(Ui.title(laying.mode.name())); if (exact) unusual.add("Exact");
         int[] bar = mode.touches() ? screen.hotbars[screen.row] : new int[0]; hud.draw(ui, new Hud.State(bar, screen.shapes(), bag ? Arrays.stream(bar).map(screen::count).toArray() : null, screen.row, screen.slot, mode, unusual), now);
@@ -262,10 +262,14 @@ public final class Main {
         console.draw(ui, now);
     }
 
-    private World.Hit target() { return !mode.touches() ? null : cw.world.raycast(player.body.x, player.eyeY(), player.body.z, player.lookX(), player.lookY(), player.lookZ(), Rules.REACH); }
+    private World.Hit target() { return !mode.touches() ? null : cw.world.raycast(player.body.x, player.eyeY(), player.body.z, player.lookX(), player.lookY(), player.lookZ(), reach()); }
 
     /** The animal pointed at, or null. */
     private Herd.Hit animal() { return mode.touches() ? aim().animal() : null; }
+    private jaffa.core.loot.Gear.Piece piece() { return screen.count(held()) == 0 ? null : cw.piece(held()); }
+    private double reach() { return Rules.REACH + (piece() == null ? 0 : new jaffa.core.loot.Sums(piece(), List.of()).get(jaffa.core.loot.Stat.REACH)); }
+    /** Seconds for one swing at this block with what is in the hand. */
+    private double beat(World.Hit t) { return jaffa.core.loot.Sums.swing(piece(), cw.world.get(t.x(), t.y(), t.z()), t.y()); }
     private Aim aim() { World.Hit t = target(); return Aim.at(cw.herd, cw.rafts, player, t == null ? Rules.REACH : Math.sqrt(Math.pow(t.px() - player.body.x, 2) + Math.pow(t.py() - player.eyeY(), 2) + Math.pow(t.pz() - player.body.z, 2))); }
     /** The button went down on an animal, so until it is let go it neither digs nor lays. */
     private boolean petting;
@@ -316,7 +320,7 @@ public final class Main {
         if (!mode.touches()) { renderer.swing = null; renderer.cracks = 0; return; }
         // An arm swung at an animal must not dig what is behind it.
         World.Hit t = petting || animal() != null ? null : target(); boolean at = t != null && cw.world.get(t.x(), t.y(), t.z()).breakable();
-        boolean contact = swing.update(dt, held, Swing.Kind.of(owned()), !at ? 0 : bag ? Digging.SWING : REPEAT); cues.swung(swing, contact, t != null, player); if (contact && t != null) blow(t);
+        boolean contact = swing.update(dt, held, Swing.Kind.of(owned()), !at ? 0 : bag ? beat(t) : REPEAT); cues.swung(swing, contact, t != null, player); if (contact && t != null) blow(t);
         renderer.swing = screenOpen ? null : swing; renderer.inHand = owned(); double now = glfwGetTime();
         renderer.cracks = t == null ? 0 : mining.cracks(t.x(), t.y(), t.z(), cw.world.get(t.x(), t.y(), t.z()), now); if (t != null) { renderer.crackX = t.x(); renderer.crackY = t.y(); renderer.crackZ = t.z(); }
     }
@@ -324,7 +328,7 @@ public final class Main {
     private void blow(World.Hit t) {
         Block b = cw.world.get(t.x(), t.y(), t.z()); if (b == Block.AIR) return; List<int[]> nine = nine(t); if (!nine.isEmpty()) { crush(t, b, nine); return; }
         if (!mining.blow(t.x(), t.y(), t.z(), b, owned(), !bag, glfwGetTime())) { if (mining.began()) link.send(new ToServer.Dig(t.x(), t.y(), t.z())); renderer.chips(b, t, 6); cues.struck(b, t.x(), t.y(), t.z()); return; }
-        if (bag) swing.rest(Digging.pause(mining.blows() * Digging.SWING));
+        if (bag) swing.rest(Digging.pause(mining.blows() * jaffa.core.loot.Sums.swing(piece(), b, t.y())));
         renderer.chips(b, t, 6); renderer.burst(b, t.x() + .5, t.y() + .5, t.z() + .5, bag ? 22 : 10, 1.5); cues.broke(b, t.x(), t.y(), t.z());
         cw.set(t.x(), t.y(), t.z(), Block.AIR); link.send(new ToServer.Break(t.x(), t.y(), t.z(), owned()));
     }
@@ -333,7 +337,7 @@ public final class Main {
     private static int way(World.Hit t) { return t.nx() != 0 ? 0 : t.ny() != 0 ? 1 : 2; }
     private void crush(World.Hit t, Block b, List<int[]> nine) {
         if (!mining.blow(cw.world, nine, way(t), owned(), !bag, glfwGetTime())) { if (mining.began()) link.send(new ToServer.Dig(t.x(), t.y(), t.z())); renderer.chips(b, t, 9); cues.struck(b, t.x(), t.y(), t.z()); return; }
-        if (bag) swing.rest(Digging.pause(mining.blows() * Digging.SWING));
+        if (bag) swing.rest(Digging.pause(mining.blows() * jaffa.core.loot.Sums.swing(piece(), b, t.y())));
         renderer.chips(b, t, 6); cues.broke(b, t.x(), t.y(), t.z());
         for (int[] c : nine) { renderer.burst(cw.world.get(c[0], c[1], c[2]), c[0] + .5, c[1] + .5, c[2] + .5, 7, 1.5); cw.set(c[0], c[1], c[2], Block.AIR); }
         link.send(new ToServer.Crush(t.x(), t.y(), t.z(), way(t), owned())); undo.push(new int[]{t.x(), t.y(), t.z(), CRUSHED, -1, -1, (int) glfwGetTime()}); if (undo.size() > Rules.TAKE_BACK_COUNT) undo.removeLast(); start.broke();
@@ -379,6 +383,7 @@ public final class Main {
         World.Hit t = target(); boolean sneak = glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS; Block over = t == null ? Block.AIR : cw.world.get(t.x(), t.y(), t.z());
         if ((sneak || over != Block.CHEST && !Laying.opens(over, Block.AIR)) && bucket(t)) return;
         if (t == null) return;
+        if (Hover.wheel(cw, t) != null) { if (!laying.touches()) return; renderer.poke = 0; link.send(new ToServer.Use(t.x(), t.y(), t.z(), held(), bag)); nextPlace = Double.MAX_VALUE; return; }
         if (!sneak && Laying.opens(over, Items.block(held()))) { if (!laying.touches()) return; link.send(new ToServer.Use(t.x(), t.y(), t.z(), held(), bag)); nextPlace = Double.MAX_VALUE; return; }
         if (cw.world.get(t.x(), t.y(), t.z()) == Block.TNT && !sneak) { if (!laying.touches()) return; link.send(new ToServer.Ignite(t.x(), t.y(), t.z())); nextPlace += .3; return; }
         if (cw.world.get(t.x(), t.y(), t.z()) == Block.MOTOR && !sneak) { if (!laying.touches()) return; link.send(new ToServer.Use(t.x(), t.y(), t.z(), 0, false)); nextPlace += .2; return; }
@@ -693,7 +698,7 @@ public final class Main {
         if (opt.page < 0) bag = true; else screen.row = opt.page % Screen.ROWS;
         if (opt.shape >= 0) { robotShapes = true; screen.slot = 8; screen.families[screen.row][8] = opt.shape % 9; }
         if (opt.say != null) for (String line : opt.say.split(";")) say(line.trim());
-        if (opt.screen != null) { openScreen(true); screen.show(Items.named(opt.screen), false); }
+        if (opt.screen != null) { openScreen(true); screen.show(opt.screen.equals("gear") ? screen.finest() : Items.named(opt.screen), false); }
         if (opt.hold != null) screen.hotbars[screen.row][screen.slot] = Items.named(opt.hold);
         if (opt.menu != null) { stop(true); if (opt.menu == Menu.Page.FAILED) menu.failed("no space left on device, saves/" + opt.world + "/chunks/3.-4.tmp", Menu.End.QUIT); else menu.open(opt.menu); }
         strike(0, false);

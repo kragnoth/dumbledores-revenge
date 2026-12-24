@@ -144,7 +144,7 @@ final class Storage {
 
     java.util.Map<Integer, Integer> loadBag(String name) throws IOException {
         var bag = new java.util.LinkedHashMap<Integer, Integer>();
-        for (String s : read(playerFile(name)).getProperty("bag", "").split(" ")) if (!s.isEmpty()) { String[] kv = s.split("x"); int item = Integer.parseInt(kv[0]); if (jaffa.core.Items.valid(item)) bag.put(item, Integer.parseInt(kv[1])); }
+        for (String s : read(playerFile(name)).getProperty("bag", "").split(" ")) if (!s.isEmpty()) { String[] kv = s.split("x"); int item = Integer.parseInt(kv[0]); if (jaffa.core.Items.valid(item) || jaffa.core.Items.gear(item)) bag.put(item, Integer.parseInt(kv[1])); }
         return bag;
     }
 

@@ -28,7 +28,7 @@ class LandTest {
             }
         });
         found.forEach((t, n) -> { System.out.printf(Locale.ROOT, "%s: %d places, %d dungeons, %.1f floors%n", t, n[0], n[1], n[2] / (double) Math.max(1, n[1])); assertTrue(n[1] >= n[0] * .8, t + " is refused too often: " + n[1] + " of " + n[0]); });
-        assertEquals(5, found.size());
+        assertEquals(6, found.size());
     }
     /** Open to the sky, with a way in from the land beside it. */
     private static void mouth(Terrain land, Dungeon d, String at) {

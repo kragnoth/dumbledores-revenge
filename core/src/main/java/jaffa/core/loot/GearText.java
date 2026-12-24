@@ -51,5 +51,9 @@ public final class GearText {
         if (p.has(Gear.TEMPERED)) out.add(new Line("Touched by the altar", GREY));
         return out;
     }
+    /** What counts in the game as it is: how fast it digs and what else it helps with. Nothing wears out or fights yet. */
+    public static List<Line> digger(Piece p) {
+        List<Line> out = new ArrayList<>(); for (Line l : lines(p, 0)) if (!l.text.contains(" damage, ") && !l.text.startsWith("Durability ")) out.add(l); return out;
+    }
     private static String number(double v) { return String.format(Locale.ROOT, "%.1f", v); }
 }

@@ -12,7 +12,7 @@ class GameServerTest {
 
     /** A client without graphics: keeps its own copy of the world, built only from messages. */
     static final class Fake {
-        final Map<Integer, ToClient.Animal> animals = new HashMap<>(); final Map<Integer, ToClient.Raft> rafts = new HashMap<>();
+        final Map<Integer, ToClient.Animal> animals = new HashMap<>(); final Map<Integer, ToClient.Raft> rafts = new HashMap<>(); final Map<Integer, ToClient.Gear> gear = new HashMap<>();
         final Link<ToClient, ToServer> link; final World world = new World(); final List<ToClient.Explosion> bangs = new ArrayList<>(); ToClient.Welcome me; ToClient.Teleport moved; final Map<Long, Tune> tunes = new HashMap<>(); final Map<Long, Integer> items = new HashMap<>(); final Map<Long, Float> speeds = new HashMap<>(); final Map<Integer, Integer> bag = new HashMap<>(); final Map<Integer, ToClient.Drop> drops = new HashMap<>(); int cycles; final List<ToClient.Fell> felled = new ArrayList<>(); final Set<Integer> falling = new HashSet<>(), landed = new HashSet<>(); Map<Integer, Integer> chest; ToClient.Furnace furnace; final List<String> notes = new ArrayList<>();
         Mode mode; boolean lies; ToClient.Bars bars;
         ToClient.Sky sky; final List<ToClient.Star> stars = new ArrayList<>();
@@ -42,6 +42,7 @@ class GameServerTest {
                 case ToClient.Machine q -> { speeds.put(Gears.key(q.x(), q.y(), q.z()), q.speed()); items.put(Gears.key(q.x(), q.y(), q.z()), q.item()); }
                 case ToClient.Bars b -> bars = b;
                 case ToClient.Bag g -> { bag.clear(); for (int i = 0; i < g.items().length; i++) bag.put(g.items()[i], g.counts()[i]); }
+                case ToClient.Gear g -> gear.put(g.piece().id(), g);
                 case ToClient.Drop d -> drops.put(d.id(), d);
                 case ToClient.DropGone d -> drops.remove(d.id());
                 case ToClient.Work k -> cycles++;

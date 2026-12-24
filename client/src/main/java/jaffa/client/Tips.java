@@ -42,13 +42,14 @@ final class Tips {
     }
     private static String say(double v, boolean whole) { return whole ? "" + Math.round(v) : String.format(Locale.ROOT, "%.1f", v); }
     /**
-     * A found piece: grade in frame, word and pentagons, its numbers against those of what is used now, then what is special about it. Pieces are not in the bag yet; this waits for them.
+     * A found piece: grade in frame, word and pentagons, its numbers against those of what is used now, then what is special about it. Its story, if it has one, comes last.
      * @param item its picture  @param than what is in use in its place, or null  @param together see {@link GearText#lines}
      */
-    static void gear(Ui ui, int item, Piece p, Piece than, int together, float mx, float my) {
+    static void gear(Ui ui, int item, Piece p, Piece than, int together, float mx, float my) { gear(ui, item, p, than, together, List.of(), mx, my); }
+    static void gear(Ui ui, int item, Piece p, Piece than, int together, List<String> story, float mx, float my) {
         List<GearText.Line> all = GearText.lines(p, together); List<Number> n = numbers(p, than); int colour = p.grade().colour, stars = 1 + Math.min(4, p.grade().ordinal());
         // Its numbers and durability stand in the rows above, except that a broken piece says so.
-        List<GearText.Line> said = all.subList(p.base().slot == Slot.DIGGER ? 4 : 3, all.size()).stream().filter(l -> !l.text().startsWith("Durability ")).toList(); String name = all.getFirst().text(), kind = all.get(1).text();
+        List<GearText.Line> said = all.subList(p.base().slot == Slot.DIGGER ? 4 : 3, all.size()).stream().filter(l -> !l.text().startsWith("Durability ")).collect(java.util.stream.Collectors.toCollection(ArrayList::new)); for (String s : story) said.add(new GearText.Line(s, Theme.QUIET)); String name = all.getFirst().text(), kind = all.get(1).text();
         float w = Math.min(Math.max(200, Math.max(Ui.width(name) + 80, Ui.width(kind) + 40)), ui.width() - 4); List<GearText.Line> lines = new ArrayList<>(); List<Boolean> starts = new ArrayList<>();
         for (GearText.Line l : said) { boolean first = true; for (String s : Ui.wrap(l.text(), w - 24)) { lines.add(new GearText.Line(s, l.colour())); starts.add(first); first = false; } }
         float h = 38 + n.size() * Ui.LINE + (lines.isEmpty() ? 0 : 5 + lines.size() * Ui.LINE), x = beside(ui, mx, w), y = Math.max(2, Math.min(my - 10, ui.height() - h - 2)), at = y + 34;

@@ -1,5 +1,6 @@
 package jaffa.core.loot;
 
+import jaffa.core.*;
 import jaffa.core.loot.Gear.*;
 import java.util.*;
 
@@ -10,6 +11,9 @@ public final class Sums {
     private static final Map<Stat, Double> MOST = Map.of(Stat.REACH, 1.5, Stat.WALK, .25, Stat.JUMP, .75, Stat.PICKUP, 4.0, Stat.BURN, .75);
     private final Map<Stat, Double> sums = new EnumMap<>(Stat.class); private final Map<GearSet, Integer> sets = new EnumMap<>(GearSet.class);
     private final Piece held; private double armour;
+
+    /** Seconds for one swing at a block with this in hand, or null for something ordinary. Only the right tool, or one that helps, gets faster. */
+    public static double swing(Piece held, Block b, int y) { return held == null || !Digging.matter(b).suits(Items.tool(held.base().item())) ? Digging.SWING : Digging.SWING / new Sums(held, List.of()).digging(y); }
 
     /** @param held the piece in hand or null; @param worn at most one for each of head, body and feet */
     public Sums(Piece held, Collection<Piece> worn) {

@@ -30,7 +30,7 @@ public final class Dungeon {
     public enum Kind { DOOR, GATE, WEAK, STAIRS }
     /** Two rooms with a way between them. For a gate, {@code b} is the room behind it. */
     public record Join(int a, int b, Kind kind) {}
-    public enum What { CHEST, KEY, PLATE, SPIKES, DART, GUARD, ALTAR, HEART, LOOSE_SAND, TNT, CRUMBLING, BELT }
+    public enum What { CHEST, KEY, PLATE, SPIKES, DART, GUARD, ALTAR, HEART, LOOSE_SAND, TNT, CRUMBLING, BELT, /** what turns a gate, in the room before it */ SPINDLE, /** a peg drum */ DRUM }
     /** Something that has to be brought to life. dx and dz tell where a dart flies or a belt runs, else 0. For sand the place is that of its support. */
     public record Feature(What what, int x, int y, int z, int dx, int dz, int room) {}
     /** Both corners belong to the box. */
@@ -42,6 +42,7 @@ public final class Dungeon {
     private final Room[] cells; private final int x0, z0, bottom, mouthY, sky, high;
     /** Block id + 1, or 0 where the land stays as it is. */
     private final byte[] blocks; private final BitSet shell = new BitSet();
+    private final Map<Integer, Integer> shapes = new HashMap<>(); /** x, y, z, block and axis of what can turn */ private final List<int[]> machines = new ArrayList<>();
 
     private Dungeon(Site site, List<Room> rooms, List<Join> joins, int mouthY, int sky) {
         this.site = site; this.rooms = List.copyOf(rooms); this.joins = List.copyOf(joins); this.mouthY = mouthY; this.sky = Math.max(mouthY + 3, sky);
@@ -52,7 +53,7 @@ public final class Dungeon {
 
     // ---- planning ----
 
-    public static Dungeon plan(Site site) { return plan(site, RoomSet.standard()); }
+    public static Dungeon plan(Site site) { return plan(site, RoomSet.of(site.theme)); }
     public static Dungeon plan(Site site, RoomSet set) {
         Planner p = layout(site, set); if (p == null) throw new IllegalStateException("no layout for " + site);
         return new Dungeon(site, p.rooms, p.joins, site.ground, 0);
@@ -75,7 +76,7 @@ public final class Dungeon {
         for (int floors = Math.min(MAX_FLOORS, most); floors > 0; floors--) for (int spot = 0; spot < SPOTS; spot++) {
             // Where the mouth would open into water or lava, or into the landmark itself, another layout puts it elsewhere.
             long seed = mark.seed() + spot * 0x5DEECE66DL;
-            Planner p = layout(new Site(mark.x(), mark.z(), LOWEST + ROOF - 1 + FLOOR * floors, theme, floors, Math.max(0, Math.min(3, tier)), seed), RoomSet.standard()); if (p == null) continue;
+            Planner p = layout(new Site(mark.x(), mark.z(), LOWEST + ROOF - 1 + FLOOR * floors, theme, floors, Math.max(0, Math.min(3, tier)), seed), RoomSet.of(theme)); if (p == null) continue;
             Room entry = p.rooms.getFirst(); if (!dry(land, mark, entry)) continue;
             // Lower floors may lie under lower land, by as much as they are deeper.
             int low = Chunk.HEIGHT - 5;
@@ -96,7 +97,7 @@ public final class Dungeon {
         boolean small = mark.kind().radius < 15;
         for (int i = 3; i <= 11; i++) for (int k = -2; k <= 6; k++) {
             int[] s = spot(entry, i, k); int x = mark.x() - REACH + entry.cx * CELL + 1 + s[0], z = mark.z() - REACH + entry.cz * CELL + 1 + s[1];
-            if (small && Math.hypot(x - mark.x(), z - mark.z()) <= mark.kind().radius || land.wet(x, z)) return false;
+            if (small && Math.hypot(x - mark.x(), z - mark.z()) <= (mark.kind() == Landmark.Kind.OIL_SEEP ? 15 : mark.kind().radius) || land.wet(x, z)) return false;
         }
         return true;
     }
@@ -199,7 +200,9 @@ public final class Dungeon {
     private int west(Room r) { return x0 + r.cx * CELL; }
     private int north(Room r) { return z0 + r.cz * CELL; }
     private int index(int x, int y, int z) { return ((y - bottom) * SIZE + z - z0) * SIZE + x - x0; }
-    private void put(int x, int y, int z, Block b) { int i = index(x, y, z); blocks[i] = (byte) (b.ordinal() + 1); shell.clear(i); }
+    private void put(int x, int y, int z, Block b) { int i = index(x, y, z); blocks[i] = (byte) (b.ordinal() + 1); shell.clear(i); shapes.remove(i); }
+    private void put(int x, int y, int z, Block b, int shape) { put(x, y, z, b); shapes.put(index(x, y, z), shape); }
+    private void turning(int x, int y, int z, Block b, int axis) { put(x, y, z, b); machines.add(new int[]{x, y, z, b.ordinal(), axis}); }
     private void fill(Box b, Block with) { for (int y = b.y0; y <= b.y1; y++) for (int z = b.z0; z <= b.z1; z++) for (int x = b.x0; x <= b.x1; x++) put(x, y, z, with); }
 
     private void draw() {
@@ -207,6 +210,7 @@ public final class Dungeon {
         for (Room r : rooms) furnish(r);
         for (Join j : joins) if (j.kind != Kind.STAIRS) fill(way(j), switch (j.kind) { case GATE -> site.theme.gate; case WEAK -> site.theme.weak; default -> Block.AIR; });
         for (Join j : joins) if (j.kind == Kind.GATE) { Box b = way(j); gates.add(b); for (int y = b.y0; y <= b.y1; y++) for (int z = b.z0; z <= b.z1; z++) for (int x = b.x0; x <= b.x1; x++) shell.set(index(x, y, z)); }
+        if (site.theme == Theme.OLD_WORKS) for (Join j : joins) if (j.kind == Kind.GATE) spindle(j);
         entrance();
     }
     private void shell(Room r) {
@@ -214,7 +218,7 @@ public final class Dungeon {
         for (int dy = 0; dy < FLOOR; dy++) for (int dz = 0; dz < CELL; dz++) for (int dx = 0; dx < CELL; dx++) {
             boolean wall = dx == 0 || dz == 0 || dx == last || dz == last, cap = dy == 0 || dy == FLOOR - 1;
             // A course of runes over the doors shows that the wall is held.
-            put(x + dx, y + dy, z + dz, !wall && !cap ? Block.AIR : wall && dy == 4 && (dx + dz) % 4 == 2 ? Block.RUNE : site.theme.shell);
+            put(x + dx, y + dy, z + dz, !wall && !cap ? Block.AIR : wall && dy == 4 && (dx + dz) % 4 == 2 ? Block.RUNE : site.theme.shell(dy, wall && (dx == 0 || dx == last) && (dz == 0 || dz == last)));
             if (wall || cap) shell.set(index(x + dx, y + dy, z + dz));
         }
     }
@@ -224,7 +228,19 @@ public final class Dungeon {
             int x = west(r) + 1 + i, z = north(r) + 1 + k, h = l.height(i, k, r.turn), top = y + h; char c = l.at(i, k, r.turn);
             for (int d = 1; d <= h; d++) put(x, y + d, z, c == '#' || c == 'D' ? t.pillar : t.inside);
             switch (c) {
-                case 'B' -> { put(x, top + 1, z, t.inside); put(x, top + 2, z, t.light); }
+                case 'B' -> { put(x, top + 1, z, t.inside); if (t.light == Block.LANTERN) put(x, top + 2, z, t.light, Fittings.of(t.light, 0)); else put(x, top + 2, z, t.light); }
+                case 'L' -> put(x, y + RoomSet.HIGH, z, Block.LANTERN, Fittings.of(Block.LANTERN, 1));
+                case '=', '!' -> put(x, y + RoomSet.HIGH, z, PIPE, Shapes.pillar(RoomSet.turned(c == '=' ? 1 : 0, c == '=' ? 0 : 1, r.turn)[0] != 0 ? 0 : 2, 8));
+                case 'F', 'G', 'f' -> { // a boiler, burning or cold, or a stove; its door looks to the middle of the room
+                    double a = i - 4.5, b = k - 4.5; put(x, top + 1, z, Block.FURNACE, Fittings.of(Block.FURNACE, Math.abs(a) > Math.abs(b) ? a < 0 ? 2 : 3 : b < 0 ? 4 : 5) | (c == 'F' ? Fittings.LIT : 0));
+                    for (int up = top + 2; up <= y + RoomSet.HIGH; up++) put(x, up, z, PIPE, c != 'f' && up == top + 2 ? 0 : Shapes.pillar(1, c == 'f' ? 4 : 8));
+                }
+                case 'b', 'h' -> { for (int up = 1; up <= (c == 'h' ? 2 : 1); up++) put(x, top + up, z, up == 1 ? Block.REDWOOD_LOG : Block.PLANKS, Shapes.pillar(1, 14)); }
+                case 't' -> put(x, top + 1, z, Block.PLANKS, 0xF0);
+                case '[', ']' -> { int[] v = RoomSet.turned(1, 0, r.turn); put(x, top + 1, z, Block.BED, Fittings.of(Block.BED, v[0] > 0 ? 2 : v[0] < 0 ? 3 : v[1] > 0 ? 4 : 5) | (c == ']' ? Fittings.FAR : 0)); }
+                case 'I', 'W' -> { for (int up = top + 1; up <= y + RoomSet.HIGH; up++) turning(x, up, z, c == 'W' && up == y + 5 ? Block.LARGE_COG : Block.SHAFT, 1); }
+                case 'M' -> turning(x, top + 2, z, Block.WATER_WHEEL, RoomSet.turned(1, 0, r.turn)[0] != 0 ? 0 : 2);
+                case 'Q' -> { turning(x, top + 1, z, Block.PEG_DRUM, 0); mark(What.DRUM, x, top + 1, z, r); }
                 case 'C' -> { put(x, top + 1, z, Block.CHEST); mark(What.CHEST, x, top + 1, z, r); }
                 case 'K' -> { put(x, top + 1, z, Block.RUNE); mark(What.KEY, x, top + 1, z, r); }
                 case 'R' -> { put(x, top + 1, z, Block.RUNE); mark(What.ALTAR, x, top + 1, z, r); }
@@ -243,6 +259,13 @@ public final class Dungeon {
                 default -> { }
             }
         }
+    }
+    private static final Block PIPE = Block.ROOF_TILE;
+    /** Beside a gate, in front of it: a short shaft out of the wall that waits for its wheel. */
+    private void spindle(Join j) {
+        Room a = rooms.get(j.a), b = rooms.get(j.b); int dx = b.cx - a.cx, dz = b.cz - a.cz, i = dx == 0 ? 3 : dx > 0 ? 9 : 0, k = dz == 0 ? 3 : dz > 0 ? 9 : 0;
+        int x = west(a) + 1 + i, y = y0(a.floor) + a.layout.height(i, k, a.turn) + 2, z = north(a) + 1 + k; if (at(x, y, z) != Block.AIR) throw new IllegalStateException(a.layout.name() + " leaves no room beside a gate");
+        turning(x, y, z, Block.SHAFT, dx != 0 ? 0 : 2); mark(What.SPINDLE, x, y, z, a);
     }
     private static boolean stairs(Room r) { return r.role == Role.ENTRY || r.role == Role.LANDING; }
     /** Darts fly along the row of the text, away from the nearer wall. */
@@ -308,11 +331,13 @@ public final class Dungeon {
         if (x < x0 || z < z0 || x >= x0 + SIZE || z >= z0 + SIZE || y < bottom || y > roof()) return null;
         return cells[cell((roof() - y) / FLOOR + 1, (x - x0) / CELL, (z - z0) / CELL)];
     }
+    /** The parts of machines in a chunk, all of them standing still. */
+    public List<Gears.Part> parts(int cx, int cz) { List<Gears.Part> out = new ArrayList<>(); for (int[] m : machines) if (m[0] >> 4 == cx && m[2] >> 4 == cz) out.add(new Gears.Part(m[0], m[1], m[2], Block.of(m[3]), m[4])); return out; }
     /** Whether any of this may lie in the chunk. */
     public boolean touches(int cx, int cz) { return cx * 16 + 15 >= x0 && cx * 16 < x0 + SIZE && cz * 16 + 15 >= z0 && cz * 16 < z0 + SIZE; }
     /** Puts the part of the dungeon that lies in this chunk into it. */
     public void build(Chunk c) {
         for (int z = Math.max(z0, c.cz * 16); z < Math.min(z0 + SIZE, c.cz * 16 + 16); z++) for (int x = Math.max(x0, c.cx * 16); x < Math.min(x0 + SIZE, c.cx * 16 + 16); x++)
-            for (int y = bottom; y < Math.min(Chunk.HEIGHT, bottom + high); y++) { int b = blocks[index(x, y, z)]; if (b != 0) c.set(x & 15, y, z & 15, Block.of(b - 1)); }
+            for (int y = bottom; y < Math.min(Chunk.HEIGHT, bottom + high); y++) { int b = blocks[index(x, y, z)]; if (b != 0) c.set(x & 15, y, z & 15, Block.of(b - 1), shapes.getOrDefault(index(x, y, z), 0)); }
     }
 }

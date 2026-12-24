@@ -8,7 +8,7 @@ import java.util.*;
 public final class RoomSet {
     /** Inner size of a room, and its height without the shell. */
     public static final int SIZE = 10, HIGH = 6;
-    private static final String LETTERS = ".,01234567#BCKP^~STD><AVXRHoO", THINGS = "BCKRH";
+    private static final String LETTERS = ".,01234567#BCKP^~STD><AVXRHoOLFIWMQ=!Gfbht[]", THINGS = "BCKRHFIWMQGfbht[]";
     public enum Role { LANDING, STAIR, KEY, TREASURE, ALTAR, BRANCH, ROOM, HEART }
 
     /** One room as written. Rows run north to south. Turns 0 to 3 are quarter turns clockwise, 4 to 7 the same after mirroring east and west. */
@@ -46,16 +46,19 @@ public final class RoomSet {
     public Layout get(int i) { return all.get(i); }
 
     private static final class Standard {
-        static final RoomSet SET = load();
-        private static RoomSet load() {
-            try (InputStream in = RoomSet.class.getResourceAsStream("/dungeon/rooms.txt")) {
-                if (in == null) throw new IllegalStateException("rooms.txt is missing");
+        static final RoomSet SET = load("rooms.txt"), WORKS = load("works.txt");
+        private static RoomSet load(String name) {
+            try (InputStream in = RoomSet.class.getResourceAsStream("/dungeon/" + name)) {
+                if (in == null) throw new IllegalStateException(name + " is missing");
                 return read(new InputStreamReader(in, StandardCharsets.UTF_8));
             } catch (IOException e) { throw new UncheckedIOException(e); }
         }
     }
     /** The rooms that come with the game. */
     public static RoomSet standard() { return Standard.SET; }
+
+    /** The rooms that go with a theme. */
+    public static RoomSet of(Theme t) { return t == Theme.OLD_WORKS ? Standard.WORKS : Standard.SET; }
 
     /** Fails with the name of the room if something is wrong with it, or if a role has no room for the first floor it is needed on. */
     public static RoomSet read(Reader from) throws IOException {
@@ -90,7 +93,7 @@ public final class RoomSet {
             if (l.roles.contains(Role.LANDING) && z == 1 && x > 0 && x < 8 && c != '0' + x || l.roles.contains(Role.STAIR) && (z == 1 && x > 3 && x < 8) != (c == 'O')) throw new IllegalArgumentException(l.name + ": the stairs are not where the other floor expects them");
         }
         if (stairs > 0 && !l.roles.equals(EnumSet.of(Role.LANDING)) && !l.roles.equals(EnumSet.of(Role.STAIR))) throw new IllegalArgumentException(l.name + ": stairs only in a landing or stair room");
-        for (int turn = 0; turn < 4; turn++) for (int i = 4; i < 6; i++) if ("^~oO#DBCKRH".indexOf(l.at(i, 0, turn)) >= 0 || l.height(i, 0, turn) > 1) throw new IllegalArgumentException(l.name + ": a door is blocked");
+        for (int turn = 0; turn < 4; turn++) for (int i = 4; i < 6; i++) if ("^~oO#DBCKRHFIWMQGfbht[]".indexOf(l.at(i, 0, turn)) >= 0 || l.height(i, 0, turn) > 1) throw new IllegalArgumentException(l.name + ": a door is blocked");
         need(l, Role.KEY, 'K'); need(l, Role.TREASURE, 'C'); need(l, Role.ALTAR, 'R'); need(l, Role.HEART, 'H');
     }
     private static void need(Layout l, Role r, char c) { if (l.roles.contains(r) && l.rows.stream().noneMatch(s -> s.indexOf(c) >= 0)) throw new IllegalArgumentException(l.name + " is a " + r + " room without " + c); }

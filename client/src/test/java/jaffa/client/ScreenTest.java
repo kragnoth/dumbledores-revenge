@@ -7,7 +7,7 @@ import org.junit.jupiter.api.*;
 
 class ScreenTest {
     private static final int PLANKS = Items.of(Block.PLANKS), LOG = Items.of(Block.LOG), PRESS = Items.of(Block.PRESS), PLATE = Items.of(Items.Material.IRON_PLATE);
-    private final List<ToServer> sent = new ArrayList<>(); private final Screen s = new Screen(new int[4][9], sent::add); private Paper p;
+    private final List<ToServer> sent = new ArrayList<>(); private final Screen s = new Screen(new ClientWorld(), new int[4][9], sent::add); private Paper p;
     private void draw() { p = new Paper(398, 224); s.draw(p); }
     private void word(String w, boolean shift) { draw(); float[] at = p.words.get(w); assertNotNull(at, w + " not in " + p.words.keySet()); s.mouse(at[0] + 2, at[1] + 2); s.click(0, shift); draw(); }
     /** Draws it for this window, without a tip, and wants no word over another. */

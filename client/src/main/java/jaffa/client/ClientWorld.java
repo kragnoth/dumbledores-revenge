@@ -67,6 +67,11 @@ final class ClientWorld implements AutoCloseable {
     void receive(Link<ToClient, ToServer> link) {
         long end = System.nanoTime() + LAND_NANOS; more = false; for (ToClient m; (m = next(link, end)) != null; ) receive(m);
     }
+    /** The graded pieces this player has seen, by number. */
+    final Map<Integer, ToClient.Gear> gear = new HashMap<>();
+    jaffa.core.loot.Gear.Piece piece(int item) { ToClient.Gear g = gear.get(item); return g == null ? null : g.piece(); }
+    /** What a thing is called, small letters for what is ordinary. */
+    String name(int item) { return piece(item) == null ? Ui.nice(Items.name(item)) : jaffa.core.loot.GearText.name(piece(item)); }
     void receiveAll(ToClient... messages) { for (ToClient m : messages) receive(m); }
     private void receive(ToClient message) {
         switch (message) {
@@ -90,6 +95,7 @@ final class ClientWorld implements AutoCloseable {
             case ToClient.Star s -> stars.hear(s);
             case ToClient.Work w -> { Machine q = machine(w.x(), w.y(), w.z()); if (q != null) q.work = 1e-4f; works.add(w); }
             case ToClient.Bag b -> { bagItems = b.items(); bagCounts = b.counts(); bagChanged = true; }
+            case ToClient.Gear g -> gear.put(g.piece().id(), g);
             case ToClient.Chest c -> chests.add(c);
             case ToClient.Furnace f -> furnaces.add(f);
             case ToClient.Note n -> notes.add(n.text());

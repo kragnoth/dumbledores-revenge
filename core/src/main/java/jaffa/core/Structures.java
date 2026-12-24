@@ -39,7 +39,7 @@ final class Structures {
                     double a = i * 1.26 + r.nextDouble() * .5, far = 40 + r.nextInt(26); ax = m.x() + Math.cos(a) * far; az = m.z() + Math.sin(a) * far; size = 6 + r.nextInt(5); deep = 4 + r.nextInt(3);
                 }
             }
-            case OIL_POOL, OIL_SEEP -> { if (d < 8) c.height = m.ground(); }
+            case OIL_POOL, OIL_SEEP -> { if (d < 8) c.height = m.ground() - (t.works != null && t.works.draws(m) && t.works.sunk(x, z) ? 1 : 0); }
             case OBSIDIAN_ALTAR, BLOOD_SHRINE -> { if (d < m.kind().radius - 1) c.height = m.ground(); }
             default -> { }
         }
@@ -69,7 +69,7 @@ final class Structures {
                     if (c.get(x + dx, y, z + dz) == Block.DIRT && t.chance(x + dx, y, z + dz) < .07) c.put(x + dx, y, z + dz, t.chance(x + dx, y + 200, z + dz) < .6 ? Block.IRON_ORE : Block.COAL_ORE);
                 blob(t, c, x, floor + 1, z, 3.2, Block.METEOR);
             }
-            case OIL_SEEP -> { for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) if (Math.abs(dx) + Math.abs(dz) <= 3) { c.put(x + dx, g, z + dz, Block.AIR); c.put(x + dx, g - 1, z + dz, Block.OIL); c.put(x + dx, g - 2, z + dz, Block.OIL); c.put(x + dx, g - 3, z + dz, Block.SANDSTONE); } }
+            case OIL_SEEP -> { if (t.works.draws(m)) return; for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) if (Math.abs(dx) + Math.abs(dz) <= 3) { c.put(x + dx, g, z + dz, Block.AIR); c.put(x + dx, g - 1, z + dz, Block.OIL); c.put(x + dx, g - 2, z + dz, Block.OIL); c.put(x + dx, g - 3, z + dz, Block.SANDSTONE); } }
             case OIL_POOL -> { for (int dx = -5; dx <= 5; dx++) for (int dz = -5; dz <= 5; dz++) { double d = Math.hypot(dx, dz) + t.chance(x + dx, 3, z + dz); if (d < 5.3) { int n = d < 3 ? 3 : 1; for (int y = 0; y < n; y++) c.put(x + dx, g - y, z + dz, Block.OIL); c.put(x + dx, g - n, z + dz, Block.STONE); } } }
             case OBSIDIAN_ALTAR -> altar(t, c, x, g, z);
             case BLOOD_SHRINE -> shrine(t, c, x, g, z);

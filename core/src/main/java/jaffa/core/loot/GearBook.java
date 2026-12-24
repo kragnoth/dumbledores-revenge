@@ -11,11 +11,11 @@ public final class GearBook {
     private final Map<Integer, Piece> all = new TreeMap<>(); // sorted, so that the same book is always the same bytes
     private int next = Gear.FIRST;
 
-    /** Gives out the next number, and keeps what is made with it. */
+    /** Gives out the next number that fits what is made, see {@link Gear#base(int)}, and keeps it. The maker is asked twice and must make the same thing with either number. */
     public Piece make(IntFunction<Piece> maker) {
-        if (next == Integer.MAX_VALUE) throw new IllegalStateException("out of gear numbers");
-        int id = next; Piece p = maker.apply(id); if (p.id() != id) throw new IllegalArgumentException("made with another number");
-        next++; all.put(id, p); return p;
+        if (next > Integer.MAX_VALUE - 2 * Gear.BASES) throw new IllegalStateException("out of gear numbers");
+        Base base = maker.apply(next).base(); int id = next + Math.floorMod(base.ordinal() - next, Gear.BASES); Piece p = maker.apply(id); if (p.id() != id || p.base() != base) throw new IllegalArgumentException("made with another number, or as something else");
+        next = id + 1; all.put(id, p); return p;
     }
     /** Null if there is no such piece. */
     public Piece get(int id) { return all.get(id); }
@@ -44,7 +44,7 @@ public final class GearBook {
         if (b.next < Gear.FIRST || count < 0 || count > b.next - Gear.FIRST) throw new IOException("gear book is damaged");
         try {
             for (; count > 0; count--) {
-                int id = in.readInt(); Base base = Base.values()[in.readUnsignedShort()]; Grade grade = Grade.values()[in.readUnsignedByte()];
+                int id = in.readInt(); Base base = Base.values()[in.readUnsignedShort()]; if (Gear.base(id) != base) throw new IOException("gear number " + id + " belongs to another kind of thing"); Grade grade = Grade.values()[in.readUnsignedByte()];
                 int flags = in.readUnsignedByte(), wear = in.readUnsignedShort(), rerolls = in.readUnsignedByte(), special = in.readShort(), title = in.readInt(); long seed = in.readLong();
                 List<Integer> work = new ArrayList<>(); for (int n = in.readUnsignedByte(); n > 0; n--) work.add(in.readUnsignedByte());
                 List<Roll> list = new ArrayList<>(); for (int n = in.readUnsignedByte(); n > 0; n--) list.add(new Roll(Affix.values()[in.readUnsignedShort()], in.readUnsignedByte()));

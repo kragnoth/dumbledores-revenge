@@ -50,7 +50,15 @@ final class Screen {
     /** The same for a furnace; never both. */
     private ToClient.Furnace furnace;
 
-    Screen(int[][] hotbars, Consumer<ToServer> send) { this.hotbars = hotbars; this.send = send; }
+    private final ClientWorld cw;
+    /** The best graded piece in the bag, or 0. */
+    int finest() { return bag.keySet().stream().filter(i -> cw.piece(i) != null).max(Comparator.comparing(i -> cw.piece(i).grade())).orElse(0); }
+    /** What is said about a graded piece, against the best other one of its kind in the bag. */
+    private void about(Ui ui, int item, float mx, float my) {
+        jaffa.core.loot.Gear.Piece p = cw.piece(item), than = bag.keySet().stream().filter(i -> i != item && cw.piece(i) != null && cw.piece(i).base().slot == p.base().slot).map(cw::piece).max(Comparator.comparing(jaffa.core.loot.Gear.Piece::grade)).orElse(null);
+        Tips.gear(ui, item, p, than, 0, cw.gear.get(item).story(), mx, my);
+    }
+    Screen(ClientWorld cw, int[][] hotbars, Consumer<ToServer> send) { this.cw = cw; this.hotbars = hotbars; this.send = send; }
 
     /** In survival the list starts with what can be made now, until the player chooses otherwise. */
     void mode(Mode m) { free = m.free(); if (!chosen) { craftableOnly = m == Mode.SURVIVAL; listed = null; } }
@@ -144,7 +152,7 @@ final class Screen {
         Theme.strip(ui, 0, h - FOOT, w, FOOT); if (!note.isEmpty()) ui.text(Font.cut(note, w - 12), 6, h - 11, Theme.GOLD); else Theme.hint(ui, fitting(w - 12, "[left] take", "[right] recipe", "[1-9] to the bar", "[Q] throw", "[/] search", "[E] close"), 6, h - 13, Theme.QUIET);
         ui.layer(); float mx = parts.x(), my = parts.y(); if (held != 0) { ui.icon(held, Math.max(0, Math.min(w, mx + 4)), Math.max(0, Math.min(h, my + 4)), 16, 1); ui.layer(); return; }
         Thing s = under(); Parts.Spot at = parts.under();
-        if (s.item != 0) Tips.thing(ui, s.item, count(s.item), hint(s), mx, my); else if (at != null && at.what() instanceof String t) Tips.words(ui, t, mx, my);
+        if (s.item != 0 && cw.piece(s.item) != null) about(ui, s.item, mx, my); else if (s.item != 0) Tips.thing(ui, s.item, count(s.item), hint(s), mx, my); else if (at != null && at.what() instanceof String t) Tips.words(ui, t, mx, my);
         ui.layer();
     }
     /** As many of these hints as there is room for. */
