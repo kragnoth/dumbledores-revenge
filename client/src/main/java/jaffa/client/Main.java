@@ -165,7 +165,7 @@ public final class Main {
     /** Another mode begins: whatever was going on ends, and a button that is down counts for nothing until it is let go. */
     private void enter(Mode to) {
         if (to == Mode.SURVIVAL) { builderBag = bag; bag = true; } else if (mode == Mode.SURVIVAL) bag = builderBag;
-        mode = to; player.ghost = to == Mode.SPECTATOR; player.fly = to == Mode.SPECTATOR || player.fly && to.flies();
+        mode = to; player.letGo(); player.ghost = to == Mode.SPECTATOR; player.fly = to == Mode.SPECTATOR || player.fly && to.flies();
         stale = true; swing.calm(); mining.forget(); laying.release(); undo.clear(); filled.clear(); sweep = null; if (screenOpen && opt.shot == null) openScreen(false);
     }
     /** What is in the hand and really there: in survival a hotbar may still show things that are used up. */

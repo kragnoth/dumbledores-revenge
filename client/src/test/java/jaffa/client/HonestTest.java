@@ -85,6 +85,12 @@ class HonestTest {
             assertTrue(high > 68, "thrown to " + high); if (facing == Springs.EAST) assertTrue(p.body.x > 30, "flew to " + p.body.x);
         }
     }
+    @Test void padsDoNotThrowGhostsAndAFlightEndsWhenLetGo() {
+        World w = land(1); for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) w.set(x, 59, z, Block.STONE); w.set(0, 60, 0, Block.SPRING_PAD); Player.Wish still = new Player.Wish(0, 0, false, false, false); int up = Springs.item(Springs.UP, 3);
+        Player p = new Player(); p.pads = (x, y, z) -> up; p.body.x = p.body.z = .5; p.body.y = 60.6; for (int i = 0; i < 40; i++) p.update(w, still, 1 / 60.0); assertTrue(p.thrown()); double high = p.body.y; p.body.vx = p.body.vy = p.body.vz = 0; p.letGo(); assertFalse(p.thrown());
+        p.body.x = 1.5; for (int i = 0; i < 20; i++) p.update(w, still, 1 / 60.0); assertTrue(p.body.y < high, "falls"); assertFalse(p.thrown());
+        Player g = new Player(); g.pads = p.pads; g.ghost = true; g.body.x = g.body.z = .5; g.body.y = 60.5; g.body.onGround = true; g.update(w, still, 1 / 60.0); assertFalse(g.thrown()); assertNull(g.sprung);
+    }
     @Test void onlyCreativeBuildsForFree() { for (Mode m : Mode.values()) assertEquals(m == Mode.CREATIVE, m.free()); assertTrue(Mode.SURVIVAL.says.contains("/creative")); }
     @Test void aGhostGoesThroughWallsAndNothingMovesIt() {
         World w = land(1); Player p = new Player(); p.ghost = p.fly = true; p.body.x = p.body.z = .5; p.body.y = 10; p.yaw = 90; Player.Wish go = new Player.Wish(1, 0, false, false, false); boolean inside = false;

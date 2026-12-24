@@ -32,6 +32,8 @@ final class Player {
     /** The pad that threw the player since this was last cleared, or null. */
     Springs.Flight sprung;
     boolean thrown() { return flight != null; }
+    /** Ends a throw in mid-air. */
+    void letGo() { flight = last = sprung = null; }
 
     record Wish(double forward, double right, boolean jump, boolean run, boolean down) {}
 
@@ -57,7 +59,7 @@ final class Player {
         if (flight == null && last != null && (bx != last.x || bz != last.z)) last = null;
         // Back on the pad it came from, a player who wants to walk may: otherwise a pad that points up would never let go.
         boolean leaves = last != null && len(wish) > 0;
-        if (fly || wish.down) flight = null; else if (flight == null && !swim && !leaves && (flight = Springs.touch(w, body, pads)) != null) sprung = last = flight;
+        if (ghost || fly || wish.down) flight = null; else if (flight == null && !swim && !leaves && (flight = Springs.touch(w, body, pads)) != null) sprung = last = flight;
         if (flight != null) {
             double from = body.y, speedY = body.vy; body.step = 0; if (!flight.advance(w, body, dt)) flight = null;
             head(w, dt, false, false, body.y - from, speedY); return;
