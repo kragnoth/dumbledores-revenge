@@ -36,6 +36,8 @@ final class Storage {
         return ifNew;
     }
 
+    /** Whether anything in this chunk was ever changed and saved. */
+    boolean stored(int cx, int cz) { return Files.exists(chunkFile(cx, cz)); }
     Properties loadSky() throws IOException { return read(dir.resolve("sky.properties")); }
     void saveSky(Properties p) throws IOException { write(dir.resolve("sky.properties"), p); }
 
