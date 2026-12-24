@@ -68,6 +68,12 @@ For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch |
 ## Sloping ground
 Plains, snow, deserts and beaches roll in slopes; woods stay blocky. A slope gives a whole block when dug, and anything heavy put on it levels the ground beneath.
 
+## Hands and tools
+- The hand shows what you hold. Every tool has its own stroke: wind-up, a quick strike, a short stop on contact, and the way back. Hammers are slow in the open air, swords sweep, shovels stab.
+- Digging from the bag takes strokes. The right tool and better material need fewer; hands break everything, slowly. Cracks grow with each blow and heal after five seconds.
+- Building for free, everything comes off in one quick stroke, and so does whatever you laid in the last 30 seconds.
+- For pictures: `--hold ITEM`, and `--swing SECONDS` holds the button down that long.
+
 ## Inventory
 Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the recipe. Right: everything, with search and "can make".
 - Click a thing in the list for its recipe, or an ingredient to follow it; Backspace returns. R and U work on whatever is under the mouse.
