@@ -4,6 +4,7 @@ import jaffa.core.Chunk;
 import java.io.*;
 import java.nio.file.*;
 import jaffa.core.Terrain;
+import jaffa.core.history.*;
 import java.util.Properties;
 import java.util.zip.*;
 
@@ -38,6 +39,14 @@ final class Storage {
 
     /** Whether anything in this chunk was ever changed and saved. */
     boolean stored(int cx, int cz) { return Files.exists(chunkFile(cx, cz)); }
+    /** The history follows from the seed, so a file that cannot be read is put aside and written anew. */
+    HistoryBook loadHistory(long seed, Annals.Land land) throws IOException {
+        Path f = dir.resolve("history.bin"); if (!Files.exists(f)) return new HistoryBook(seed, land);
+        try (var in = Files.newInputStream(f)) { return HistoryBook.read(in, seed, land); }
+        catch (IOException e) { Files.move(f, dir.resolve("history.unreadable"), StandardCopyOption.REPLACE_EXISTING); return new HistoryBook(seed, land); }
+    }
+    void saveHistory(HistoryBook b) throws IOException { if (!b.changed()) return; var out = new ByteArrayOutputStream(); b.write(out); replace(dir.resolve("history.bin"), out.toByteArray()); }
+
     Properties loadSky() throws IOException { return read(dir.resolve("sky.properties")); }
     void saveSky(Properties p) throws IOException { write(dir.resolve("sky.properties"), p); }
 

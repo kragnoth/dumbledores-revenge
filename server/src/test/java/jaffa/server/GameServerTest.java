@@ -521,4 +521,15 @@ class GameServerTest {
         }
         try (GameServer s = new GameServer(dir, 42)) { assertEquals(1, s.drops().stream().filter(d -> d.item == tnt).mapToInt(d -> d.count).sum()); }
     }
+    @Test void thePastOfAPlaceIsKeptAndADamagedFileIsNoHarm() throws Exception {
+        List<String> told = null; java.nio.file.Path f = dir.resolve("history.bin");
+        for (int round = 0; round < 3; round++) {
+            try (GameServer s = new GameServer(dir, 42)) {
+                Fake a = new Fake(s, "a"); ready(s, a); a.notes.clear(); a.link.send(new ToServer.Say("/past")); run(s, 1, a); assertFalse(a.notes.isEmpty()); assertFalse(a.notes.get(0).startsWith("Unknown"));
+                if (told != null) assertEquals(told, a.notes, "round " + round); told = List.copyOf(a.notes);
+            }
+            assertTrue(java.nio.file.Files.exists(f)); if (round == 1) java.nio.file.Files.write(f, new byte[]{9, 9, 9});
+        }
+        assertTrue(java.nio.file.Files.exists(dir.resolve("history.unreadable")));
+    }
 }
