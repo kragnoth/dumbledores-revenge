@@ -336,7 +336,11 @@ def snowy_side(d):
     return img
 def sandstone(side):
     a = np.full((N, N), 2)
-    if not side: a[0] = a[:, 0] = 3; a[-1] = a[:, -1] = 1; return a
+    if not side: # a top without a rim: two broad light patches and three ticks
+        yy, xx = np.mgrid[:N, :N]
+        for x, y, w, h in ((8, 9, 9, 4), (23, 24, 8, 4.5)): a[(wrapd(xx - x)/w)**2 + (wrapd(yy - y)/h)**2 < 1] = 3
+        for x, y in ((19, 6), (4, 19), (13, 28)): a[y, x:x+4] = 1
+        return a
     a[0:6] = 3; a[0] = 4; a[6] = 0; a[28:] = 1; a[27] = 0
     for y0, k in ((13, 0), (20, 2)):
         for x in range(N):
@@ -366,7 +370,7 @@ def cactus(top):
     if top:
         for y in range(N):
             for x in range(N):
-                r = max(abs(x-15.5), abs(y-15.5)); a[y, x] = 0 if r > 15 else 1 if r > 13 else 0 if 8 < math.hypot(x-15.5, y-15.5) < 9.2 else 3 if x + y < 30 else 2
+                r = max(abs(x-15.5), abs(y-15.5)); a[y, x] = 0 if r > 15 else 1 if r > 13 else 0 if 8 < math.hypot(x-15.5, y-15.5) < 9.2 else 3 if math.hypot(x-15.5, y-15.5) <= 8 else 2
         return ramped(a, "cactus")
     for x in range(N): a[:, x] = (0, 3, 4, 3, 2, 2, 1, 1)[x % 8]
     img = ramped(a, "cactus")
