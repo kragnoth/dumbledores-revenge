@@ -17,6 +17,7 @@ public final class GameServer implements AutoCloseable {
     private record Laid(long cell, Block block, int at) {}
     private static final class Session {
         final Deque<Cut> cuts = new ArrayDeque<>(); final Deque<Laid> laid = new ArrayDeque<>();
+        int held; Herds.Eye eye() { return new Herds.Eye(id, x, y, z, held, known, link::send); }
         final Link<ToServer, ToClient> link; final int id; final Set<Long> known = new HashSet<>();
         String name; /** the chest or furnace this player looked into last */ Long chest; /** where they come back */ int[] bed; Map<Integer, Integer> bag = new LinkedHashMap<>(); int view; double x, y, z; float yaw, pitch; /** the cut that was refused once because it would bring a building down */ long warned; int warnedAt = -1000;
         Session(Link<ToServer, ToClient> link, int id) { this.link = link; this.id = id; }
@@ -31,6 +32,7 @@ public final class GameServer implements AutoCloseable {
     private final Gears gears = new Gears();
     private final Fluids fluids = new Fluids(world, this::pour);
     private final Terrain terrain;
+    private final Herds herds;
     private final Storage storage;
     private final Queue<Session> joining = new ConcurrentLinkedQueue<>();
     private final List<Session> sessions = new ArrayList<>();
@@ -55,6 +57,7 @@ public final class GameServer implements AutoCloseable {
         storage = new Storage(folder);
         terrain = new Terrain(storage.seed(seedIfNew));
         storage.loadMachines(gears, drops, chests); gears.changed.clear(); furnaces = storage.loadFurnaces();
+        herds = new Herds(world, terrain.seed, this::nextId, this::drop); herds.load(storage.load("animals.bin"));
     }
 
     /** Safe to call from any thread. */
@@ -91,6 +94,7 @@ public final class GameServer implements AutoCloseable {
         for (Gears.Part p : gears.changed) tell(p);
         gears.changed.clear();
         streamChunks();
+        herds.tick(ticks, sessions.stream().filter(s -> s.name != null).map(Session::eye).toList());
         if (++ticks % AUTOSAVE_TICKS == 0) save();
     }
 
@@ -176,6 +180,9 @@ public final class GameServer implements AutoCloseable {
             case ToServer.Craft c -> craft(s, c);
             case ToServer.Give g -> give(s, g.item(), g.count());
             case ToServer.Say t -> say(s, t.text());
+            case ToServer.Hold h -> s.held = h.item();
+            case ToServer.Strike k -> herds.strike(s.eye(), k.id());
+            case ToServer.Tend t -> { if (!t.bag() || s.bag.containsKey(t.item())) herds.tend(s.eye(), t.id(), t.item()); }
             case ToServer.Ignite i -> { if (inReach(s, i.x(), i.y(), i.z()) && world.get(i.x(), i.y(), i.z()) == Block.TNT) light(i.x(), i.y(), i.z(), Rules.FUSE_TICKS); }
         }
     }
@@ -688,6 +695,7 @@ public final class GameServer implements AutoCloseable {
         stood.removeIf(k -> ground(Felling.x(k), Felling.y(k) - 1, Felling.z(k)));
         // Each tree turns round its own foot.
         if (!cut.isEmpty() || !stood.isEmpty()) for (Felling.Part p : Felling.cut(world, cut, stood, this::set)) { long at = Collections.min(p.wood(), Comparator.comparingInt(Felling::y)); fell(p, Felling.x(at), Felling.y(at) - 1, Felling.z(at), cx, cz); }
+        herds.scare(cx, cy, cz, 5 * Rules.TNT_POWER);
         for (LitTnt o : lit) {
             double dx = o.body.x - cx, dy = o.body.y + .5 - cy, dz = o.body.z - cz, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (d < .01 || d > 2 * Rules.TNT_POWER) continue;
@@ -759,10 +767,11 @@ public final class GameServer implements AutoCloseable {
         List<Drop> lying = new ArrayList<>(drops);
         for (Fall f : falls) { int[] y = loot(f.block, f.shape); if (y != null) lying.add(still(y[0], y[1], f.body.x, f.body.y, f.body.z)); }
         for (Felled f : felled) for (var e : f.eighths.entrySet()) { double[] at = free(f.spots.get(0)); if (e.getValue() >= 8) lying.add(still(Items.of(e.getKey()), e.getValue() / 8, at[0], at[1], at[2])); if (e.getValue() % 8 > 0) lying.add(still(Items.pieces(e.getKey()), e.getValue() % 8, at[0], at[1], at[2])); }
-        storage.saveMachines(gears, lying, chests); storage.saveFurnaces(furnaces);
+        storage.saveMachines(gears, lying, chests); storage.saveFurnaces(furnaces); storage.save("animals.bin", herds.save());
         for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.bed, s.x, s.y, s.z, s.yaw, s.pitch);
     }
 
     World world() { return world; }
+    Herds herds() { return herds; }
     List<Drop> drops() { return drops; }
 }

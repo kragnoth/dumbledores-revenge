@@ -30,7 +30,7 @@ class ScreenTest {
     }
     @Test void canMakeListsOnlyWhatTheBagAllows() {
         word("CAN MAKE", false); assertEquals(List.of(), s.listed());
-        s.bag(new int[]{LOG, Items.of(Items.Material.IRON_INGOT)}, new int[]{1, 2}); assertEquals(Set.of(PLANKS, Items.of(Block.SHAFT)), new HashSet<>(s.listed()));
+        s.bag(new int[]{LOG, Items.of(Items.Material.IRON_INGOT)}, new int[]{1, 2}); assertEquals(Set.of(PLANKS, Items.of(Block.SHAFT), Items.of(Items.Material.SHEARS)), new HashSet<>(s.listed()));
     }
     @Test void thingsMoveFromTheBagToTheHotbars() {
         s.bag(new int[]{LOG, PLATE}, new int[]{5, 1200}); thing(LOG, 0, 0, false); s.mouse(6 + 18 * 3 + 5, 121 + 18 + 5); s.click(0, false); assertEquals(LOG, s.hotbars[1][3]);
