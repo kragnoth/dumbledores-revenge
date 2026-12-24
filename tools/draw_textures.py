@@ -597,6 +597,16 @@ def pot():
     b = (((xx - 15.5)/12)**2 + ((yy - 17)/11)**2 <= 1) & (yy > 12) & (yy < 28); img[b] = c[2]; img[b & (xx < 12)] = c[3]; img[b & (xx > 21)] = c[1]; img[b & (xx > 6) & (xx < 9) & (yy > 14) & (yy < 22)] = c[4]; img[b & (yy > 25)] = c[0]
     l = (((xx - 15.5)/11)**2 + ((yy - 12)/5)**2 <= 1) & (yy < 13); img[l] = c[3]; img[l & (xx > 18)] = c[2]; img[l & (yy == 12)] = c[0]; img[5:8, 14:18] = c[1]; img[5, 14:18] = c[4]
     return img
+def cookware(ramp):
+    """Hammered sheet metal: small dents in rows."""
+    c = [rgb(k) for k in ramp.split()]; yy, xx = np.mgrid[:N, :N]; d = (xx + (yy//4 % 2)*3) % 6; e = yy % 4; i = np.full((N, N), 2); i[(d < 2) & (e == 1)] = 3; i[(d < 2) & (e == 2)] = 1
+    return np.array(c, np.uint8)[i]
+def food():
+    """Lumps in light grey; the game gives them the colour of the dish."""
+    i = np.full((N, N), 1); yy, xx = np.mgrid[:N, :N]
+    for cy, cx, q in ((5, 6, 4), (6, 20, 5), (15, 13, 5), (16, 27, 4), (24, 5, 5), (26, 20, 5)):
+        r = ((yy - cy + 16) % 32 - 16)**2 + ((xx - cx + 16) % 32 - 16)**2; i[r <= q*q] = 2; i[(r <= q*q) & (r > (q-1)**2) & (yy > cy)] = 0; i[(r <= (q-2)**2) & (yy < cy)] = 3
+    return np.array([rgb(k) for k in "#8A8A8A #B8B8B8 #D8D8D8 #F8F8F8".split()], np.uint8)[i]
 def bowl(food):
     """A wooden bowl, and in it the food in four tones."""
     img = clear(); w = [np.append(c, 255) for c in R["wood"]]; f = [np.append(rgb(c), 255) for c in food.split()]; yy, xx = np.mgrid[:N, :N]
@@ -854,7 +864,7 @@ def build():
      "torch": torch(), "lantern": lantern(), "furnace_front": furnace(False), "furnace_front_lit": furnace(True), "door": door(), "ladder": ladder(), "bed": bed(), "glass": glass(),
      "item_bucket": bucket(), "item_bucket_water": bucket("#234F86 #2C6199 #3873AC #6FA6D0"), "item_bucket_lava": bucket("#8E2A08 #D8560C #F79A24 #FFE07A"), "item_apple": apple(), "item_cooked_meat": cooked_meat(), **{f"item_iron_{k}": armour(k) for k in ("helmet", "chestplate", "leggings", "boots")},
      "copper_ore": ore(s, R["copper"], SPOTS, [(14,9),(29,18)], False, KIDNEY), "tin_ore": ore(s, R["tin"], SPOTS, [(14,9),(29,18)], False, SQUARE), "diamond_ore": ore(s, R["diamond"], SPOTS, [(14,9),(29,18)], False, HEXAGON),
-     **{f"item_{k}_lump": lump(k, seed) for k, seed in (("copper", 9), ("tin", 5), ("bronze", 2), ("diamond", 30))}, **{f"item_{k}_ingot": ingot(k) for k in ("copper", "tin", "bronze")}, "item_diamond": diamond(), "item_pan": pan(), "item_pot": pot(), "item_baked_apple": baked(False), "item_golden_baked_apple": baked(True), "item_jam": bowl("#5E0F22 #9C1F38 #C9405A #F08A98"), "item_porridge": bowl("#A88B58 #D3B984 #E9D7AC #FBF3DA"), "item_soup": bowl("#6E3512 #A85A20 #CF8A3C #8FA33A"), "item_odd_broth": bowl("#3B2454 #5E3C82 #8560AE #B7D06A"), "motor_hole": machine("wheel", "brass", "brass"),
+     **{f"item_{k}_lump": lump(k, seed) for k, seed in (("copper", 9), ("tin", 5), ("bronze", 2), ("diamond", 30))}, **{f"item_{k}_ingot": ingot(k) for k in ("copper", "tin", "bronze")}, "item_diamond": diamond(), "cook_iron": cookware("#17181B #2B2D31 #3E4146 #5C6066 #A9AFB2"), "cook_copper": cookware("#3A1D10 #6A361C #94522B #BD7541 #E0A66E"), "cook_food": food(), "item_hearty_stew": bowl("#3F2210 #6E3F1C #94592A #6F942E"), "item_fried_greens": bowl("#3A4A18 #5E7424 #86963A #B0702C"), "item_golden_greens": bowl("#7A6A18 #B09A2A #DCC04A #FFE98A"), "item_pan": pan(), "item_pot": pot(), "item_baked_apple": baked(False), "item_golden_baked_apple": baked(True), "item_jam": bowl("#5E0F22 #9C1F38 #C9405A #F08A98"), "item_porridge": bowl("#A88B58 #D3B984 #E9D7AC #FBF3DA"), "item_soup": bowl("#6E3512 #A85A20 #CF8A3C #8FA33A"), "item_odd_broth": bowl("#3B2454 #5E3C82 #8560AE #B7D06A"), "motor_hole": machine("wheel", "brass", "brass"),
      "farmland": farmland(False), "farmland_wet": farmland(True), **{f"{k}_crop_{i}": crop(k, i) for k in ("wheat", "barley") for i in range(4)}, **{f"item_{k}": sheaf(k) for k in ("wheat", "barley")}, **{f"item_{k}_seeds": seeds(k) for k in ("wheat", "barley")}, "item_bread": bread(), "trellis": trellis(), **{f"crop_cabbage_{i}": cabbage(i) for i in range(4)}, **{f"crop_pumpkin_{i}": pumpkin(i) for i in range(4)}, **{f"crop_{k}_{i}": climber(k, i) for k in ("beans", "tomato", "grapes") for i in range(4)}, **{f"item_{k}": produce(k) for k in ("cabbage", "pumpkin", "beans", "tomato", "grapes")},
      "glove": cloth("glove", (6, 24)), "sleeve": cloth("linen", (3, 27)), **{f"cracks_{i}": cracks(i) for i in range(1, 6)},
      "air_crystal": crystals("air"), "fire_crystal": crystals("fire"), "water_crystal": crystals("aqua"), "earth_crystal": crystals("earth"),

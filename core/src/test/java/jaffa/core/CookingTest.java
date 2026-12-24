@@ -26,10 +26,24 @@ class CookingTest {
     }
 
     @Test void whateverThePotAcceptsBecomesSomethingWeHave() {
-        List<Integer> food = Items.all().stream().filter(i -> Cooking.type(i) != null).toList(); assertEquals(Set.of(WHEAT, BARLEY, MEAT, APPLE), Set.copyOf(food)); Set<Integer> made = new HashSet<>();
+        List<Integer> food = Items.all().stream().filter(i -> Cooking.type(i) != null).toList(); assertEquals(9, food.size()); assertTrue(food.containsAll(List.of(WHEAT, BARLEY, MEAT, APPLE))); Set<Integer> made = new HashSet<>();
         for (int a : food) for (int b : food) for (int c : food) for (int d : food) { Cookware p = with(Cookware.Kind.POT, a, b, c, d); assertFalse(p.put(a), "full"); int bowl = Cooking.bowl(p.dish()); assertTrue(Items.valid(bowl)); run(p, Cookware.WAIT + Cookware.BOIL, true); assertTrue(p.done()); assertEquals(Collections.nCopies(4, bowl), p.contents()); made.add(bowl); }
-        assertEquals(Set.of(Items.of(Material.JAM), Items.of(Material.PORRIDGE), Items.of(Material.SOUP), Items.of(Material.ODD_BROTH)), made);
+        assertEquals(Set.of(Items.of(Material.JAM), Items.of(Material.PORRIDGE), Items.of(Material.SOUP), Items.of(Material.ODD_BROTH), Items.of(Material.HEARTY_STEW)), made);
         for (int i : Items.all()) { if (Cooking.type(i) == null) assertFalse(new Cookware(Cookware.Kind.POT).put(i), Items.name(i)); if (Cooking.fried(i, false) == 0) assertFalse(new Cookware(Cookware.Kind.PAN).put(i), Items.name(i)); else assertNotEquals(Cooking.fried(i, false), Cooking.fried(i, true)); }
+    }
+
+    /** What others see is all in one number beside the block. */
+    @Test void theNoteTellsWhatIsInIt() {
+        for (Cookware.Kind k : Cookware.Kind.values()) for (int way = 0; way < 4; way++) for (int n = 0; n <= 4; n++) {
+            Cookware c = new Cookware(k); for (int i = 0; i < n; i++) c.put(APPLE); boolean flipped = false; Set<Integer> looks = new HashSet<>();
+            for (int t = 0; t < 600; t++) {
+                int s = c.note(way); assertTrue(s > 0 && s < 0x8000); assertEquals(k, Cookware.kind(s)); assertEquals(way, Cookware.way(s)); assertEquals(n, Cookware.count(s)); assertEquals(c.works(), Cookware.working(s)); assertEquals(c.done(), Cookware.done(s)); assertFalse(Cookware.greens(s)); looks.add(Cookware.look(s));
+                if (k == Cookware.Kind.POT) assertEquals(n >= 2 ? Dish.JAM : c.done() ? Dish.JAM : null, Cookware.dish(s)); else { assertNull(Cookware.dish(s)); if (n == 2 && Cookware.look(s) == Cookware.FLIP_NOW) assertTrue(c.flip()); }
+                World w = new World(); w.put(new Chunk(0, 0)); w.set(1, 5, 1, Block.COOKWARE, s); assertEquals(s, w.note(1, 5, 1)); assertEquals(0, w.shape(1, 5, 1)); c.tick(true);
+            }
+            if (k == Cookware.Kind.PAN && n > 0) assertEquals(n == 2 ? Set.of(0, 1, 2) : Set.of(0, 1, 3), looks);
+        }
+        for (Material m : new Material[]{Material.TOMATO, Material.CABBAGE, Material.PUMPKIN, Material.BEANS}) { Cookware c = with(Cookware.Kind.PAN, Items.of(m)); assertTrue(Cookware.greens(c.note(0))); run(c, 200, true); assertTrue(Cookware.greens(c.note(0))); assertEquals(Items.of(Material.FRIED_GREENS), c.take()); }
     }
 
     @Test void aFlipBetweenFourAndSixSecondsMakesItGolden() {

@@ -73,12 +73,13 @@ final class FittingModel {
         for (int f = 0; f < 6; f++) box(f, x ? a : in, low, x ? in : a, x ? b : 1 - in, high, x ? 1 - in : b, uv[0], uv[1], uv[2], uv[3]);
     }
     /** One face of a box, with a part of the picture stretched over it. */
-    private void box(int f, float x0, float y0, float z0, float x1, float y1, float z1, float u0, float v0, float u1, float v1) {
+    static Quad side(int f, float x0, float y0, float z0, float x1, float y1, float z1, float u0, float v0, float u1, float v1) {
         int nx = N[f][0], ny = N[f][1], nz = N[f][2], uy = ny == 0 ? 1 : 0, uz = -ny, rx = uy * nz - uz * ny, ry = uz * nx, rz = -uy * nx; float[] p = new float[20];
         for (int k = 0; k < 4; k++) {
             int r = k == 1 || k == 2 ? 1 : -1, u = k >= 2 ? 1 : -1, dx = nx + r * rx, dy = ny + r * ry + u * uy, dz = nz + r * rz + u * uz;
             p[k * 5] = dx > 0 ? x1 : x0; p[k * 5 + 1] = dy > 0 ? y1 : y0; p[k * 5 + 2] = dz > 0 ? z1 : z0; p[k * 5 + 3] = r > 0 ? u1 : u0; p[k * 5 + 4] = u > 0 ? v0 : v1;
         }
-        out.add(new Quad(f, p));
+        return new Quad(f, p);
     }
+    private void box(int f, float x0, float y0, float z0, float x1, float y1, float z1, float u0, float v0, float u1, float v1) { out.add(side(f, x0, y0, z0, x1, y1, z1, u0, v0, u1, v1)); }
 }

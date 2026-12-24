@@ -247,7 +247,9 @@ public final class Main {
         World.Hit t = target(); boolean sneak = glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS; Block over = t == null ? Block.AIR : cw.world.get(t.x(), t.y(), t.z());
         if ((sneak || over != Block.CHEST && !Laying.opens(over, Block.AIR)) && bucket(t)) return;
         if (t == null) return;
-        if (!sneak && Laying.opens(over, Items.block(held()))) { if (!laying.touches()) return; link.send(new ToServer.Use(t.x(), t.y(), t.z(), held(), bag)); nextPlace = Double.MAX_VALUE; return; }
+        // On top of a furnace is the place for pans and pots; its sides open it, whatever is in the hand.
+        boolean stove = Cookware.of(held()) != null, none = bag && screen.count(held()) == 0; if (stove && (over != Block.FURNACE || t.ny() <= 0) && !Laying.opens(over, Block.AIR)) return;
+        if (!sneak && Laying.opens(over, Items.block(held()))) { if (!laying.touches()) return; if (over == Block.COOKWARE || stove && t.ny() > 0) renderer.poke = 0; link.send(new ToServer.Use(t.x(), t.y(), t.z(), none || stove && over == Block.FURNACE && t.ny() <= 0 ? 0 : held(), bag)); nextPlace = Double.MAX_VALUE; return; }
         if (cw.world.get(t.x(), t.y(), t.z()) == Block.TNT && !sneak) { if (!laying.touches()) return; link.send(new ToServer.Ignite(t.x(), t.y(), t.z())); nextPlace += .3; return; }
         if (cw.world.get(t.x(), t.y(), t.z()) == Block.MOTOR && !sneak) { if (!laying.touches()) return; link.send(new ToServer.Use(t.x(), t.y(), t.z(), 0, false)); nextPlace += .2; return; }
         if (cw.world.get(t.x(), t.y(), t.z()) == Block.CRAFTER && sneak == (held() == Items.of(Block.CRAFTER))) { if (!laying.touches()) return; link.send(new ToServer.Use(t.x(), t.y(), t.z(), held(), bag)); nextPlace += .1; return; }
@@ -297,7 +299,7 @@ public final class Main {
     private void pick() {
         World.Hit t = target(); if (t == null) return;
         Block b = cw.world.get(t.x(), t.y(), t.z());
-        int[] bar = screen.hotbars[screen.row]; Farming.Plant grown = b == Block.CROP ? Farming.plant(cw.world.note(t.x(), t.y(), t.z())) : null; int item = grown != null ? grown.item() : b.crop() ? Farming.seed(b) : b.farmland() ? Items.of(Block.FARMLAND) : Items.of(b);
+        int[] bar = screen.hotbars[screen.row]; Farming.Plant grown = b == Block.CROP ? Farming.plant(cw.world.note(t.x(), t.y(), t.z())) : null; int item = grown != null ? grown.item() : b.crop() ? Farming.seed(b) : b == Block.COOKWARE ? Cookware.item(Cookware.kind(cw.world.note(t.x(), t.y(), t.z()))) : b.farmland() ? Items.of(Block.FARMLAND) : Items.of(b);
         for (int i = 0; i < bar.length; i++) if (bar[i] == item) { screen.slot = i; break; }
         if (!Items.valid(item)) return;
         bar[screen.slot] = item; screen.families[screen.row][screen.slot] = Placing.family(cw.world.shape(t.x(), t.y(), t.z())).ordinal(); heldAt = glfwGetTime();

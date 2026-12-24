@@ -57,6 +57,31 @@ public final class Cookware {
     }
     /** Empties it because it was dug up: food, or what went in as it was. */
     public List<Integer> spill() { List<Integer> out = List.copyOf(in); in.clear(); reset(); return out; }
+    // ---- what everybody can see of it, in the note beside the block ----
+
+    /** Bits 0-3 which kind, 4-5 which way, 6 working, 7-9 how many things, 10-12 how they look, 13 done, 14 greens in a pan. The kind starts at 1, so it is never 0. */
+    public int note(int way) {
+        int look = kind == Kind.PAN ? golden ? GOLDEN : done ? BROWN : cooked >= FLIP_FROM && cooked <= FLIP_TO ? FLIP_NOW : RAW : in.isEmpty() ? 0 : (done ? Cooking.inBowl(in.getFirst()) : dish()) instanceof Cooking.Dish d ? d.ordinal() + 1 : 0;
+        boolean greens = kind == Kind.PAN && !in.isEmpty() && (Cooking.type(in.getFirst()) != null ? Cooking.type(in.getFirst()) != Cooking.Type.FRUIT : in.getFirst() == Items.of(Items.Material.FRIED_GREENS) || in.getFirst() == Items.of(Items.Material.GOLDEN_GREENS));
+        return kind.ordinal() + 1 | way << 4 | (works() ? 1 << 6 : 0) | in.size() << 7 | look << 10 | (done ? 1 << 13 : 0) | (greens ? 1 << 14 : 0);
+    }
+    /** How the things in a pan look. */
+    public static final int RAW = 0, FLIP_NOW = 1, GOLDEN = 2, BROWN = 3;
+    /** A pan if the note says nothing. */
+    public static Kind kind(int note) { return (note & 15) == 2 ? Kind.POT : Kind.PAN; }
+    public static int way(int note) { return note >> 4 & 3; }
+    public static boolean working(int note) { return (note & 1 << 6) != 0; }
+    public static int count(int note) { return note >> 7 & 7; }
+    public static int look(int note) { return note >> 10 & 7; }
+    public static boolean done(int note) { return (note & 1 << 13) != 0; }
+    public static boolean greens(int note) { return (note & 1 << 14) != 0; }
+    /** What is or will be in a pot, or null. */
+    public static Cooking.Dish dish(int note) { int d = look(note); return kind(note) != Kind.POT || d == 0 || d > Cooking.Dish.values().length ? null : Cooking.Dish.values()[d - 1]; }
+    /** The thing that is put on a furnace and comes off again. */
+    public static int item(Kind k) { return Items.of(k == Kind.PAN ? Items.Material.PAN : Items.Material.POT); }
+    /** Which of them this is, or null. */
+    public static Kind of(int item) { for (Kind k : Kind.values()) if (item(k) == item) return k; return null; }
+
     /** Everything about it, so that a restart changes nothing. */
     public void write(DataOutput out) throws IOException {
         out.writeByte(kind.ordinal()); out.writeByte(in.size()); for (int i : in) out.writeInt(i); out.writeShort(cooked); out.writeByte(waited); out.writeBoolean(golden); out.writeBoolean(done);

@@ -29,6 +29,7 @@ final class Hover {
         ClientWorld.Machine m = cw.machine(t.x(), t.y(), t.z());
         Farming.Plant plant = b == Block.CROP || b == Block.TRELLIS ? Farming.plant(cw.world.note(t.x(), t.y(), t.z())) : null; if (b == Block.CROP && plant != null) out.set(0, Ui.nice(plant.name())); if (b == Block.TRELLIS && plant != null) out.add(Ui.nice(plant.name()));
         if (b.crop() || b == Block.TRELLIS && plant != null) { int left = cw.world.stage(t.x(), t.y(), t.z()); out.add(left == 0 ? "ripe" : "growing, " + (Farming.STEPS - left + 1) + " of " + (Farming.STEPS + 1)); }
+        if (b == Block.COOKWARE) { int note = cw.world.note(t.x(), t.y(), t.z()); boolean fire = (cw.world.shape(t.x(), t.y() - 1, t.z()) & Fittings.LIT) != 0; return new Info(Cookware.item(Cookware.kind(note)), stove(note, fire)); }
         if (b.farmland()) out.add(b == Block.WET_FARMLAND ? "wet" : "dry, wants water within " + Farming.DAMP + " blocks");
         if (kind == Block.CHEST || kind == Block.FURNACE || kind == Block.DOOR) out.add("right click to open");
         if (kind == Block.BED) out.add("right click to come back here");
@@ -47,6 +48,18 @@ final class Hover {
         }
         if (kind == Block.TNT) out.add("right click to light");
         return new Info(plant != null ? plant.item() : Items.of(kind), out);
+    }
+    /** What to say about a pan or pot. @param fire whether the furnace below burns */
+    static List<String> stove(int note, boolean fire) {
+        List<String> out = new ArrayList<>(); boolean pan = Cookware.kind(note) == Cookware.Kind.PAN; int n = Cookware.count(note); Cooking.Dish d = Cookware.dish(note); out.add(pan ? "pan" : "pot");
+        if (d != null) out.add(Ui.nice(d.name()) + (Cookware.done(note) ? ", " + n + (n == 1 ? " bowl" : " bowls") : ""));
+        if (n == 0) out.add(pan ? "right click with fruit or greens" : "right click with 2 to 4 kinds of food");
+        else if (Cookware.done(note)) out.add("right click to take");
+        else if (!pan && n < Cookware.LEAST) out.add("wants one more thing");
+        else if (Cookware.working(note) && !fire) out.add("the furnace wants fuel");
+        else if (pan) out.add(Cookware.look(note) == Cookware.FLIP_NOW ? "right click to flip!" : Cookware.look(note) == Cookware.GOLDEN ? "golden" : "frying");
+        else out.add(Cookware.working(note) ? "cooking" : n + " of " + Cookware.MOST + ", starts soon");
+        return out;
     }
     private static boolean paired(ClientWorld cw, World.Hit t, ClientWorld.Machine m) {
         int dx = m.axis == 2 ? 2 : 0, dz = 2 - dx;

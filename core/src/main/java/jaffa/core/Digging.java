@@ -40,6 +40,7 @@ public final class Digging {
             case PLANKS, CHEST, SCREEN_WALL -> Matter.JOINERY;
             case TRELLIS, COG, LARGE_COG, WATER_WHEEL, BELT -> Matter.WOODWORK;
             case SHAFT, GEARBOX, CHAIN_DRIVE, MOTOR, PRESS, CRUSHING_WHEEL, CRAFTER, FUNNEL_IN, FUNNEL_OUT -> Matter.METALWORK;
+            case COOKWARE -> Matter.PLANT; // it only stands there: one blow lifts it off
             case STONE, COBBLESTONE, COAL_ORE, SANDSTONE, MARBLE, ROOF_TILE, AMBER_STONE, SHALE, LIMESTONE, CLAYSTONE -> Matter.ROCK;
             case IRON_ORE, BASALT, METEOR, RUNE -> Matter.HARD_ROCK; case OBSIDIAN -> Matter.OBSIDIAN;
             case FURNACE, COPPER_ORE, TIN_ORE -> Matter.ROCK;

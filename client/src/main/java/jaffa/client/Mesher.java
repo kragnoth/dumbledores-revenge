@@ -11,7 +11,7 @@ final class Mesher {
     private static final int[][] N = {{0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}, {1, 0, 0}, {-1, 0, 0}};
     private static final float[] SHADE = {1, .5f, .8f, .8f, .64f, .64f}, AO = {.5f, .7f, .85f, 1};
     private static final boolean[] OPAQUE = new boolean[256], CLEAR = new boolean[256];
-    static { for (Block b : Block.values()) { OPAQUE[b.ordinal()] = b.opaque(); CLEAR[b.ordinal()] = b.replaceable() && !b.liquid() || b.machine() || b.shape == Block.Shape.FITTING || b == Block.GLASS || b == Block.TRELLIS; } }
+    static { for (Block b : Block.values()) { OPAQUE[b.ordinal()] = b.opaque(); CLEAR[b.ordinal()] = b.replaceable() && !b.liquid() || b.machine() || b.shape == Block.Shape.FITTING || b == Block.GLASS || b == Block.TRELLIS || b == Block.COOKWARE; } }
     private static final ThreadLocal<Mesher> LOCAL = ThreadLocal.withInitial(Mesher::new);
 
     record Mesh(float[] solid, float[] water, java.util.Map<Integer, float[]> lit) {}
@@ -35,19 +35,19 @@ final class Mesher {
 
     private Mesh run(byte[][] around, byte[][] biomes, int[][] shapes) {
         if (shaped) { Arrays.fill(shape, (short) 0); shaped = false; }
-        for (int c = 0; c < 9; c++) for (int p : shapes[c]) { int i = p >>> 16; if (!Shapes.whole(p & 0xFFFF)) { shape[(i >> 8) * LAYER + (c / 3 * 16 + (i >> 4 & 15)) * W + c % 3 * 16 + (i & 15)] = (short) p; shaped = true; } }
+        for (int c = 0; c < 9; c++) for (int p : shapes[c]) { int i = p >>> 16; if (!Shapes.whole(p & 0xFFFF) || Block.of(around[c][i]).noted()) { shape[(i >> 8) * LAYER + (c / 3 * 16 + (i >> 4 & 15)) * W + c % 3 * 16 + (i & 15)] = (short) p; shaped = true; } }
         for (int c = 0; c < 9; c++) for (int y = 0; y < H; y++) for (int z = 0; z < 16; z++)
             System.arraycopy(around[c], y << 8 | z << 4, blocks, y * LAYER + (c / 3 * 16 + z) * W + c % 3 * 16, 16);
         // A twig in the leaves counts as leaves for everything but its own picture.
         notes.clear();
-        if (shaped) for (int i = 0; i < shape.length; i++) if (shape[i] != 0) { if (Shapes.leafy(shape[i])) blocks[i] = Shapes.leaves(Block.of(blocks[i]), shape[i]).id(); else if (Block.of(blocks[i]).noted()) { notes.put(i, shape[i] & 0xFFFF); shape[i] = 0; } }
+        if (shaped) for (int i = 0; i < shape.length; i++) if (shape[i] != 0) { if (Block.of(blocks[i]).noted()) { notes.put(i, shape[i] & 0xFFFF); shape[i] = 0; } else if (Shapes.leafy(shape[i])) blocks[i] = Shapes.leaves(Block.of(blocks[i]), shape[i]).id(); }
         daylight(); blocklight(); mixTints(biomes);
         solidN = waterN = 0; lights = new java.util.HashMap<>();
         for (int y = 0; y < H; y++) for (int z = 16; z < 32; z++) for (int x = 16; x < 32; x++) {
             Block b = Block.of(blocks[y * LAYER + z * W + x]);
             int s = shaped ? shape[y * LAYER + z * W + x] : 0; if (Shapes.fitting(s)) { fitting(b, s, x, y, z); continue; } if (s != 0 && !b.leafy()) { shaped(b, s, x, y, z); continue; }
             if (b.leafy()) { if (buried(x, y, z)) continue; if (s != 0 && (air(x, y - 1, z) || air(x + 1, y, z) || air(x - 1, y, z) || air(x, y, z + 1) || air(x, y, z - 1))) branch(wood(b), s, x, y, z); }
-            if (b == Block.TRELLIS) { trellis(x, y, z); continue; }
+            if (b == Block.TRELLIS) { trellis(x, y, z); continue; } if (b == Block.COOKWARE) { cookware(x, y, z); continue; }
             switch (b.shape) {
                 case CUBE, LIQUID -> { if (b != Block.AIR) for (int f = 0; f < 6; f++) {
                     Block next = at(x + N[f][0], y + N[f][1], z + N[f][2]);
@@ -236,6 +236,10 @@ final class Mesher {
         }
         float l = sky(x, y, z) / 15f, g = Math.max(b.light, glow(x, y, z)) / 15f; int layer = Textures.layer(b, 1);
         for (FittingModel.Quad q : FittingModel.of(b, s)) for (int k = 0; k < 4; k++) { float[] p = q.p(); int i = k * 5; put(false, x - 16 + p[i], y + p[i + 1], z - 16 + p[i + 2], p[i + 3], p[i + 4], layer, l, b.light > 0 ? 1 : SHADE[q.face()], g, NO_TINT); }
+    }
+    private void cookware(int x, int y, int z) {
+        float l = sky(x, y, z) / 15f, g = glow(x, y, z) / 15f;
+        for (CookwareModel.Part m : CookwareModel.of(notes.getOrDefault(y * LAYER + z * W + x, 0))) for (int k = 0; k < 4; k++) { float[] p = m.quad().p(); int i = k * 5; put(false, x - 16 + p[i], y + p[i + 1], z - 16 + p[i + 2], p[i + 3], p[i + 4], Textures.layer(Block.COOKWARE, m.picture()), l, SHADE[m.quad().face()], g, pack(m.colour() >> 16 & 255, m.colour() >> 8 & 255, m.colour() & 255)); }
     }
     // ---- living wood ----
 

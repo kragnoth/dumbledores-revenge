@@ -13,7 +13,7 @@ public final class Items {
         COPPER_LUMP, TIN_LUMP, BRONZE_LUMP, DIAMOND_LUMP, COPPER_INGOT, TIN_INGOT, BRONZE_INGOT, DIAMOND, BUCKET, BUCKET_WATER, BUCKET_LAVA, APPLE, COOKED_MEAT,
         IRON_HELMET, IRON_CHESTPLATE, IRON_LEGGINGS, IRON_BOOTS,
         BRONZE_PICKAXE, BRONZE_AXE, BRONZE_SHOVEL, BRONZE_SWORD, BRONZE_HAMMER, DIAMOND_PICKAXE, DIAMOND_AXE, DIAMOND_SHOVEL, DIAMOND_SWORD, DIAMOND_HAMMER,
-        PAN, POT, BAKED_APPLE, GOLDEN_BAKED_APPLE, JAM, PORRIDGE, SOUP, ODD_BROTH }
+        PAN, POT, BAKED_APPLE, GOLDEN_BAKED_APPLE, JAM, PORRIDGE, SOUP, ODD_BROTH, HEARTY_STEW, FRIED_GREENS, GOLDEN_GREENS }
     public enum Tool { NONE, PICKAXE, AXE, SHOVEL, SWORD, HAMMER, HOE }
     private static int hoe(int item) { int i = item - FIRST_MATERIAL - Material.WOODEN_HOE.ordinal(); return i >= 0 && i < 3 ? i : -1; }
     /** What kind of tool this is. */
@@ -58,7 +58,7 @@ public final class Items {
     /** What digging a block up gives; 0 for nothing. */
     public static int dugUp(Block b) {
         if (b.leafy()) return 0;
-        return switch (b) { case GRASS, SNOWY_GRASS, FARMLAND, WET_FARMLAND -> of(Block.DIRT); case WHEAT_CROP, BARLEY_CROP -> Farming.grain(b); case CROP -> 0; case SLIMY_GRASS -> of(Block.SLIME_DIRT); case STONE -> of(Block.COBBLESTONE); case COAL_ORE -> of(Material.COAL); case COPPER_ORE -> of(Material.COPPER_LUMP); case TIN_ORE -> of(Material.TIN_LUMP); case DIAMOND_ORE -> of(Material.DIAMOND_LUMP); case TALL_GRASS, SLIMY_TUFT, DEAD_BUSH -> 0; default -> of(b); };
+        return switch (b) { case GRASS, SNOWY_GRASS, FARMLAND, WET_FARMLAND -> of(Block.DIRT); case WHEAT_CROP, BARLEY_CROP -> Farming.grain(b); case CROP, COOKWARE -> 0; case SLIMY_GRASS -> of(Block.SLIME_DIRT); case STONE -> of(Block.COBBLESTONE); case COAL_ORE -> of(Material.COAL); case COPPER_ORE -> of(Material.COPPER_LUMP); case TIN_ORE -> of(Material.TIN_LUMP); case DIAMOND_ORE -> of(Material.DIAMOND_LUMP); case TALL_GRASS, SLIMY_TUFT, DEAD_BUSH -> 0; default -> of(b); };
     }
 
     private static final Map<Integer, Integer> PRESS = Map.of(of(Material.IRON_INGOT), of(Material.IRON_PLATE), of(Block.SAND), of(Block.SANDSTONE), of(Block.GRASS), of(Block.DIRT));

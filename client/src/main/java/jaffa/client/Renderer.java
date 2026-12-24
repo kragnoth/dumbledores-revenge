@@ -186,7 +186,7 @@ final class Renderer implements Ui {
         for (int i = seen.size() - 1; i >= 0; i--) { offset(seen.get(i).getKey(), ex, ey, ez); seen.get(i).getValue().water.draw(); }
         glDepthMask(true);
 
-        if (target != null) marks.add(new Mark(target.x(), target.y(), target.z(), cw.world.shape(target.x(), target.y(), target.z()), 0xC0101010));
+        if (target != null) marks.add(new Mark(target.x(), target.y(), target.z(), cw.world.form(target.x(), target.y(), target.z()), 0xC0101010));
         for (Mark m : marks) outline(vp, (float) (m.x - ex), (float) (m.y - ey), (float) (m.z - ez), m.shape, m.argb);
         marks.clear();
         if (swing != null) hand(cw.world, p, dt);

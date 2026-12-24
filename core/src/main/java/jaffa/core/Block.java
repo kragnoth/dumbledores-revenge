@@ -35,7 +35,8 @@ public enum Block {
     /** any {@link Farming.Plant} in a field or wild */ CROP("crop_cabbage_0", 0, CROSS, NONE), TRELLIS("trellis", 0, CROSS, NONE),
     // Which way they stand, halves, open and lit are in the shape, see Fittings.
     FURNACE("cobblestone", 3.5f), TORCH("torch", FITTING, 14), LANTERN("lantern", FITTING, 15), DOOR("door", 2, FITTING, NONE), LADDER("ladder", 1, FITTING, NONE), BED("bed", 1, FITTING, NONE), GLASS("glass", .3f),
-    COPPER_ORE("copper_ore", 3), TIN_ORE("tin_ore", 3), DIAMOND_ORE("diamond_ore", 4);
+    COPPER_ORE("copper_ore", 3), TIN_ORE("tin_ore", 3), DIAMOND_ORE("diamond_ore", 4),
+    /** Pan or pot on a furnace, see {@link Cookware}. Its pictures are iron, copper and what is in it. */ COOKWARE("cook_iron", "cook_copper", "cook_food", 1, CROSS);
 
     public enum Shape { CUBE, LIQUID, /** two crossed cards */ CROSS, /** flat on water */ PAD, /** flat against walls */ VINE, /** drawn as a moving model, see {@link Gears} */ MACHINE, /** fixed to something, see {@link Fittings} */ FITTING }
     /** Which biome colour is mixed in. */
@@ -84,7 +85,7 @@ public enum Block {
     /** Can be pointed at. */
     public boolean target() { return this != AIR && !liquid(); }
     /** Can be built over. */
-    public boolean replaceable() { return !solid() && shape != FITTING && this != TRELLIS; }
+    public boolean replaceable() { return !solid() && shape != FITTING && this != TRELLIS && this != COOKWARE; }
     /** Lies only on something, and falls when that goes. */
     public boolean loose() { return this == SAND || this == GRAVEL; }
     /** Can be built and cut in other shapes than a whole block. */
@@ -94,16 +95,18 @@ public enum Block {
     public boolean farmland() { return this == FARMLAND || this == WET_FARMLAND; }
     public boolean crop() { return this == WHEAT_CROP || this == BARLEY_CROP || this == CROP; }
     /** Keeps a note about its state where other blocks have their shape, see {@link World#note}. */
-    public boolean noted() { return crop() || this == TRELLIS; }
+    public boolean noted() { return grows() || this == COOKWARE; }
+    /** Changes by itself in a field. */
+    public boolean grows() { return crop() || this == TRELLIS; }
     /** The tool that works this material best. */
     public Items.Tool tool() {
         return Digging.matter(this).tool;
     }
     public boolean breakable() { return target() && this != BEDROCK; }
     /** Players may put this down. */
-    public boolean placeable() { return breakable() && !crop() && this != WET_FARMLAND || source(); }
+    public boolean placeable() { return breakable() && !crop() && this != COOKWARE && this != WET_FARMLAND || source(); }
     /** Whether this can stay on top of the given block. Plants, crystals and cacti need something under them. */
     public boolean standsOn(Block below) {
-        return shape == PAD ? below.liquid() : this == CACTUS ? below == CACTUS || below == SAND : this == TRELLIS ? below.opaque() || below == TRELLIS : crop() ? below.farmland() || Farming.tillable(below) : shape != CROSS || below.opaque();
+        return shape == PAD ? below.liquid() : this == CACTUS ? below == CACTUS || below == SAND : this == TRELLIS ? below.opaque() || below == TRELLIS : this == COOKWARE ? below == FURNACE : crop() ? below.farmland() || Farming.tillable(below) : shape != CROSS || below.opaque();
     }
 }
