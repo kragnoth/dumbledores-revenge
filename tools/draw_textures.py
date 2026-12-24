@@ -509,9 +509,19 @@ def chain():
             if p < 5: img[y, x] = img[y, x+4] = s[3 if p else 4]; img[y, x+1:x+4] = s[1] if p in (0, 4) else rgb("#14110F")
             else: img[y, x+1:x+4] = s[2]; img[y, x+2] = s[4]
     return img
+def funnel():
+    """Three steps down into a hole."""
+    img = machine("steel", "brass").copy(); f = R["frame"]
+    for k, v in ((5, 2), (8, 1), (11, 0)): img[k:N-k, k:N-k] = f[v]; img[k, k:N-k] = img[k:N-k, k] = rgb("#14110F"); img[N-1-k, k:N-k] = img[k:N-k, N-1-k] = f[v+1]
+    img[13:19, 13:19] = rgb("#0B0908"); return img
 def motor():
-    img = machine("wheel", "brass").copy(); b = R["brass"]
-    for y in range(6, 26, 4): img[y, 6:26] = b[3]; img[y+1, 6:26] = b[2]; img[y+2, 6:26] = b[0]
+    """Six turns of copper wire between two steel plates."""
+    img = machine("wheel", "brass").copy(); c = R["copper"]; f = R["frame"]; img[5:27, 5:27] = rgb("#14110F")
+    for n in range(6):
+        y = 6 + n*10//3
+        for q, v in enumerate((3, 2, 1)): img[y + q, 8:24] = c[v]
+        img[y, 9:13] = c[4]; img[y + 1, 21:24] = c[1]
+    for x in (5, 24): img[5:27, x:x+3] = f[2]; img[5:27, x] = f[4]; img[5:27, x+2] = f[0]; img[5, x:x+3] = f[4]
     return img
 def crusher():
     """Seen from any side: two toothed rollers in a steel frame."""
@@ -532,11 +542,11 @@ def crusher():
     for y in (3, 28): img[y, 12:20] = br[3 if y == 3 else 1]
     return img
 def crafter():
-    img = machine("gear", "brass").copy(); d = rgb("#1B1714"); b = R["brass"]
-    img[7:25, 7:25] = d; img[6, 6:26] = img[6:26, 6] = b[0]; img[25, 6:26] = img[6:26, 25] = b[3]
-    for k in range(4):
-        for y, x in ((7+k, 7), (7, 7+k), (24-k, 24), (24, 24-k), (7+k, 24), (7, 24-k), (24-k, 7), (24, 7+k)): img[y, x] = b[2]
-    return img
+    """A worktop with nine dents, and a hammer mark in the middle one."""
+    img = machine("gear", "brass").copy(); g = R["gear"]; b = R["brass"]; img[5:27, 5:27] = g[2]
+    for y in (6, 13, 20):
+        for x in (6, 13, 20): img[y:y+6, x:x+6] = g[0]; img[y+5, x:x+6] = img[y:y+6, x+5] = g[4]; img[y+1:y+5, x+1:x+5] = rgb("#1B1714")
+    img[14:16, 14:18] = b[3]; img[14, 14:18] = b[4]; img[16:18, 15:17] = b[1]; return img
 def lump(ramp, seed, n=6):
     """A pile of facets: broad light planes on the upper left, dark ones below."""
     rnd = np.random.default_rng(seed); img = clear(); q4 = R[ramp]; r = [np.append(c, 255) for c in q4]; yy, xx = np.mgrid[:N, :N]
@@ -1074,7 +1084,7 @@ def build():
      "obsidian": obsidian(), "silverwood_side": ramped(log_side(), "silver"), "silverwood_end": log_end("silver", "silver_end"), "silverwood_leaves": crown(silver(), "silver_leaf"),
      "greatwood_side": ramped(log_side(), "great"), "greatwood_end": log_end("great", "great_end"), "greatwood_leaves": crown(great(), "great_leaf"), "shimmerleaf": shimmerleaf(),
      "shale": ramped(strata((2, 7, 15, 20, 28), 3), "shale"), "limestone": ramped(strata((4, 14, 19, 29), 8), "limestone"), "claystone": ramped(strata((1, 10, 16, 25), 5), "claystone"),
-     "belt": ramped(belt(), "belt"), "funnel": machine("steel", "brass", "brass"), "spring_plate": spring(True), "spring_top": spring(False), "spring_rim": spring_rim(), "peg_drum": ramped(peg_drum(), "great"), "chime": planar("wheel"), "peg": peg_brass(), "chest_top": chest(False), "chest_side": chest(True),
+     "belt": ramped(belt(), "belt"), "funnel": funnel(), "spring_plate": spring(True), "spring_top": spring(False), "spring_rim": spring_rim(), "peg_drum": ramped(peg_drum(), "great"), "chime": planar("wheel"), "peg": peg_brass(), "chest_top": chest(False), "chest_side": chest(True),
      "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, n) for n in TIERS for k in ("pickaxe", "axe", "shovel", "sword", "hammer")}, **{f"item_{n}_hoe": tool("hoe", n) for n in ("wooden", "stone", "iron")}, "item_stick": stick(), "item_chisel": tool("chisel", "iron"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot("iron"), "item_iron_plate": plate(),
      "torch": torch(), "lantern": lantern(), "furnace_front": furnace(False), "furnace_front_lit": furnace(True), "door": door(), "ladder": ladder(), "bed": bed(), "glass": glass(),
      "item_bucket": bucket(), "item_bucket_water": bucket("#234F86 #2C6199 #3873AC #6FA6D0"), "item_bucket_lava": bucket("#8E2A08 #D8560C #F79A24 #FFE07A"), "item_apple": apple(), "item_cooked_meat": cooked_meat(), **{f"item_iron_{k}": armour(k) for k in ("helmet", "chestplate", "leggings", "boots")},
