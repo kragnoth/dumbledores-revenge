@@ -29,7 +29,9 @@ public enum Block {
     WATER_FALL("water", 100, LIQUID, Tint.WATER), LAVA_3("lava", "lava", "lava", 100, LIQUID, NONE, 15), LAVA_2("lava", "lava", "lava", 100, LIQUID, NONE, 15), LAVA_1("lava", "lava", "lava", 100, LIQUID, NONE, 15), LAVA_FALL("lava", "lava", "lava", 100, LIQUID, NONE, 15),
     BELT("belt", 2, MACHINE, NONE), FUNNEL_IN("funnel", 2, MACHINE, NONE), FUNNEL_OUT("funnel", 2, MACHINE, NONE), CHEST("chest_top", "chest_side", "chest_top", 2),
     // Layers of rock, seen in cliffs and craters.
-    SHALE("shale", 3), LIMESTONE("limestone", 3), CLAYSTONE("claystone", 2.5f), GRAVEL("gravel", .8f);
+    SHALE("shale", 3), LIMESTONE("limestone", 3), CLAYSTONE("claystone", 2.5f), GRAVEL("gravel", .8f),
+    /** A stone of a fallen star. Too hot to dig or build with; it turns into METEOR by itself, see {@link Stars}. */
+    HOT_METEOR("hot_meteor", "hot_meteor", "hot_meteor", 5, CUBE, NONE, 15);
 
     public enum Shape { CUBE, LIQUID, /** two crossed cards */ CROSS, /** flat on water */ PAD, /** flat against walls */ VINE, /** drawn as a moving model, see {@link Gears} */ MACHINE }
     /** Which biome colour is mixed in. */
@@ -83,7 +85,7 @@ public enum Block {
     public boolean loose() { return this == SAND || this == GRAVEL; }
     /** Can be built and cut in other shapes than a whole block. */
     public boolean shapeable() {
-        return shape == CUBE && !leafy() && switch (this) { case AIR, BEDROCK, TNT, CACTUS, COAL_ORE, IRON_ORE, AMBER_STONE, METEOR, RUNE, CHEST, CONGEALED_SLIME -> false; default -> true; };
+        return shape == CUBE && !leafy() && switch (this) { case AIR, BEDROCK, TNT, CACTUS, COAL_ORE, IRON_ORE, AMBER_STONE, METEOR, HOT_METEOR, RUNE, CHEST, CONGEALED_SLIME -> false; default -> true; };
     }
     /** The tool that works this material. */
     public Items.Tool tool() {
@@ -93,7 +95,7 @@ public enum Block {
             default -> leafy() ? Items.Tool.SWORD : shape == MACHINE || solid() ? Items.Tool.PICKAXE : Items.Tool.NONE;
         };
     }
-    public boolean breakable() { return target() && this != BEDROCK; }
+    public boolean breakable() { return target() && this != BEDROCK && this != HOT_METEOR; }
     /** Players may put this down. */
     public boolean placeable() { return breakable() || source(); }
     /** Whether this can stay on top of the given block. Plants, crystals and cacti need something under them. */

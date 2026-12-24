@@ -29,7 +29,7 @@ final class Renderer implements Ui {
     /** Outlines to draw this frame, in cells. */
     record Mark(int x, int y, int z, int shape, int argb) {}
     final List<Mark> marks = new ArrayList<>();
-    private final List<Drawable> materials = new ArrayList<>();
+    private final List<Drawable> materials = new ArrayList<>(), starCards = new ArrayList<>();
     private double clock;
     private final List<Bit> bits = new ArrayList<>();
     private final java.util.Random random = new java.util.Random();
@@ -49,6 +49,7 @@ final class Renderer implements Ui {
         for (Block b : Block.values()) if (b != Block.AIR) cubes.put(b, upload(b.machine() ? Models.icon(b) : Mesher.cube(b)));
         for (Models.Part p : Models.Part.values()) models.put(p, upload(Models.build(p)));
         for (int layer : Textures.MATERIALS) materials.add(upload(Models.card(layer)));
+        for (int layer : Textures.STARS) starCards.add(upload(Models.card(layer)));
         glEnable(GL_CULL_FACE); glDepthFunc(GL_LEQUAL); // the grass fringe is drawn exactly on top of its block
     }
 
@@ -124,7 +125,7 @@ final class Renderer implements Ui {
         takeMeshes(cw);
         resize(Math.max(1, Math.round((float) winW / winH * style.lines)), style.lines);
         double ex = p.body.x, ey = p.eyeY(), ez = p.body.z;
-        air(cw.world, ex, ez, dt); heaven.update(cw, ex, ey, ez, high, low, dt);
+        air(cw.world, ex, ez, dt); shake = Math.max(shake, cw.stars.run(dt, ex, ez)); cw.stars.sparks(cw.world, ex, ey, ez, dt, (x, y, z) -> burst(Block.HOT_METEOR, x, y, z, 2, 1.4)); heaven.update(cw, ex, ey, ez, high, low, dt);
         Block in = p.eyesIn(cw.world); boolean under = in.liquid();
         float murk = in.fluid() == Block.WATER ? 22 : 3; float[] inside = in.fluid() == Block.LAVA ? rgb(0xD8560C) : in == Block.OIL ? rgb(0x08080A) : in == Block.BLOOD ? rgb(0x4A070B) : deep;
         shake = Math.max(0, shake - dt * 1.6);
@@ -175,6 +176,7 @@ final class Renderer implements Ui {
             worldShader.set("uScale", b.size).set("uOffset", (float) (b.body.x - ex), (float) (b.body.y + b.size / 2 - ey), (float) (b.body.z - ez));
             cubes.get(b.block).draw();
         }
+        if (!under) { cw.stars.draw(worldShader, i -> starCards.get(i).draw(), ex, ey, ez, reach); worldShader.set("uFog", reach * style.fogStart, reach * style.fogEnd); }
         worldShader.set("uScale", 1).set("uAlpha", .72f);
         glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDisable(GL_CULL_FACE); glDepthMask(false);
         for (int i = seen.size() - 1; i >= 0; i--) { offset(seen.get(i).getKey(), ex, ey, ez); seen.get(i).getValue().water.draw(); }

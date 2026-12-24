@@ -33,6 +33,13 @@ public final class GameServer implements AutoCloseable {
     private final Terrain terrain;
     private final Storage storage;
     private final Sky sky = new Sky();
+    private final Stars stars = new Stars();
+    private final Stars.Land land = new Stars.Land() {
+        public boolean touched(int cx, int cz) { return unsaved.contains(Chunk.key(cx, cz)) || storage.stored(cx, cz); }
+        public World around(int x, int z) { try { for (int cz = z - Stars.ROOM >> 4; cz <= z + Stars.ROOM >> 4; cz++) for (int cx = x - Stars.ROOM >> 4; cx <= x + Stars.ROOM >> 4; cx++) load(cx, cz); } catch (IOException e) { throw new UncheckedIOException(e); } return world; }
+        public void set(int x, int y, int z, Block b) { GameServer.this.set(x, y, z, b); }
+    };
+    private List<double[]> places() { return sessions.stream().filter(s -> s.name != null).map(s -> new double[]{s.x, s.z}).toList(); }
     private final Queue<Session> joining = new ConcurrentLinkedQueue<>();
     private final List<Session> sessions = new ArrayList<>();
     private final List<Drop> drops = new ArrayList<>();
@@ -54,7 +61,7 @@ public final class GameServer implements AutoCloseable {
     public GameServer(Path folder, long seedIfNew) throws IOException {
         storage = new Storage(folder);
         terrain = new Terrain(storage.seed(seedIfNew));
-        storage.loadMachines(gears, drops, chests); gears.changed.clear(); sky.load(storage.loadSky());
+        storage.loadMachines(gears, drops, chests); gears.changed.clear(); Properties p = storage.loadSky(); sky.load(p); stars.load(p);
     }
 
     /** Safe to call from any thread. */
@@ -91,7 +98,8 @@ public final class GameServer implements AutoCloseable {
         for (Gears.Part p : gears.changed) tell(p);
         gears.changed.clear();
         streamChunks();
-        if (sky.tick(random, sessions.stream().filter(s -> s.name != null).map(s -> new double[]{s.x, s.z}).toList())) for (Session s : sessions) s.link.send(sky.message());
+        if (sky.tick(random, places())) for (Session s : sessions) s.link.send(sky.message());
+        for (ToClient.Star m : stars.tick(random, places(), terrain, land)) for (Session s : sessions) s.link.send(m);
         if (++ticks % AUTOSAVE_TICKS == 0) save();
     }
 
@@ -105,7 +113,7 @@ public final class GameServer implements AutoCloseable {
                 double[] p = storage.loadPlayer(s.name);
                 if (p == null) p = spawn();
                 s.x = p[0]; s.y = p[1]; s.z = p[2]; s.yaw = (float) p[3]; s.pitch = (float) p[4];
-                s.link.send(new ToClient.Welcome(s.id, s.x, s.y, s.z, s.yaw, s.pitch)); showBag(s); s.link.send(sky.message());
+                s.link.send(new ToClient.Welcome(s.id, s.x, s.y, s.z, s.yaw, s.pitch)); showBag(s); s.link.send(sky.message()); stars.messages().forEach(s.link::send);
             }
             // Movement is trusted for now; check speed and collisions here before allowing strangers to connect.
             case ToServer.Move m -> {
@@ -223,7 +231,7 @@ public final class GameServer implements AutoCloseable {
     }
 
     /** Every command, for /help and for completing them while typing. */
-    public static final List<String> COMMANDS = List.of("/help", "/what (names the structure)", "/give ITEM COUNT", "/tp X Y Z", "/visit PLACE", "/where", "/seed", "/fly", "/recipe ITEM", "/time (or set HOUR, stop, run)", "/weather rain (or clear, off, on)", "/clear");
+    public static final List<String> COMMANDS = List.of("/help", "/what (names the structure)", "/give ITEM COUNT", "/tp X Y Z", "/visit PLACE", "/where", "/seed", "/fly", "/recipe ITEM", "/time (or set HOUR, stop, run)", "/weather rain (or clear, off, on)", "/star (or off, on)", "/clear");
     private void say(Session s, String text) throws IOException {
         if (text.length() > 200) return;
         if (!text.startsWith("/")) { for (Session o : sessions) if (o.name != null) note(o, s.name + ": " + text); return; }
@@ -241,6 +249,7 @@ public final class GameServer implements AutoCloseable {
                 case "/where" -> note(s, String.format(Locale.ROOT, "%.0f %.0f %.0f, %s", s.x, s.y, s.z, terrain.biome((int) Math.floor(s.x), (int) Math.floor(s.z)).name().toLowerCase(Locale.ROOT).replace('_', ' ')));
                 case "/what", "/wits" -> whatIsThat(s);
                 case "/time", "/weather" -> note(s, sky.command(w, random, s.x, s.z));
+                case "/star" -> note(s, stars.command(w, random, s.x, s.z, places(), terrain, land));
                 case "/seed" -> note(s, "Seed " + terrain.seed);
                 case "/clear" -> { s.bag.clear(); showBag(s); note(s, "Your bag is empty now."); }
                 default -> note(s, "Unknown command. /help lists them.");
@@ -587,6 +596,8 @@ public final class GameServer implements AutoCloseable {
         Chunk c = world.chunk(cx, cz);
         if (c == null) {
             c = storage.loadChunk(cx, cz); boolean stored = c != null; if (!stored) c = terrain.generate(cx, cz); world.put(c);
+            // A glowing stone that nobody remembers, after a crash, would stay hot for ever.
+            if (stored) for (int i = 256; i < Chunk.VOLUME; i++) if (c.blocks[i] == Block.HOT_METEOR.id() && !stars.cooling(cx * 16 + (i & 15), i >> 8, cz * 16 + (i >> 4 & 15))) set(cx * 16 + (i & 15), i >> 8, cz * 16 + (i >> 4 & 15), Block.METEOR);
             // Sand that was about to fall when the game was closed.
             if (stored) for (int i = 256; i < Chunk.VOLUME; i++) if (Block.of(c.blocks[i]).loose()) { int x = cx * 16 + (i & 15), y = i >> 8, z = cz * 16 + (i >> 4 & 15); if (!world.carries(x, y - 1, z)) shaky.putIfAbsent(Gears.key(x, y, z), ticks + FALL_DELAY); }
         }
@@ -612,7 +623,7 @@ public final class GameServer implements AutoCloseable {
         // What is in the air is written as things lying there, in case nothing is saved after it lands.
         List<Drop> lying = new ArrayList<>(drops);
         for (Fall f : falls) { int[] y = loot(f.block, f.shape); if (y != null) lying.add(still(y[0], y[1], f.body.x, f.body.y, f.body.z)); }
-        storage.saveMachines(gears, lying, chests); storage.saveSky(sky.save());
+        storage.saveMachines(gears, lying, chests); Properties p = sky.save(); stars.save(p); storage.saveSky(p);
         for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.x, s.y, s.z, s.yaw, s.pitch);
     }
 

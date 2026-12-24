@@ -62,12 +62,14 @@ Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the r
 
 `/what` (or `/wits`) names the structure you look at, or the nearest one.
 
-Commands: `/help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /time /weather /clear` (`/clear` empties your bag).
+Commands: `/help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /time /weather /star /clear` (`/clear` empties your bag).
 
 ## Sky
 A day takes 20 minutes and starts at eight in the morning. `/time` tells the hour, `/time set dusk` or `/time set 18:30` changes it, `/time stop` and `/time run` hold and free the clock.
 Rain is a dark wall that comes over the horizon and walks across the land; it falls as snow in snowy land and as blown dust in the desert.
 `/weather rain` calls one from nearby, `/weather rain now` puts it overhead, `/weather clear` ends it, `/weather off` and `/weather on` switch weather for the world.
+Every 40 to 60 minutes a star falls, 120 to 250 blocks from someone. It leaves a crater with 6 to 12 stones that are too hot to dig for four to seven minutes, and smoke for ten.
+It only lands where nobody has changed anything. `/star` calls one, `/star off` and `/star on` switch them for the world. `core/Stars.java` has the rules.
 Only the light of the open sky follows the time. `core/Sky.java` has the rules, `client/Heaven.java` the looks.
 
 ## Water and lava

@@ -18,6 +18,8 @@ final class Textures {
     }
     static final int CASING_HOLE = layer("casing_hole"), CHAIN = layer("chain"), MOTOR_HOLE = layer("motor_hole");
     static final int[] MATERIALS = java.util.Arrays.stream(Items.Material.values()).mapToInt(m -> layer("item_" + m.name().toLowerCase(Locale.ROOT))).toArray();
+    /** The streak, then four stages of smoke. */
+    static final int[] STARS = {layer("star_trail"), layer("smoke_0"), layer("smoke_1"), layer("smoke_2"), layer("smoke_3")};
     static final int GRASS_FRINGE = layer("grass_side_overlay");
     private static int layer(String n) { if (!NAMES.contains(n)) NAMES.add(n); return NAMES.indexOf(n); }
     private static final int[] AVERAGE = new int[256];
