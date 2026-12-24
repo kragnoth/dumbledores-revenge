@@ -30,7 +30,7 @@ class ScreenTest {
     }
     @Test void canMakeListsOnlyWhatTheBagAllows() {
         word("CAN MAKE", false); assertEquals(List.of(), s.listed());
-        s.bag(new int[]{LOG, Items.of(Items.Material.IRON_INGOT)}, new int[]{1, 2}); assertEquals(Set.of(PLANKS, Items.of(Block.SHAFT)), new HashSet<>(s.listed()));
+        s.bag(new int[]{LOG, Items.of(Items.Material.IRON_INGOT)}, new int[]{1, 2}); assertEquals(Set.of(PLANKS, Items.of(Block.SHAFT), PLATE), new HashSet<>(s.listed()));
     }
     @Test void thingsMoveFromTheBagToTheHotbars() {
         s.bag(new int[]{LOG, PLATE}, new int[]{5, 1200}); thing(LOG, 0, 0, false); s.mouse(6 + 18 * 3 + 5, 121 + 18 + 5); s.click(0, false); assertEquals(LOG, s.hotbars[1][3]);
@@ -38,8 +38,8 @@ class ScreenTest {
         assertTrue(p.words.containsKey("1K")); s.key(Screen.Key.THROW, true); assertEquals(new ToServer.Throw(LOG, 5, true), sent.getLast());
     }
     @Test void ingredientsLeadOnAndBackspaceReturns() {
-        s.show(PRESS, false); draw(); assertTrue(p.words.containsKey("press")); thing(PLATE, 0, 0, false); assertTrue(p.words.containsKey("iron plate")); assertTrue(p.words.containsKey("IN A PRESS"));
-        s.key(Screen.Key.BACK, false); draw(); assertTrue(p.words.containsKey("press")); s.show(Items.of(Block.GRASS), false); draw();
+        s.show(PRESS, false); draw(); assertTrue(p.words.containsKey("press")); thing(PLATE, 0, 0, false); assertTrue(p.words.containsKey("iron plate")); assertFalse(p.words.containsKey("IN A PRESS"), "by hand comes first");
+        s.key(Screen.Key.BACK, false); draw(); assertTrue(p.words.containsKey("press")); s.show(Items.of(Block.SANDSTONE), false); draw(); assertTrue(p.words.containsKey("IN A PRESS")); s.show(Items.of(Block.GRASS), false); draw();
     }
     @Test void everythingFitsOnEveryLookAndEveryRecipeOpens() {
         int[] all = Items.all().stream().mapToInt(i -> i).toArray(); int[] many = new int[all.length]; Arrays.fill(many, 77777); s.bag(all, many);
