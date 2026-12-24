@@ -21,3 +21,4 @@
 | Game modes: creative, survival, spectator | job A | done | farming (#24) | branch `agent/modes` (#28) |
 | Firelight at night and in caves | job A | done | the sky (#18) | branch `agent/fire-light` (#30) |
 | Sleeping until dawn; 3x3 hammer | job A | in review | #21 and #25 before #40 | branches `agent/sleep` (#40), `agent/hammer` (#41) |
+| 16-bit block numbers and one home for contents; then two people in one world | job A | planned | #43, `agent/ruins-in-land` | `agents/notes/2026-12-24-jobA-plan-block-numbers.md` |
