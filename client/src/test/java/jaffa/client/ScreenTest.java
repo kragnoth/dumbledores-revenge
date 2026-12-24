@@ -6,15 +6,6 @@ import java.util.*;
 import org.junit.jupiter.api.*;
 
 class ScreenTest {
-    /** Remembers where things were drawn, and that nothing left the screen. */
-    private static final class Paper implements Ui {
-        final Map<String, float[]> words = new LinkedHashMap<>(); final Map<Integer, List<float[]>> icons = new HashMap<>(); final float w, h;
-        Paper(float w, float h) { this.w = w; this.h = h; }
-        public float width() { return w; } public float height() { return h; } public void layer() { }
-        public void fill(float x, float y, float fw, float fh, int c) { assertTrue(x >= 0 && y >= 0 && x + fw <= w && y + fh <= h, "box outside: " + x + "," + y + " " + fw + "x" + fh); }
-        public void text(String s, float x, float y, int c) { words.put(s, new float[]{x, y}); assertTrue(x >= 0 && x + Ui.width(s) <= w && y + 7 <= h, "text outside: " + s); }
-        public void icon(int i, float x, float y, float s, float a) { icons.computeIfAbsent(i, k -> new ArrayList<>()).add(new float[]{x, y}); }
-    }
     private static final int PLANKS = Items.of(Block.PLANKS), LOG = Items.of(Block.LOG), PRESS = Items.of(Block.PRESS), PLATE = Items.of(Items.Material.IRON_PLATE);
     private final List<ToServer> sent = new ArrayList<>(); private final Screen s = new Screen(new int[4][9], sent::add); private Paper p;
     private void draw() { p = new Paper(398, 224); s.draw(p); }
