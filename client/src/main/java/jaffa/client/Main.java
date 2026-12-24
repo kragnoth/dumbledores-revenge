@@ -265,7 +265,7 @@ public final class Main {
     private void tube(Ui ui) {
         float w = ui.width(), h = ui.height(), r = h * .47f, cx = w / 2, cy = h / 2;
         for (float y = 0; y < h; y += 2) { float d = Math.abs(y + 1 - cy), half = d >= r ? 0 : (float) Math.sqrt(r * r - d * d), rim = d >= r + 4 ? 0 : (float) Math.sqrt((r + 4) * (r + 4) - d * d); ui.fill(0, y, cx - rim, 2, 0xFF0B0A09); ui.fill(cx + rim, y, w - cx - rim, 2, 0xFF0B0A09); if (rim > 0) { ui.fill(cx - rim, y, rim - half, 2, 0xFF7C5418); ui.fill(cx + half, y, rim - half, 2, 0xFF4A3010); } }
-        if (aimed != null) { boolean known = cw.book.containsKey(aimed.kind()); String s = known ? Ui.nice(aimed.kind().name()) : "hold it steady"; ui.fill(cx - Ui.width(s) / 2 - 3, cy + r - 26, Ui.width(s) + 6, 11, 0xB01B1816); ui.text(s, cx - Ui.width(s) / 2, cy + r - 24, 0xFFE9E2D2); if (!known) ui.fill(cx - 20, cy + r - 12, (float) (40 * Math.min(1, aimedFor)), 2, 0xFFF0C050); }
+        if (aimed != null) { boolean known = cw.book.containsKey(aimed.kind()); String s = known ? Ui.nice(aimed.kind().name()) : "hold still"; ui.fill(cx - Ui.width(s) / 2 - 3, cy + r - 26, Ui.width(s) + 6, 11, 0xB01B1816); ui.text(s, cx - Ui.width(s) / 2, cy + r - 24, 0xFFE9E2D2); if (!known) ui.fill(cx - 20, cy + r - 12, (float) (40 * Math.min(1, aimedFor)), 2, 0xFFF0C050); }
         ui.layer();
     }
 

@@ -32,7 +32,7 @@ class TravelTest {
             float[] at = towards(seen, x, y, z); ToServer.Spot spot = new ToServer.Spot(seen.x(), seen.z());
             a.link.send(new ToServer.Move(x, y, z, at[0] + 90, at[1])); a.link.send(spot); run(s, a, 1); assertEquals(0, a.book.kinds().length, "looking elsewhere");
             a.link.send(new ToServer.Move(x, y, z, at[0], at[1])); a.link.send(new ToServer.Spot(seen.x() + 1, seen.z())); run(s, a, 1); assertEquals(0, a.book.kinds().length, "nothing stands there");
-            for (int i = 0; i < 3; i++) { a.link.send(spot); run(s, a, 1); } assertArrayEquals(new int[]{seen.kind().ordinal()}, a.book.kinds()); assertFalse(a.book.been()[0]); assertEquals(1, a.notes.stream().filter(n -> n.contains("In your book")).count(), "told once");
+            for (int i = 0; i < 3; i++) { a.link.send(spot); run(s, a, 1); } assertArrayEquals(new int[]{seen.kind().ordinal()}, a.book.kinds()); assertFalse(a.book.been()[0]); assertEquals(1, a.notes.stream().filter(n -> n.startsWith("Sighted")).count(), "told once");
             int sent = a.books; double hy = seen.kind() == Landmark.Kind.SLIME_ISLAND ? seen.ground() + 3 : 70;
             a.link.send(new ToServer.Move(seen.x() + 4, hy, seen.z() + 4, 0, 0)); run(s, a, 40); assertTrue(a.book.been()[0]); assertEquals(sent + 1, a.books, "one stamp, however long one stays"); assertEquals(Skyline.around(new Terrain(42), seen.x() + 4, hy + Rules.EYE, seen.z() + 4, 28), list(a.horizon), "a new list after the way there");
             kept = Map.of(seen.kind(), new TravelBook.Page(a.book.from()[0], true));
