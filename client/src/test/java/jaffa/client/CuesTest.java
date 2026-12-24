@@ -82,7 +82,7 @@ class CuesTest {
         h = paper.heard(); assertEquals(1, Collections.frequency(h, "sheep_call")); int hooves = Collections.frequency(h, "hoof_"); assertTrue(hooves >= 3 && hooves <= 7, "hooves in a second: " + hooves);
     }
     @Test void menusClickOnlyWhereSomethingIs() {
-        int[] n = {0}; Screen s = new Screen(new int[4][9], m -> { }); s.clicked = () -> n[0]++;
+        int[] n = {0}; Screen s = new Screen(new ClientWorld(), new int[4][9], m -> { }); s.clicked = () -> n[0]++;
         s.draw(new Ui() { public float width() { return 398; } public float height() { return 224; } public void layer() { } public void fill(float x, float y, float w, float h, int c) { } public void text(String t, float x, float y, int c) { } public void icon(int i, float x, float y, float z, float a) { } });
         s.mouse(200, 222); s.click(0, false); assertEquals(0, n[0]); s.mouse(40, 10); s.click(0, false); assertEquals(1, n[0]);
     }

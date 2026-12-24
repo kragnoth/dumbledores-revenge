@@ -2,8 +2,11 @@ package jaffa.server;
 
 import jaffa.core.Chunk;
 import java.io.*;
+import java.util.HashMap;
+import java.util.Map;
 import java.nio.file.*;
 import jaffa.core.Terrain;
+import jaffa.core.TravelBook;
 import jaffa.core.history.*;
 import java.util.Properties;
 import java.util.zip.*;
@@ -15,13 +18,37 @@ final class Storage {
 
     Storage(Path dir) throws IOException {
         this.dir = dir; finish(); setAsideIfOutdated();
-        Files.createDirectories(dir.resolve("chunks")); Files.createDirectories(dir.resolve("players"));
+        Files.createDirectories(dir.resolve("chunks")); Files.createDirectories(dir.resolve("players")); adopt();
     }
 
-    /** Land from another generator version would not fit the new land, so the old world is renamed and a new one starts. */
+    /** Which land a world has. */
+    static int version(Properties level) { try { return Integer.parseInt(level.getProperty("terrain", "1").trim()); } catch (NumberFormatException e) { return 0; } }
+
+    /** Chunks saved by older versions, and by which. New land keeps clear of them. */
+    private final Map<Long, Integer> older = new HashMap<>();
+    int made(long chunk) { return older.getOrDefault(chunk, Terrain.VERSION); }
+    /**
+     * Takes over a world of an older version whose land still fits: notes every chunk saved until now with the version that made it, and only then
+     * raises the version, so that nothing is lost if the game stops in between. The place where a player stands counts as saved too.
+     */
+    private void adopt() throws IOException {
+        Path f = dir.resolve("older.bin"), l = dir.resolve("level.properties");
+        if (Files.exists(f)) try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(f)))) { for (int n = in.readInt(); n > 0; n--) { long k = in.readLong(); older.put(k, in.readInt()); } }
+        Properties p = read(l); int v = version(p); if (!p.containsKey("seed") || v == Terrain.VERSION) return;
+        try (var all = Files.newDirectoryStream(dir.resolve("chunks"), "*.bin")) {
+            for (Path c : all) { var m = java.util.regex.Pattern.compile("(-?\\d+)\\.(-?\\d+)\\.bin").matcher(c.getFileName().toString()); if (m.matches()) older.putIfAbsent(Chunk.key(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2))), v); }
+        }
+        try (var all = Files.newDirectoryStream(dir.resolve("players"), "*.properties")) {
+            for (Path c : all) try { String[] at = read(c).getProperty("position", "").trim().split(" "); if (at.length > 2) older.putIfAbsent(Chunk.key((int) Math.floor(Double.parseDouble(at[0])) >> 4, (int) Math.floor(Double.parseDouble(at[2])) >> 4), v); } catch (IOException | NumberFormatException e) { /* a damaged player must not keep the world shut */ }
+        }
+        var bytes = new ByteArrayOutputStream(); var out = new DataOutputStream(bytes); out.writeInt(older.size()); for (var e : older.entrySet()) { out.writeLong(e.getKey()); out.writeInt(e.getValue()); }
+        replace(f, bytes.toByteArray()); p.setProperty("terrain", "" + Terrain.VERSION); write(l, p);
+    }
+
+    /** Much older land does not fit the new land, so such a world is renamed and a new one starts. */
     private void setAsideIfOutdated() throws IOException {
         Properties p = read(dir.resolve("level.properties"));
-        if (!p.containsKey("seed") || p.getProperty("terrain", "1").equals("" + Terrain.VERSION)) return;
+        if (!p.containsKey("seed") || Terrain.fits(version(p))) return;
         Path to; int n = 1;
         do to = dir.resolveSibling(dir.getFileName() + "-old" + n++); while (Files.exists(to));
         Files.move(dir, to);
@@ -101,6 +128,21 @@ final class Storage {
         replace(dir.resolve("furnaces.bin"), bytes.toByteArray());
     }
 
+    java.util.Map<Long, jaffa.core.Cookware> loadCookware() throws IOException {
+        var out = new java.util.HashMap<Long, jaffa.core.Cookware>(); Path f = dir.resolve("cookware.bin"); if (!Files.exists(f)) return out;
+        try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(f)))) {
+            int v = in.readInt(); if (v != 1) throw new IOException(f + " has unknown version " + v);
+            for (int n = in.readInt(); n > 0; n--) out.put(in.readLong(), jaffa.core.Cookware.read(in));
+        }
+        return out;
+    }
+    void saveCookware(java.util.Map<Long, jaffa.core.Cookware> all) throws IOException {
+        var bytes = new ByteArrayOutputStream(); var out = new DataOutputStream(bytes); out.writeInt(1); out.writeInt(all.size());
+        for (var e : all.entrySet()) { out.writeLong(e.getKey()); e.getValue().write(out); }
+        replace(dir.resolve("cookware.bin"), bytes.toByteArray());
+    }
+
+    TravelBook loadBook(String name) throws IOException { return TravelBook.load(read(playerFile(name)).getProperty("book")); }
     /** The bed of a player as x, y, z, or null. */
     int[] loadBed(String name) throws IOException {
         String s = read(playerFile(name)).getProperty("bed"); return s == null ? null : java.util.Arrays.stream(s.split(" ")).mapToInt(Integer::parseInt).toArray();
@@ -118,17 +160,32 @@ final class Storage {
 
     java.util.Map<Integer, Integer> loadBag(String name) throws IOException {
         var bag = new java.util.LinkedHashMap<Integer, Integer>();
-        for (String s : read(playerFile(name)).getProperty("bag", "").split(" ")) if (!s.isEmpty()) { String[] kv = s.split("x"); int item = Integer.parseInt(kv[0]); if (jaffa.core.Items.valid(item)) bag.put(item, Integer.parseInt(kv[1])); }
+        for (String s : read(playerFile(name)).getProperty("bag", "").split(" ")) if (!s.isEmpty()) { String[] kv = s.split("x"); int item = Integer.parseInt(kv[0]); if (jaffa.core.Items.valid(item) || jaffa.core.Items.gear(item)) bag.put(item, Integer.parseInt(kv[1])); }
         return bag;
     }
 
     /** Survival for new players, creative for those saved before there were modes. */
-    jaffa.core.Mode loadMode(String name) throws IOException { if (!Files.exists(playerFile(name))) return jaffa.core.Mode.SURVIVAL; jaffa.core.Mode m = jaffa.core.Mode.named(read(playerFile(name)).getProperty("mode")); return m == null ? jaffa.core.Mode.CREATIVE : m; }
+    jaffa.core.Mode loadMode(String name) throws IOException { if (!Files.exists(playerFile(name))) return jaffa.core.Mode.SURVIVAL; return mode(read(playerFile(name))); }
+    boolean knows(String name) { return Files.exists(playerFile(name)); }
+    /** Creative if there is no word about it, as before there were modes; a word that is damaged gives nobody more than survival, and neither does an empty file. */
+    static jaffa.core.Mode mode(Properties p) { String s = p.getProperty("mode"); if (s == null && !p.isEmpty()) return jaffa.core.Mode.CREATIVE; jaffa.core.Mode m = jaffa.core.Mode.named(s); return m == null ? jaffa.core.Mode.SURVIVAL : m; }
 
-    void savePlayer(String name, java.util.Map<Integer, Integer> bag, jaffa.core.Mode mode, int[] bed, double... v) throws IOException {
+    /** The hotbars and what is known, or null if they were never kept. */
+    String[] loadBars(String name) throws IOException { Properties p = read(playerFile(name)); return p.containsKey("bars") ? new String[]{p.getProperty("bars"), p.getProperty("known", "")} : null; }
+
+    /** What they had last and the ticks left of it, or null. */
+    java.util.Map.Entry<jaffa.core.Meal, Integer> loadMeal(String name) throws IOException {
+        String s = read(playerFile(name)).getProperty("meal"); if (s == null) return null; String[] w = s.split(" ");
+        for (jaffa.core.Meal m : jaffa.core.Meal.values()) if (m.name().equals(w[0])) return java.util.Map.entry(m, Math.min(m.ticks, Integer.parseInt(w[1]))); return null;
+    }
+
+    void savePlayer(String name, java.util.Map<Integer, Integer> bag, jaffa.core.Mode mode, int[] bed, String[] bars, TravelBook book, jaffa.core.Meal meal, int full, double... v) throws IOException {
         Properties p = new Properties(); p.setProperty("mode", mode.name());
         var s = new StringBuilder(); bag.forEach((item, n) -> s.append(item).append('x').append(n).append(' ')); p.setProperty("bag", s.toString().trim());
+        p.setProperty("book", book.save());
         if (bed != null) p.setProperty("bed", bed[0] + " " + bed[1] + " " + bed[2]);
+        if (bars != null) { p.setProperty("bars", bars[0]); p.setProperty("known", bars[1]); }
+        if (meal != null) p.setProperty("meal", meal + " " + full);
         p.setProperty("position", v[0] + " " + v[1] + " " + v[2] + " " + v[3] + " " + v[4]);
         write(playerFile(name), p);
     }

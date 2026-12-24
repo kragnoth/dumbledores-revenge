@@ -4,11 +4,14 @@ import java.util.*;
 
 /** Single pieces of gear. Each has its own number from {@link #FIRST} up, so bags, chests and belts can carry it like any other item. */
 public final class Gear {
-    public static final int FIRST = 1 << 20;
+    public static final int FIRST = jaffa.core.Items.GEAR;
     /** The most entries a piece can hold: three before the name, three after it, and one from the altar. */
     static final int MOST_AFFIXES = 7;
     private Gear() {}
     public static boolean is(int item) { return item >= FIRST; }
+    /** The lowest bits of a number say what the piece is made as, so that it can be drawn and used where nothing else is known of it. */
+    static final int BASES = 32;
+    public static Base base(int id) { Base[] all = Base.values(); return all[Math.min(all.length - 1, id & BASES - 1)]; }
 
     public enum Slot {
         WEAPON('W', 1), DIGGER('D', 2), HEAD('H', 1), BODY('B', 1), FEET('F', 1);
@@ -58,6 +61,8 @@ public final class Gear {
         Base(Slot slot, Material material, int durability, double damage, double swings, double digging, double armour) {
             this.slot = slot; this.material = material; this.durability = durability; this.damage = damage; this.swings = swings; this.digging = digging; this.armour = armour;
         }
+        /** The same thing without a grade. */
+        public int item() { return jaffa.core.Items.of(jaffa.core.Items.Material.valueOf(name())); }
         public String title() {
             StringBuilder s = new StringBuilder();
             for (String w : name().split("_")) s.append(s.isEmpty() ? "" : " ").append(w.charAt(0)).append(w.substring(1).toLowerCase(Locale.ROOT));
@@ -131,6 +136,8 @@ public final class Gear {
         Piece wornAs(Piece o) { return withWear((int) Math.min(durability(), (long) o.wear * durability() / o.durability())); }
         Piece withFlags(int f) { return new Piece(id, base, grade, f, 0, rerolls, special, title, seed, work, affixes).wornAs(this); }
         Piece withAffixes(int f, int times, List<Roll> list) { return new Piece(id, base, grade, f, 0, times, special, title, seed, work, list).wornAs(this); }
+        /** With another name of two words, such as a relic keeps. */
+        public Piece named(int words) { return new Piece(id, base, grade, flags, wear, rerolls, special, words, seed, work, affixes); }
         /** What the marking bench does, for free. */
         public Piece appraised() { return withFlags(flags & ~UNAPPRAISED); }
         /** What a client may know: never the seed, and of an unappraised piece only what can be seen. Send this and nothing else. */

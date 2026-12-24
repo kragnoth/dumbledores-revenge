@@ -45,6 +45,8 @@ final class Herds {
     private final Map<Integer, Beast> all = new LinkedHashMap<>(); private final List<Beast> awake = new ArrayList<>(); private final Set<Long> settled = new HashSet<>(); private int searches;
 
     Herds(World world, long seed, IntSupplier ids, Dropper dropper) { this.world = world; this.seed = seed; this.ids = ids; this.dropper = dropper; }
+    /** From here on everything they do by chance comes from this seed, so that a test sees the same day twice. */
+    void luck(long seed) { random.setSeed(seed); }
     Collection<Beast> all() { return all.values(); }
     Beast add(Animal kind, double x, double y, double z) { Beast b = new Beast(ids.getAsInt(), kind, random.nextInt(Animal.COATS + 1), x, y, z); b.legs.facing = random.nextDouble() * 2 * Math.PI; b.left = random.nextInt(60); all.put(b.id, b); return b; }
 

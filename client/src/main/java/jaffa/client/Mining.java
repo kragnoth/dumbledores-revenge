@@ -14,6 +14,8 @@ final class Mining {
     private final LinkedHashMap<Long, Laid> laid = new LinkedHashMap<>();
 
     void laid(int x, int y, int z, Block b, double now) { laid.remove(Gears.key(x, y, z)); laid.put(Gears.key(x, y, z), new Laid(b, now)); if (laid.size() > Rules.TAKE_BACK_COUNT) laid.remove(laid.keySet().iterator().next()); }
+    /** Whether this was laid a moment ago. */
+    boolean fresh(long k, Block b, double now) { Laid l = laid.get(k); return l != null && l.block == b && now - l.at <= Rules.TAKE_BACK_SECONDS - 1; }
     /** What has gone from its place, such as sand that fell, is no longer what was laid there. */
     void look(World w) { laid.entrySet().removeIf(e -> w.get(Felling.x(e.getKey()), Felling.y(e.getKey()), Felling.z(e.getKey())) != e.getValue().block); }
     /** Starts with a clear head, for another mode. */

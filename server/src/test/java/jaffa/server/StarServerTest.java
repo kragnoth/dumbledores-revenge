@@ -32,6 +32,17 @@ class StarServerTest {
             int[] m = of(s.world(), star, Block.METEOR).getLast(); a.link.send(new ToServer.Move(m[0] + .5, m[1] + 2, m[2] + 2.5, 0, 0)); a.link.send(new ToServer.Break(m[0], m[1], m[2])); run(s, 1, a); assertEquals(1, s.drops().stream().filter(d -> d.item == Items.of(Block.METEOR)).mapToInt(d -> d.count).sum(), "cold, it gives what the stone gives");
         }
     }
+    /** Whoever reads "Look up!" sees one come down, wherever they stand. */
+    @Test void aPromisedStarLands() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            var a = new GameServerTest.Fake(s, "a"); run(s, 2, a); a.link.send(new ToServer.Say("/star off")); int promised = 0;
+            for (int i = 0; i < 24; i++) {
+                a.link.send(new ToServer.Say("/tp " + (i % 6 * 130 - 325) + " 100 " + (i / 6 * 130 - 195))); run(s, 25, a); a.stars.clear(); a.link.send(new ToServer.Say("/star")); run(s, 1, a); if (a.stars.isEmpty()) continue; promised++; ToClient.Star first = a.stars.getFirst();
+                run(s, Stars.FLIGHT + 1, a); assertTrue(a.stars.stream().anyMatch(t -> t.id() == first.id() && t.landed()), "never came down at " + first.x() + " " + first.z());
+            }
+            assertTrue(promised > 12, promised + " promised");
+        }
+    }
     /** After a crash the list of glowing stones may be older than the land. */
     @Test void aForgottenHotStoneIsColdWhenItIsSeenAgain() throws Exception {
         ToClient.Star star;

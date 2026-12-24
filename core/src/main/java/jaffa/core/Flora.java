@@ -63,6 +63,7 @@ final class Flora {
                 default -> col.biome == Biome.FOREST && q.nextInt(60) == 0 ? silverwood(t, x, h, z, 9 + q.nextInt(3), q) : oak(t, x, h, z, 5 + q.nextInt(3), q);
             });
         }
+        out.removeIf(g -> !t.ruins.in(g.x0, g.z0, g.x1, g.z1, 2).isEmpty() || t.works.near(g.x0, g.z0, g.x1, g.z1)); // no tree through a roof
         return out;
     }
 

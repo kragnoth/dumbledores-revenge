@@ -20,6 +20,8 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 | E | inventory: bag, hotbars, everything that exists, recipes |
 | R / U | recipe / uses of what you look at |
 | T, / | type a line / a command (Tab completes, arrows recall) |
+| Right mouse with a spyglass | look closer; hold a far shape in sight for a second and it is in your book |
+| J | travel book: one stamp for each kind of place you have been to |
 | M / H | map size or off / hover text on or off |
 | Hold C with a block in hand | choose its shape with 1-9 or the wheel: block, slab, upright slab, stair, slope, gentle slope, strip, post, fence |
 | Chisel in hand | left takes a corner off, right puts one back; keep the button down and sweep to repeat it. Hold C: wheel turns the block, 1-9 gives it that shape |
@@ -42,15 +44,17 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 | Right mouse on a motor | change its speed and direction |
 | F2 | fly on / off (Space up, left Shift down, left Ctrl fast) |
 | F3 / F4 | travel to the next landmark / the next kind of land (not in survival) |
+| F5 | see yourself: from behind, from the front, back to your own eyes |
 | F1 | switch look: PS2, N64, 3DS |
-| Esc | stop the game: go on, save, volume, look, leave to the menu, quit |
+| Esc | stop the game: go on, save, volume, look, leave to the menu, quit. "Your look" changes how you look (kept in config/avatar.txt), also on the title page |
 
 Options: `--world NAME --seed N --view 3..16 --style ps2|n64|3ds`. With only `--view` and `--style`, or nothing, the menu comes first.
 For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch | --visit VOLCANO] [--blast SECONDS]`; `--wait SECONDS` lets the world run first, `--page N` picks a hotbar (-1 uses the bag),
-`--screen ITEM` opens the inventory on it, `--say LINE` types something (several lines with `;` between them).
-`--smoke SECONDS` plays by itself, hidden. `--mode survival` starts in that mode; hidden runs are creative without it.
+`--zoom N` looks through a spyglass, `--book` opens the travel book, `--screen ITEM` opens the inventory on it, `--say LINE` types something (several lines with `;` between them).
+`--camera behind` or `front` shows the player. `--smoke SECONDS` plays by itself, hidden. `--mode survival` starts in that mode; hidden runs are creative without it.
+`--flight SECONDS` flies a fixed path over new land and prints how long every part of a frame took; `--draw-all` also draws caves that nobody can see. `--check-hidden PLACES` draws every view with and without them and compares the pictures.
 
-`--shape 1..9` holds C with that shape in a picture. `--size WIDTHxHEIGHT` makes the window another size. `--menu TITLE|WORLDS|CREATE|DELETE|PAUSE|SAVING|FAILED` takes a picture of that page of the menu.
+`--shape 1..9` holds C with that shape in a picture. `--size WIDTHxHEIGHT` makes the window another size. `--menu TITLE|WORLDS|CREATE|DELETE|FIGURE|PAUSE|SAVING|FAILED` takes a picture of that page of the menu.
 
 ## Placing
 - **By itself** (normal): a click lays one block. Keep the button down and it fills, but only the row, floor or wall you began. Running, jumping, falling or clicking fast makes it quick, for a wall between you and whatever is coming.
@@ -84,6 +88,7 @@ Plains, snow, deserts and beaches roll in slopes; woods stay blocky. A slope giv
 ## Tools and what they are for
 - Every block is tagged with what it is made of (`Digging.matter`). Each matter has one right tool, and some have others that help about half as much: axes for wood, woodwork and leaves; pickaxes for rock and metal, and a little for gravel; shovels for earth, sand and snow; hoes for leaves and soil.
 - A new block does not compile until somebody has tagged it.
+- In survival, coal, copper, tin and diamond ore give two lumps to a pickaxe or hammer of stone or better, and one to a bare hand or anything else. Ore that somebody laid always gives one (`Digging.gives`).
 
 ## Farming
 - Wild wheat grows in plains and forests, wild barley in plains, snowy land and redwoods, in small patches. Digging it up gives grain and seeds.
@@ -93,12 +98,13 @@ Plains, snow, deserts and beaches roll in slopes; woods stay blocky. A slope giv
 - Nothing tramples fields. Three sheaves of one grain make bread; eating comes with health.
 
 ## Inventory
-Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the recipe. Right: everything, with search and "can make".
+Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the recipe. Right: everything, with search, five kinds to narrow it to, and a green tick for what you can make now (survival starts with that). The arrow keys go from thing to thing, Enter clicks.
 - Click a thing in the list for its recipe, or an ingredient to follow it; Backspace returns. R and U work on whatever is under the mouse.
 - Take: click in the bag, right click in the list. Click a hotbar slot to put it down. Or point at it and press 1-9. Shift+click sends it from bag to hotbar.
 - Shift+click in the list puts 64 in your bag (sandbox).
+- Green and red frames in a recipe show what you have and what is missing. In a chest, "Put more of these" puts in only what already lies there.
 - "Make one / all" crafts from the bag by hand, up to 3x3. "Fill crafters" lays the ingredients out in empty crafters of that shape within 12 blocks.
-- Hotbars are kept in `config/hotbars.txt`.
+- Hotbars for building for free are kept in `config/hotbars.txt`. Survival has its own, kept with the player in each world and empty at first: a kind of thing that comes into your bag for the first time takes the first free place of the first bar, a better tool the place of the lesser one; nothing else is moved. `/interface fill` switches that off, `/interface tips` the help and the word of new recipes.
 
 `/what` (or `/wits`) names the structure you look at, or the nearest one.
 
@@ -139,6 +145,8 @@ What you dig drops as an item; walk over it to put it in the bag. Things left ly
 - **Press**: needs a turning shaft. Stamps items lying in the space right below it, one per cycle (iron ingot to plate). The first plate is beaten by hand from two ingots.
 - **Crushing wheels**: two, with one empty block between, turning inwards and in opposite directions. Drop ore in from above; it comes out below.
 - **Furnace**: smelts by itself, also when you are away. Coal does eight things, a log three, planks one. Shift+click things in from the bag, or use funnels: they put things where they belong and take only what is done.
+- **Pan and pot**: put them on top of a furnace. Fruit or greens in the pan are done in eight seconds; right click once they brown and they turn golden. The pot takes two to four pieces of food and shows what it will become. An empty hand takes the food out.
+- **Eating**: right click with food in hand, not at a field. There is no hunger. What was cooked helps for some minutes: soup and porridge to walk faster, jam to jump higher, hearty stew to dig faster.
 - **Smelting without one**: leave items on a solid block that has lava right under it (crushed iron or ore to ingot).
 - **Crafters**: build them side by side in the shape of the recipe, without spare ones, and drive one with a cog. They start when all are full.
   To build another crafter against one, hold a crafter; to put a crafter in as an ingredient, hold left Shift too.

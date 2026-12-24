@@ -8,6 +8,8 @@ public sealed interface ToClient {
     record Teleport(String place, double x, double y, double z, float yaw, float pitch) implements ToClient {}
     /** The player's own mode, on joining and whenever it changes. */
     record Mode(jaffa.core.Mode mode) implements ToClient {}
+    /** What the player had last, null when that is over, and for how many ticks it still helps. @param bite whether they have eaten something just now */
+    record Fed(Meal meal, int ticks, boolean bite) implements ToClient {}
     record ChunkGone(int cx, int cz) implements ToClient {}
     record BlockSet(int x, int y, int z, byte block, int shape) implements ToClient {}
     /** A machine's axis and speed, sent after its block and whenever the speed changes. */
@@ -29,10 +31,18 @@ public sealed interface ToClient {
     record Furnace(int x, int y, int z, int[] items, int[] counts, float fire, float done, boolean open) implements ToClient {}
     /** The player lies in a bed now, or got up. */
     record Rest(boolean lies) implements ToClient {}
+    /** Tall places that may stand on the horizon, seven numbers each: kind, x, z, ground, size, and the hill before it; see {@link Skyline.Tall}. */
+    record Horizon(int[] places) implements ToClient {}
+    /** The travel book: kinds of places, the side each was first seen from or -1, and whether the player has been there. */
+    record Book(int[] kinds, int[] from, boolean[] been) implements ToClient {}
     /** A line of text for the player. */
     record Note(String text) implements ToClient {}
     /** Everything in this player's bag. */
+    /** What {@link ToServer.Bars} told last. Both are empty for a new player; for one from before this was kept, nothing is sent. */
+    record Bars(String bars, String known) implements ToClient {}
     record Bag(int[] items, int[] counts) implements ToClient {}
+    /** One graded piece, sent before the first message that has its number, and what is told about it. */
+    record Gear(jaffa.core.loot.Gear.Piece piece, String[] story) implements ToClient {}
     /** A loose block on its way down, sent every tick. */
     record Falling(int id, byte block, int shape, double x, double y, double z) implements ToClient {}
     /** It landed, at this speed, or broke up. */

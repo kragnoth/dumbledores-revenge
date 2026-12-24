@@ -2,7 +2,8 @@ package jaffa.core;
 
 /** Everything a client may ask of the server. Plain values only, so any message can be sent over a network. */
 public sealed interface ToServer {
-    record Join(String name, int viewRadius) implements ToServer {}
+    /** @param mode how they want to play from now on, or null for how it was; a new player starts in survival then */
+    record Join(String name, int viewRadius, Mode mode) implements ToServer { public Join(String name, int viewRadius) { this(name, viewRadius, null); } }
     record Move(double x, double y, double z, float yaw, float pitch) implements ToServer {}
     /** The first of several blows on a block has landed. */
     record Dig(int x, int y, int z) implements ToServer {}
@@ -22,8 +23,12 @@ public sealed interface ToServer {
     record Carve(int x, int y, int z, int before, int after, int tool, boolean bag) implements ToServer {}
     /** Right click on a machine, chest, furnace, door or bed, holding an item (0 for nothing). A bucket is used on the cell to empty or fill. */
     record Use(int x, int y, int z, int item, boolean bag) implements ToServer {}
+    /** Right click with food in the hand, at nothing that it could be used on. */
+    record Eat(int item, boolean bag) implements ToServer {}
     /** Makes a recipe from the bag by hand, or lays its ingredients out in empty crafters of the right shape nearby. */
     record Craft(int recipe, int times, boolean crafters) implements ToServer {}
+    /** The player has looked at the tall place there for a second. */
+    record Spot(int x, int z) implements ToServer {}
     /** Moves things between the bag and a chest or furnace. */
     record Stow(int x, int y, int z, int item, int count, boolean in) implements ToServer {}
     /** Sandbox: things for the bag from nowhere. */
@@ -52,5 +57,7 @@ public sealed interface ToServer {
     record Peg(int x, int y, int z, byte step, byte note) implements ToServer {}
     /** Turns a peg drum by hand, a quarter against its shaft. */
     record Crank(int x, int y, int z) implements ToServer {}
+    /** How the player's hotbars lie in survival and what they have come to know, as words of the client. The server only keeps them. */
+    record Bars(String bars, String known) implements ToServer {}
     record Ignite(int x, int y, int z) implements ToServer {}
 }

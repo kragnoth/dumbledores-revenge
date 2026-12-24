@@ -41,6 +41,7 @@ public final class Digging {
             case PLANKS, CHEST, SCREEN_WALL -> Matter.JOINERY;
             case TRELLIS, COG, LARGE_COG, WATER_WHEEL, BELT, PEG_DRUM, CHIME -> Matter.WOODWORK;
             case SHAFT, GEARBOX, CHAIN_DRIVE, MOTOR, PRESS, CRUSHING_WHEEL, CRAFTER, FUNNEL_IN, FUNNEL_OUT, SPRING_PAD -> Matter.METALWORK;
+            case COOKWARE -> Matter.PLANT; // it only stands there: one blow lifts it off
             case STONE, COBBLESTONE, COAL_ORE, SANDSTONE, MARBLE, ROOF_TILE, AMBER_STONE, SHALE, LIMESTONE, CLAYSTONE -> Matter.ROCK;
             case IRON_ORE, BASALT, METEOR, RUNE -> Matter.HARD_ROCK; case OBSIDIAN -> Matter.OBSIDIAN;
             case FURNACE, COPPER_ORE, TIN_ORE -> Matter.ROCK;
@@ -50,6 +51,22 @@ public final class Digging {
             case TORCH, LANTERN, GLASS -> Matter.PLANT; // one blow with anything
         };
     }
+
+    /** Ore that falls apart into lumps: the right tool gets more out of it. Not iron ore, which comes off as a block. */
+    public static boolean lumpy(Block b) { return b == Block.COAL_ORE || b == Block.COPPER_ORE || b == Block.TIN_ORE || b == Block.DIAMOND_ORE; }
+    /**
+     * What a block leaves when it is dug, as item and count, or null: the thing itself, or as many pieces as there was of it.
+     * A pickaxe or hammer of stone or better gets two lumps out of ore the land made. Ore that somebody laid is marked with {@link Shapes#PLACED} and gives one for good,
+     * so that nobody gains by laying and digging.
+     * @param item what it is dug with, 0 for a bare hand and for whatever is no digging
+     */
+    public static int[] gives(Block b, int shape, int item) {
+        int out = Items.dugUp(b); if (out == 0) return null;
+        if (lumpy(b)) return new int[]{out, shape != Shapes.PLACED && Items.tier(item) >= 2 && (Items.tool(item) == Tool.PICKAXE || Items.tool(item) == Tool.HAMMER) ? 2 : 1};
+        return Shapes.whole(shape) || Shapes.ground(shape) || !b.shapeable() ? new int[]{out, 1} : new int[]{Items.pieces(Items.crumbs(b)), Shapes.volume(shape)};
+    }
+    /** What comes back of a block that was laid a moment ago: just what it cost. */
+    public static int[] returns(Block b, int shape) { return Shapes.whole(shape) || !b.shapeable() ? new int[]{Items.of(b), 1} : new int[]{Items.pieces(b), Shapes.volume(shape)}; }
 
     /**
      * Blows needed, or 0 if it never breaks.
@@ -61,6 +78,13 @@ public final class Digging {
         // One block of rock is work for a pickaxe; a hammer is made for nine, see Hammer.
         if (tool == Tool.HAMMER && (m == Matter.ROCK || m == Matter.HARD_ROCK)) return Math.min(hand, right + (right + 1) / 2);
         return tool == m.tool ? right : (hand + right) / 2;
+    }
+    /**
+     * Strokes of the chisel to take so many eighths off a block. It does about half as well as the right tool made of iron, on everything:
+     * a small cut is one stroke in common stuff, and nobody quarries with it.
+     */
+    public static int strokes(Block b, int eighths) {
+        Matter m = matter(b); int whole = (m.swings[0] + m.swings[3]) / 2; return Math.max(1, (whole * eighths + 7) / 8);
     }
     /** Seconds until it breaks, endless if it never does. */
     public static double seconds(Block b, Tool tool, int tier) { int n = swings(b, tool, tier); return n == 0 ? Double.POSITIVE_INFINITY : n * SWING; }

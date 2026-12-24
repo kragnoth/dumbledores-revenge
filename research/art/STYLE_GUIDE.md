@@ -75,6 +75,30 @@ Use a **5-step ramp** per material, plus one optional accent.
 
 ---
 
+### 1.10 Rules that keep things apart
+**S** = `tools/draw_textures.py` checks it on every run. Lightness (L) and distance (dE) are CIE Lab. The distance of two pictures is the mean over all dots that either fills; a dot filled in only one counts 60 (50 in lightness).
+
+1. **S** Tools of one kind, and ingots, differ by at least 18 dE *and* 8.5 L. Each tier has its own ramp, outline, joint (cord or ferrule) and head.
+2. **S** Ores in the same rock differ by at least 12 L: each metal has a form of its own.
+3. Two different things never share the same filled shape. Variants of one thing may.
+4. **S** Mean chroma of natural ground, rock and leaves is at most 45. Lava, hot meteor and cactus may be louder.
+5. **S** At most 5% of the dots have none of their colour around them; 10% in thin plants and things.
+6. **S** Ground lies between L 10 and 95.
+7. **S** Stone and dirt are one picture of 64x64, cut in four. Shifted by one block it must not look like itself (correlation at most 0.2). `Textures.field` picks the quarter by the place of the block.
+8. **S** Steps of a ramp are at least 4 L apart.
+9. **S** Outlines of tools and ingots are dark (L 36 or less) and keep the hue of the material.
+10. Parts of a creature that carry meaning (horn, face, eye, beak) differ from what lies behind them by 25 L.
+11. Ripe fruit lies in a bed of the darkest leaf colour, one dot wide.
+12. **S** On ground, rock and cut ends no half is more than 3 L lighter than the other, not counting a rim of 4 dots. Light belongs to stones and rings, not to the face.
+13. Things are judged on the colour of the slots, `#8E98B8`. What has the same lightness needs its dark outline there.
+14. The front of a machine shows what it does. A dark hole in a frame is only for shafts.
+15. No boards in anything that is not made of boards.
+16. No anti-aliasing and no dithering. Chips are at least 2x2 dots.
+17. What moves keeps its shape; only the colours take turns, in four steps (`NAME_f1` to `NAME_f3`, swapped in place by `Textures.animate`).
+18. Every new picture is looked at enlarged, 4x4 in the game, in grey, and beside its three nearest relatives.
+
+The game may use 230 layers of the 256 that OpenGL 3.3 promises; `MesherTest` counts them.
+
 ## 2. Test set
 
 "Observed" hex values were sampled from compressed video, so they include the game's light level and tone. "Paint" values are the brighter

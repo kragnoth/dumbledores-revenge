@@ -86,7 +86,8 @@ public final class Stars {
         for (int cz = -1; cz <= 1; cz++) for (int cx = -1; cx <= 1; cx++) if (land.touched((x >> 4) + cx, (z >> 4) + cz)) return false;
         // Looks both at the ground and at the height where islands float.
         for (int d = 0; d <= MARGIN; d += 10) for (int i = 0; i < (d == 0 ? 1 : 12); i++) { double a = i * Math.PI / 6; if (t.at(x + (int) (Math.cos(a) * d), 100, z + (int) (Math.sin(a) * d)) != null) return false; }
-        return true;
+        // Ruins and their chests count as touched once their land is loaded, and then the star that was promised would never come down.
+        int x0 = (x >> 4) - 1 << 4, z0 = (z >> 4) - 1 << 4; return t.ruins.in(x0, z0, x0 + 47, z0 + 47, 0).isEmpty() && !t.works.near(x0, z0, x0 + 47, z0 + 47);
     }
     /** Height of the top ground block if a crater fits here: bare, dry ground with firm rock or soil under it, or -1. */
     static int ground(World w, Terrain t, int x, int z) {

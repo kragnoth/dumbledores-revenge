@@ -4,6 +4,8 @@
 #   lands   kinds of land it suits            LAND=a/b   other stone and second stone in that land
 #   slope   largest difference in ground height under the outline at which it may be placed
 #   holds   what may lie in each chest, every entry rolled by itself; gear is the chance of one graded piece at danger 0
+#   when    lived: only where people lived    wild: only where nobody did    any    alone: the world itself puts it somewhere, never by chance
+#   ways    who built such things, all if it is not said
 #
 # How it meets uneven ground. Layer 0 is the highest ground block, layer 1 stands on it, layers below 0 are dug in.
 #   level   everything stands at the middle ground height of the outline. Blocks of the lowest layer above ground go on down until they meet land;
@@ -17,8 +19,11 @@
 #   W  log       I  log that goes on down to the ground               =  planks      R  roof tile      S  screen wall
 #   ~  water     C  chest          *  light: a fire crystal           a  air crystal        r  rune
 #   v  vines     b  dead bush      g  tall grass  m  shimmerleaf      o  coal ore           i  iron ore
+#   V ^ > <  roof tile slopes with the high side to the south, north, east and west
+#   O  water wheel   s  shaft   c  cog   X  crushing wheel, all lying from north to south       B  gearbox lying flat
+#   A place with letters of these last two lines is never turned.
 
-ruin broken_tower  lands=PLAINS,FOREST,REDWOOD,SNOWY  meets=level  slope=4  weight=6  stone=COBBLESTONE  second=STONE  holds=COAL:2-6@70,IRON_INGOT:1-3@40,PLANKS:4-12@50  gear=15
+ruin broken_tower  lands=PLAINS,FOREST,REDWOOD,SNOWY  meets=level  slope=4  weight=6  when=lived  stone=COBBLESTONE  second=STONE  holds=COAL:2-6@70,IRON_INGOT:1-3@40,PLANKS:4-12@50  gear=15
 layer 0
 ..#####..
 .#+++++#.
@@ -100,7 +105,7 @@ layer 8
 .........
 .........
 
-ruin dry_well  lands=PLAINS,FOREST,DESERT,REDWOOD,SNOWY,JUNGLE  meets=level  slope=2  weight=8  stone=COBBLESTONE  second=STONE  DESERT=SANDSTONE/LIMESTONE  holds=COAL:1-4@50,IRON_INGOT:1-2@25,SHAFT:1-4@30
+ruin dry_well  lands=PLAINS,FOREST,DESERT,REDWOOD,SNOWY,JUNGLE  meets=level  slope=2  weight=8  when=lived  stone=COBBLESTONE  second=STONE  DESERT=SANDSTONE/LIMESTONE  holds=COAL:1-4@50,IRON_INGOT:1-2@25,SHAFT:1-4@30
 layer -7
 #####
 #####
@@ -144,7 +149,7 @@ RRR-R
 RR---
 W---W
 
-ruin stone_circle  lands=PLAINS,SNOWY,MAGIC_FOREST  meets=follow  slope=6  weight=6  stone=STONE  second=MARBLE  MAGIC_FOREST=MARBLE/STONE
+ruin stone_circle  lands=PLAINS,SNOWY,MAGIC_FOREST  meets=follow  slope=6  weight=4  stone=STONE  second=MARBLE  MAGIC_FOREST=MARBLE/STONE
 layer 0
 ...........
 ...........
@@ -228,7 +233,7 @@ layer 3
 .........
 .........
 
-ruin old_bridge  lands=PLAINS,FOREST,JUNGLE,REDWOOD,SWAMP  meets=span  slope=12  weight=5  stone=COBBLESTONE  second=STONE  SWAMP=CLAYSTONE/SHALE
+ruin old_bridge  lands=PLAINS,FOREST,JUNGLE,REDWOOD,SWAMP  meets=span  slope=12  weight=5  when=lived  stone=COBBLESTONE  second=STONE  SWAMP=CLAYSTONE/SHALE
 layer 0
 #####
 #+++#
@@ -286,7 +291,7 @@ layer 3
 -----
 -----
 
-ruin buried_wall  lands=DESERT,PLAINS,SNOWY,FOREST  meets=follow  slope=8  weight=10  stone=COBBLESTONE  second=STONE  DESERT=SANDSTONE/CLAYSTONE
+ruin buried_wall  lands=DESERT,PLAINS,SNOWY,FOREST  meets=follow  slope=8  weight=10  when=lived  stone=COBBLESTONE  second=STONE  DESERT=SANDSTONE/CLAYSTONE
 layer -1-0
 ##.#####.####
 +###+.####+##
@@ -300,7 +305,7 @@ layer 3
 ?...#......#?
 .............
 
-ruin sun_shade  lands=DESERT  meets=level  slope=3  weight=6  stone=SANDSTONE  second=LIMESTONE  holds=COAL:1-4@50,IRON_PLATE:1-2@25
+ruin sun_shade  lands=DESERT  meets=level  slope=3  weight=6  when=lived  stone=SANDSTONE  second=LIMESTONE  holds=COAL:1-4@50,IRON_PLATE:1-2@25
 layer 0
 +++++++
 +#####+
@@ -334,7 +339,7 @@ layer 4
 #------
 ###?---
 
-ruin stilt_lookout  lands=SWAMP,JUNGLE  meets=span  slope=6  weight=7  stone=CLAYSTONE  second=SHALE  holds=COAL:1-4@50,LILY_PAD:1-4@40,VINES:1-6@50,IRON_INGOT:1-2@25  gear=8
+ruin stilt_lookout  lands=SWAMP,JUNGLE  meets=span  slope=6  weight=7  when=lived  stone=CLAYSTONE  second=SHALE  holds=COAL:1-4@50,LILY_PAD:1-4@40,VINES:1-6@50,IRON_INGOT:1-2@25  gear=8
 layer 1
 I-----I
 -------
@@ -384,7 +389,7 @@ RRRR---
 RR-----
 RR---RR
 
-ruin wayside_shrine  lands=PLAINS,FOREST,DESERT,SNOWY,REDWOOD,JUNGLE,SWAMP,MAGIC_FOREST  meets=level  slope=2  weight=10  stone=STONE  second=COBBLESTONE  DESERT=LIMESTONE/SANDSTONE  MAGIC_FOREST=MARBLE/STONE
+ruin wayside_shrine  lands=PLAINS,FOREST,DESERT,SNOWY,REDWOOD,JUNGLE,SWAMP,MAGIC_FOREST  meets=level  slope=2  weight=10  when=lived  stone=STONE  second=COBBLESTONE  DESERT=LIMESTONE/SANDSTONE  MAGIC_FOREST=MARBLE/STONE
 layer 0
 .+++.
 ++#++
@@ -416,7 +421,7 @@ layer 5
 .....
 .....
 
-ruin hollow_cairn  lands=SNOWY,REDWOOD,PLAINS  meets=level  slope=3  weight=5  stone=STONE  second=COBBLESTONE  holds=IRON_INGOT:1-4@50,COAL:2-6@50,AIR_CRYSTAL:1-2@20  gear=20
+ruin hollow_cairn  lands=SNOWY,REDWOOD,PLAINS  meets=level  slope=3  weight=5  when=lived  ways=FROST,GIANTWOOD,FIELD  stone=STONE  second=COBBLESTONE  holds=IRON_INGOT:1-4@50,COAL:2-6@50,AIR_CRYSTAL:1-2@20  gear=20
 layer 0
 ..###..
 .#+++#.
@@ -508,7 +513,7 @@ layer 5
 ........
 ........
 
-ruin jungle_steps  lands=JUNGLE  meets=level  slope=5  weight=6  stone=COBBLESTONE  second=STONE  holds=IRON_INGOT:1-4@50,IRON_PLATE:1-2@30,FIRE_CRYSTAL:1-2@20  gear=20
+ruin jungle_steps  lands=JUNGLE  meets=level  slope=5  weight=6  when=lived  stone=COBBLESTONE  second=STONE  holds=IRON_INGOT:1-4@50,IRON_PLATE:1-2@30,FIRE_CRYSTAL:1-2@20  gear=20
 layer 0-1
 #########
 #########
@@ -606,7 +611,7 @@ layer 4-6
 .....
 .....
 
-ruin silver_ring  lands=MAGIC_FOREST  meets=follow  slope=4  weight=7  stone=MARBLE  second=SILVERWOOD_LOG
+ruin silver_ring  lands=MAGIC_FOREST  meets=follow  slope=4  weight=7  when=lived  ways=GLIMMER  stone=MARBLE  second=SILVERWOOD_LOG
 layer 0
 ..###..
 .#...#.
@@ -640,7 +645,7 @@ layer 3
 .......
 ..+....
 
-ruin old_digging  lands=REDWOOD,SNOWY,FOREST,DESERT  meets=level  slope=4  weight=7  stone=STONE  second=COBBLESTONE  DESERT=SANDSTONE/CLAYSTONE  holds=COAL:3-9@80,CRUSHED_IRON:2-6@50,TNT:1-3@25,SHAFT:1-4@30  gear=8
+ruin old_digging  lands=REDWOOD,SNOWY,FOREST,DESERT  meets=level  slope=4  weight=7  when=lived  ways=FROST,GIANTWOOD,WOOD,DUNE  stone=STONE  second=COBBLESTONE  DESERT=SANDSTONE/CLAYSTONE  holds=COAL:3-9@80,CRUSHED_IRON:2-6@50,TNT:1-3@25,SHAFT:1-4@30  gear=8
 layer -6
 #######
 #######
@@ -721,3 +726,113 @@ layer 3
 .--W--.
 .=====.
 .......
+
+ruin mill_still_turning  lands=PLAINS,FOREST  meets=level  slope=3  weight=1  when=alone  stone=COBBLESTONE  second=STONE  holds=SHAFT:1-1@100,WHEAT:6-12@100,COG:1-3@50
+layer -1
+#########
+#########
+#########
+.........
+.........
+.........
+.........
+....#....
+.........
+.........
+.........
+layer 0
+#########
+#~~~~~~~#
+#########
+#########
+#=======#
+#=======#
+#=======#
+#===-===#
+#=======#
+#=======#
+#########
+layer 1
+---------
+---O-----
+---s-----
+W##s####W
+#-------#
+#--ccc--#
+#--s-B--#
+#--X-X--#
+#-------#
+#C------#
+W#####-#W
+layer 2
+---------
+---------
+---------
+W#######W
+#-------#
+#-------#
+#-------#
+---------
+#-------#
+#-------#
+W#####-#W
+layer 3
+---------
+---------
+---------
+WSSSSSSSW
+S-------S
+S-------S
+S-------S
+S-------S
+S-------S
+S-------S
+WSSSSSSSW
+layer 4
+.........
+.........
+.........
+VVVVVVVVV
+S-------S
+S-------S
+S-------S
+S-------S
+S-------S
+S-------S
+^^^^^^^^^
+layer 5
+.........
+.........
+.........
+.........
+VVVVVVV--
+S--------
+S--------
+S--------
+S--------
+^^^^^^^^^
+.........
+layer 6
+.........
+.........
+.........
+.........
+.........
+VVVVVV---
+S--------
+S--------
+^^^^^^^^^
+.........
+.........
+layer 7
+.........
+.........
+.........
+.........
+.........
+.........
+VVVVVV---
+^^^^^^^^^
+.........
+.........
+.........

@@ -78,6 +78,8 @@ final class Heaven {
         if (inside != null) s.set("uFogColour", inside[0] * dim(), inside[1] * dim(), inside[2] * dim());
         return s;
     }
+    /** Colours of the sky, the hour and the rain, for something drawn into the haze. */
+    Shader tint(Shader s) { return common(s, null); }
     private float dim() { return (float) Math.max(.35, brightness(look.sun)); }
     /** Fills the picture with sky, or with one colour for someone in water. */
     void sky(Matrix4f viewProj, float[] inside, int emptyVao) {
@@ -86,11 +88,27 @@ final class Heaven {
         glBindVertexArray(emptyVao); glDrawArrays(GL_TRIANGLES, 0, 3);
     }
     /** Lights the land. The meshes stay as they are; only this changes over the day. */
-    void light(Shader world, float[] inside) { common(world, inside).set("uSun", look.sun).set("uFlat", (float) clouds); }
+    void light(Shader world, float[] inside) { common(world, inside).set("uSun", look.sun).set("uFlat", (float) clouds).set("uCool", cool(sky.time, clouds)); sides(world, shades(sky.time, clouds)); }
     /** A colour out here, in the light there is now. */
     float[] lit(float[] c) { return new float[]{c[0] * look.sun[0], c[1] * look.sun[1], c[2] * look.sun[2]}; }
     /** For things shown on the screen itself, which are always in plain light. */
-    static void indoors(Shader world) { world.set("uSun", 1, 1, 1).set("uFlat", 0).set("uRain", 0, 0, 0, 0); }
+    static void indoors(Shader world) { world.set("uSun", 1, 1, 1).set("uFlat", 0).set("uRain", 0, 0, 0, 0).set("uCool", 0); sides(world, Mesher.SHADE); }
+
+    private static double smooth(double from, double to, double v) { double t = Math.max(0, Math.min(1, (v - from) / (to - from))); return t * t * (3 - 2 * t); }
+    /** Shade of the six faces, in the order of the {@link Mesher}: the sun's side is light, and at night a little the moon's. It moves with the clock and never jumps. */
+    static float[] shades(double time, double clouds) {
+        float[] s = sunAt(time); double much = (smooth(-.12, .1, s[1]) - .35 * smooth(.05, .35, -s[1])) * (1 - clouds), x = s[0] * much, z = s[2] * much;
+        return new float[]{1, .5f, side(.79, z), side(.79, -z), side(.65, x), side(.65, -x)};
+    }
+    private static float side(double base, double to) { return (float) (base + to * (to > 0 ? .24 : .13)); }
+    /** Shade is bluest by day; the light of night is blue as it is. */
+    static float cool(double time, double clouds) { return (float) ((1 - .65 * Sky.shares(time)[2]) * (1 - .7 * clouds)); }
+    private static final String[] SIDES = java.util.stream.IntStream.range(0, 16).mapToObj(i -> "uSide[" + i + "]").toArray(String[]::new);
+    /** Meshes hold the shade of {@link Mesher#SHADE}; the shader changes it by these factors. Slopes, from 8 on, look up and a little to one side. */
+    static float factor(float[] now, int look) { return look < 6 ? now[look] / Mesher.SHADE[look] : look > 7 && look < 12 ? 1 + .4f * (now[look - 6] - now[look - 6 ^ 1]) : 1; }
+    private static void sides(Shader world, float[] now) { for (int i = 0; i < 16; i++) world.set(SIDES[i], factor(now, i)); turning(world, now); }
+    /** The same for parts that turn. */
+    static void turning(Shader world, float[] now) { world.set("uPlus", now[4], now[0], now[2]).set("uMinus", now[5], now[1], now[3]); }
 
     // ---- rain, snow and dust ----
 

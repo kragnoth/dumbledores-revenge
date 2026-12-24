@@ -21,7 +21,7 @@ final class Creatures {
     static final double RATE = 10;
     private static final int COW = 0, WOOL = 4, PIG = 8, FEATHER = 12, SHORN = 16;
     /** Squares of hide_parts, given as -1 - square. */
-    private static final int EYE = -1, HORN = -2, HOOF = -3, SNOUT = -4, BEAK = -5, COMB = -6, DARK = -7, LEG = -9, HOLE = -10, MOUTH = -11, EAR = -12, TUFT = -13, PETAL = -8;
+    private static final int EYE = -1, HORN = -2, HOOF = -3, SNOUT = -4, BEAK = -5, COMB = -6, DARK = -7, LEG = -9, HOLE = -10, MOUTH = -11, EAR = -12, TUFT = -13, PETAL = -8, PALE = -14, PALE_EAR = -15, RING = -16;
 
     /** One creature as it is seen. Whoever knows the creature sets place, turn, act and light; {@link #advance} picks the pose. */
     static final class Look {
@@ -95,7 +95,7 @@ final class Creatures {
             for (int k = -1; k <= 1; k += 2) { float s = k; joint(k * 7, 11, -1, 0, 0, s * (6 + Math.abs(swing(.2f)) * (act == Act.STAND || lies() ? 0 : 5)), () -> box(-.6f, -5, -9.5f, .6f, 1, 9, COW)); }
             joint(0, 18.5f, -11, 12 + swing(.3f) * (act == Act.STAND ? 6 : 14), 0, swing(0) * 10, () -> { box(-.8f, -9, -1, .8f, 0, .6f, COW); box(-1.5f, -13, -1.7f, 1.5f, -8, 1.3f, COW); });
             joint(0, 17, 9, graze * (58 + Math.max(0, swing(0)) * 9) + (act == Act.HURT ? -20 : lies() ? 10 : swing(.1f) * (act == Act.STAND ? 2 : 4)), act == Act.STAND ? swing(.5f) * 7 : 0, 0, () -> {
-                box(-4, -4, -1, 4, 4.5f, 4, COW); box(-4.2f, -3.5f, 3, 4.2f, 5, 10, COW); box(-3.3f, -4.5f, 9.5f, 3.3f, 1, 14, TUFT); box(-3.6f, -3.7f, 13, 3.6f, .2f, 14.8f, SNOUT);
+                box(-4, -4, -1, 4, 4.5f, 4, COW); box(-4.2f, -3.5f, 3, 4.2f, 5, 10, COW); box(-3.3f, -4.5f, 9.5f, 3.3f, 1, 14, coat == 0 ? TUFT : COW); box(-3.6f, -3.7f, 13, 3.6f, .2f, 14.8f, SNOUT);
                 for (int k = -1; k <= 1; k += 2) {
                     int s = k; box(k * 1.9f - .6f, -2.3f, 14.7f, k * 1.9f + .6f, -1.1f, 15, HOLE); joint(k * 4, 2.6f, 5, 0, 0, s * -24, () -> box(s > 0 ? 0 : -5, -1.8f, -1, s > 0 ? 5 : 0, 1, .4f, COW));
                     joint(k * 3.6f, 4.6f, 5.2f, 0, 0, 0, () -> { box(s > 0 ? 0 : -5.5f, -1, -1, s > 0 ? 5.5f : 0, 1, 1, horn); box(s > 0 ? 4.6f : -6.3f, -.8f, -.8f, s > 0 ? 6.3f : -4.6f, 4, .8f, horn); box(s > 0 ? 5.6f : -6.7f, 3.4f, -.5f, s > 0 ? 6.7f : -5.6f, 6.4f, .5f, horn); });
@@ -107,16 +107,16 @@ final class Creatures {
 
     /** Woolly: a cloud with a dark face. Shorn: half as wide, with bony legs. */
     private void sheep(boolean woolly) {
-        int hide = woolly ? WOOL : SHORN; float down = lies() ? -6 : 0, graze = act == Act.EAT ? 1 : 0;
+        int hide = woolly ? WOOL : SHORN, face = coat == 3 ? PALE : DARK, ear = coat == 3 ? PALE_EAR : DARK; float down = lies() ? -6 : 0, graze = act == Act.EAT ? 1 : 0;
         legs(8, woolly ? 3.4f : 2.6f, 5, -5, 1.1f, DARK, 1.4f);
         joint(0, bob(.6f) + down, 0, act == Act.RUN ? swing(.1f) * 6 : 0, 0, 0, () -> {
             if (woolly) { box(-5.5f, 6.5f, -8, 5.5f, 17, 7, WOOL); box(-6.8f, 8, -6.5f, 6.8f, 15.5f, 5.5f, WOOL); box(-4.5f, 8, -9.3f, 4.5f, 15.8f, 8, WOOL); box(-4.3f, 16, -6, 4.3f, 18.2f, 5, WOOL); }
             else { box(-3.6f, 7, -7, 3.6f, 14, 6.5f, SHORN); box(-3, 13.5f, -5, 3, 14.6f, 5, SHORN); }
             joint(0, woolly ? 13 : 12, woolly ? -9 : -7, 24 + swing(.2f) * 12, swing(0) * 18, 0, () -> box(-1.2f, -4, -1.2f, 1.2f, .5f, .8f, hide));
             joint(0, woolly ? 14.5f : 13, 6.5f, graze * (74 + Math.max(0, swing(0)) * 10) + (act == Act.HURT ? -24 : swing(.1f) * 3) - (graze > 0 ? 0 : 6), act == Act.STAND ? swing(.5f) * 9 : 0, 0, () -> {
-                box(-2.4f, -3, -1.5f, 2.4f, 3, 3.5f, hide); box(-2.5f, -1.8f, 3, 2.5f, 3.6f, 7.4f, DARK); box(-2, -2, 7, 2, 2, 9.6f, DARK); box(-1.2f, .2f, 9.5f, 1.2f, 1.3f, 9.9f, SNOUT); eyes(2.55f, 1.5f, 5.2f, 1.2f);
+                box(-2.4f, -3, -1.5f, 2.4f, 3, 3.5f, hide); box(-2.5f, -1.8f, 3, 2.5f, 3.6f, 7.4f, face); box(-2, -2, 7, 2, 2, 9.6f, face); box(-1.2f, .2f, 9.5f, 1.2f, 1.3f, 9.9f, SNOUT); eyes(2.55f, 1.5f, 5.2f, 1.2f);
                 if (woolly) { box(-2.9f, 2.6f, 1.6f, 2.9f, 5.2f, 6.4f, WOOL); box(-1.8f, 4.6f, 2.4f, 1.8f, 6.2f, 5.4f, WOOL); }
-                for (int k = -1; k <= 1; k += 2) { int s = k; joint(k * 2.3f, 2.6f, 4, 0, 0, s * (-22 + swing(.4f) * 6), () -> box(s > 0 ? 0 : -3.8f, -.9f, -.6f, s > 0 ? 3.8f : 0, .7f, .5f, DARK)); }
+                for (int k = -1; k <= 1; k += 2) { int s = k; joint(k * 2.3f, 2.6f, 4, 0, 0, s * (-22 + swing(.4f) * 6), () -> box(s > 0 ? 0 : -3.8f, -.9f, -.6f, s > 0 ? 3.8f : 0, .7f, .5f, ear)); }
             });
         });
     }
@@ -131,7 +131,7 @@ final class Creatures {
             joint(0, 9.6f, 6, graze * (34 + swing(0) * 12) + (act == Act.HURT ? -26 : swing(.1f) * 3), act == Act.STAND ? swing(.5f) * 8 : graze * swing(.25f) * 10, 0, () -> {
                 box(-3.9f, -4, -.5f, 3.9f, 3.8f, 5.5f, PIG); box(-2.9f, -4, 5, 2.9f, 1, 7.6f, PIG); box(-2.3f, -3.3f, 7, 2.3f, .5f, 9.4f, SNOUT); box(-2, -4.4f, 5.4f, 2, -3.7f, 8, MOUTH);
                 for (int k = -1; k <= 1; k += 2) { int s = k; box(k * 1 - .45f, -2, 9.3f, k * 1 + .45f, -.8f, 9.55f, HOLE); joint(k * 2.9f, 3.9f, 3.4f, 112 + swing(.4f) * 9, 0, s * -16, () -> { box(-1.7f, 0, -.5f, 1.7f, 2.8f, .4f, PIG); box(-1.1f, 2.6f, -.45f, 1.1f, 4, .35f, EAR); }); }
-                eyes(3.95f, .8f, 3.4f, 1.1f);
+                eyes(3.95f, .8f, 3.4f, 1.1f); if (coat == 2) for (int k = -1; k <= 1; k += 2) box(k * 3.95f - .2f, .3f, 2.9f, k * 3.95f + .2f, 2.4f, 5, RING); // black on black
                 // It wears one of the lilies.
                 if (perch) joint(2.6f, 4, 2, 0, 20, -14, () -> { for (int i = 0; i < 4; i++) joint(0, .4f, 0, 0, i * 90 + 45, 0, () -> joint(0, 0, .5f, -34, 0, 0, () -> box(-.9f, 0, 0, .9f, .5f, 2.6f, PETAL))); box(-.7f, .2f, -.7f, .7f, 1.5f, .7f, LEG); });
             });

@@ -27,9 +27,10 @@ class GearBookTest {
         assertEquals(0, book(bytes(new GearBook())).size());
     }
     @Test void numbersAreNeverUsedTwice() throws IOException {
-        GearBook b = full(3); assertEquals(Gear.FIRST + 2, List.copyOf(b.pieces()).get(2).id()); b.destroy(Gear.FIRST + 2); assertNull(b.get(Gear.FIRST + 2));
-        b = book(bytes(b)); assertEquals(Gear.FIRST + 3, b.make(id -> Loot.roll(1, id, Base.IRON_AXE, 0)).id());
-        assertEquals(2, b.keepOnly(Set.of(Gear.FIRST + 3, 7))); assertEquals(1, b.size());
+        GearBook b = full(3); int last = List.copyOf(b.pieces()).get(2).id(); b.destroy(last); assertNull(b.get(last));
+        b = book(bytes(b)); int axe = b.make(id -> Loot.roll(1, id, Base.IRON_AXE, 0)).id(); assertTrue(axe > last); int again = b.make(id -> Loot.roll(1, id, Base.IRON_AXE, 0)).id(); assertTrue(again > axe); b.destroy(again);
+        for (Piece p : b.pieces()) { assertEquals(p.base(), Gear.base(p.id())); assertFalse(jaffa.core.Items.valid(p.id())); } assertEquals(jaffa.core.Items.Tool.AXE, jaffa.core.Items.tool(axe)); assertEquals(3, jaffa.core.Items.tier(axe)); assertEquals("iron_axe", jaffa.core.Items.name(axe));
+        assertEquals(2, b.keepOnly(Set.of(axe, 7))); assertEquals(1, b.size());
         GearBook c = b; Piece gone = Loot.roll(1, Gear.FIRST, Base.IRON_AXE, 0); assertThrows(IllegalArgumentException.class, () -> c.replace(gone)); assertNull(c.get(Gear.FIRST));
         assertThrows(IllegalArgumentException.class, () -> c.make(id -> gone)); assertEquals(1, c.size());
     }

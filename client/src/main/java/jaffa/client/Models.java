@@ -82,7 +82,14 @@ final class Models {
 
     private void add(Part p) {
         switch (p) {
-            case ARM -> { box(-2.1f, -2.1f, -2, 2.1f, 2.1f, 3, 0, Textures.GLOVE, Textures.GLOVE); box(-2.6f, -2.6f, 2.6f, 2.6f, 2.6f, 15, 0, Textures.SLEEVE, Textures.SLEEVE); }
+            // A fist round the origin: palm, four fingers, thumb, cuff and sleeve. It runs along +Z to the shoulder.
+            case ARM -> {
+                Matrix4f m = new Matrix4f().rotateX(Math.PI_OVER_2_f).rotateY(.8f); int glove = Textures.GLOVE, sleeve = Textures.SLEEVE;
+                taper(m, 2.6f, 2.1f, -.4f, 1.7f, 1.6f, 4.2f, glove);
+                for (int i = 0; i < 4; i++) taper(new Matrix4f(m).translate(-2.1f + i * 1.4f, 0, 0), .665f, 2.3f, i == 0 ? -2.1f : i == 3 ? -1.9f : -2.4f, .7f, 2.6f, .6f, glove);
+                taper(new Matrix4f(m).translate(-2.6f, .6f, -.2f).rotateZ(Math.toRadians(-24)), .7f, .9f, -2.9f, .9f, 1.1f, 1.8f, glove);
+                taper(m, 2.4f, 2.4f, 4, 3, 3, 6.4f, sleeve); taper(m, 2.3f, 2.3f, 6.4f, 3.1f, 3.1f, 15, sleeve);
+            }
             case SHAFT -> box(-2.5f, -8.2f, -2.5f, 2.5f, 8.2f, 2.5f, 0, STEEL, STEEL);
             case HALF_UP -> box(-2.5f, 0, -2.5f, 2.5f, 8.2f, 2.5f, 0, STEEL, STEEL);
             case HALF_DOWN -> box(-2.5f, -8.2f, -2.5f, 2.5f, 0, 2.5f, 0, STEEL, STEEL);
@@ -141,6 +148,15 @@ final class Models {
         }
     }
 
+    /** A box about the Y axis that changes its width: half sizes at the foot y0 and at the top y1. */
+    private void taper(Matrix4f m, float x0, float z0, float y0, float x1, float z1, float y1, float layer) {
+        int from = n; Matrix3f keep = base; base = new Matrix3f(); box(-1, y0, -1, 1, y1, 1, 0, layer, layer); base = keep; Vector3f p = new Vector3f();
+        for (int i = from; i < n; i += Mesher.FLOATS) {
+            boolean top = v[i + 1] * 16 > (y0 + y1) / 2; p.set(v[i] * (top ? x1 : x0), v[i + 1], v[i + 2] * (top ? z1 : z0));
+            v[i + 3] = .5f + (v[i + 3] - .5f) * (top ? Math.max(x1, z1) : Math.max(x0, z0)); m.transformPosition(p.mul(16)).div(16); v[i] = p.x; v[i + 1] = p.y; v[i + 2] = p.z;
+            v[i + 4] = Math.max(0, Math.min(1, v[i + 4]));
+        }
+    }
     private void box(float x0, float y0, float z0, float x1, float y1, float z1, float turn, float side, float end) {
         Matrix3f m = new Matrix3f(base).rotateY(Math.toRadians(turn)); float[] lo = {x0 / 16, y0 / 16, z0 / 16}, hi = {x1 / 16, y1 / 16, z1 / 16}; Vector3f p = new Vector3f();
         for (int f = 0; f < 6; f++) {

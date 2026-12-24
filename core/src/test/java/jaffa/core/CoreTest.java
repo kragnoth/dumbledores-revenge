@@ -111,6 +111,7 @@ class CoreTest {
         for (boolean more = true; more; ) {
             more = false; if (have.contains(Items.of(Block.FURNACE))) can.add(Items.Method.SMELT); if (have.contains(Items.of(Block.PRESS))) can.add(Items.Method.PRESS); if (have.contains(Items.of(Block.CRUSHING_WHEEL))) can.add(Items.Method.CRUSH);
             if (have.contains(Items.of(Items.Material.SHEARS))) more |= have.add(Items.of(Items.Material.WOOL)); // from a sheep, once there are shears
+            if (can.contains(Items.Method.SMELT)) for (Cookware.Kind k : Cookware.Kind.values()) if (have.contains(Cookware.item(k))) more |= have.addAll(cooked(k, have)); // on the furnace
             for (Items.Recipe r : Items.recipes()) if (can.contains(r.method()) && have.containsAll(r.needs().keySet())) more |= have.add(r.out().item());
         }
         for (Items.Recipe r : Items.recipes()) assertTrue(have.contains(r.out().item()), "nobody can ever make " + Items.name(r.out().item()));
@@ -118,6 +119,12 @@ class CoreTest {
         assertEquals("[bucket_water, bucket_lava, cooked_meat]", without.stream().map(Items::name).toList().toString());
         for (Block b : Block.values()) if (b.machine() && b != Block.MOTOR) assertTrue(have.contains(Items.of(b)), "no way to get " + b);
         for (Block l : List.of(Block.LOG, Block.REDWOOD_LOG, Block.SILVERWOOD_LOG, Block.GREATWOOD_LOG)) { assertEquals(Items.of(Block.PLANKS), Items.craft(new int[][]{{Items.of(l)}}).item()); assertEquals(Items.of(Items.Material.COAL), Items.smelt(Items.of(l))); }
+    }
+    /** Whatever comes out of a pan or pot with up to four of these things in it. */
+    private static Set<Integer> cooked(Cookware.Kind k, Set<Integer> have) {
+        Set<Integer> out = new TreeSet<>(); List<Integer> food = have.stream().filter(i -> Cooking.type(i) != null).toList();
+        for (int a : food) for (int b : food) for (boolean flip : new boolean[]{false, true}) { Cookware c = new Cookware(k); for (int i : new int[]{a, a, a, b}) c.put(i); while (c.works() ? !c.done() : c.contents().size() > 1 && !c.done()) { c.tick(true); if (flip) c.flip(); } if (c.done()) out.addAll(c.contents()); }
+        return out;
     }
     @Test void noTwoRecipesLookTheSame() {
         List<Items.Recipe> c = Items.recipes().stream().filter(r -> r.method() == Items.Method.CRAFT).toList();

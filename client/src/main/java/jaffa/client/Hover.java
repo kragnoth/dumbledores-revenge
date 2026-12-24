@@ -21,14 +21,21 @@ final class Hover {
     }
     private static double sq(double v) { return v * v; }
 
+    /** What a hand can do with a marked part of the old works, or null. */
+    static String wheel(ClientWorld cw, World.Hit t) {
+        ClientWorld.Machine m = cw.machine(t.x(), t.y(), t.z()); if (m == null || m.item == 0 || m.kind != Block.COG && m.kind != Block.SHAFT) return null;
+        return m.item == OldWorks.HATCH ? "right click to open the lid" : m.item == OldWorks.SPINDLE ? "right click to turn the gate" : "right click to take it";
+    }
     static Info about(ClientWorld cw, World.Hit t) {
         if (t == null) return null;
+        if (wheel(cw, t) != null) return new Info(Items.of(cw.world.get(t.x(), t.y(), t.z())), List.of(cw.world.get(t.x(), t.y(), t.z()) == Block.SHAFT ? "gate shaft" : "hand wheel", wheel(cw, t)));
         Block b = cw.world.get(t.x(), t.y(), t.z()), kind = b.liquid() ? b.fluid() : b; if (b == Block.AIR) return null;
         List<String> out = new ArrayList<>(); int shape = cw.world.shape(t.x(), t.y(), t.z()); out.add(Ui.nice(kind.name()) + (shape == 0 ? "" : " " + Shapes.name(shape)));
         if (b.liquid()) out.add(b.source() ? "still" : b == Block.WATER_FALL || b == Block.LAVA_FALL ? "falling" : "running, " + b.level() + (kind == Block.LAVA ? " of 4" : " of 8"));
         ClientWorld.Machine m = cw.machine(t.x(), t.y(), t.z());
         Farming.Plant plant = b == Block.CROP || b == Block.TRELLIS ? Farming.plant(cw.world.note(t.x(), t.y(), t.z())) : null; if (b == Block.CROP && plant != null) out.set(0, Ui.nice(plant.name())); if (b == Block.TRELLIS && plant != null) out.add(Ui.nice(plant.name()));
         if (b.crop() || b == Block.TRELLIS && plant != null) { int left = cw.world.stage(t.x(), t.y(), t.z()); out.add(left == 0 ? "ripe" : "growing, " + (Farming.STEPS - left + 1) + " of " + (Farming.STEPS + 1)); }
+        if (b == Block.COOKWARE) { int note = cw.world.note(t.x(), t.y(), t.z()); boolean fire = (cw.world.shape(t.x(), t.y() - 1, t.z()) & Fittings.LIT) != 0; return new Info(Cookware.item(Cookware.kind(note)), CookwareModel.says(note, fire)); }
         if (b.farmland()) out.add(b == Block.WET_FARMLAND ? "wet" : "dry, wants water within " + Farming.DAMP + " blocks");
         if (kind == Block.CHEST || kind == Block.FURNACE || kind == Block.DOOR) out.add("right click to open");
         if (kind == Block.BED) out.add("right click to come back here");
@@ -56,6 +63,7 @@ final class Hover {
         }
         if (kind == Block.CHIME) { out.removeLast(); Block under = cw.world.get(t.x(), t.y() - 1, t.z()); out.add("sounds of " + Music.voice(under) + (Music.loud(under) < 1 ? ", muffled" : "")); }
         if (kind == Block.TNT) out.add("right click to light");
+        if (cw.mode == Mode.SURVIVAL && Digging.lumpy(kind) && shape != Shapes.PLACED) out.add("more with a stone pickaxe");
         return new Info(plant != null ? plant.item() : Items.of(kind), out);
     }
     /** Whether this animal has a use for what is in the hand. */

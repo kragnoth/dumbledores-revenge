@@ -12,10 +12,11 @@ final class Furnace {
 
     boolean lit() { return fire > 0; }
     private boolean works() { int made = item[IN] == 0 ? 0 : Items.smelt(item[IN]); return made != 0 && (item[OUT] == 0 || item[OUT] == made && count[OUT] < MOST); }
-    /** One tick. True if it changed what lies in it. */
-    boolean tick() {
+    boolean tick() { return tick(false); }
+    /** One tick. True if it changed what lies in it. @param above whether a pan or pot on top has work and wants the fire too */
+    boolean tick(boolean above) {
         boolean changed = false;
-        if (fire == 0 && item[FUEL] != 0 && works()) { fire = full = Items.fuel(item[FUEL]); remove(FUEL, 1); changed = true; }
+        if (fire == 0 && item[FUEL] != 0 && (works() || above)) { fire = full = Items.fuel(item[FUEL]); remove(FUEL, 1); changed = true; }
         if (fire == 0) { done = 0; return changed; }
         fire--;
         if (!works()) { done = 0; return changed; }

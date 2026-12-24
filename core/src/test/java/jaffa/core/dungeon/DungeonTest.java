@@ -64,7 +64,7 @@ class DungeonTest {
             }
             for (Dungeon.Feature f : d.features()) {
                 Block b = d.at(f.x(), f.y(), f.z()); assertEquals(f.room(), d.roomAt(f.x(), f.y(), f.z()).id(), at); assertFalse(d.sealed(f.x(), f.y(), f.z()), at);
-                Block want = switch (f.what()) { case CHEST -> Block.CHEST; case TNT -> Block.TNT; case BELT -> Block.BELT; case SPIKES -> Block.DEAD_BUSH; case LOOSE_SAND -> Block.PLANKS; case CRUMBLING -> d.site().theme().inside; case HEART -> Block.METEOR; case KEY, ALTAR, DART -> Block.RUNE; case PLATE, GUARD -> Block.AIR; };
+                Block want = switch (f.what()) { case CHEST -> Block.CHEST; case TNT -> Block.TNT; case BELT -> Block.BELT; case SPIKES -> Block.DEAD_BUSH; case LOOSE_SAND -> Block.PLANKS; case CRUMBLING -> d.site().theme().inside; case HEART -> Block.METEOR; case KEY, ALTAR, DART -> Block.RUNE; case PLATE, GUARD -> Block.AIR; case SPINDLE -> Block.SHAFT; case DRUM -> Block.PEG_DRUM; };
                 assertEquals(want, b, at + " " + f);
                 assertEquals(f.what() == Dungeon.What.DART || f.what() == Dungeon.What.BELT ? 1 : 0, Math.abs(f.dx()) + Math.abs(f.dz()), at);
                 if (f.what() == Dungeon.What.DART) assertEquals(Block.AIR, d.at(f.x() + f.dx(), f.y(), f.z() + f.dz()), at + " a dart flies into the wall");
@@ -110,8 +110,10 @@ class DungeonTest {
                 if (!more) return in;
             }
         }
-        private Set<Integer> feet(boolean weak, Set<Integer> gates) {
-            int[] m = d.mouth(); Set<Integer> in = new HashSet<>(); boolean[] seen = new boolean[blocks.length]; Deque<int[]> todo = new ArrayDeque<>();
+        private Set<Integer> feet(boolean weak, Set<Integer> gates) { Set<Integer> in = new HashSet<>(); feet(weak, gates, in); return in; }
+        /** Every place to stand on. */
+        boolean[] feet(boolean weak, Set<Integer> gates, Set<Integer> in) {
+            int[] m = d.mouth(); boolean[] seen = new boolean[blocks.length]; Deque<int[]> todo = new ArrayDeque<>();
             for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) for (int y = m[1]; y <= m[1] + 1; y++) if (stand(m[0] + dx, y, m[2] + dz, weak, gates)) { todo.add(new int[]{m[0] + dx, y, m[2] + dz}); seen[index(m[0] + dx, y, m[2] + dz)] = true; }
             assertFalse(todo.isEmpty(), "no way in");
             while (!todo.isEmpty()) {
@@ -123,7 +125,7 @@ class DungeonTest {
                     if (!seen[index(x, y, z)]) { seen[index(x, y, z)] = true; todo.add(new int[]{x, y, z}); }
                 }
             }
-            return in;
+            return seen;
         }
         private boolean stand(int x, int y, int z, boolean weak, Set<Integer> gates) { return y > y0 && free(x, y, z, weak, gates) && free(x, y + 1, z, weak, gates) && !free(x, y - 1, z, weak, gates) && blocks[index(x, y - 1, z)].solid() && !avoid.contains(index(x, y, z)) && !avoid.contains(index(x, y - 1, z)); }
         private boolean free(int x, int y, int z, boolean weak, Set<Integer> gates) {
@@ -170,7 +172,8 @@ class DungeonTest {
     }
 
     @Test void turningARoomMovesItWithoutChangingIt() {
-        for (RoomSet.Layout l : RoomSet.standard().all()) for (int turn = 0; turn < 8; turn++) {
+        List<RoomSet.Layout> every = new ArrayList<>(RoomSet.standard().all()); every.addAll(RoomSet.of(Theme.OLD_WORKS).all());
+        for (RoomSet.Layout l : every) for (int turn = 0; turn < 8; turn++) {
             Map<Character, Integer> was = new HashMap<>(), is = new HashMap<>(); int before = 0, after = 0;
             for (int x = 0; x < 10; x++) for (int z = 0; z < 10; z++) { was.merge(l.at(x, z), 1, Integer::sum); is.merge(l.at(x, z, turn), 1, Integer::sum); before += l.height(x, z, 0); after += l.height(x, z, turn); }
             assertEquals(was, is, l.name()); assertEquals(before, after, l.name());
@@ -185,6 +188,26 @@ class DungeonTest {
         assertEquals(RoomSet.standard().all(), RoomSet.read(new StringReader(good)).all());
         String[][] wrong = {{".1234567..", ".1234576.."}, {"....OOOO..", "...OOOO..."}, {".#......#.\n..........\n...B..B...", ".#......#.\n..........\n...B..B.."}, {".~~~B.~~~.", ".~~~B.~~~?"}, {"...1KK1...", "...1..1..."}, {"room bridge", "room hall"}, {"room heart  roles=heart", "room heart  roles=room"}, {"....,,....\n.~~~..~~~.", "....,,....\n~~~~..~~~."}, {"room cistern  roles=room,branch  base=1", "room cistern  roles=room,branch  base=0"}};
         for (String[] w : wrong) { assertTrue(good.contains(w[0]), w[0]); int at = good.indexOf(w[0]); String bad = good.substring(0, at) + w[1] + good.substring(at + w[0].length()); assertThrows(IllegalArgumentException.class, () -> RoomSet.read(new StringReader(bad)), w[1]); }
+    }
+
+    /** In the works nobody has seen before nothing hurts, and whatever is wanted can be reached by hand from a place to stand on, before the gate it belongs to. */
+    @Test void theOldWorksHaveNoTrapsAndEveryChestWheelAndSpindleIsInReach() {
+        int chests = 0;
+        for (long seed = 0; seed < 150; seed++) {
+            Dungeon d = Dungeon.plan(site(Theme.OLD_WORKS, 3, seed)); Space s = new Space(d); String at = "seed " + seed;
+            for (Dungeon.Feature f : d.features()) assertTrue(EnumSet.of(Dungeon.What.CHEST, Dungeon.What.KEY, Dungeon.What.ALTAR, Dungeon.What.HEART, Dungeon.What.SPINDLE, Dungeon.What.DRUM).contains(f.what()), at + " " + f);
+            assertEquals(3, all(d, Dungeon.What.KEY).size(), at); assertEquals(3, all(d, Dungeon.What.SPINDLE).size(), at); chests += all(d, Dungeon.What.CHEST).size(); assertTrue(all(d, Dungeon.What.CHEST).size() >= 8, at);
+            assertEquals(1, all(d, Dungeon.What.CHEST).stream().filter(f -> d.rooms().get(f.room()).role() == Dungeon.Role.HEART).count(), at);
+            for (int open = 0; open <= 3; open++) {
+                Set<Integer> gates = new HashSet<>(); for (int f = 1; f <= open; f++) gates.add(f); boolean[] seen = s.feet(true, gates, new HashSet<>());
+                for (Dungeon.Feature f : d.features()) {
+                    Dungeon.Room r = d.rooms().get(f.room()); if (r.zone() != open) continue; boolean near = false;
+                    for (int x = -3; x <= 3 && !near; x++) for (int z = -3; z <= 3 && !near; z++) for (int y = -3; y <= 1; y++) if (seen[s.index(f.x() + x, f.y() + y, f.z() + z)] && Math.sqrt(x * x + z * z + Math.pow(f.y() + .5 - (f.y() + y + 1.62), 2)) < 4) near = true;
+                    assertTrue(near, at + ": " + f + " in " + r.layout().name() + " is out of reach");
+                }
+            }
+        }
+        System.out.println("old works: " + chests / 150.0 + " chests"); assertTrue(chests / 150.0 > 11 && chests / 150.0 < 19, "" + chests / 150.0);
     }
 
     @Test void planningIsQuick() {

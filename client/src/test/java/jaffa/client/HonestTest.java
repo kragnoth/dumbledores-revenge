@@ -113,6 +113,26 @@ class HonestTest {
             assertTrue(x > 5, "only " + x); assertTrue(longest < (bad ? 1 : 1e-6), fps + " fps, waited " + longest);
         }
     }
+    /** Cuts of all sizes, stroke by stroke, against the clock of the server. */
+    @Test void aChiselIsNotHeldUpEither() {
+        Block[] all = {Block.DIRT, Block.PLANKS, Block.STONE, Block.OBSIDIAN};
+        for (int fps : RATES) for (boolean bad : new boolean[]{false, true}) for (int seed = 0; seed < 4; seed++) {
+            World w = new World(); w.put(new Chunk(0, 0)); Random r = new Random(seed); Line line = new Line(seed, bad ? .25 : .02, bad ? .8 : 0); Cutting cut = new Cutting(); Toil toil = new Toil(); double now = 0, longest = 0; int done = 0; long k = Gears.key(5, 9, 5);
+            while (now < 60) {
+                now += 1.0 / fps * (.6 + .8 * r.nextDouble()); if (!cut.busy()) { Block b = all[r.nextInt(4)]; int off = 1 + r.nextInt(7); w.set(5, 9, 5, b); cut.start(5, 9, 5, b, 0, 0xFF >> off, 1, Digging.strokes(b, off)); }
+                switch (cut.beat(w, true, now)) {
+                    case STROKE -> { if (cut.began()) toil.begin(k, cut.block, line.arrives(now)); }
+                    case DONE -> { double at = line.arrives(now); longest = Math.max(longest, toil.due(k, cut.block, Digging.strokes(cut.block, 8 - Shapes.volume(cut.after)), at) - at); done++; cut.stop(); }
+                    case NONE -> { }
+                }
+            }
+            assertTrue(done > 5, "only " + done); assertTrue(longest < (bad ? 1 : 1e-6), fps + " fps, waited " + longest);
+        }
+    }
+    @Test void aCutEndsWhenThePlayerLooksAwayOrTheBlockChanges() {
+        World w = new World(); w.put(new Chunk(0, 0)); w.set(5, 9, 5, Block.STONE); Cutting c = new Cutting(); c.start(5, 9, 5, Block.STONE, 0, 0x0F, 1, 3); assertEquals(Cutting.Beat.STROKE, c.beat(w, true, 1)); assertTrue(c.began()); assertTrue(c.cracks() > 0); assertEquals(Cutting.Beat.NONE, c.beat(w, true, 1.1), "an arm needs its time"); assertEquals(Cutting.Beat.NONE, c.beat(w, false, 2)); assertFalse(c.busy());
+        c.start(5, 9, 5, Block.STONE, 0, 0x0F, 1, 3); w.set(5, 9, 5, Block.DIRT); assertEquals(Cutting.Beat.NONE, c.beat(w, true, 3)); assertFalse(c.busy());
+    }
     @Test void onlyCreativeBuildsForFree() { for (Mode m : Mode.values()) assertEquals(m == Mode.CREATIVE, m.free()); assertTrue(Mode.SURVIVAL.says.contains("/creative")); }
     @Test void aGhostGoesThroughWallsAndNothingMovesIt() {
         World w = land(1); Player p = new Player(); p.ghost = p.fly = true; p.body.x = p.body.z = .5; p.body.y = 10; p.yaw = 90; Player.Wish go = new Player.Wish(1, 0, false, false, false); boolean inside = false;
