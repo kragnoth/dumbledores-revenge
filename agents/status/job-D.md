@@ -1,3 +1,3 @@
 state: working
-now: pull request 9: two palettes with one name tidied; cooking next, on a local branch
+now: cooking, on a local branch. Clash found on the way: the trellis of 27 and the ladder of 9 have the same recipe ("/ /", "///", "/ /"), and FittingsTest fails once both are in. My advice: the ladder keeps it, as every player expects it there, and the trellis on agent/trellis becomes "/ /", " / ", "/ /" for 3. If 27 keeps it, tell me and I change the ladder here
 waiting: the user, for permission to push agent/skyline and agent/cooking, as this session may push only to agent/job-D; both exist only in this session's own folder, an older skyline is commit 025864d in the history of agent/job-D
