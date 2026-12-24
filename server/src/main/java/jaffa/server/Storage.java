@@ -111,8 +111,11 @@ final class Storage {
         return bag;
     }
 
-    void savePlayer(String name, java.util.Map<Integer, Integer> bag, int[] bed, double... v) throws IOException {
-        Properties p = new Properties();
+    /** Survival for new players, creative for those saved before there were modes. */
+    jaffa.core.Mode loadMode(String name) throws IOException { if (!Files.exists(playerFile(name))) return jaffa.core.Mode.SURVIVAL; jaffa.core.Mode m = jaffa.core.Mode.named(read(playerFile(name)).getProperty("mode")); return m == null ? jaffa.core.Mode.CREATIVE : m; }
+
+    void savePlayer(String name, java.util.Map<Integer, Integer> bag, jaffa.core.Mode mode, int[] bed, double... v) throws IOException {
+        Properties p = new Properties(); p.setProperty("mode", mode.name());
         var s = new StringBuilder(); bag.forEach((item, n) -> s.append(item).append('x').append(n).append(' ')); p.setProperty("bag", s.toString().trim());
         if (bed != null) p.setProperty("bed", bed[0] + " " + bed[1] + " " + bed[2]);
         p.setProperty("position", v[0] + " " + v[1] + " " + v[2] + " " + v[3] + " " + v[4]);

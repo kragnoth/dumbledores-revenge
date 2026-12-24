@@ -24,7 +24,7 @@ public final class Main {
      *  With smoke set, it plays the normal loop in a hidden window for that many seconds, digging and building by itself. */
     private static final class Options {
         String world = "world"; long seed = new Random().nextLong(); int view = 10; Style style = Style.PS2;
-        Path shot; String visit; double[] at; boolean blast, fell, swing; String hold; int page, shape = -1; String screen, say; double after = 0, smoke = 0;
+        Path shot; String visit; double[] at; boolean blast, fell, swing; String hold; int page, shape = -1; String screen, say; Mode mode; double after = 0, smoke = 0;
         Options(String[] args) {
             for (int i = 0; i < args.length; i++) switch (args[i]) {
                 case "--world" -> world = args[++i];
@@ -42,10 +42,13 @@ public final class Main {
                 case "--page" -> page = Integer.parseInt(args[++i]);
                 case "--shape" -> shape = Integer.parseInt(args[++i]) - 1;
                 case "--screen" -> screen = args[++i];
+                case "--mode" -> { mode = Mode.named(args[++i]); if (mode == null) throw new IllegalArgumentException("modes are creative, survival and spectator"); }
                 case "--say" -> say = args[++i];
                 case "--smoke" -> smoke = Double.parseDouble(args[++i]);
                 default -> throw new IllegalArgumentException("unknown option " + args[i] + " (see README.md)");
             }
+            // Hidden runs play for free unless they ask for something else.
+            if (mode == null && (shot != null || smoke > 0)) mode = Mode.CREATIVE;
             if (!world.matches("[A-Za-z0-9_-]+")) throw new IllegalArgumentException("world names may use letters, digits, - and _");
         }
     }
@@ -54,7 +57,7 @@ public final class Main {
     private final Player player = new Player(); private Renderer renderer; private long window; private Style style;
     private final Screen screen; private final Console console = new Console(java.util.stream.Stream.concat(GameServer.COMMANDS.stream(), java.util.stream.Stream.of("/volume 0..10")).toList()); private final Minimap map = new Minimap(); private final Sounds sounds = new Sounds(); private final Cues cues = new Cues(sounds); private final WeatherSounds weather = new WeatherSounds(sounds);
     /** With bag set, placing and throwing use up what the player carries; otherwise it is free. */
-    private boolean bag, screenOpen, hover = true; private int tourLand = -1, tourBiome = -1, lastHeld; private double heldAt = -9; private String place = "";
+    private boolean bag, builderBag, stale, screenOpen, hover = true; private Mode mode = Mode.CREATIVE; private int tourLand = -1, tourBiome = -1, lastHeld; private double heldAt = -9; private String place = "";
     private final Swing swing = new Swing(); private final Mining mining = new Mining(); private boolean wasLeft;
     private double nextBreak, nextPlace, mouseX, mouseY; private boolean grabbed, fresh = true, spawned;
 
@@ -62,7 +65,7 @@ public final class Main {
         this.opt = opt; style = opt.style;
         server = new GameServer(Path.of("saves", opt.world), opt.seed);
         Link.Pair pair = Link.pair(); link = pair.client(); server.connect(pair.server());
-        link.send(new ToServer.Join("player", opt.view)); screen = new Screen(loadHotbars(), link::send); for (int r = 0; r < Screen.ROWS; r++) System.arraycopy(savedFamilies[r], 0, screen.families[r], 0, Screen.COLUMNS);
+        link.send(new ToServer.Join("player", opt.view)); if (opt.mode != null) link.send(new ToServer.Say("/" + opt.mode.name().toLowerCase(Locale.ROOT))); screen = new Screen(loadHotbars(), link::send); for (int r = 0; r < Screen.ROWS; r++) System.arraycopy(savedFamilies[r], 0, screen.families[r], 0, Screen.COLUMNS);
     }
 
     public static void main(String[] args) throws IOException {
@@ -106,7 +109,7 @@ public final class Main {
             double now = glfwGetTime(), dt = Math.min(.1, now - last); last = now;
             step(dt, wish()); sounds.listen(player); if (grabbed && spawned && !console.open()) act(now, dt); else if (spawned) strike(dt, false);
             if (opt.smoke > 0) {
-                total++;
+                if (spawned && total++ == 0 && opt.say != null) say(opt.say);
                 if (now - start > opt.smoke) { System.out.printf("smoke ok: %d frames, %d robot actions%n", total, robot); return; }
                 if (spawned && now - start > 1 && robot < (now - start - 1) * 5) robot(robot++);
             }
@@ -126,13 +129,14 @@ public final class Main {
             if (cw.welcome == null) return;
             var s = cw.welcome; player.body.x = s.x(); player.body.y = s.y(); player.body.z = s.z(); player.yaw = s.yaw(); player.pitch = s.pitch(); spawned = true;
         }
+        if (cw.mode != mode) enter(cw.mode);
         if (cw.teleport != null) {
             var t = cw.teleport; cw.teleport = null; player.body.x = t.x(); player.body.y = t.y(); player.body.z = t.z(); player.body.vx = player.body.vy = player.body.vz = 0;
-            player.yaw = t.yaw(); player.pitch = t.pitch(); player.fly = true; place = " - " + t.place().toLowerCase(Locale.ROOT).replace('_', ' ');
+            player.yaw = t.yaw(); player.pitch = t.pitch(); player.fly = mode.flies(); place = " - " + t.place().toLowerCase(Locale.ROOT).replace('_', ' ');
         }
         if (cw.bagChanged) { cw.bagChanged = false; cues.bag(cw); screen.bag(cw.bagItems, cw.bagCounts); }
         for (String n : cw.notes) { console.add(n); screen.note(n); }
-        cw.notes.clear();
+        cw.notes.clear(); mining.look(cw.world);
         for (var e : cw.explosions) {
             player.push(e); cues.exploded(e);
             double d = Math.sqrt(Math.pow(e.x() - player.body.x, 2) + Math.pow(e.y() - player.body.y, 2) + Math.pow(e.z() - player.body.z, 2));
@@ -158,11 +162,20 @@ public final class Main {
         cw.schedule(player.body.x, player.body.z);
     }
 
+    /** Another mode begins: whatever was going on ends, and a button that is down counts for nothing until it is let go. */
+    private void enter(Mode to) {
+        if (to == Mode.SURVIVAL) { builderBag = bag; bag = true; } else if (mode == Mode.SURVIVAL) bag = builderBag;
+        mode = to; player.letGo(); player.ghost = to == Mode.SPECTATOR; player.fly = to == Mode.SPECTATOR || player.fly && to.flies();
+        stale = true; swing.calm(); mining.forget(); laying.release(); undo.clear(); filled.clear(); sweep = null; if (screenOpen && opt.shot == null) openScreen(false);
+    }
+    /** What is in the hand and really there: in survival a hotbar may still show things that are used up. */
+    private int owned() { return mode == Mode.SURVIVAL && screen.count(held()) == 0 ? 0 : held(); }
+
     private void frame(double dt) {
         int[] w = new int[1], h = new int[1]; glfwGetFramebufferSize(window, w, h);
         if (w[0] == 0 || h[0] == 0) return;
         preview(); arcs();
-        renderer.draw(cw, player, style, opt.view, screenOpen ? null : target(), screenOpen ? new int[0] : screen.hotbars[screen.row], screen.shapes(), bag && !screenOpen ? Arrays.stream(screen.hotbars[screen.row]).map(screen::count).toArray() : null, screen.slot, w[0], h[0], dt, ui -> overlay(ui, dt)); renderer.present(style, w[0], h[0]);
+        renderer.draw(cw, player, style, opt.view, screenOpen ? null : target(), screenOpen || !mode.touches() ? new int[0] : screen.hotbars[screen.row], screen.shapes(), bag && !screenOpen ? Arrays.stream(screen.hotbars[screen.row]).map(screen::count).toArray() : null, screen.slot, w[0], h[0], dt, ui -> overlay(ui, dt)); renderer.present(style, w[0], h[0]);
     }
 
     private void overlay(Ui ui, double dt) {
@@ -173,14 +186,17 @@ public final class Main {
         renderer.minimap(map, fresh, player.yaw, x + " " + (int) Math.floor(player.body.y) + " " + z, c == null ? "" : Ui.nice(Biome.of(c.biomes[(z & 15) << 4 | x & 15]).name()));
         if (held() != lastHeld) { lastHeld = held(); heldAt = now; }
         if (now - heldAt < 2 && held() != 0) { String s = Ui.nice(Items.name(held())) + (family() == Placing.Family.BLOCK || !Items.block(held()).shapeable() ? "" : " " + Ui.nice(family().name())) + (bag ? "" : " (free)") + (laying.mode == Laying.Mode.AUTO ? "" : ", " + laying.mode.name().toLowerCase(Locale.ROOT)); ui.text(s, (ui.width() - Ui.width(s)) / 2, ui.height() - 38, 0xFFFFFFFF); }
+        // Survival is the usual thing and needs no sign.
+        if (mode != Mode.SURVIVAL) { String s = Ui.nice(mode.name()); ui.text(s, mode.touches() ? ui.width() / 2 - 106 - Ui.width(s) : (ui.width() - Ui.width(s)) / 2, ui.height() - 16, 0xFFFFC24A); }
         if (shaping()) chooser(ui);
         console.draw(ui, now);
     }
 
-    private World.Hit target() { return cw.world.raycast(player.body.x, player.eyeY(), player.body.z, player.lookX(), player.lookY(), player.lookZ(), Rules.REACH); }
+    private World.Hit target() { return !mode.touches() ? null : cw.world.raycast(player.body.x, player.eyeY(), player.body.z, player.lookX(), player.lookY(), player.lookZ(), Rules.REACH); }
 
     private void act(double now, double dt) {
         boolean left = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS, right = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS;
+        if (stale) { stale = left || right; left = right = false; }
         if (!left) nextBreak = 0;
         if (left && !wasLeft && held() != CHISEL && !shaping()) swing.press(); wasLeft = left;
         if (!right) { nextPlace = 0; laying.release(); }
@@ -197,25 +213,26 @@ public final class Main {
     }
     /** Moves the arm on. At a block it keeps the beat of digging, and quicker when building for free; in the open air each tool has its own weight. */
     private void strike(double dt, boolean held) {
+        if (!mode.touches()) { renderer.swing = null; renderer.cracks = 0; return; }
         World.Hit t = target(); boolean at = t != null && cw.world.get(t.x(), t.y(), t.z()).breakable();
-        boolean contact = swing.update(dt, held, Swing.Kind.of(held()), !at ? 0 : bag ? Digging.SWING : REPEAT); cues.swung(swing, contact, t != null, player); if (contact && t != null) blow(t);
-        renderer.swing = screenOpen ? null : swing; renderer.inHand = held(); double now = glfwGetTime();
+        boolean contact = swing.update(dt, held, Swing.Kind.of(owned()), !at ? 0 : bag ? Digging.SWING : REPEAT); cues.swung(swing, contact, t != null, player); if (contact && t != null) blow(t);
+        renderer.swing = screenOpen ? null : swing; renderer.inHand = owned(); double now = glfwGetTime();
         renderer.cracks = t == null ? 0 : mining.cracks(t.x(), t.y(), t.z(), cw.world.get(t.x(), t.y(), t.z()), now); if (t != null) { renderer.crackX = t.x(); renderer.crackY = t.y(); renderer.crackZ = t.z(); }
     }
     /** The moment a tool lands: chips, a crack or the break, all at once. */
     private void blow(World.Hit t) {
         Block b = cw.world.get(t.x(), t.y(), t.z()); if (b == Block.AIR) return;
-        if (!mining.blow(t.x(), t.y(), t.z(), b, held(), !bag, glfwGetTime())) { renderer.chips(b, t, 6); cues.struck(b, t.x(), t.y(), t.z()); return; }
+        if (!mining.blow(t.x(), t.y(), t.z(), b, owned(), !bag, glfwGetTime())) { if (mining.began()) link.send(new ToServer.Dig(t.x(), t.y(), t.z())); renderer.chips(b, t, 6); cues.struck(b, t.x(), t.y(), t.z()); return; }
         if (bag) swing.rest(Digging.pause(mining.blows() * Digging.SWING));
         renderer.chips(b, t, 6); renderer.burst(b, t.x() + .5, t.y() + .5, t.z() + .5, bag ? 22 : 10, 1.5); cues.broke(b, t.x(), t.y(), t.z());
-        cw.set(t.x(), t.y(), t.z(), Block.AIR); link.send(new ToServer.Break(t.x(), t.y(), t.z()));
+        cw.set(t.x(), t.y(), t.z(), Block.AIR); link.send(new ToServer.Break(t.x(), t.y(), t.z(), owned()));
     }
     private final Laying laying = new Laying();
     /** Whether the button may lay a block here now. Unlike opening a chest this is asked again in every frame. */
     private boolean lays(World.Hit t, int x, int y, int z) {
         nextPlace = glfwGetTime(); if (robot) laying.release(); int axis = t.nx() != 0 ? 0 : t.ny() != 0 ? 1 : 2; boolean wet = player.eyesIn(cw.world).liquid();
         if (!laying.may(glfwGetTime(), axis, x, y, z, player.fly ? 0 : Math.hypot(player.body.vx, player.body.vz), !player.fly && !wet && !player.body.onGround)) return false;
-        laying.laid(glfwGetTime(), x, y, z); mining.laid(x, y, z, glfwGetTime()); renderer.poke = 0; return true;
+        laying.laid(glfwGetTime(), x, y, z); if (cw.world.get(x, y, z).replaceable()) mining.laid(x, y, z, Items.block(held()), glfwGetTime()); renderer.poke = 0; return true;
     }
     private boolean robot;
     private static final int BUCKET = Items.of(Items.Material.BUCKET), WATER_BUCKET = Items.of(Items.Material.BUCKET_WATER), LAVA_BUCKET = Items.of(Items.Material.BUCKET_LAVA);
@@ -245,13 +262,14 @@ public final class Main {
         link.send(new ToServer.Place(p.x(), p.y(), p.z(), b.id(), (byte) 1, bag, p.shape()));
     }
     private void use() {
+        if (!mode.touches()) return;
         World.Hit t = target(); boolean sneak = glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS; Block over = t == null ? Block.AIR : cw.world.get(t.x(), t.y(), t.z());
         if ((sneak || over != Block.CHEST && !Laying.opens(over, Block.AIR)) && bucket(t)) return;
         if (t == null) return;
         if (!sneak && Laying.opens(over, Items.block(held()))) { if (!laying.touches()) return; link.send(new ToServer.Use(t.x(), t.y(), t.z(), held(), bag)); nextPlace = Double.MAX_VALUE; return; }
         if (cw.world.get(t.x(), t.y(), t.z()) == Block.TNT && !sneak) { if (!laying.touches()) return; link.send(new ToServer.Ignite(t.x(), t.y(), t.z())); nextPlace += .3; return; }
         if (cw.world.get(t.x(), t.y(), t.z()) == Block.MOTOR && !sneak) { if (!laying.touches()) return; link.send(new ToServer.Use(t.x(), t.y(), t.z(), 0, false)); nextPlace += .2; return; }
-        if (cw.world.get(t.x(), t.y(), t.z()) == Block.SPRING_PAD && Items.tool(held()) == Items.Tool.HAMMER) { nextPlace = Double.MAX_VALUE; link.send(sneak ? new ToServer.Turn(t.x(), t.y(), t.z()) : new ToServer.Use(t.x(), t.y(), t.z(), held(), bag)); return; }
+        if (cw.world.get(t.x(), t.y(), t.z()) == Block.SPRING_PAD && Items.tool(owned()) == Items.Tool.HAMMER) { nextPlace = Double.MAX_VALUE; link.send(sneak ? new ToServer.Turn(t.x(), t.y(), t.z()) : new ToServer.Use(t.x(), t.y(), t.z(), held(), bag)); return; }
         if (cw.world.get(t.x(), t.y(), t.z()) == Block.CRAFTER && sneak == (held() == Items.of(Block.CRAFTER))) { if (!laying.touches()) return; link.send(new ToServer.Use(t.x(), t.y(), t.z(), held(), bag)); nextPlace += .1; return; }
         Block at = cw.world.get(t.x(), t.y(), t.z()), mine = Items.block(held()); boolean funnel = mine == Block.FUNNEL_IN || mine == Block.FUNNEL_OUT;
         // Funnels go onto chests, so only they need no sneaking there.
@@ -397,7 +415,7 @@ public final class Main {
         String s = Ui.nice(now.name()) + (exact ? ", exact" : ""); ui.text(s, (ui.width() - Ui.width(s)) / 2, y + 22, 0xFFE9E2D2); ui.layer();
     }
     private int held() { return screen.hotbars[screen.row][screen.slot]; }
-    private void toss(int n) { if (held() != 0) link.send(new ToServer.Throw(held(), n, bag)); }
+    private void toss(int n) { if (held() != 0 && mode.touches()) link.send(new ToServer.Throw(held(), n, bag)); }
 
     private void openScreen(boolean open) { screenOpen = open; if (open) screen.open(); else { saveHotbars(); cues.closed(); } if (opt.shot == null && opt.smoke == 0) grab(!open); }
     /** Places the mouse in interface pixels. */
@@ -411,7 +429,7 @@ public final class Main {
                 if (w.length > 1 && w[1].trim().matches("\\d|10")) sounds.volume(Integer.parseInt(w[1].trim()) / 10.0); else if (w.length > 1) { console.add("Use it like this: /volume 0..10"); return; }
                 console.add("Volume " + Math.round(sounds.volume() * 10) + " of 10" + (sounds.on() ? "." : ", but there is no sound device."));
             }
-            case "/fly" -> { player.fly = !player.fly; console.add(player.fly ? "Flying." : "Walking."); }
+            case "/fly" -> { if (!mode.flies() || !mode.touches()) { console.add(mode.says); return; } player.fly = !player.fly; console.add(player.fly ? "Flying." : "Walking."); }
             case "/bob" -> { player.bob = !player.bob; console.add(player.bob ? "The view bobs while walking." : "The view stays level while walking."); }
             case "/recipe" -> { int item = Items.named(w.length > 1 ? w[1].trim() : ""); if (item == 0) console.add("There is no such item."); else { openScreen(true); screen.show(item, false); } }
             default -> link.send(new ToServer.Say(text));
@@ -428,7 +446,7 @@ public final class Main {
             return;
         }
         if (n % 7 == 6) toss(1);
-        if (n % 20 == 19) { bag = !bag; map.zoom(); say(n % 40 == 19 ? "/what" : "/give water 5"); }
+        if (n % 20 == 19) { if (mode.free()) bag = !bag; map.zoom(); say(n % 40 == 19 ? "/what" : "/give water 5"); }
         if (Items.block(held()).shapeable()) screen.families[screen.row][screen.slot] = r.nextInt(9);
         if (held() == CHISEL) { robotShapes = true; if (r.nextInt(3) == 0) shape(r.nextInt(9), 0); else if (r.nextBoolean()) shape(-1, 1); else carve(r.nextInt(3) > 0, true); if (r.nextInt(5) == 0) undo(); return; }
         robotShapes = n % 5 == 0; filled.clear();
@@ -485,10 +503,10 @@ public final class Main {
             else if (k == GLFW_KEY_X) { exact = !exact; console.add(exact ? "Exact: nothing joins or turns by itself." : "Blocks join and turn by themselves."); }
             else if (k == GLFW_KEY_ESCAPE) { if (grabbed) grab(false); else glfwSetWindowShouldClose(window, true); }
             else if (k == GLFW_KEY_F1) style = style.next();
-            else if (k == GLFW_KEY_F2) { player.fly = !player.fly; }
+            else if (k == GLFW_KEY_F2) say("/fly");
             else if (k == GLFW_KEY_F3) { tourLand = (tourLand + 1) % Landmark.Kind.values().length; link.send(new ToServer.Visit(Landmark.Kind.values()[tourLand].name())); }
             else if (k == GLFW_KEY_F4) { tourBiome = (tourBiome + 1) % Biome.values().length; link.send(new ToServer.Visit(Biome.of(tourBiome).name())); }
-            else if (k == GLFW_KEY_B) { bag = !bag; console.add(bag ? "Using what is in your bag." : "Building for free."); }
+            else if (k == GLFW_KEY_B) { if (!mode.free()) { console.add(mode.says); return; } bag = !bag; console.add(bag ? "Using what is in your bag." : "Building for free."); }
             else if (k == GLFW_KEY_G || k == GLFW_KEY_Q) toss(shift ? 16 : 1);
             else if (k == GLFW_KEY_E) openScreen(true);
             else if (k == GLFW_KEY_TAB) screen.row = Math.floorMod(screen.row + (shift ? -1 : 1), Screen.ROWS);
@@ -525,6 +543,7 @@ public final class Main {
             frame(0);
             if (System.nanoTime() > limit) throw new IllegalStateException("the view did not load within a minute");
         } while (!spawned || opt.visit != null && place.isEmpty() || !renderer.covers(player.body.x, player.body.z, opt.view) || !cw.settled());
+        console.clear(); // what was said on joining
         if (opt.blast) {
             World.Hit t = target(); if (t == null) throw new IllegalStateException("nothing in reach to put TNT on");
             int x = t.x() + t.nx(), y = t.y() + t.ny(), z = t.z() + t.nz();
