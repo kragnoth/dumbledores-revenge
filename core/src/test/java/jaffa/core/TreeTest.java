@@ -43,4 +43,11 @@ class TreeTest {
         w = small(); w.set(5, 10, 5, Block.AIR); p = dig(w, 5, 12, 5); assertEquals(1, p.size(), "without ground the bigger part stays"); assertEquals(1, p.get(0).wood().size());
         w = small(); p = dig(w, 5, 11, 5); assertEquals(5, p.get(0).wood().size(), "cut at the foot, all of it comes down");
     }
+    @Test void forgottenTreesGrowBackTheSame() {
+        for (String place : new String[]{"FOREST", "JUNGLE"}) {
+            Terrain a = new Terrain(5), b = new Terrain(5); Landmark m = a.find(place, 0, 0); int cx = m.x() >> 4, cz = m.z() >> 4; List<Chunk> first = new ArrayList<>();
+            java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean(); Thread forgets = new Thread(() -> { while (!done.get()) { b.trees.clear(); Thread.onSpinWait(); } }); forgets.start();
+            try { for (int i = 0; i < 16; i++) assertArrayEquals(a.generate(cx + i % 4, cz + i / 4).blocks, b.generate(cx + i % 4, cz + i / 4).blocks, place + " " + i); } finally { done.set(true); }
+        }
+    }
 }

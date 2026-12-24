@@ -65,7 +65,7 @@ For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch |
 ## Trees
 - Trees grow as real wood: a trunk that gets thinner, limbs, side arms and roots, each kind with its own habit. Living wood is always cut whole; the chisel does not work on it.
 - Cut the trunk and everything above it topples away from you, with its leaves and vines, and leaves its logs along the ground. Cut a limb and only that limb drops. Trunks several blocks wide fall once they are cut all the way round. Blasts fell trees too.
-- If something you built leans on the tree, the first cut only warns you; cut again to fell it.
+- If three or more blocks you built lean on the tree, the cut only warns you. Stop for a moment and cut again to fell it.
 - Leaves a player puts up stay for good.
 - `--fell SECONDS` with `--shot` takes a picture that long after cutting the nearest tall tree.
 

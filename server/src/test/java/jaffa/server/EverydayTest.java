@@ -114,4 +114,9 @@ class EverydayTest {
         for (int i = 0; i < 4; i++) s.world().set(x, y + i, z, Block.LOG); s.world().set(x + 1, y + 3, z, Block.LEAVES); give(Items.of(Block.LEAVES), 1); place(x, y + 3, z + 1, Block.LEAVES, 0);
         assertEquals(Shapes.PLACED, a.world.shape(x, y + 3, z + 1)); a.link.send(new ToServer.Break(x, y, z)); run(100); assertEquals(Block.LEAVES, a.world.get(x, y + 3, z + 1), "what a player laid stays");
     }
+
+    @Test void aTorchOnTheFrontOfAFurnaceStaysWhenItLights() throws Exception {
+        give(Items.of(Block.FURNACE), 1); give(Items.of(Block.TORCH), 1); give(LUMP, 1); give(COAL, 1); place(x, y, z, Block.FURNACE, COLD); place(x - 1, y, z, Block.TORCH, Fittings.of(Block.TORCH, 2)); assertEquals(Block.TORCH, a.world.get(x - 1, y, z));
+        stow(LUMP, 1, true); stow(COAL, 1, true); run(5); assertTrue(lit()); assertEquals(Block.TORCH, a.world.get(x - 1, y, z)); run(Items.SMELT_TICKS * 8 + 10); assertFalse(lit()); assertEquals(Block.TORCH, a.world.get(x - 1, y, z)); assertEquals(0, total(Items.of(Block.TORCH)));
+    }
 }
