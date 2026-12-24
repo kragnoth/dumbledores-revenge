@@ -42,16 +42,21 @@ public final class Digging {
             case SHAFT, GEARBOX, CHAIN_DRIVE, MOTOR, PRESS, CRUSHING_WHEEL, CRAFTER, FUNNEL_IN, FUNNEL_OUT -> Matter.METALWORK;
             case STONE, COBBLESTONE, COAL_ORE, SANDSTONE, MARBLE, ROOF_TILE, AMBER_STONE, SHALE, LIMESTONE, CLAYSTONE -> Matter.ROCK;
             case IRON_ORE, BASALT, METEOR, RUNE -> Matter.HARD_ROCK; case OBSIDIAN -> Matter.OBSIDIAN;
+            case FURNACE, COPPER_ORE, TIN_ORE -> Matter.ROCK;
+            case DIAMOND_ORE -> Matter.HARD_ROCK;
+            case DOOR, BED -> Matter.JOINERY;
+            case LADDER -> Matter.WOODWORK;
+            case TORCH, LANTERN, GLASS -> Matter.PLANT; // one blow with anything
         };
     }
 
     /**
      * Blows needed, or 0 if it never breaks.
-     * @param tier 0 for none, 1 wood, 2 stone, 3 iron, as in {@link Items#tier}
+     * @param tier 0 for none, 1 wood, 2 stone, 3 iron and bronze, 4 diamond, which takes a third fewer blows than iron, as in {@link Items#tier}
      */
     public static int swings(Block b, Tool tool, int tier) {
         Matter m = matter(b); int hand = m.swings[0]; if (!m.suits(tool)) return hand;
-        int right = m.swings[Math.max(0, Math.min(m.swings.length - 1, tier))]; return tool == m.tool ? right : (hand + right) / 2;
+        int right = m.swings[Math.max(0, Math.min(m.swings.length - 1, tier))]; if (tier > 3) right = (2 * right + 1) / 3; return tool == m.tool ? right : (hand + right) / 2;
     }
     /** Seconds until it breaks, endless if it never does. */
     public static double seconds(Block b, Tool tool, int tier) { int n = swings(b, tool, tier); return n == 0 ? Double.POSITIVE_INFINITY : n * SWING; }

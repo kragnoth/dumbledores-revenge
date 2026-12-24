@@ -30,7 +30,8 @@ final class Hover {
         Farming.Plant plant = b == Block.CROP || b == Block.TRELLIS ? Farming.plant(cw.world.note(t.x(), t.y(), t.z())) : null; if (b == Block.CROP && plant != null) out.set(0, Ui.nice(plant.name())); if (b == Block.TRELLIS && plant != null) out.add(Ui.nice(plant.name()));
         if (b.crop() || b == Block.TRELLIS && plant != null) { int left = cw.world.stage(t.x(), t.y(), t.z()); out.add(left == 0 ? "ripe" : "growing, " + (Farming.STEPS - left + 1) + " of " + (Farming.STEPS + 1)); }
         if (b.farmland()) out.add(b == Block.WET_FARMLAND ? "wet" : "dry, wants water within " + Farming.DAMP + " blocks");
-        if (kind == Block.CHEST) out.add("right click to open");
+        if (kind == Block.CHEST || kind == Block.FURNACE || kind == Block.DOOR) out.add("right click to open");
+        if (kind == Block.BED) out.add("right click to come back here");
         if (m != null && (m.kind == Block.FUNNEL_IN || m.kind == Block.FUNNEL_OUT)) {
             int side = Funnels.faces(cw.world, t.x(), t.y(), t.z(), m.kind); int[] f = side < 0 ? null : Funnels.SIDES[side];
             out.add(f == null ? "put it against a chest" : (m.kind == Block.FUNNEL_IN ? "fills the " : "empties the ") + Ui.nice(cw.world.get(t.x() + f[0], t.y() + f[1], t.z() + f[2]).name()));

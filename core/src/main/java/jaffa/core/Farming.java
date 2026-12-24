@@ -61,7 +61,7 @@ public final class Farming {
     /** Open to the sky, through leaves if need be, or close to something that glows. */
     public static boolean lit(World w, int x, int y, int z) {
         int up = y + 1; while (up < Chunk.HEIGHT && !w.get(x, up, z).opaque()) up++; if (up >= Chunk.HEIGHT) return true;
-        for (int dy = -GLOW; dy <= GLOW; dy++) for (int dz = -GLOW; dz <= GLOW; dz++) for (int dx = -GLOW; dx <= GLOW; dx++) if (w.get(x + dx, y + dy, z + dz).light >= 9) return true;
+        for (int dy = -GLOW; dy <= GLOW; dy++) for (int dz = -GLOW; dz <= GLOW; dz++) for (int dx = -GLOW; dx <= GLOW; dx++) if (Fittings.light(w.get(x + dx, y + dy, z + dz), w.shape(x + dx, y + dy, z + dz)) >= 9) return true;
         return false;
     }
     /** Seconds a step takes on average. Wheat likes it warm and wet; barley puts up with cold and dry land. */

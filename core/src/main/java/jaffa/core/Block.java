@@ -32,9 +32,12 @@ public enum Block {
     SHALE("shale", 3), LIMESTONE("limestone", 3), CLAYSTONE("claystone", 2.5f), GRAVEL("gravel", .8f),
     // Soil and what grows on it. See Farming.
     FARMLAND("farmland", "dirt", "dirt", 1), WET_FARMLAND("farmland_wet", "dirt", "dirt", 1), WHEAT_CROP("wheat_crop_0", 0, CROSS, NONE), BARLEY_CROP("barley_crop_0", 0, CROSS, NONE),
-    /** any {@link Farming.Plant} in a field or wild */ CROP("crop_cabbage_0", 0, CROSS, NONE), TRELLIS("trellis", 0, CROSS, NONE);
+    /** any {@link Farming.Plant} in a field or wild */ CROP("crop_cabbage_0", 0, CROSS, NONE), TRELLIS("trellis", 0, CROSS, NONE),
+    // Which way they stand, halves, open and lit are in the shape, see Fittings.
+    FURNACE("cobblestone", 3.5f), TORCH("torch", FITTING, 14), LANTERN("lantern", FITTING, 15), DOOR("door", 2, FITTING, NONE), LADDER("ladder", 1, FITTING, NONE), BED("bed", 1, FITTING, NONE), GLASS("glass", .3f),
+    COPPER_ORE("copper_ore", 3), TIN_ORE("tin_ore", 3), DIAMOND_ORE("diamond_ore", 4);
 
-    public enum Shape { CUBE, LIQUID, /** two crossed cards */ CROSS, /** flat on water */ PAD, /** flat against walls */ VINE, /** drawn as a moving model, see {@link Gears} */ MACHINE }
+    public enum Shape { CUBE, LIQUID, /** two crossed cards */ CROSS, /** flat on water */ PAD, /** flat against walls */ VINE, /** drawn as a moving model, see {@link Gears} */ MACHINE, /** fixed to something, see {@link Fittings} */ FITTING }
     /** Which biome colour is mixed in. */
     public enum Tint { NONE, GRASS, FOLIAGE, WATER }
 
@@ -60,10 +63,10 @@ public enum Block {
     public static Block of(int id) { return ALL[id]; }
     public byte id() { return (byte) ordinal(); }
     /** Stops movement. */
-    public boolean solid() { return shape == CUBE && this != AIR || shape == MACHINE; }
+    public boolean solid() { return shape == CUBE && this != AIR || shape == MACHINE || this == DOOR || this == BED; }
     public boolean machine() { return shape == MACHINE; }
     /** Fully hides whatever is behind it and stops light. */
-    public boolean opaque() { return solid() && !leafy() && shape != MACHINE; }
+    public boolean opaque() { return solid() && !leafy() && shape == CUBE && this != GLASS; }
     public boolean leafy() { return solid() && side.endsWith("leaves"); }
     public boolean liquid() { return shape == LIQUID; }
     /** The liquid this is a part of (WATER, LAVA, OIL, BLOOD), or AIR. */
@@ -81,12 +84,12 @@ public enum Block {
     /** Can be pointed at. */
     public boolean target() { return this != AIR && !liquid(); }
     /** Can be built over. */
-    public boolean replaceable() { return !solid() && this != TRELLIS; }
+    public boolean replaceable() { return !solid() && shape != FITTING && this != TRELLIS; }
     /** Lies only on something, and falls when that goes. */
     public boolean loose() { return this == SAND || this == GRAVEL; }
     /** Can be built and cut in other shapes than a whole block. */
     public boolean shapeable() {
-        return shape == CUBE && !leafy() && switch (this) { case AIR, BEDROCK, TNT, CACTUS, COAL_ORE, IRON_ORE, AMBER_STONE, METEOR, RUNE, CHEST, CONGEALED_SLIME, FARMLAND, WET_FARMLAND -> false; default -> true; };
+        return shape == CUBE && !leafy() && switch (this) { case AIR, BEDROCK, TNT, CACTUS, COAL_ORE, IRON_ORE, AMBER_STONE, METEOR, RUNE, CHEST, CONGEALED_SLIME, FURNACE, GLASS, COPPER_ORE, TIN_ORE, DIAMOND_ORE, FARMLAND, WET_FARMLAND -> false; default -> true; };
     }
     public boolean farmland() { return this == FARMLAND || this == WET_FARMLAND; }
     public boolean crop() { return this == WHEAT_CROP || this == BARLEY_CROP || this == CROP; }
