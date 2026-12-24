@@ -34,6 +34,7 @@ R = {k: [rgb(c) for c in v.split()] for k, v in {
  "glove": "#3A2415 #56381F #74502E #8E6740 #AD8658", "linen": "#6F6A58 #9A937B #BDB59A #D2CBB2 #E6E0CC",
  "wooden": "#5A3E1C #96713A #B98F4F #CDA765 #DEBE82", "chipped": "#2F2C2A #5C5652 #827B76 #A19A94 #BDB6AF", "wrought": "#161B24 #465364 #8193A6 #BACAD8 #F6FBFF", "gem": "#0A3E4C #1F8798 #4FCBD6 #A4F0F0 #FFFFFF",
  "redwood_end": "#5A2618 #8A4630 #AE6844 #C28460 #D6A27C", "silver_end": "#77766C #A3A194 #C9C7B8 #DDDBCE #F1EFE6", "great_end": "#3A2616 #64452A #87633E #A27E52 #BE9A6C",
+ "frame": "#23272B #4A5157 #757E84 #A0A9AC #D2D9D9",
  "ash": "#4A2E14 #7A5226 #96683A #AE8250 #C49A66", "oak": "#33200F #5C3A1C #7A5028 #966838 #B08048", "dusk": "#22182C #44304E #5E4568 #7A5E84 #97799E", "cord": "#4F4534 #B7A684 #E6DAB8",
  "wool": "#A79C8C #C9C0B0 #E2DBCD #F1ECE2 #FFFFFF",
  "meteor": "#1A1210 #33231E #4E382F #6B5042 #8A6B58"}.items()}
@@ -513,10 +514,22 @@ def motor():
     for y in range(6, 26, 4): img[y, 6:26] = b[3]; img[y+1, 6:26] = b[2]; img[y+2, 6:26] = b[0]
     return img
 def crusher():
-    a = planks(); a[a == 4] = 3
-    img = paint(a, R["steel"]).copy(); s = R["steel"]
-    for y in (5, 16, 26):
-        for x in (4, 15, 27): img[y:y+2, x:x+2] = s[4]; img[y+2, x:x+2] = s[0]
+    """Seen from any side: two toothed rollers in a steel frame."""
+    s = R["frame"]; img = np.zeros((N, N, 3), np.uint8); img[:] = s[2]; br = R["brass"]
+    for k in range(3): img[k, k:N-k] = img[k:N-k, k] = s[(4, 3, 0)[k]]; img[N-1-k, k:N-k] = img[k:N-k, N-1-k] = s[(0, 1, 0)[k]]
+    img[5:27, 5:27] = rgb("#14110F")
+    yy, xx = np.mgrid[:N, :N]
+    for x0, sh in ((9.5, 0), (21.5, 2)):      # two rollers whose teeth mesh in the middle
+        for y in range(5, 27):
+            tooth = (y + sh) % 4 < 2; w = 5 if tooth else 3
+            for x in range(N):
+                d = x - x0
+                if abs(d) <= w and 5 <= x < 27: img[y, x] = s[4] if d < -w + 2 else s[3] if d < -.5 else s[2] if d < w - 1.5 else s[1]
+            if not tooth and (y + sh) % 4 == 3:
+                for x in range(N):
+                    if abs(x - x0) <= 3 and 5 <= x < 27: img[y, x] = s[0]
+    img[5, 5:27] = s[0]
+    for y in (3, 28): img[y, 12:20] = br[3 if y == 3 else 1]
     return img
 def crafter():
     img = machine("gear", "brass").copy(); d = rgb("#1B1714"); b = R["brass"]
