@@ -417,4 +417,14 @@ class GameServerTest {
             a.link.send(new ToServer.Break(x, y, z)); run(s, 1, a); assertEquals(Block.AIR, a.world.get(x, y + 1, z), "goes with its soil");
         }
     }
+    @Test void aHoeMakesNoSoilAndBuildingOverACropLosesNothing() throws Exception {
+        int hoe = Items.of(Items.Material.WOODEN_HOE), seeds = Items.of(Items.Material.BARLEY_SEEDS);
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int x = a.x() + 2, y = a.y() + 3, z = a.z(); World w = s.world();
+            w.set(x, y, z, Block.DIRT, 0x0F); a.link.send(new ToServer.Use(x, y, z, hoe, false)); run(s, 1, a); assertEquals(Block.DIRT, w.get(x, y, z), "half a block is no field");
+            w.set(x, y, z, Block.DIRT); a.link.send(new ToServer.Use(x, y, z, hoe, false)); a.link.send(new ToServer.Use(x, y, z, seeds, false)); run(s, 1, a); assertEquals(Block.BARLEY_CROP, w.get(x, y + 1, z));
+            a.link.send(new ToServer.Place(x, y + 1, z, Block.PLANKS.id())); run(s, 1, a); assertEquals(Block.PLANKS, w.get(x, y + 1, z));
+            assertEquals(1, s.drops().stream().filter(d -> d.item == seeds).mapToInt(d -> d.count).sum() + a.bag.getOrDefault(seeds, 0), "the seed comes back");
+        }
+    }
 }
