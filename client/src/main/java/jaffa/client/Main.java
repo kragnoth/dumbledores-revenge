@@ -24,7 +24,7 @@ public final class Main {
      *  With smoke set, it plays the normal loop in a hidden window for that many seconds, digging and building by itself. */
     private static final class Options {
         String world = "world"; long seed = new Random().nextLong(); int view = 10; Style style = Style.PS2;
-        Path shot; String visit; double[] at; boolean blast, fell, swing; String hold; int page, shape = -1; String screen, say; double after = 0, smoke = 0;
+        Path shot; String visit; double[] at; boolean blast, fell, swing; String hold; int page, shape = -1; String screen, say; Mode mode; double after = 0, smoke = 0;
         Options(String[] args) {
             for (int i = 0; i < args.length; i++) switch (args[i]) {
                 case "--world" -> world = args[++i];
@@ -42,10 +42,13 @@ public final class Main {
                 case "--page" -> page = Integer.parseInt(args[++i]);
                 case "--shape" -> shape = Integer.parseInt(args[++i]) - 1;
                 case "--screen" -> screen = args[++i];
+                case "--mode" -> { mode = Mode.named(args[++i]); if (mode == null) throw new IllegalArgumentException("modes are creative, survival and spectator"); }
                 case "--say" -> say = args[++i];
                 case "--smoke" -> smoke = Double.parseDouble(args[++i]);
                 default -> throw new IllegalArgumentException("unknown option " + args[i] + " (see README.md)");
             }
+            // Hidden runs play for free unless they ask for something else.
+            if (mode == null && (shot != null || smoke > 0)) mode = Mode.CREATIVE;
             if (!world.matches("[A-Za-z0-9_-]+")) throw new IllegalArgumentException("world names may use letters, digits, - and _");
         }
     }
@@ -62,7 +65,7 @@ public final class Main {
         this.opt = opt; style = opt.style;
         server = new GameServer(Path.of("saves", opt.world), opt.seed);
         Link.Pair pair = Link.pair(); link = pair.client(); server.connect(pair.server());
-        link.send(new ToServer.Join("player", opt.view)); screen = new Screen(loadHotbars(), link::send); for (int r = 0; r < Screen.ROWS; r++) System.arraycopy(savedFamilies[r], 0, screen.families[r], 0, Screen.COLUMNS);
+        link.send(new ToServer.Join("player", opt.view)); if (opt.mode != null) link.send(new ToServer.Say("/" + opt.mode.name().toLowerCase(Locale.ROOT))); screen = new Screen(loadHotbars(), link::send); for (int r = 0; r < Screen.ROWS; r++) System.arraycopy(savedFamilies[r], 0, screen.families[r], 0, Screen.COLUMNS);
     }
 
     public static void main(String[] args) throws IOException {
@@ -182,6 +185,8 @@ public final class Main {
         renderer.minimap(map, fresh, player.yaw, x + " " + (int) Math.floor(player.body.y) + " " + z, c == null ? "" : Ui.nice(Biome.of(c.biomes[(z & 15) << 4 | x & 15]).name()));
         if (held() != lastHeld) { lastHeld = held(); heldAt = now; }
         if (now - heldAt < 2 && held() != 0) { String s = Ui.nice(Items.name(held())) + (family() == Placing.Family.BLOCK || !Items.block(held()).shapeable() ? "" : " " + Ui.nice(family().name())) + (bag ? "" : " (free)") + (laying.mode == Laying.Mode.AUTO ? "" : ", " + laying.mode.name().toLowerCase(Locale.ROOT)); ui.text(s, (ui.width() - Ui.width(s)) / 2, ui.height() - 38, 0xFFFFFFFF); }
+        // Survival is the usual thing and needs no sign.
+        if (mode != Mode.SURVIVAL) { String s = Ui.nice(mode.name()); ui.text(s, mode.touches() ? ui.width() / 2 - 106 - Ui.width(s) : (ui.width() - Ui.width(s)) / 2, ui.height() - 16, 0xFFFFC24A); }
         if (shaping()) chooser(ui);
         console.draw(ui, now);
     }
@@ -426,7 +431,7 @@ public final class Main {
             return;
         }
         if (n % 7 == 6) toss(1);
-        if (n % 20 == 19) { if (mode == Mode.CREATIVE) bag = !bag; map.zoom(); say(n % 40 == 19 ? "/what" : "/give water 5"); }
+        if (n % 20 == 19) { if (mode.free()) bag = !bag; map.zoom(); say(n % 40 == 19 ? "/what" : "/give water 5"); }
         if (Items.block(held()).shapeable()) screen.families[screen.row][screen.slot] = r.nextInt(9);
         if (held() == CHISEL) { robotShapes = true; if (r.nextInt(3) == 0) shape(r.nextInt(9), 0); else if (r.nextBoolean()) shape(-1, 1); else carve(r.nextInt(3) > 0, true); if (r.nextInt(5) == 0) undo(); return; }
         robotShapes = n % 5 == 0; filled.clear();
@@ -486,7 +491,7 @@ public final class Main {
             else if (k == GLFW_KEY_F2) say("/fly");
             else if (k == GLFW_KEY_F3) { tourLand = (tourLand + 1) % Landmark.Kind.values().length; link.send(new ToServer.Visit(Landmark.Kind.values()[tourLand].name())); }
             else if (k == GLFW_KEY_F4) { tourBiome = (tourBiome + 1) % Biome.values().length; link.send(new ToServer.Visit(Biome.of(tourBiome).name())); }
-            else if (k == GLFW_KEY_B) { if (mode != Mode.CREATIVE) { console.add(mode.says); return; } bag = !bag; console.add(bag ? "Using what is in your bag." : "Building for free."); }
+            else if (k == GLFW_KEY_B) { if (!mode.free()) { console.add(mode.says); return; } bag = !bag; console.add(bag ? "Using what is in your bag." : "Building for free."); }
             else if (k == GLFW_KEY_G || k == GLFW_KEY_Q) toss(shift ? 16 : 1);
             else if (k == GLFW_KEY_E) openScreen(true);
             else if (k == GLFW_KEY_TAB) screen.row = Math.floorMod(screen.row + (shift ? -1 : 1), Screen.ROWS);
@@ -523,6 +528,7 @@ public final class Main {
             frame(0);
             if (System.nanoTime() > limit) throw new IllegalStateException("the view did not load within a minute");
         } while (!spawned || opt.visit != null && place.isEmpty() || !renderer.covers(player.body.x, player.body.z, opt.view) || !cw.settled());
+        console.clear(); // what was said on joining
         if (opt.blast) {
             World.Hit t = target(); if (t == null) throw new IllegalStateException("nothing in reach to put TNT on");
             int x = t.x() + t.nx(), y = t.y() + t.ny(), z = t.z() + t.nz();
@@ -531,7 +537,7 @@ public final class Main {
         if (opt.fell) fellNearest(still);
         if (opt.page < 0) bag = true; else screen.row = opt.page % Screen.ROWS;
         if (opt.shape >= 0) { robotShapes = true; screen.slot = 8; screen.families[screen.row][8] = opt.shape % 9; }
-        if (opt.say != null) say(opt.say);
+        if (opt.say != null) for (String line : opt.say.split(";")) say(line.trim());
         if (opt.screen != null) { openScreen(true); screen.show(Items.named(opt.screen), false); }
         if (opt.hold != null) screen.hotbars[screen.row][screen.slot] = Items.named(opt.hold);
         strike(0, false);

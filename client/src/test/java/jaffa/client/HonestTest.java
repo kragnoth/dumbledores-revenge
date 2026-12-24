@@ -76,6 +76,7 @@ class HonestTest {
         }
     }
 
+    @Test void onlyCreativeBuildsForFree() { for (Mode m : Mode.values()) assertEquals(m == Mode.CREATIVE, m.free()); assertTrue(Mode.SURVIVAL.says.contains("/creative")); }
     @Test void aGhostGoesThroughWallsAndNothingMovesIt() {
         World w = land(1); Player p = new Player(); p.ghost = p.fly = true; p.body.x = p.body.z = .5; p.body.y = 10; p.yaw = 90; Player.Wish go = new Player.Wish(1, 0, false, false, false); boolean inside = false;
         for (int i = 0; i < 120; i++) { p.update(w, go, 1 / 60.0); inside |= p.eyesIn(w).solid(); } assertTrue(p.body.x > 20); assertTrue(inside); assertEquals(10, p.body.y, 1e-9); p.push(new ToClient.Explosion(1, p.body.x, 9, p.body.z, 4)); assertEquals(0, p.body.vy, 1e-9);

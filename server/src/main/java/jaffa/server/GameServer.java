@@ -38,6 +38,7 @@ public final class GameServer implements AutoCloseable {
     private final Fluids fluids = new Fluids(world, this::pour);
     private final Terrain terrain;
     private final Storage storage;
+    private final Sky sky = new Sky();
     private final Queue<Session> joining = new ConcurrentLinkedQueue<>();
     private final List<Session> sessions = new ArrayList<>();
     private final List<Drop> drops = new ArrayList<>();
@@ -62,7 +63,7 @@ public final class GameServer implements AutoCloseable {
     public GameServer(Path folder, long seedIfNew) throws IOException {
         storage = new Storage(folder);
         terrain = new Terrain(storage.seed(seedIfNew));
-        storage.loadMachines(gears, drops, chests); gears.changed.clear(); furnaces = storage.loadFurnaces();
+        storage.loadMachines(gears, drops, chests); gears.changed.clear(); sky.load(storage.loadSky()); furnaces = storage.loadFurnaces();
     }
 
     /** Safe to call from any thread. */
@@ -99,6 +100,7 @@ public final class GameServer implements AutoCloseable {
         for (Gears.Part p : gears.changed) tell(p);
         gears.changed.clear();
         streamChunks();
+        if (sky.tick(random, sessions.stream().filter(s -> s.name != null).map(s -> new double[]{s.x, s.z}).toList())) for (Session s : sessions) s.link.send(sky.message());
         if (++ticks % AUTOSAVE_TICKS == 0) save();
     }
 
@@ -188,7 +190,7 @@ public final class GameServer implements AutoCloseable {
                 double[] p = storage.loadPlayer(s.name);
                 if (p == null) p = spawn();
                 s.x = p[0]; s.y = p[1]; s.z = p[2]; s.yaw = (float) p[3]; s.pitch = (float) p[4];
-                s.link.send(new ToClient.Welcome(s.id, s.x, s.y, s.z, s.yaw, s.pitch)); showBag(s); s.link.send(new ToClient.Mode(s.mode)); s.footing.reset(s.x, s.y, s.z, now());
+                s.link.send(new ToClient.Welcome(s.id, s.x, s.y, s.z, s.yaw, s.pitch)); showBag(s); s.link.send(sky.message()); s.link.send(new ToClient.Mode(s.mode)); note(s, s.mode.says); s.footing.reset(s.x, s.y, s.z, now());
             }
             // Speed, and jumps past a wall in one step, are still trusted; check them here before allowing strangers to connect.
             case ToServer.Move m -> {
@@ -314,7 +316,7 @@ public final class GameServer implements AutoCloseable {
     }
 
     /** Every command, for /help and for completing them while typing. */
-    public static final List<String> COMMANDS = List.of("/help", "/what (names the structure)", "/give ITEM COUNT", "/tp X Y Z", "/visit PLACE", "/where", "/seed", "/fly", "/recipe ITEM", "/clear", "/home (to your bed)", "/creative", "/survival", "/spectator");
+    public static final List<String> COMMANDS = List.of("/help", "/what (names the structure)", "/give ITEM COUNT", "/tp X Y Z", "/visit PLACE", "/where", "/seed", "/fly", "/recipe ITEM", "/time (or set HOUR, stop, run)", "/weather rain (or clear, off, on)", "/clear", "/home (to your bed)", "/creative", "/survival", "/spectator");
     private void say(Session s, String text) throws IOException {
         if (text.length() > 200) return;
         if (!text.startsWith("/")) { for (Session o : sessions) if (o.name != null) note(o, s.name + ": " + text); return; }
@@ -333,6 +335,7 @@ public final class GameServer implements AutoCloseable {
                 case "/visit" -> { String place = w[1].toUpperCase(Locale.ROOT); if (!visit(s, place)) note(s, "No such place. Try volcano, sea_pagoda, swamp or jungle."); }
                 case "/where" -> note(s, String.format(Locale.ROOT, "%.0f %.0f %.0f, %s", s.x, s.y, s.z, terrain.biome((int) Math.floor(s.x), (int) Math.floor(s.z)).name().toLowerCase(Locale.ROOT).replace('_', ' ')));
                 case "/what", "/wits" -> whatIsThat(s);
+                case "/time", "/weather" -> note(s, sky.command(w, random, s.x, s.z));
                 case "/home" -> home(s);
                 case "/seed" -> note(s, "Seed " + terrain.seed);
                 case "/clear" -> { s.bag.clear(); showBag(s); note(s, "Your bag is empty now."); }
@@ -909,7 +912,7 @@ public final class GameServer implements AutoCloseable {
         List<Drop> lying = new ArrayList<>(drops);
         for (Fall f : falls) { int[] y = loot(f.block, f.shape); if (y != null) lying.add(still(y[0], y[1], f.body.x, f.body.y, f.body.z)); }
         for (Felled f : felled) for (var e : f.eighths.entrySet()) { double[] at = free(f.spots.get(0)); if (e.getValue() >= 8) lying.add(still(Items.of(e.getKey()), e.getValue() / 8, at[0], at[1], at[2])); if (e.getValue() % 8 > 0) lying.add(still(Items.pieces(e.getKey()), e.getValue() % 8, at[0], at[1], at[2])); }
-        storage.saveMachines(gears, lying, chests); storage.saveFurnaces(furnaces);
+        storage.saveMachines(gears, lying, chests); storage.saveFurnaces(furnaces); storage.saveSky(sky.save());
         for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.mode, s.bed, s.x, s.y, s.z, s.yaw, s.pitch);
     }
 

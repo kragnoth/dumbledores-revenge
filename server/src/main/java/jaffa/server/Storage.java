@@ -36,6 +36,9 @@ final class Storage {
         return ifNew;
     }
 
+    Properties loadSky() throws IOException { return read(dir.resolve("sky.properties")); }
+    void saveSky(Properties p) throws IOException { write(dir.resolve("sky.properties"), p); }
+
     Chunk loadChunk(int cx, int cz) throws IOException {
         Path f = chunkFile(cx, cz);
         if (!Files.exists(f)) return null;
@@ -108,8 +111,8 @@ final class Storage {
         return bag;
     }
 
-    /** Creative for new players and for those saved before there were modes. */
-    jaffa.core.Mode loadMode(String name) throws IOException { jaffa.core.Mode m = jaffa.core.Mode.named(read(playerFile(name)).getProperty("mode")); return m == null ? jaffa.core.Mode.CREATIVE : m; }
+    /** Survival for new players, creative for those saved before there were modes. */
+    jaffa.core.Mode loadMode(String name) throws IOException { if (!Files.exists(playerFile(name))) return jaffa.core.Mode.SURVIVAL; jaffa.core.Mode m = jaffa.core.Mode.named(read(playerFile(name)).getProperty("mode")); return m == null ? jaffa.core.Mode.CREATIVE : m; }
 
     void savePlayer(String name, java.util.Map<Integer, Integer> bag, jaffa.core.Mode mode, int[] bed, double... v) throws IOException {
         Properties p = new Properties(); p.setProperty("mode", mode.name());

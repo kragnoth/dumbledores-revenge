@@ -44,8 +44,8 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 
 Options: `--world NAME --seed N --view 3..16 --style ps2|n64|3ds`.
 For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch | --visit VOLCANO] [--blast SECONDS]`; `--wait SECONDS` lets the world run first, `--page N` picks a hotbar (-1 uses the bag),
-`--screen ITEM` opens the inventory on it, `--say LINE` types something.
-`--smoke SECONDS` plays by itself, hidden.
+`--screen ITEM` opens the inventory on it, `--say LINE` types something (several lines with `;` between them).
+`--smoke SECONDS` plays by itself, hidden. `--mode survival` starts in that mode; hidden runs are creative without it.
 
 `--shape 1..9` holds C with that shape in a picture.
 
@@ -101,12 +101,18 @@ Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the r
 
 ## Game modes
 `/creative`, `/survival` and `/spectator`. Each player has their own; the server keeps it, saves it and enforces it. The bag stays the same in all of them.
-- **Creative**: build for free or from the bag, fly, `/give`. New players start here.
-- **Survival**: only from the bag, no flying, no `/give`. Digging takes its real time.
+- **Creative**: blocks break at once, build for free or from the bag (B), fly, `/give`. Players saved before there were modes are here.
+- **Survival**: new players start here. Only from the bag, no flying, no `/give`. Digging takes its real time.
 - **Spectator**: flies through everything, touches nothing and has no hand. Leaving it inside a block puts you in the nearest free place.
 - The server never refuses a dig that comes too early, it only lets it wait (`Toil`). It puts back who stays in the air for 5 seconds without getting lower, or goes on through solid blocks (`Footing`).
 
-Commands: `/creative /survival /spectator /help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /bob /volume 0..10 /clear /home` (`/clear` empties your bag, `/bob` turns the swaying view off or on).
+Commands: `/creative /survival /spectator /help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /time /weather /bob /volume 0..10 /clear /home` (`/clear` empties your bag, `/bob` turns the swaying view off or on).
+
+## Sky
+A day takes 20 minutes and starts at eight in the morning. `/time` tells the hour, `/time set dusk` or `/time set 18:30` changes it, `/time stop` and `/time run` hold and free the clock.
+Rain is a dark wall that comes over the horizon and walks across the land; it falls as snow in snowy land and as blown dust in the desert.
+`/weather rain` calls one from nearby, `/weather rain now` puts it overhead, `/weather clear` ends it, `/weather off` and `/weather on` switch weather for the world.
+Only the light of the open sky follows the time. `core/Sky.java` has the rules, `client/Heaven.java` the looks.
 
 ## Water and lava
 Water runs 7 blocks, lava 3 and slower. Streams drain when their spring is built over. Two springs side by side make a third.
@@ -150,4 +156,4 @@ version, other players need drawing, and the server must start checking movement
 
 ## Not in yet
 Power limits for machines. Next: see `agents/BOARD.md`.
-Mobs, day and night, other worlds, online play.
+Mobs, other worlds, online play.

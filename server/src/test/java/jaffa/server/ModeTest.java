@@ -26,12 +26,20 @@ class ModeTest {
 
     @Test void theModeBelongsToThePlayerAndIsKept() throws Exception {
         try (GameServer s = new GameServer(dir, 42)) {
-            var a = on(s, "a"); var b = new GameServerTest.Fake(s, "b"); run(s, 2, a, b); assertEquals(Mode.CREATIVE, a.mode); say(s, a, "/give stone 5", "/survival"); assertEquals(Mode.SURVIVAL, a.mode); b.read(); assertEquals(Mode.CREATIVE, b.mode); assertEquals(Map.of(STONE, 5), a.bag);
+            var a = on(s, "a"); var b = new GameServerTest.Fake(s, "b", null); run(s, 2, a, b); assertEquals(Mode.CREATIVE, a.mode); say(s, a, "/give stone 5"); say(s, a, "/spectator"); assertEquals(Mode.SPECTATOR, a.mode); b.read(); assertEquals(Mode.SURVIVAL, b.mode); assertEquals(Map.of(STONE, 5), a.bag);
         }
         try (GameServer s = new GameServer(dir, 42)) {
-            var a = new GameServerTest.Fake(s, "a"); var b = new GameServerTest.Fake(s, "b"); run(s, 2, a, b); assertEquals(Mode.SURVIVAL, a.mode); assertEquals(Mode.CREATIVE, b.mode); assertEquals(Map.of(STONE, 5), a.bag);
-            for (String m : new String[]{"/spectator", "/creative", "/survival", "/spectator", "/survival"}) { say(s, a, m); assertEquals(Map.of(STONE, 5), a.bag, "the bag stays as it is"); }
+            var a = new GameServerTest.Fake(s, "a", null); var b = new GameServerTest.Fake(s, "b", null); run(s, 2, a, b); assertEquals(Mode.SPECTATOR, a.mode); assertEquals(Mode.SURVIVAL, b.mode); assertEquals(Map.of(STONE, 5), a.bag);
+            for (String m : new String[]{"/spectator", "/creative", "/survival", "/spectator", "/survival"}) { say(s, a, m); assertEquals(Map.of(STONE, 5), a.bag, "the bag stays as it is"); assertEquals(a.mode.says, a.notes.getLast()); }
         }
+    }
+    @Test void newPlayersStartInSurvivalAndOldOnesKeepCreativeAndAllAreTold() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            var a = new GameServerTest.Fake(s, "new", null); run(s, 2, a); assertEquals(Mode.SURVIVAL, a.mode); assertEquals(List.of(Mode.SURVIVAL.says), a.notes);
+            assertTrue(Mode.SURVIVAL.says.contains("/creative")); assertTrue(Mode.CREATIVE.says.contains("/survival"));
+        }
+        java.nio.file.Path file = dir.resolve("players/new.properties"); java.nio.file.Files.write(file, java.nio.file.Files.readAllLines(file).stream().filter(l -> !l.startsWith("mode")).toList());
+        try (GameServer s = new GameServer(dir, 42)) { var a = new GameServerTest.Fake(s, "new", null); run(s, 2, a); assertEquals(Mode.CREATIVE, a.mode); assertEquals(List.of(Mode.CREATIVE.says), a.notes); }
     }
     @Test void tooFastDiggingGainsNothing() throws Exception {
         try (GameServer s = new GameServer(dir, 42)) {
@@ -122,7 +130,7 @@ class ModeTest {
             a.link.send(new ToServer.Use(x - 2, y, z - 2, water, false)); run(s, 1, a); assertEquals(builds || !touches || !owns, at(s, -2, 0, -2) == Block.WATER, at + ": empties a bucket"); if (pays) { now.remove(water); now.put(bucket, 1); } assertEquals(now, a.bag, at);
             // Opening things costs nothing, but a spectator cannot.
             a.link.send(new ToServer.Use(x + 2, y, z - 2, 0, false)); run(s, 1, a); assertEquals(touches, (s.world().shape(x + 2, y + 1, z - 2) & Fittings.OPEN) != 0, at + ": opens a door");
-            a.link.send(new ToServer.Use(x + 2, y, z - 3, 0, false)); a.link.send(new ToServer.Stow(x + 2, y, z - 3, coal, 64, true)); run(s, 1, a); assertEquals(touches, a.furnace != null && a.furnace.open(), at); if (touches) { assertEquals(owns ? 3 : 0, a.furnace.counts()[1], at + ": no more coal than there is"); now.remove(coal); } assertEquals(now, a.bag, at);
+            a.link.send(new ToServer.Use(x + 2, y, z - 3, 0, false)); run(s, 1, a); assertEquals(touches, a.furnace != null && a.furnace.open(), at); a.link.send(new ToServer.Stow(x + 2, y, z - 3, coal, 64, true)); run(s, 1, a); if (touches) { assertEquals(owns ? 3 : 0, a.furnace.counts()[1], at + ": no more coal than there is"); now.remove(coal); } assertEquals(now, a.bag, at);
             a.link.send(new ToServer.Stow(x + 2, y, z - 3, coal, 64, false)); run(s, 1, a); if (touches && owns) now.put(coal, 3); assertEquals(now, a.bag, at);
             // Dug again at once: both halves of the door are gone, and one door comes back at most.
             a.link.send(new ToServer.Break(x + 2, y + 1, z + 2)); run(s, 30, a); assertEquals(Block.AIR, at(s, 2, 0, 2), at); int doors = a.bag.getOrDefault(door, 0) + s.drops().stream().filter(d -> d.item == door).mapToInt(d -> d.count).sum(); if (mode != Mode.CREATIVE) assertEquals(owns ? 1 : 0, doors, at);
@@ -130,8 +138,8 @@ class ModeTest {
     }
     @Test void onlyLivingWoodFallsAtTheSecondWarnedBlow() throws Exception {
         try (GameServer s = new GameServer(dir, 42)) {
-            var a = on(s, "a"); int trunk = Shapes.NATURAL | Shapes.POST | 1; block(s, a, 1, 0, 0, Block.LOG); s.world().set(x + 1, y, z, Block.LOG, trunk); if (!Shapes.grown(s.world().shape(x + 1, y, z))) fail("not living wood"); for (int i = 1; i <= 4; i++) block(s, a, 1, i, 0, Block.PLANKS); say(s, a, "/survival"); run(s, 100, a);
-            a.link.send(new ToServer.Break(x + 1, y, z)); int t = 0; while (a.notes.stream().noneMatch(n -> n.startsWith("This holds up")) && t++ < 400) run(s, 1, a); assertTrue(t < 400, "no warning"); run(s, 30, a);
+            var a = on(s, "a"); int trunk = Shapes.NATURAL | Shapes.POST | 7 << 6; for (int i = 0; i < 4; i++) { s.world().set(x + 1, y + i, z, Block.LOG, trunk | (i == 3 ? 1 : 3)); s.world().set(x + 2, y + i, z, Block.PLANKS); } say(s, a, "/survival"); run(s, 100, a);
+            a.link.send(new ToServer.Break(x + 1, y, z)); int t = 0; while (a.notes.stream().noneMatch(n -> n.contains("holds up")) && t++ < 400) run(s, 1, a); assertTrue(t < 400, "no warning"); run(s, 30, a);
             block(s, a, 1, 0, 0, Block.STONE); a.link.send(new ToServer.Break(x + 1, y, z)); assertTrue(ticksUntilGone(s, a, 1, 0, 0) > 40, "stone put in its place takes its time");
         }
     }
