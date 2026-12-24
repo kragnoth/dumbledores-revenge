@@ -37,6 +37,11 @@ final class Storage {
         return ifNew;
     }
 
+    /** Whether anything in this chunk was ever changed and saved. */
+    boolean stored(int cx, int cz) { return Files.exists(chunkFile(cx, cz)); }
+    Properties loadSky() throws IOException { return read(dir.resolve("sky.properties")); }
+    void saveSky(Properties p) throws IOException { write(dir.resolve("sky.properties"), p); }
+
     Chunk loadChunk(int cx, int cz) throws IOException {
         Path f = chunkFile(cx, cz);
         if (!Files.exists(f)) return null;
@@ -110,8 +115,11 @@ final class Storage {
         return bag;
     }
 
-    void savePlayer(String name, java.util.Map<Integer, Integer> bag, int[] bed, TravelBook book, double... v) throws IOException {
-        Properties p = new Properties();
+    /** Survival for new players, creative for those saved before there were modes. */
+    jaffa.core.Mode loadMode(String name) throws IOException { if (!Files.exists(playerFile(name))) return jaffa.core.Mode.SURVIVAL; jaffa.core.Mode m = jaffa.core.Mode.named(read(playerFile(name)).getProperty("mode")); return m == null ? jaffa.core.Mode.CREATIVE : m; }
+
+    void savePlayer(String name, java.util.Map<Integer, Integer> bag, jaffa.core.Mode mode, int[] bed, TravelBook book, double... v) throws IOException {
+        Properties p = new Properties(); p.setProperty("mode", mode.name());
         var s = new StringBuilder(); bag.forEach((item, n) -> s.append(item).append('x').append(n).append(' ')); p.setProperty("bag", s.toString().trim());
         p.setProperty("book", book.save());
         if (bed != null) p.setProperty("bed", bed[0] + " " + bed[1] + " " + bed[2]);

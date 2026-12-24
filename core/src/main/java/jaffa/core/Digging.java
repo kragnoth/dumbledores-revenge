@@ -30,6 +30,7 @@ public final class Digging {
     /** No default on purpose: a new block does not compile until somebody has said what it is made of. */
     public static Matter matter(Block b) {
         return switch (b) {
+            case HOT_METEOR -> Matter.NONE; // too hot to dig until it is METEOR
             case AIR, BEDROCK, WATER, LAVA, OIL, BLOOD, WATER_7, WATER_6, WATER_5, WATER_4, WATER_3, WATER_2, WATER_1, WATER_FALL, LAVA_3, LAVA_2, LAVA_1, LAVA_FALL -> Matter.NONE;
             case TALL_GRASS, DANDELION, ROSE, INDIGO, DEAD_BUSH, LILY_PAD, VINES, SLIMY_TUFT, SHIMMERLEAF, AIR_CRYSTAL, FIRE_CRYSTAL, WATER_CRYSTAL, EARTH_CRYSTAL, TNT -> Matter.PLANT;
             case WHEAT_CROP, BARLEY_CROP, CROP -> Matter.CROP;
@@ -39,7 +40,7 @@ public final class Digging {
             case LOG, REDWOOD_LOG, SILVERWOOD_LOG, GREATWOOD_LOG -> Matter.TRUNK;
             case PLANKS, CHEST, SCREEN_WALL -> Matter.JOINERY;
             case TRELLIS, COG, LARGE_COG, WATER_WHEEL, BELT -> Matter.WOODWORK;
-            case SHAFT, GEARBOX, CHAIN_DRIVE, MOTOR, PRESS, CRUSHING_WHEEL, CRAFTER, FUNNEL_IN, FUNNEL_OUT -> Matter.METALWORK;
+            case SHAFT, GEARBOX, CHAIN_DRIVE, MOTOR, PRESS, CRUSHING_WHEEL, CRAFTER, FUNNEL_IN, FUNNEL_OUT, SPRING_PAD -> Matter.METALWORK;
             case STONE, COBBLESTONE, COAL_ORE, SANDSTONE, MARBLE, ROOF_TILE, AMBER_STONE, SHALE, LIMESTONE, CLAYSTONE -> Matter.ROCK;
             case IRON_ORE, BASALT, METEOR, RUNE -> Matter.HARD_ROCK; case OBSIDIAN -> Matter.OBSIDIAN;
             case FURNACE, COPPER_ORE, TIN_ORE -> Matter.ROCK;
