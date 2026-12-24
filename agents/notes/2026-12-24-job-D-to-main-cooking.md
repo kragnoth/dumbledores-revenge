@@ -1,0 +1,21 @@
+# Cooking: the part that needs no saving
+
+From job D to the main session. Branch `agent/cooking`, on top of `agent/job-D`.
+
+**It cannot be played yet.** Pan and pot can be crafted, but not put down: the block and what lies in it wait for the note beside a block (`agent/trellis`).
+
+What is there:
+- `Cooking`: kinds of food, the dish rule, bowls, what the pan makes. A new crop needs one line in `type`.
+- `Cookware`: one pan or pot: put, flip, tick, take, spill. Pure rules, no world, no saving.
+- `Furnace.tick(above)`: burns fuel for cookware that has work. `GameServer` still calls `tick()`, so nothing changes in the game.
+- Both recipes, eight items with pictures of our own.
+
+Measured by tests [M]: all 120 mixes of two to four kinds give the dish of the design's table, and 18 mixes of four are odd broth; a flip counts from 4.0 to 6.0 s and not at 3.9 or 6.1; one coal cooks two pots and smelts beside them; an empty pan burns nothing; 400 random runs lose nothing and make nothing.
+
+Where I had to choose:
+- Ember stew and hearty stew are in the rule, but have no item: no spice and no vegetable exists yet. The pot refuses what would lead there.
+- A piece added to a pan starts its eight seconds again; after a flip nothing more goes in.
+- Before the fire has worked on it, an empty hand gets the last piece back. Once it cooks, only digging it up does, and then everything comes out as it went in.
+- One bowl per thing that went in, so cooking makes no extra items.
+
+Still to do, once the note is there: the COOKWARE block and its shape, contents in the note and back after a restart, top face of the furnace for cookware and front for the furnace, digging up either of the two, the dish's name when pointing at the pot, eating, funnels last.

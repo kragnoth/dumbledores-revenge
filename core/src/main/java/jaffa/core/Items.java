@@ -12,7 +12,8 @@ public final class Items {
         WOODEN_HOE, STONE_HOE, IRON_HOE, WHEAT, WHEAT_SEEDS, BARLEY, BARLEY_SEEDS, BREAD,
         COPPER_LUMP, TIN_LUMP, BRONZE_LUMP, DIAMOND_LUMP, COPPER_INGOT, TIN_INGOT, BRONZE_INGOT, DIAMOND, BUCKET, BUCKET_WATER, BUCKET_LAVA, APPLE, COOKED_MEAT,
         IRON_HELMET, IRON_CHESTPLATE, IRON_LEGGINGS, IRON_BOOTS,
-        BRONZE_PICKAXE, BRONZE_AXE, BRONZE_SHOVEL, BRONZE_SWORD, BRONZE_HAMMER, DIAMOND_PICKAXE, DIAMOND_AXE, DIAMOND_SHOVEL, DIAMOND_SWORD, DIAMOND_HAMMER }
+        BRONZE_PICKAXE, BRONZE_AXE, BRONZE_SHOVEL, BRONZE_SWORD, BRONZE_HAMMER, DIAMOND_PICKAXE, DIAMOND_AXE, DIAMOND_SHOVEL, DIAMOND_SWORD, DIAMOND_HAMMER,
+        PAN, POT, BAKED_APPLE, GOLDEN_BAKED_APPLE, JAM, PORRIDGE, SOUP, ODD_BROTH }
     public enum Tool { NONE, PICKAXE, AXE, SHOVEL, SWORD, HAMMER, HOE }
     private static int hoe(int item) { int i = item - FIRST_MATERIAL - Material.WOODEN_HOE.ordinal(); return i >= 0 && i < 3 ? i : -1; }
     /** What kind of tool this is. */
@@ -139,6 +140,7 @@ public final class Items {
         craft(of(Material.BRONZE_LUMP), 4, "cc", "ct"); craft(of(Material.BRONZE_INGOT), 4, "QQ", "QN");
         craft(of(Material.DIAMOND), 1, "d", "A"); craft(of(Material.BUCKET), 1, "# #", " # ");
         craft(of(Material.IRON_HELMET), 1, "###", "# #"); craft(of(Material.IRON_CHESTPLATE), 1, "# #", "###", "###"); craft(of(Material.IRON_LEGGINGS), 1, "###", "# #", "# #"); craft(of(Material.IRON_BOOTS), 1, "# #", "# #");
+        craft(of(Material.PAN), 1, "###", " / "); craft(of(Material.POT), 1, "# #", "###");
         ALL_RECIPES.addAll(CRAFT);
         for (int i : all()) {
             if (press(i) != 0) one(Method.PRESS, i, new Result(press(i), 1, 1));
