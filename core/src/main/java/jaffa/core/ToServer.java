@@ -26,5 +26,9 @@ public sealed interface ToServer {
     record Throw(int item, int count, boolean bag) implements ToServer {}
     /** Sandbox tour: go to the nearest place of this kind (a {@link Landmark.Kind} or {@link Biome} name). */
     record Visit(String place) implements ToServer {}
+    /** Puts a peg into a hole of a peg drum, or takes it out. */
+    record Peg(int x, int y, int z, byte step, byte note) implements ToServer {}
+    /** Turns a peg drum by hand, a quarter against its shaft. */
+    record Crank(int x, int y, int z) implements ToServer {}
     record Ignite(int x, int y, int z) implements ToServer {}
 }

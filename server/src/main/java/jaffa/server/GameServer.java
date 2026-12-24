@@ -18,7 +18,7 @@ public final class GameServer implements AutoCloseable {
     private static final class Session {
         final Deque<Cut> cuts = new ArrayDeque<>(); final Deque<Laid> laid = new ArrayDeque<>();
         final Link<ToServer, ToClient> link; final int id; final Set<Long> known = new HashSet<>();
-        String name; /** the chest this player looked into last */ Long chest; Map<Integer, Integer> bag = new LinkedHashMap<>(); int view; double x, y, z; float yaw, pitch;
+        String name; /** the chest this player looked into last */ Long chest; /** of the peg drum taken up last */ Tune tune; Map<Integer, Integer> bag = new LinkedHashMap<>(); int view; double x, y, z; float yaw, pitch;
         Session(Link<ToServer, ToClient> link, int id) { this.link = link; this.id = id; }
     }
     private static final class LitTnt {
@@ -26,7 +26,7 @@ public final class GameServer implements AutoCloseable {
         LitTnt(int id, int x, int y, int z, int fuse) { this.id = id; body.x = x + .5; body.y = y; body.z = z + .5; this.fuse = fuse; }
     }
 
-    private static final float[] MOTOR_SPEEDS = {32, 64, 128, 0, -32, -64, -128, 0, 16};
+    private static final float[] MOTOR_SPEEDS = {32, 64, 128, 0, -16, -32, -64, -128, 16}; // each once, or a click cannot get past the second one
     private final World world = new World();
     private final Gears gears = new Gears();
     private final Fluids fluids = new Fluids(world, this::pour);
@@ -36,6 +36,7 @@ public final class GameServer implements AutoCloseable {
     private final List<Session> sessions = new ArrayList<>();
     private final List<Drop> drops = new ArrayList<>();
     private final Map<Long, Chest> chests = new HashMap<>();
+    private final Map<Long, Tune> tunes;
     /** A loose block on its way down. */
     private static final class Fall { final int id, shape; final Block block; final Body body = new Body(.98, .98); int age; Fall(int id, Block b, int shape) { this.id = id; block = b; this.shape = shape; } }
     private static final int FALL_DELAY = 2, MOST_FALLS = 400;
@@ -53,7 +54,7 @@ public final class GameServer implements AutoCloseable {
     public GameServer(Path folder, long seedIfNew) throws IOException {
         storage = new Storage(folder);
         terrain = new Terrain(storage.seed(seedIfNew));
-        storage.loadMachines(gears, drops, chests); gears.changed.clear();
+        storage.loadMachines(gears, drops, chests); gears.changed.clear(); tunes = Tune.load(storage.load("drums.bin"));
     }
 
     /** Safe to call from any thread. */
@@ -109,7 +110,10 @@ public final class GameServer implements AutoCloseable {
             case ToServer.Move m -> {
                 if (Double.isFinite(m.x()) && Double.isFinite(m.y()) && Double.isFinite(m.z())) { s.x = m.x(); s.y = m.y(); s.z = m.z(); s.yaw = m.yaw(); s.pitch = m.pitch(); }
             }
+            case ToServer.Peg g -> { Tune t = tunes.get(Gears.key(g.x(), g.y(), g.z())); if (t != null && inReach(s, g.x(), g.y(), g.z()) && t.flip(g.step(), g.note())) sing(g.x(), g.y(), g.z()); }
+            case ToServer.Crank c -> { Tune t = tunes.get(Gears.key(c.x(), c.y(), c.z())); if (t != null && inReach(s, c.x(), c.y(), c.z())) { t.turn = t.turn + 1 & 3; sing(c.x(), c.y(), c.z()); } }
             case ToServer.Break b -> {
+                if (inReach(s, b.x(), b.y(), b.z()) && world.get(b.x(), b.y(), b.z()) == Block.PEG_DRUM) s.tune = tunes.get(Gears.key(b.x(), b.y(), b.z()));
                 if (inReach(s, b.x(), b.y(), b.z()) && world.get(b.x(), b.y(), b.z()).breakable()) { Block was = world.get(b.x(), b.y(), b.z()); int shape = world.shape(b.x(), b.y(), b.z()); if (fresh(s, Gears.key(b.x(), b.y(), b.z()), was)) back(was, shape, b.x() + .5, b.y() + .35, b.z() + .5); else dug(was, shape, b.x() + .5, b.y() + .35, b.z() + .5); set(b.x(), b.y(), b.z(), Block.AIR); }
                 else correct(s, b.x(), b.y(), b.z());
             }
@@ -122,7 +126,10 @@ public final class GameServer implements AutoCloseable {
                 boolean fits = block.placeable() && (shape == 0 || block.shapeable() && Shapes.legal(shape) && (!block.loose() || Placing.lies(shape))) && inReach(s, p.x(), p.y(), p.z()) && (adds || there.replaceable() && world.stands(block, p.x(), p.y(), p.z())) && !(block.solid() && occupied(p.x(), p.y(), p.z(), shape));
                 if (fits && (!p.bag() || pay(s, block, cost))) {
                     set(p.x(), p.y(), p.z(), block, shape); if (p.bag() && !adds) lay(s, p.x(), p.y(), p.z(), block); adjust(p.x(), p.y(), p.z(), true, p.bag() ? s : null);
-                    if (block.machine() && !install(p, block) && p.bag()) drop(p.block(), 1, p.x() + .5, p.y() + .35, p.z() + .5);
+                    boolean stays = !block.machine() || install(p, block);
+                    // A drum that was taken up keeps its tune for the next one that is put down.
+                    if (stays && block == Block.PEG_DRUM) { if (s.tune != null) tunes.put(Gears.key(p.x(), p.y(), p.z()), s.tune); s.tune = null; sing(p.x(), p.y(), p.z()); }
+                    if (!stays && p.bag()) drop(p.block(), 1, p.x() + .5, p.y() + .35, p.z() + .5);
                 } else correct(s, p.x(), p.y(), p.z());
             }
             case ToServer.Carve c -> {
@@ -179,13 +186,15 @@ public final class GameServer implements AutoCloseable {
 
     /** False if it would jam, so that it popped off again. */
     private boolean install(ToServer.Place p, Block block) {
-        int axis = Math.floorMod(p.axis(), 3); if (axis == 1 && (block == Block.WATER_WHEEL || block == Block.PRESS || block == Block.CRUSHING_WHEEL || block == Block.CRAFTER || block == Block.BELT)) axis = 0;
+        int axis = Math.floorMod(p.axis(), 3); if (axis == 1 && (block == Block.WATER_WHEEL || block == Block.PRESS || block == Block.CRUSHING_WHEEL || block == Block.CRAFTER || block == Block.BELT || block == Block.PEG_DRUM || block == Block.CHIME)) axis = 0;
         Gears.Part part = new Gears.Part(p.x(), p.y(), p.z(), block, axis);
         part.drive = block == Block.MOTOR ? MOTOR_SPEEDS[0] : block == Block.WATER_WHEEL ? Gears.flow(world, p.x(), p.y(), p.z(), axis) : 0;
-        if (gears.add(part)) return true;
+        if (gears.add(part)) { if (block == Block.PEG_DRUM) tunes.put(Gears.key(part.x, part.y, part.z), new Tune()); return true; }
         set(p.x(), p.y(), p.z(), Block.AIR);
         return false;
     }
+    /** Tells everyone near the pegs of a drum. */
+    private void sing(int x, int y, int z) { Tune t = tunes.get(Gears.key(x, y, z)); long key = Chunk.key(x >> 4, z >> 4); for (Session s : sessions) if (s.known.contains(key)) s.link.send(new ToClient.Drum(x, y, z, t.pegs.clone(), (byte) t.turn)); }
     private void tell(Gears.Part p) {
         long key = Chunk.key(p.x >> 4, p.z >> 4);
         for (Session s : sessions) if (s.known.contains(key)) s.link.send(new ToClient.Machine(p.x, p.y, p.z, (byte) p.axis, p.speed, p.item));
@@ -462,6 +471,7 @@ public final class GameServer implements AutoCloseable {
         long at = Gears.key(x, y, z); for (Session o : sessions) { o.cuts.removeIf(c -> c.cell == at); if (b != before) o.laid.removeIf(l -> l.cell == at); }
         if (b == Block.CHEST) chests.putIfAbsent(Gears.key(x, y, z), new Chest());
         if (before == Block.CHEST && b != before) { Chest c = chests.remove(Gears.key(x, y, z)); if (c != null) c.items.forEach((item, n) -> { for (int left = n; left > 0; left -= 64) drop(item, Math.min(64, left), x + .5, y + .4, z + .5); }); }
+        if (before == Block.PEG_DRUM && b != before) tunes.remove(Gears.key(x, y, z));
         if (before.machine() && b != before) { Gears.Part p = gears.get(x, y, z); if (p != null) spill(p); gears.remove(x, y, z); }
         if (before.fluid() != b.fluid() && (before.fluid() == Block.WATER || b.fluid() == Block.WATER)) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
             Gears.Part p = gears.get(x + dx, y + dy, z + dz);
@@ -574,7 +584,7 @@ public final class GameServer implements AutoCloseable {
                 Chunk c = load(px + dx, pz + dz);
                 s.known.add(Chunk.key(c.cx, c.cz));
                 s.link.send(new ToClient.ChunkData(c.cx, c.cz, c.blocks.clone(), c.biomes, c.packed()));
-                for (Gears.Part p : gears.all()) if (p.x >> 4 == c.cx && p.z >> 4 == c.cz) s.link.send(new ToClient.Machine(p.x, p.y, p.z, (byte) p.axis, p.speed, p.item));
+                for (Gears.Part p : gears.all()) if (p.x >> 4 == c.cx && p.z >> 4 == c.cz) { s.link.send(new ToClient.Machine(p.x, p.y, p.z, (byte) p.axis, p.speed, p.item)); Tune t = p.kind == Block.PEG_DRUM ? tunes.get(Gears.key(p.x, p.y, p.z)) : null; if (t != null) s.link.send(new ToClient.Drum(p.x, p.y, p.z, t.pegs.clone(), (byte) t.turn)); }
             }
         }
         if (ticks % 100 == 0) world.chunks.keySet().removeIf(k -> !unsaved.contains(k) && sessions.stream().noneMatch(s -> s.known.contains(k)));
@@ -609,7 +619,7 @@ public final class GameServer implements AutoCloseable {
         // What is in the air is written as things lying there, in case nothing is saved after it lands.
         List<Drop> lying = new ArrayList<>(drops);
         for (Fall f : falls) { int[] y = loot(f.block, f.shape); if (y != null) lying.add(still(y[0], y[1], f.body.x, f.body.y, f.body.z)); }
-        storage.saveMachines(gears, lying, chests);
+        storage.saveMachines(gears, lying, chests); storage.save("drums.bin", Tune.save(tunes));
         for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.x, s.y, s.z, s.yaw, s.pitch);
     }
 

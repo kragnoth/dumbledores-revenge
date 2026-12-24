@@ -9,6 +9,8 @@ final class Cues {
     interface Output {
         void play(String name, double x, double y, double z, double loud);
         void here(String name);
+        /** Like play, but exactly in tune. */
+        void note(String name, double x, double y, double z, double loud);
         void loop(String name, double x, double y, double z, double loud, double pitch);
     }
     static final double STRIDE = 1.65, RUN_STRIDE = 2.1, SOFT = 6, HARD = 14;
@@ -29,6 +31,11 @@ final class Cues {
     void chiselled(Block b, int x, int y, int z) { material(b, "_dig", x, y, z, .7); }
     void exploded(ToClient.Explosion e) { out.play("explosion", e.x(), e.y(), e.z(), 1); }
     void landed(ClientWorld.Fall f) { out.play("land_sand", f.x, f.y, f.z, Math.min(1, .3 + f.landed / 25)); }
+    /** A peg goes in, with its note as a foretaste, or comes out with a tick. */
+    void pegged(ClientWorld cw, Music.Hole h) {
+        Tune t = cw.music.tunes.get(Gears.key(h.x(), h.y(), h.z())); boolean out = t != null && t.has(h.step(), h.note());
+        if (out) this.out.play("wood_dig", h.x() + .5, h.y() + .5, h.z() + .5, .6); else this.out.note("chime_wood_" + (h.note() + 1), h.x() + .5, h.y() + .5, h.z() + .5, .8);
+    }
     void clicked() { out.here("click"); }
 
     void opened(ToClient.Chest c) { if (!c.open()) return; open = c; out.play("chest_open", c.x() + .5, c.y() + .5, c.z() + .5, 1); }

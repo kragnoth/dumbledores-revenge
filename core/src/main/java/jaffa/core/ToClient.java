@@ -17,6 +17,8 @@ public sealed interface ToClient {
     record DropGone(int id) implements ToClient {}
     /** What is in a chest. Open is set when the player just asked to look inside. */
     record Chest(int x, int y, int z, int[] items, int[] counts, boolean open) implements ToClient {}
+    /** The pegs of a peg drum, see {@link Tune}. */
+    record Drum(int x, int y, int z, byte[] pegs, byte turn) implements ToClient {}
     /** A line of text for the player. */
     record Note(String text) implements ToClient {}
     /** Everything in this player's bag. */

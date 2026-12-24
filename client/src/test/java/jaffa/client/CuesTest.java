@@ -10,6 +10,7 @@ class CuesTest {
     private static final class Paper implements Cues.Output {
         final List<String> once = new ArrayList<>(); final List<Double> loud = new ArrayList<>(); final Map<String, double[]> loops = new HashMap<>();
         public void play(String n, double x, double y, double z, double l) { assertTrue(Sounds.names().contains(n) || n.endsWith("_step") && Sounds.names().contains(n + 1), n); assertFalse(Sounds.LOOPS.contains(n), n); once.add(n); loud.add(l); }
+        public void note(String n, double x, double y, double z, double l) { play(n, x, y, z, l); }
         public void here(String n) { play(n, 0, 0, 0, 1); }
         public void loop(String n, double x, double y, double z, double l, double p) { assertTrue(Sounds.LOOPS.contains(n), n); loops.put(n, new double[]{x, y, z, l, p}); }
         List<String> heard() { List<String> h = List.copyOf(once); once.clear(); return h; }

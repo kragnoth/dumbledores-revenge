@@ -28,8 +28,12 @@ final class Renderer implements Ui {
     /** Outlines to draw this frame, in cells. */
     record Mark(int x, int y, int z, int shape, int argb) {}
     final List<Mark> marks = new ArrayList<>();
+    private final Drawable[] tongues = new Drawable[Tune.NOTES];
     private final List<Drawable> materials = new ArrayList<>();
     private double clock;
+    /** Seconds the machines have been turning. */
+    double clock() { return clock; }
+    private final Map<String, Drawable> tunes = new HashMap<>();
     private final List<Bit> bits = new ArrayList<>();
     private final java.util.Random random = new java.util.Random();
     private int fbo, colour, depth, w, h;
@@ -47,6 +51,7 @@ final class Renderer implements Ui {
         glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_FLOAT, false, 28, 12);
         for (Block b : Block.values()) if (b != Block.AIR) cubes.put(b, upload(b.machine() ? Models.icon(b) : Mesher.cube(b)));
         for (Models.Part p : Models.Part.values()) models.put(p, upload(Models.build(p)));
+        for (int n = 0; n < tongues.length; n++) tongues[n] = upload(Models.tongueOf(n));
         for (int layer : Textures.MATERIALS) materials.add(upload(Models.card(layer)));
         glEnable(GL_CULL_FACE); glDepthFunc(GL_LEQUAL); // the grass fringe is drawn exactly on top of its block
     }
@@ -221,6 +226,16 @@ final class Renderer implements Ui {
                         worldShader.set("uTurn", new Matrix3f().rotateY(q.axis == 0 ? 0 : -Math.PI_OVER_2_f)).set("uSlide", (float) (run - java.lang.Math.floor(run))); models.get(Models.Part.BELT).draw();
                     }
                     case FUNNEL_IN, FUNNEL_OUT -> { worldShader.set("uTurn", Models.onto(Math.max(0, Funnels.faces(cw.world, x, y, z, q.kind)))); models.get(q.kind == Block.FUNNEL_IN ? Models.Part.FUNNEL_IN : Models.Part.FUNNEL_OUT).draw(); }
+                    case PEG_DRUM -> {
+                        Tune t = cw.music.tunes.get(Gears.key(x, y, z)); int turn = t == null ? 0 : t.turn * 90; part(Models.Part.PEG_DRUM, q.axis, q.speed, turn);
+                        if (t != null && !t.empty()) { if (tunes.size() > 200) { tunes.values().forEach(Drawable::free); tunes.clear(); } tunes.computeIfAbsent(Arrays.toString(t.pegs), k -> upload(Models.pegs(t))).draw(); }
+                        Music.Hole h = cw.music.aimed;
+                        if (h != null && h.note() >= 0 && h.x() == x && h.y() == y && h.z() == z) { worldShader.set("uFlash", .55f); tunes.computeIfAbsent(h.step() + "/" + h.note(), k -> upload(Models.pegOf(h.step(), h.note()))).draw(); worldShader.set("uFlash", 0); }
+                    }
+                    case CHIME -> {
+                        part(Models.Part.CHIME, q.axis, 0, 0);
+                        for (int n = 0; n < Tune.NOTES; n++) { worldShader.set("uTurn", Models.towards(q.axis).rotateY((float) Math.toRadians(cw.music.bent(x, y, z, n, clock)))); tongues[n].draw(); }
+                    }
                     case SHAFT -> part(Models.Part.SHAFT, q.axis, q.speed, 0);
                     // Neighbouring cogs sit half a tooth apart, so that they mesh.
                     case COG -> part(Models.Part.COG, q.axis, q.speed, odd ? 22.5 : 0);
