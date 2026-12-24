@@ -85,7 +85,7 @@ final class Creatures {
 
     /** Broad and low, hair to the knees, a fringe over the eyes and wide horns. */
     private void cow() {
-        float down = lies() ? -7.5f : 0, up = bob(.6f) + down; float graze = act == Act.EAT ? 1 : 0;
+        float down = lies() ? -7.5f : 0, up = bob(.6f) + down; float graze = act == Act.EAT ? 1 : 0; int horn = coat == 2 ? DARK : HORN; // pale horns vanish against the white coat
         legs(9, 4.6f, 7.5f, -8, 2, COW, 2);
         joint(0, up, 0, act == Act.RUN ? swing(.1f) * 4 : 0, 0, act == Act.WALK ? swing(.25f) * 1.5f : 0, () -> {
             box(-7, 9, -11, 7, 20, 9, COW); box(-6, 19, 1, 6, 22.5f, 9.5f, COW); // the hump over the shoulders
@@ -95,7 +95,7 @@ final class Creatures {
                 box(-4, -4, -1, 4, 4.5f, 4, COW); box(-4.2f, -3.5f, 3, 4.2f, 5, 10, COW); box(-3.3f, -4.5f, 9.5f, 3.3f, 1, 14, TUFT); box(-3.6f, -3.7f, 13, 3.6f, .2f, 14.8f, SNOUT);
                 for (int k = -1; k <= 1; k += 2) {
                     int s = k; box(k * 1.9f - .6f, -2.3f, 14.7f, k * 1.9f + .6f, -1.1f, 15, HOLE); joint(k * 4, 2.6f, 5, 0, 0, s * -24, () -> box(s > 0 ? 0 : -5, -1.8f, -1, s > 0 ? 5 : 0, 1, .4f, COW));
-                    joint(k * 3.6f, 4.6f, 5.2f, 0, 0, 0, () -> { box(s > 0 ? 0 : -5.5f, -1, -1, s > 0 ? 5.5f : 0, 1, 1, HORN); box(s > 0 ? 4.6f : -6.3f, -.8f, -.8f, s > 0 ? 6.3f : -4.6f, 4, .8f, HORN); box(s > 0 ? 5.6f : -6.7f, 3.4f, -.5f, s > 0 ? 6.7f : -5.6f, 6.4f, .5f, HORN); });
+                    joint(k * 3.6f, 4.6f, 5.2f, 0, 0, 0, () -> { box(s > 0 ? 0 : -5.5f, -1, -1, s > 0 ? 5.5f : 0, 1, 1, horn); box(s > 0 ? 4.6f : -6.3f, -.8f, -.8f, s > 0 ? 6.3f : -4.6f, 4, .8f, horn); box(s > 0 ? 5.6f : -6.7f, 3.4f, -.5f, s > 0 ? 6.7f : -5.6f, 6.4f, .5f, horn); });
                 }
                 eyes(4.1f, 1, 7.4f, 1.6f); joint(0, 5, 9.6f, act == Act.HURT ? -30 : swing(.4f) * 5, 0, 0, () -> { box(-4, -5.5f, 0, -.4f, .8f, 1, COW); box(-.8f, -4.3f, .1f, 3.9f, .8f, 1.2f, COW); }); box(-3.4f, 4.5f, 4, 3.4f, 6.4f, 10.4f, COW);
             });
