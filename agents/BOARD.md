@@ -14,3 +14,4 @@
 | Belts, funnels, chests, cliffs, biome colours, `/what` | main | done | | |
 | Job B: weight of an open block game, measured | job B | done, waiting for review | | `research/feel/OPEN_BLOCK_GAME_FEEL.md` |
 | JOB C: weight and feel of modded combat, tools and trees (reading only) | agent C | done | | `research/feel/MODDED_FEEL_RESEARCH.md` |
+| JOB C, second part: loot core as pure rules | agent C | done, waiting for review | | `core/src/main/java/jaffa/core/loot`, `agents/notes/2026-12-24-job-C-to-main-loot-core.md` |

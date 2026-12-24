@@ -1,3 +1,3 @@
-state: done
-now: The modded feel research is finished and its pull request is open for review.
+state: working
+now: The loot core is finished and going into a pull request; next are creatures (design, then path finding).
 waiting: nothing
