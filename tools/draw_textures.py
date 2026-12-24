@@ -390,11 +390,14 @@ def flower(name, heads):
     for d in (35, 60, 120, 145): blade(img, 16, 31, math.radians(d), 10, g)
     for x, y in heads:
         for t in range(31 - y): dot(img, 16 + (x-16)*min(1, t/14), 31 - t, g[3 if t % 5 else 1])
-        for dy in range(-3, 4):
-            for dx in range(-3, 4):
-                r = abs(dx) + abs(dy)*1.1
-                if r <= 3.6: dot(img, x+dx, y+dy, p[0] if r > 3 else p[1] if dx + dy > 1 else p[4] if dx + dy < -2 else p[3] if dx + dy < 0 else p[2])
-        dot(img, x, y, p[0])
+        if name == "dandelion":   # a round disc with a flat middle
+            blob(img, x, y, 3.6, 3.6, p); [dot(img, x + a, y + b, p[1]) for a in (-1, 0, 1) for b in (-1, 0, 1)]
+        elif name == "rose":      # a bud with one curl
+            blob(img, x, y, 3.4, 3.8, p); [dot(img, x + a, y + b, p[0]) for a, b in ((-1, -1), (0, -1), (1, 0), (1, 1), (0, 2))]; dot(img, x - 2, y + 3, g[2]); dot(img, x + 2, y + 3, g[1])
+        else:                     # a spike of three bells
+            for n, w in enumerate((1, 2, 3)):
+                for q in range(-w, w + 1):
+                    for t in range(3): dot(img, x + q, y - 4 + n*3 + t, p[0] if t == 2 and abs(q) == w else p[4] if q < 0 and t == 0 else p[3] if q < 0 else p[2] if q < w else p[1])
     return img
 def dead_bush():
     img = clear(); b = R["bark"]
@@ -1060,11 +1063,11 @@ def sheaf(kind):
     return img
 def seeds(kind):
     img = clear(); p = R[kind]
-    for x, y, a in ((9, 21, 0), (15, 24, 1), (21, 21, 0), (12, 15, 1), (19, 14, 0), (25, 16, 1), (16, 19, 0), (7, 14, 1), (22, 8, 0)):
-        for dy in range(-3, 4):
-            for dx in range(-3, 4):
-                u = (dx + dy)*.7 if a else (dx - dy)*.7; v = (dx - dy)*.7 if a else (dx + dy)*.7; e = u*u/10 + v*v/3.2
-                if e <= 1: dot(img, x + dx, y + dy, p[0] if e > .72 else p[1] if abs(v) < .4 else p[4] if dx + dy < -1 else p[3] if dx + dy < 1 else p[2])
+    for x, y, a in ((9, 20, 0), (16, 25, 1), (23, 19, 0), (13, 11, 1), (21, 9, 0)):
+        for dy in range(-5, 6):
+            for dx in range(-5, 6):
+                u = (dx + dy)*.7 if a else (dx - dy)*.7; v = (dx - dy)*.7 if a else (dx + dy)*.7; e = u*u/17 + v*v/7
+                if e <= 1: dot(img, x + dx, y + dy, p[0] if e > .7 else p[1] if abs(v) < .5 else p[4] if dx + dy < 0 else p[2])
     return img
 def bread():
     img = clear(); p = R["crust"]
