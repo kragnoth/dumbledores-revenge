@@ -54,6 +54,10 @@ class HammerTest {
         // Again and again gives no more than once.
         for (int i = 0; i < 5; i++) { crush(IRON); run(1); pick(); assertEquals(had, all()); if (i < 4) { restore(true); assertEquals(9, left()); } }
     }
+    @Test void aCloudInTheMiddleOrAtTheSideStays() throws Exception {
+        s.world().set(x + 1, y, z, Block.CLOUD); crush(IRON); run(1); assertEquals(1, left()); assertEquals(Block.CLOUD, a.world.get(x + 1, y, z)); assertEquals(Map.of(COBBLE, 8), all()); pick(); restore(true); assertEquals(9, left()); assertEquals(Block.CLOUD, s.world().get(x + 1, y, z)); assertEquals(Map.of(), all());
+        s.world().set(x, y, z, Block.CLOUD); crush(IRON); run(60); assertEquals(9, left(), "no rock was struck");
+    }
     @Test void thirtySecondsLaterItIsTooLate() throws Exception { crush(IRON); run(1); pick(); run(31 * 20); restore(true); assertEquals(0, left()); assertEquals(Map.of(COBBLE, 9), all()); }
     @Test void whatWasLaidAMomentAgoComesOffAsItWas() throws Exception {
         for (int i = -1; i <= 1; i++) for (int h = -1; h <= 1; h++) s.world().set(x + i, y + h, z, Block.AIR); say("/give stone 9"); say("/survival"); for (int h = -1; h <= 1; h++) for (int i = -1; i <= 1; i++) a.link.send(new ToServer.Place(x + i, y + h, z, Block.STONE.id(), (byte) 1, true)); run(100); assertEquals(9, left()); assertEquals(Map.of(), all());

@@ -43,7 +43,8 @@ class DiggingTest {
         }
         // The slowest of them sets the pace, and what is no rock stays out of it.
         w.set(5, 5, 4, Block.IRON_ORE); assertEquals(9, Hammer.blows(w, Hammer.cells(w, 4, 4, 4, 2), Items.of(Items.Material.IRON_HAMMER), k -> false));
-        Block[] no = {Block.DIRT, Block.LOG, Block.PLANKS, Block.CHEST, Block.FURNACE, Block.OBSIDIAN, Block.BEDROCK, Block.HOT_METEOR}; for (int i = 0; i < 8; i++) { int k = i < 4 ? i : i + 1; w.set(3 + k % 3, 3 + k / 3, 4, no[i]); } assertEquals(1, Hammer.cells(w, 4, 4, 4, 2).size());
+        Block[] no = {Block.DIRT, Block.LOG, Block.PLANKS, Block.CHEST, Block.FURNACE, Block.OBSIDIAN, Block.CLOUD, Block.HOT_METEOR}; for (int i = 0; i < 8; i++) { int k = i < 4 ? i : i + 1; w.set(3 + k % 3, 3 + k / 3, 4, no[i]); } assertEquals(1, Hammer.cells(w, 4, 4, 4, 2).size());
+        assertFalse(Hammer.crushes(Block.BEDROCK));
         for (Block b : no) { w.set(4, 4, 4, b); assertTrue(Hammer.cells(w, 4, 4, 4, 2).isEmpty(), b.name()); }
     }
     @Test void itemsAndOddTiersAreUnderstood() {

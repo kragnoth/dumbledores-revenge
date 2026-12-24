@@ -57,6 +57,14 @@ class HonestTest {
         }
         assertTrue(aloft > 30); if (blasts) assertTrue(top > 15, "no blast threw it");
     }
+    @Test void nobodyIsSentBackFromACloud() {
+        World w = new World(); for (int cx = -5; cx <= 5; cx++) for (int cz = -5; cz <= 5; cz++) { Chunk c = new Chunk(cx, cz); for (int i = 0; i < 256; i++) for (int y : new int[]{10, 70, 71}) c.set(i & 15, y, i >> 4, y == 10 ? Block.STONE : (i >> 4 & 7) < 7 ? Block.CLOUD : Block.AIR); w.put(c); }
+        for (int fps : RATES) {
+            Player p = new Player(); p.body.x = .5; p.body.z = .5; p.body.y = 74; Footing f = new Footing(); f.reset(.5, 74, .5, 0); double now = 0;
+            for (int i = 0; i < 20 * fps; i++) { now += 1.0 / fps; p.yaw = (float) (i * 90.0 / fps); p.update(w, new Player.Wish(1, 0, true, false, false), 1.0 / fps); assertTrue(p.body.y > 69, fps + " fps: it hops"); assertTrue(f.allows(w, p.body.x, p.body.y, p.body.z, now, true, cell -> false), fps + " fps, at " + p.body.y + " after " + now); }
+            for (int i = 0; i < 8 * fps; i++) { now += 1.0 / fps; f.allows(w, .5, 90, .5, now, true, cell -> false); } assertFalse(f.allows(w, .5, 90, .5, now + .1, true, cell -> false), "high above it nothing holds");
+        }
+    }
     @Test void walkersAndJumpersAreNeverSentBack() { for (int fps : RATES) for (int seed = 0; seed < 8; seed++) roam(fps, seed, .02, 0, false); }
     @Test void norOnABadLine() { for (int fps : RATES) for (int seed = 0; seed < 8; seed++) roam(fps, seed, .25, .8, false); }
     @Test void norWhenABlastThrowsThem() { for (int fps : RATES) for (int seed = 0; seed < 8; seed++) roam(fps, seed, .1, .5, true); }
