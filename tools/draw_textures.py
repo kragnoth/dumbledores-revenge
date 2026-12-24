@@ -23,14 +23,14 @@ R = {k: [rgb(c) for c in v.split()] for k, v in {
  "slime": "#1C6B6B #2A9A94 #3FC0B4 #6AD8CB #A5EEE4", "roof": "#2A1812 #45271B #633A27 #7F4D34 #9C6646", "screen": "#8C8069 #B5A98E #D8CDB2 #E8DFC9 #F6F0E0",
  "gear": "#33241A #55402C #7A5C3D #9A7850 #B8956A", "wheel": "#2A1C14 #45301F #63462C #7E5C3A #9A744B", "steel": "#2E3134 #54595C #7D8385 #A3A9A8 #C9CDC9", "brass": "#4A3010 #7C5418 #B0812A #D6AB48 #F0D58A",
  "copper": "#5A2410 #9A4420 #CC6A34 #EA9258 #FFC494", "tin": "#4E565E #87929A #B4BEC4 #D6DEE2 #F6FAFB", "bronze": "#43290F #7C5220 #AE7B34 #D3A353 #F2D08C", "diamond": "#125A66 #2C98A6 #5CCBD4 #9BE8EA #E6FFFF",
- "flame": "#A8300B #E8641A #F9A02C #FFD65A #FFF6C4", "bedding": "#4A0C10 #7E161B #B3262A #D2413F #EC7468", "sheet": "#7C7768 #B9B3A2 #DDD8C8 #F0ECE0 #FFFFFF", "crust": "#4F2A0C #8A4F1B #BD7B31 #DDA354 #F4CC86", "meat": "#3F190D #6E301A #9A4C2A #BF6C40 #E0996A", "apple": "#4E0B10 #8E1519 #C42625 #E04A3C #F79A84",
- "shorn": "#8A6A5C #B89383 #D6B4A2 #E6CBBB #F4E2D6",
+ "flame": "#A8300B #E8641A #F9A02C #FFD65A #FFF6C4", "bedding": "#4A0C10 #7E161B #B3262A #D2413F #EC7468", "sheet": "#7C7768 #B9B3A2 #DDD8C8 #F0ECE0 #FFFFFF", "shorn": "#8A6A5C #B89383 #D6B4A2 #E6CBBB #F4E2D6", "meat": "#3F190D #6E301A #9A4C2A #BF6C40 #E0996A", "apple": "#4E0B10 #8E1519 #C42625 #E04A3C #F79A84",
  "coalitem": "#0D0D0F #1D1D21 #2F3036 #474950 #7B7F88", "crushed": "#4A3226 #7A543F #A67A5F #C9A48A #E8D2C0",
  "obsidian": "#0E0A16 #160F22 #1D1630 #281F43 #332755", "silver": "#718699 #9AAAB7 #B8C5CC #D0D8DD #E7ECEE", "silver_leaf": "#213B48 #3A667D #4A8CA0 #5EA1B5 #9CC4D4",
  "great": "#211913 #34271D #4A3C2A #5F4C36 #745D42", "great_leaf": "#1B2610 #2A3B19 #415424 #546B2E #668338", "amber": "#8C5209 #CF790E #F3B946 #FFE09A",
  "air": "#9C940E #C3BA12 #ECE231 #F4E285 #FFFAD0", "fire": "#5E1A06 #A8300B #F06420 #F5996C #FFD9B8", "aqua": "#0C3F80 #1172E6 #3AA1F0 #86C5F6 #DCF0FF", "earth": "#205A1B #33912C #4EB838 #80D36F #D2F5C6",
  "shimmer": "#72AAC4 #A4C9D9 #C8E2E8 #E5F1F4 #FFFFFF", "blood": "#3A0508 #5E0A0E #7E1115 #A01B1D #D0423A",
  "shale": "#3F3A36 #574F49 #6E655D #857A70 #9C9084", "limestone": "#8F8167 #AFA082 #C6B697 #D6C8AB #E6DBC2", "claystone": "#6B3E29 #8A5338 #A3694A #B87E5B #CC9672", "belt": "#141416 #232327 #323237 #45454C #62626B",
+ "cabbage": "#4F7A3A #7FA85A #A6C97C #C6E09C #E4F0C4", "cabbage_out": "#1F4030 #356048 #4E8060 #6E9F78 #9AC09A", "pumpkin": "#7A3208 #B8560E #DD7A1C #F09A34 #FBC06A", "vine": "#1E3A12 #33581C #4B7828 #66953A #8AB456", "tomato": "#6E0F0C #A81D14 #D0321F #E8583A #F79A78", "bean": "#1D3F1A #2F5E26 #467E34 #629C46 #8ABD66", "pod": "#2C5218 #4C7F24 #78AB38 #9CCB56 #C8E68A", "vineleaf": "#26401A #3E5E26 #587C34 #759A46 #9CBA68", "grape": "#1C1440 #33246A #4E3A96 #7058B8 #A894DC", "slat": "#3E2E20 #6B5239 #8C7050 #AA8D68 #C6AC86",
  "tilled": "#3A2413 #52341D #6B4327 #825533 #9A6A43", "mud": "#21140C #332013 #452C1B #573A25 #6D4B31", "wheat": "#6E4A12 #A8761F #D3A033 #E6BE52 #F4DB86", "barley": "#7A6636 #A8925A #CDB97E #E0D09C #F2E8C2", "shoot": "#22400F #37601A #4F8026 #6A9C36 #8AB850", "crust": "#4E2810 #7A431B #A8662B #C98A42 #E8C07C",
  "glove": "#3A2415 #56381F #74502E #8E6740 #AD8658", "linen": "#6F6A58 #9A937B #BDB59A #D2CBB2 #E6E0CC",
  "wool": "#A79C8C #C9C0B0 #E2DBCD #F1ECE2 #FFFFFF",
@@ -769,6 +769,87 @@ def crop(kind, left):
                 if t % 2 == 0:
                     for q in range(1, 5): dot(img, cx + side*(t*.45 + q*.7), top + t*.8 + 2 + q, p[3 if q < 3 else 4])
     return img
+def blob(img, cx, cy, rx, ry, p, ribs=0):
+    """A rounded thing lit from the top left, with a dark rim."""
+    for y in range(math.floor(cy - ry), math.ceil(cy + ry) + 1):
+        for x in range(math.floor(cx - rx), math.ceil(cx + rx) + 1):
+            u = (x - cx)/rx; v = (y - cy)/ry; e = u*u + v*v
+            if e > 1: continue
+            l = -(u + v*1.2); c = 0 if e > .8 and l < .7 else 4 if l > .85 else 3 if l > .2 else 2 if l > -.7 else 1
+            if ribs and c > 0 and abs((u/max(.25, math.sqrt(1 - v*v)) * ribs/2) % 1 - .5) > .36: c = max(0, c - 1)
+            dot(img, x, y, p[c])
+def leaf(img, x, y, r, p, k):
+    """A leaf of a climber: a rounded triangle with a light vein."""
+    side = 1 if k % 2 else -1
+    for dy in range(-r, r + 1):
+        w = round(r*(1 - ((dy + 1)/(r + 1))**2)**.5) if abs(dy + 1) <= r + 1 else 0
+        for dx in range(-w, w + 1): dot(img, x + dx, y + dy, p[0] if dy > 0 and abs(dx) >= w - (dy == r) else p[4] if dx + dy < -r else p[3] if dx*side < 0 else p[1] if dx*side > r*.5 else p[2])
+def climber(kind, left):
+    """Fills the card from below: a shoot, half way, full with flowers, full with fruit."""
+    rng = np.random.default_rng({"beans": 5, "tomato": 8, "grapes": 13}[kind]); img = clear(); p = R[{"beans": "bean", "tomato": "vine", "grapes": "vineleaf"}[kind]]; top = {3: 20, 2: 10, 1: -2, 0: -2}[left]; size = 3 if kind == "grapes" else 2
+    for x0, ph in ((7, 0), (16, 2), (25, 4)):
+        for y in range(31, max(0, top + 2) - 1, -1): dot(img, x0 + 2.2*math.sin(y*.42 + ph), y, p[1]); dot(img, x0 + 1 + 2.2*math.sin(y*.42 + ph), y, p[0])
+    k = 0
+    for y in range(30, top, -5):
+        for x in range(2 + (y//5 % 2)*3, 32, 7):
+            k += 1; lx, ly = int(x + rng.integers(-1, 2)), int(y + rng.integers(-1, 2))
+            if rng.random() < (.86 if left < 2 else .7): leaf(img, lx, ly, size + (k % 3 == 0), p, k)
+    spots = [(6, 8), (18, 5), (27, 11), (11, 18), (22, 20), (5, 26), (28, 27)]
+    if left == 1:
+        c = {"beans": "#F2E8EC", "tomato": "#F3D94A", "grapes": "#C9D98A"}[kind]
+        for x, y in spots: [dot(img, x + a, y + b, rgb(c)) for a, b in ((0, 0), (1, 0), (0, 1), (-1, 0), (0, -1))]; dot(img, x, y, rgb("#C98A2A"))
+    if left == 0:
+        for n, (x, y) in enumerate(spots):
+            if kind == "tomato": blob(img, x, y, 3, 2.8, R["tomato"]); dot(img, x, y - 3, p[3]); dot(img, x + 1, y - 3, p[1])
+            elif kind == "beans":
+                for t in range(8): bx = x + round(1.4*math.sin(t*.4)); dot(img, bx, y - 3 + t, R["pod"][3 if t % 2 else 4]); dot(img, bx + 1, y - 3 + t, R["pod"][1 if t % 2 else 2]); dot(img, bx + 2, y - 3 + t, R["pod"][0])
+            elif n not in (1, 4):
+                for a, b in ((-2, 0), (1, 0), (-1, 2), (2, 2), (-1, 4), (1, 4), (0, 6)): blob(img, x + a, y + b, 1.6, 1.6, R["grape"])
+    return img
+def cabbage(left):
+    img = clear(); p = R["cabbage"]; o = R["cabbage_out"]
+    if left == 3: leaf(img, 13, 27, 3, o, 0); leaf(img, 19, 28, 3, o, 1); return img
+    r = {2: 7, 1: 9, 0: 10}[left]
+    for d in (-1, 1): blob(img, 16 + d*r*.75, 31 - r*.55, r*.62, r*.6, o)
+    if left == 2: blob(img, 16, 26, 5, 5, o); blob(img, 16, 25, 3, 3, p); return img
+    blob(img, 16, 31 - r*.8, r*.82, r*.8, p); 
+    for a in (-.5, 0, .5):
+        for t in range(int(r*1.2)): dot(img, 16 + a*t*.8, 31 - t, p[4])
+    for d in (-1, 1): blob(img, 16 + d*r*.8, 31 - r*.28, r*.42, r*.34, o)
+    return img
+def pumpkin(left):
+    img = clear(); v = R["vine"]
+    for x in range(3, 29): dot(img, x, 30 + round(math.sin(x*.6)), v[1])
+    for k, x in enumerate(((13, 19) if left == 3 else (5, 11, 20, 27))): leaf(img, x, 27 - (k % 2)*2, 3, v, k)
+    if left == 1: blob(img, 16, 26, 5, 4.6, R["cabbage_out"], 4)
+    if left == 0:
+        blob(img, 16, 23, 10.5, 8, R["pumpkin"], 5)
+        for t in range(4): dot(img, 16 + t*.5, 15 - t, v[1]); dot(img, 17 + t*.5, 15 - t, v[3])
+        leaf(img, 6, 28, 3, v, 0); leaf(img, 27, 28, 3, v, 1)
+    return img
+def trellis():
+    """Two uprights and slats with a cord wound round each crossing. Joins up in every direction."""
+    img = clear(); p = R["slat"]
+    for y in (4, 15, 26):
+        for x in range(N): dot(img, x, y, p[3 if (x*7 + y) % 5 else 4]); dot(img, x, y + 1, p[2]); dot(img, x, y + 2, p[0])
+    for x in (3, 14, 25):
+        for y in range(N): dot(img, x, y, p[4 if (y*5 + x) % 7 == 0 else 3]); dot(img, x + 1, y, p[2]); dot(img, x + 2, y, p[1]); dot(img, x + 3, y, p[0])
+        for y in (4, 15, 26): [dot(img, x + a, y + b, p[4 if (a + b) % 2 else 1]) for a in range(4) for b in range(3) if abs(a - 1.5 - (b - 1)) < 1.6]
+    return img
+def produce(kind):
+    img = clear(); v = R["vine"]
+    if kind == "cabbage": blob(img, 16, 17, 11, 10.5, R["cabbage_out"]); blob(img, 16, 16, 8.5, 8, R["cabbage"]); [dot(img, 16 + a*t*.7, 23 - t, R["cabbage"][4]) for a in (-.6, 0, .6) for t in range(13)]
+    elif kind == "pumpkin": blob(img, 16, 18, 13, 10, R["pumpkin"], 5); [dot(img, 16 + t*.5 + q, 9 - t, v[1 + q]) for t in range(5) for q in range(3)]
+    elif kind == "tomato": blob(img, 16, 18, 10, 9, R["tomato"]); [dot(img, 16 + d*t, 9 + t*.5, v[3 if d < 0 else 1]) for d in (-1.2, -.5, .5, 1.2) for t in range(5)]; [dot(img, 16, 9 - t, v[2]) for t in range(4)]
+    elif kind == "beans":
+        for n, (x, y) in enumerate(((7, 20), (11, 24), (15, 27))):
+            for t in range(18):
+                w = 2.4 if 2 < t < 15 else 1; cx = x + t*.8; cy = y - t*.9 + 3*math.sin(t*.18)
+                for q in np.arange(-w, w + .1, .5): dot(img, cx + q*.7, cy + q*.7, R["pod"][0 if abs(q) > w - .6 else 4 if q < -.5 else 3 if t % 4 < 2 else 2])
+    else:
+        for n, (x, y) in enumerate(((9, 12), (15, 11), (21, 12), (12, 16), (18, 16), (23, 16), (15, 20), (20, 20), (17, 24))): blob(img, x, y, 3.4, 3.4, R["grape"])
+        [dot(img, 16 + q, 9 - t, R["slat"][1 + q]) for t in range(5) for q in range(2)]; leaf(img, 22, 6, 4, R["vineleaf"], 1)
+    return img
 def sheaf(kind):
     """Cut stalks tied in the middle, across the picture like the tools."""
     img = clear(); p = R[kind]
@@ -814,13 +895,13 @@ def build():
      "greatwood_side": ramped(log_side(), "great"), "greatwood_end": log_end("great"), "greatwood_leaves": leaves("great_leaf"), "shimmerleaf": shimmerleaf(),
      "shale": ramped(strata((2, 7, 15, 20, 28), 3), "shale"), "limestone": ramped(strata((4, 14, 19, 29), 8), "limestone"), "claystone": ramped(strata((1, 10, 16, 25), 5), "claystone"),
      "belt": ramped(belt(), "belt"), "funnel": machine("steel", "brass", "brass"), "chest_top": chest(False), "chest_side": chest(True),
-     "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel")) for k in ("pickaxe", "axe", "shovel", "sword", "hammer", "hoe")}, "item_stick": stick(), "item_chisel": tool("chisel", "steel"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(),
+     "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel"), ("bronze", "bronze"), ("diamond", "diamond")) for k in ("pickaxe", "axe", "shovel", "sword", "hammer")}, **{f"item_{n}_hoe": tool("hoe", r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel"))}, "item_stick": stick(), "item_chisel": tool("chisel", "steel"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(),
      "torch": torch(), "lantern": lantern(), "furnace_front": furnace(False), "furnace_front_lit": furnace(True), "door": door(), "ladder": ladder(), "bed": bed(), "glass": glass(),
      "item_bucket": bucket(), "item_bucket_water": bucket("#234F86 #2C6199 #3873AC #6FA6D0"), "item_bucket_lava": bucket("#8E2A08 #D8560C #F79A24 #FFE07A"), "item_apple": apple(), "item_cooked_meat": cooked_meat(), **{f"item_iron_{k}": armour(k) for k in ("helmet", "chestplate", "leggings", "boots")},
      "copper_ore": ore(s, R["copper"], SPOTS, [(14,9),(29,18)], False, KIDNEY), "tin_ore": ore(s, R["tin"], SPOTS, [(14,9),(29,18)], False, SQUARE), "diamond_ore": ore(s, R["diamond"], SPOTS, [(14,9),(29,18)], False, HEXAGON),
-     **{f"item_{k}_lump": lump(k, seed) for k, seed in (("copper", 9), ("tin", 5), ("bronze", 2), ("diamond", 30))}, **{f"item_{k}_ingot": ingot(k) for k in ("copper", "tin", "bronze")}, "item_diamond": diamond(),
+     **{f"item_{k}_lump": lump(k, seed) for k, seed in (("copper", 9), ("tin", 5), ("bronze", 2), ("diamond", 30))}, **{f"item_{k}_ingot": ingot(k) for k in ("copper", "tin", "bronze")}, "item_diamond": diamond(), 
      **{f"hide_{n}_{i}": paint(f(), ramp(c)) for n, f, coats in COATS for i, c in enumerate(coats)}, "hide_pig_1": spots(pig(), "#7E3F3C #B26A62 #D48D82 #E6AA9E #F5CDC3", "#1E1614 #33272A #473A3C #5C4C4D #77645F"), "hide_shorn": ramped(shorn(), "shorn"), "hide_parts": hide_parts(), "motor_hole": machine("wheel", "brass", "brass"),
-     "farmland": farmland(False), "farmland_wet": farmland(True), **{f"{k}_crop_{i}": crop(k, i) for k in ("wheat", "barley") for i in range(4)}, **{f"item_{k}": sheaf(k) for k in ("wheat", "barley")}, **{f"item_{k}_seeds": seeds(k) for k in ("wheat", "barley")}, "item_bread": bread(), "item_wool": wool(), "item_shears": shears(),
+     "farmland": farmland(False), "farmland_wet": farmland(True), **{f"{k}_crop_{i}": crop(k, i) for k in ("wheat", "barley") for i in range(4)}, **{f"item_{k}": sheaf(k) for k in ("wheat", "barley")}, **{f"item_{k}_seeds": seeds(k) for k in ("wheat", "barley")}, "item_bread": bread(), "item_wool": wool(), "item_shears": shears(), "trellis": trellis(), **{f"crop_cabbage_{i}": cabbage(i) for i in range(4)}, **{f"crop_pumpkin_{i}": pumpkin(i) for i in range(4)}, **{f"crop_{k}_{i}": climber(k, i) for k in ("beans", "tomato", "grapes") for i in range(4)}, **{f"item_{k}": produce(k) for k in ("cabbage", "pumpkin", "beans", "tomato", "grapes")},
      "glove": cloth("glove", (6, 24)), "sleeve": cloth("linen", (3, 27)), **{f"cracks_{i}": cracks(i) for i in range(1, 6)},
      "air_crystal": crystals("air"), "fire_crystal": crystals("fire"), "water_crystal": crystals("aqua"), "earth_crystal": crystals("earth"),
      "amber_stone": ore(s, R["amber"], [(5,5,7,0),(19,9,8,2),(9,20,8,1),(24,23,6,3)], [(15,3),(28,17)], False), "rune": rune(), "blood": paint(np.array([1, 2, 3, 4])[water_index()], R["blood"])}

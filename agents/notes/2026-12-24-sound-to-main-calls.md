@@ -25,3 +25,8 @@ Not connected yet
   3. In the frame it lands: `sounds.play("trunk_crash", x, y, z, 1);` is loudest at once
 - `swing_light` and `swing_heavy` wait for swings, and a `_dig` tick per blow waits for digging that takes time.
 - `/help` comes from the server and does not list `/volume`; Tab completes it.
+
+## Swings and blows (branch agent/swing-sounds)
+- Each blow that lands plays `MATERIAL_dig`; the one that breaks the block plays `MATERIAL_break` instead, in the same frame as the chips.
+- A stroke through empty air whooshes once, softly: `swing_heavy` for axe and hammer, `swing_light` for the rest, fainter still for the bare hand. Nothing at a block, and nothing for the chisel.
+- Tested from 8 to 300 frames a second: one sound per blow, one whoosh per stroke.

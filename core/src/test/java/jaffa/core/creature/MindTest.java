@@ -83,6 +83,15 @@ class MindTest {
         World w = PathsTest.flat(Block.STONE); PathsTest.fill(w, 4, 10, -32, 31, 14, 31, Block.STONE); Mind m = at(Species.COGBACK, 0.5, .5); Target t = new Target(7.5, 15, .5, 0);
         for (int i = 0; i < 300 && m.body.y < 15; i++) { m.hurt(7.5, 15, .5, false); m.tick(w, t); } assertTrue(m.body.y >= 15 && m.body.x > 3.4, m.body.x + " " + m.body.y);
     }
+    @Test void climbersGetUpALipFromBelow() {
+        World w = PathsTest.flat(Block.STONE); PathsTest.fill(w, 4, 11, -32, 31, 11, 31, Block.STONE); Mind m = at(Species.COGBACK, 0.5, .5); Target t = new Target(6.5, 12, .5, 0); // one block of air under the edge
+        for (int i = 0; i < 300 && m.body.y < 12; i++) { m.hurt(6.5, 12, .5, false); m.tick(w, t); assertFalse(m.body.collides(w)); } assertTrue(m.body.y >= 12, m.body.x + " " + m.body.y);
+    }
+    @Test void smallOnesSeeFromASlope() { // their eyes are in the cell of the ground they stand on
+        World w; int seen = 0;
+        for (int shape : new int[] { Shapes.normal(Shapes.slope(0, 1, 1, 1, 1)), Shapes.normal(Shapes.slope(0, 0, 2, 0, 2)) }) { w = PathsTest.flat(Block.STONE); PathsTest.fill(w, -6, 10, -6, 6, 10, 6, Block.SAND); for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) w.set(x, 10, z, Block.SAND, shape); Mind m = new Mind(Species.SHARDMITE, .5, 11, .5, 3); Target t = new Target(3.5, 10.6, .5, 0); for (int i = 0; i < 100; i++) { if (i == 0) m.hurt(3.5, 10.6, .5, false); if (m.tick(w, t) == Event.HIT) { seen++; break; } } }
+        assertEquals(2, seen);
+    }
     @Test void sandSwimmersNeverLeaveTheSandAndNothingIsBroken() {
         World w = PathsTest.flat(Block.SAND); PathsTest.fill(w, 4, 9, -32, 31, 9, 31, Block.PLANKS); Mind m = at(Species.SILTJAW, 0, 0); byte[] before = w.chunk(0, 0).blocks.clone();
         for (int i = 0; i < 1500; i++) { m.tick(w, still(5 + i % 3, 0)); if (m.state() == State.WANDER || m.state() == State.CHASE) assertTrue(m.body.x < 6.5, "" + m.body.x); } assertArrayEquals(before, w.chunk(0, 0).blocks);
@@ -102,9 +111,9 @@ class MindTest {
         return w;
     }
     @Test void slopesDoNotSlowTheHunt() {
-        int slopes = 0; Random r = new Random(8);
+        int slopes = 0; Random r = new Random(8); List<World> lands = new ArrayList<>(); for (int i = 0; i < 25; i++) lands.add(rolling(i, Block.SAND));
         for (Species s : Species.values()) if (fights(s) && s.temper != Temper.GUARD) for (int i = 0; i < 25; i++) {
-            World w = rolling(i, Block.SAND); Paths p = new Paths(w, s); double[] at = null, to = null;
+            World w = lands.get(i); Paths p = new Paths(w, s); double[] at = null, to = null;
             while (at == null || to == null) { int cx = r.nextInt(24) - 12, cz = r.nextInt(24) - 12; for (int cy = 8; cy < 18; cy++) { double f = p.feet(cx, cy, cz); if (f < 0 || s.move.flies() && !w.get(cx, cy - 1, cz).solid()) continue; double[] c = { cx + s.wide() / 2.0, f, cz + s.wide() / 2.0 }; if (at == null) at = c; else if (to == null && Math.hypot(c[0] - at[0], c[2] - at[2]) > 8) to = c; break; } }
             Mind m = new Mind(s, at[0], at[1], at[2], i); Target t = new Target(to[0], to[1], to[2], 60); double far = Math.hypot(to[0] - at[0], to[2] - at[2]), x = at[0], y = at[1], z = at[2]; int ticks = 0, still = 0; m.hurt(to[0], to[1], to[2], false);
             for (; ticks < 600 && m.state() != State.WIND_UP; ticks++) { if (ticks % 40 == 0) m.hurt(to[0], to[1], to[2], false); m.tick(w, t); if (Math.hypot(Math.hypot(m.body.x - x, m.body.z - z), m.body.y - y) < .01) still++; x = m.body.x; y = m.body.y; z = m.body.z; }

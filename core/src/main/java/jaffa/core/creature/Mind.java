@@ -93,10 +93,15 @@ public final class Mind {
     private boolean inReach(World w, Target t, double share) {
         double up = t.y - body.y; return Math.hypot(t.x - body.x, t.z - body.z) <= species.reach * share && up > -Rules.PLAYER_HEIGHT - (species.move.flies() ? species.reach : .3) && up < species.height + (species.move.flies() ? species.reach : .5) && clear(w, t);
     }
+    /** Only what a shaped block really fills: something small on a slope or a slab has its eyes in the same cell. */
+    private static boolean solid(World w, double x, double y, double z) {
+        int bx = (int) Math.floor(x), by = (int) Math.floor(y), bz = (int) Math.floor(z); if (!w.get(bx, by, bz).solid()) return false;
+        int s = w.shape(bx, by, bz); return s == 0 || Shapes.inside(s, x - bx, y - by, z - bz);
+    }
     /** Nothing solid between its eyes and the middle of the target. Plants do not count. */
     private boolean clear(World w, Target t) {
         double ey = body.y + species.height * .8, dx = t.x - body.x, dy = t.y + .9 - ey, dz = t.z - body.z; int n = (int) Math.ceil(Math.sqrt(dx * dx + dy * dy + dz * dz) * 5);
-        for (int i = 0; i <= n; i++) { double k = n == 0 ? 0 : (double) i / n; if (w.get((int) Math.floor(body.x + dx * k), (int) Math.floor(ey + dy * k), (int) Math.floor(body.z + dz * k)).solid()) return false; }
+        for (int i = 0; i <= n; i++) { double k = n == 0 ? 0 : (double) i / n; if (solid(w, body.x + dx * k, ey + dy * k, body.z + dz * k)) return false; }
         return true;
     }
 }

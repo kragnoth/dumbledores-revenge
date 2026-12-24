@@ -60,7 +60,9 @@ public final class Walker {
             if (d > .3) face(dx, dz);
             climbing = !flies && (up > .02 || !body.onGround) && p.clings(at.x(), at.y(), at.z());
             if (climbing && d > .3) up += .3; // over the edge, not just up to it
+            if (flies && blocked && d > .1) up = Math.max(up, .5); // over the ridge between two slopes
             if (flies || climbing) vy = Math.max(-1, Math.min(1, up / DT / speed)) * speed * (flies ? 1 : .6);
+            else if (body.onGround && up > Paths.STEP && at.x() == c.x() && at.z() == c.z() && p.hangs(c)) body.vy = Math.sqrt(2 * Rules.GRAVITY * (up + .2)); // the wall begins above its feet, under a lip
             else if (blocked && body.onGround && d > .1) { double high = p.obstacle(body.x, body.y, body.z, dx, dz); if (high > 0) body.vy = Math.sqrt(2 * Rules.GRAVITY * (high + .35)); } // walked against it, so it is no step
         }
         double grip = flies ? .3 : body.onGround || climbing ? .6 : .35; // a push from a hit is felt for a moment
