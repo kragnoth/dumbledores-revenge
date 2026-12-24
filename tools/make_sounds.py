@@ -130,11 +130,17 @@ def lava(rng):
     for _ in range(15): f = rng.uniform(62, 130); put(x, chirp(.17, f, f * rng.uniform(1.5, 2.3), .05), rng.random() * 4, rng.uniform(.4, 1), True); put(x, noise(rng, .05, 500, 2600) * fade(.05, .01), rng.random() * 4, .14, True)
     return x, .11
 
+def spring(rng, i):
+    """A clack, then a tight coil that wobbles as it settles; stronger springs start higher and swing longer."""
+    n = .55 + .15 * i; t = clock(n); f = (150 + 45 * i) * (1 + .5 * np.exp(-t / .05) + .16 * np.exp(-t / (.16 + .05 * i)) * np.sin(2 * np.pi * (13 + i) * t)); p = 2 * np.pi * np.cumsum(f) / RATE
+    x = (np.sin(p) + .5 * np.sin(2.76 * p) * np.exp(-t / .12) + .3 * np.sin(5.4 * p) * np.exp(-t / .06)) * fade(n, .12 + .04 * i, .002) * (.7 + .3 * np.cos(2 * np.pi * (13 + i) * t)); put(x, blow(rng, "metal", .1, .8), 0, .35); return x, .16 + .015 * i
+
 ALONE = (land_soft, land_hard, land_sand, tree_creak, trunk_crash, leaves_rush, swing_light, swing_heavy, pickup, click, chest_open, chest_close, explosion, press, fuse, cog, water, lava)
 def build():
     made = {f.__name__: f for f in ALONE}
     for m in MATERIAL:
         for kind, f in (("dig", dig), ("break", broken), ("place", place), ("step1", step), ("step2", step), ("step3", step)): made[f"{m}_{kind}"] = lambda rng, m=m, f=f: f(m, rng)
+    for i in range(4): made[f"spring_{i + 1}"] = lambda rng, i=i: spring(rng, i)
     return {name: finish(*f(np.random.default_rng(zlib.crc32(name.encode()))), name in LOOPS) for name, f in sorted(made.items())}
 def read(path):
     with wave.open(str(path)) as w: return np.frombuffer(w.readframes(w.getnframes()), "<i2")

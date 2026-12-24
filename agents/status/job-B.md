@@ -1,3 +1,3 @@
-state: working
-now: Swing sounds are up for review (agent/swing-sounds); the peg drum is next.
-waiting: someone to listen to the sounds
+state: done
+now: Spring pads (agent/spring-pads) have main in them, tests pass, ready for a look.
+waiting: animals wait for agent/herds with main, weather sounds for agent/sky with main; nobody has listened to the sounds yet
