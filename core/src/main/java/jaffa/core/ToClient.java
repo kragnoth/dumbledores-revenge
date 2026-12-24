@@ -6,17 +6,25 @@ public sealed interface ToClient {
     record ChunkData(int cx, int cz, byte[] blocks, byte[] biomes, int[] shapes) implements ToClient {}
     /** The server moved the player, for example on a tour. */
     record Teleport(String place, double x, double y, double z, float yaw, float pitch) implements ToClient {}
+    /** The player's own mode, on joining and whenever it changes. */
+    record Mode(jaffa.core.Mode mode) implements ToClient {}
     record ChunkGone(int cx, int cz) implements ToClient {}
     record BlockSet(int x, int y, int z, byte block, int shape) implements ToClient {}
     /** A machine's axis and speed, sent after its block and whenever the speed changes. */
     record Machine(int x, int y, int z, byte axis, float speed, int item) implements ToClient {}
     /** A press or crafter starts a cycle. */
     record Work(int x, int y, int z) implements ToClient {}
+    /** The time and the storm, sent now and then; see {@link jaffa.core.Sky}. Length 0 means no storm. */
+    record Sky(double time, boolean runs, double dx, double dz, double lead, double length) implements ToClient {}
+    /** A falling star: first when it shows, again when it hits. From is the way it comes from in radians, age the seconds since it showed. */
+    record Star(int id, int x, int y, int z, double from, double age, boolean landed) implements ToClient {}
     /** Items lying about. Repeated at least once a second while they exist. */
     record Drop(int id, int item, int count, double x, double y, double z) implements ToClient {}
     record DropGone(int id) implements ToClient {}
     /** What is in a chest. Open is set when the player just asked to look inside. */
     record Chest(int x, int y, int z, int[] items, int[] counts, boolean open) implements ToClient {}
+    /** The pegs of a peg drum, see {@link Tune}. */
+    record Drum(int x, int y, int z, byte[] pegs, byte turn) implements ToClient {}
     /** What is in a furnace: what goes in, fuel, what came out. Fire is what is left of the last fuel and done how far the next thing is, 0 to 1. */
     record Furnace(int x, int y, int z, int[] items, int[] counts, float fire, float done, boolean open) implements ToClient {}
     /** A line of text for the player. */

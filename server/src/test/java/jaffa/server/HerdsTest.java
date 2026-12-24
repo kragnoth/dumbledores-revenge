@@ -79,6 +79,29 @@ class HerdsTest {
         for (int seed = 0; seed < 20; seed++) { World w = land(Biome.PLAINS, Block.GRASS); for (int x = -80; x < 80; x++) for (int z = -80; z < 80; z++) w.set(x, 9, z, Block.GRASS, lean); Herds h = herds(w, seed); h.tick(1, List.of(eye(1, 0, 0, 0))); h.tick(10, List.of(eye(1, 0, 0, 0))); for (var b : h.all()) { seen++; assertTrue(b.body.y > 9.5 && b.body.y < 9.999, "" + b.body.y); assertFalse(b.body.collides(w)); } }
         assertTrue(seen > 20);
     }
+    @Test void nobodyNoticesASpectator() throws Exception {
+        World w = land(Biome.PLAINS, Block.GRASS); Herds h = alone(w); var b = h.add(Animal.COW, 6.5, 10, .5); List<ToClient> seen = new ArrayList<>(); double near = 99;
+        for (int i = 0; i < 400; i++) { h.tick(i, List.of(new Herds.Eye(3, 0, 10, 0, WHEAT, known, seen::add, true))); assertNotSame(Pose.LOOK, b.pose); near = Math.min(near, b.far(0, 0)); }
+        assertTrue(near > 1.5, "it does not follow the wheat"); assertTrue(seen.stream().anyMatch(m -> m instanceof ToClient.Animal), "but they see it");
+        var ghost = new Herds.Eye(3, b.body.x - 1, 10, b.body.z, SHEARS, known, seen::add, true); h.strike(ghost, b.id); assertNotSame(Pose.BOLT, b.pose); assertTrue(b.body.vy < 1); assertFalse(h.tend(ghost, b.id, WHEAT));
+    }
+    @Test void inEveryModeOnlyWhatIsAllowed(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        for (Mode mode : Mode.values()) for (boolean owns : new boolean[] { false, true }) try (GameServer s = new GameServer(dir.resolve(mode + "" + owns), 42)) {
+            var a = new GameServerTest.Fake(s, "a"); for (int i = 0; i < 400 && a.world.chunks.size() < 49; i++) { s.tick(); a.read(); }
+            for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) for (int y = 99; y < 104; y++) s.world().set(a.x() + x, y, a.z() + z, y == 99 ? Block.STONE : Block.AIR); double px = a.x() + .5, pz = a.z() + .5; a.link.send(new ToServer.Move(px, 100, pz, 0, 0));
+            if (owns) { a.link.send(new ToServer.Give(SHEARS, 1)); a.link.send(new ToServer.Give(WHEAT, 2)); } a.link.send(new ToServer.Say("/" + mode.name().toLowerCase())); for (int i = 0; i < 4; i++) { s.tick(); a.read(); } String what = mode + ", owns " + owns; assertEquals(mode, a.mode, what);
+            var sheep = s.herds().add(Animal.SHEEP, px + 1.5, 100, pz); a.link.send(new ToServer.Move(px, 100, pz, 0, 0)); for (int i = 0; i < 12; i++) { s.tick(); a.read(); } assertTrue(a.animals.containsKey(sheep.id), what); boolean may = mode == Mode.CREATIVE || mode == Mode.SURVIVAL && owns;
+            a.link.send(new ToServer.Tend(sheep.id, SHEARS, false)); for (int i = 0; i < 3; i++) { s.tick(); a.read(); } assertEquals(may, sheep.shorn, what);
+            a.link.send(new ToServer.Tend(sheep.id, WHEAT, false)); for (int i = 0; i < 3; i++) { s.tick(); a.read(); } assertEquals(may, sheep.pose == Pose.GRAZE && !sheep.shorn || may && sheep.shorn && sheep.pose == Pose.GRAZE, what); if (owns) assertEquals(mode == Mode.SURVIVAL ? 1 : 2, a.bag.get(WHEAT), what);
+            a.link.send(new ToServer.Strike(sheep.id)); for (int i = 0; i < 2; i++) { s.tick(); a.read(); } assertEquals(mode != Mode.SPECTATOR, sheep.pose == Pose.BOLT, what);
+        }
+    }
+    @Test void whileTheMenuIsOpenTheyStandStill(@org.junit.jupiter.api.io.TempDir java.nio.file.Path dir) throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            var a = new GameServerTest.Fake(s, "a"); for (int i = 0; i < 400 && a.world.chunks.size() < 49; i++) { s.tick(); a.read(); } var b = s.herds().add(Animal.COW, a.x() + 1.5, a.y() + 1, a.z() + .5); for (int i = 0; i < 12; i++) { s.tick(); a.read(); } s.herds().strike(new Herds.Eye(a.me.playerId(), a.x() + .5, a.y(), a.z() + .5, 0, a.world.chunks.keySet(), m -> { }), b.id);
+            s.hold(true); s.start(); Thread.sleep(300); double x = b.body.x, z = b.body.z, y = b.body.y; Thread.sleep(300); assertEquals(x, b.body.x); assertEquals(y, b.body.y); assertEquals(z, b.body.z); s.hold(false); Thread.sleep(400); assertNotEquals(x + z, b.body.x + b.body.z);
+        }
+    }
     @Test void thoseFarAwayRest() throws Exception {
         Herds h = alone(land(Biome.PLAINS, Block.GRASS)); List<Herds.Beast> all = new ArrayList<>(); for (int i = 0; i < 6; i++) all.add(h.add(Animal.SHEEP, 40 + i * 3, 10, 40)); double[] x = all.stream().mapToDouble(b -> b.body.x).toArray();
         run(h, 0, 1500, eye(1, -40, -40, 0)); for (int i = 0; i < 6; i++) assertEquals(x[i], all.get(i).body.x); run(h, 0, 1500, eye(1, 30, 30, 0)); boolean moved = false; for (int i = 0; i < 6; i++) moved |= x[i] != all.get(i).body.x; assertTrue(moved);

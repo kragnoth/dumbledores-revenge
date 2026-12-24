@@ -27,7 +27,7 @@ class SwingTest {
     @Test void blocksTakeTheirBlows() {
         int pick = Items.of(Items.Material.STONE_PICKAXE); Mining m = new Mining(); int n = 1; while (!m.blow(1, 2, 3, Block.STONE, pick, false, n * .3)) n++;
         assertEquals(Digging.swings(Block.STONE, Items.Tool.PICKAXE, 2), n); assertTrue(new Mining().blow(1, 2, 3, Block.STONE, 0, true, 0), "building for free");
-        m = new Mining(); m.laid(1, 2, 3, 0); assertTrue(m.blow(1, 2, 3, Block.STONE, 0, false, 20), "laid just now"); m = new Mining(); m.laid(1, 2, 3, 0); assertFalse(m.blow(1, 2, 3, Block.STONE, 0, false, 40));
+        m = new Mining(); m.laid(1, 2, 3, Block.STONE, 0); assertTrue(m.blow(1, 2, 3, Block.STONE, 0, false, 20), "laid just now"); m = new Mining(); m.laid(1, 2, 3, Block.STONE, 0); assertFalse(m.blow(1, 2, 3, Block.STONE, 0, false, 40));
         assertEquals(1, m.cracks(1, 2, 3, Block.STONE, 40)); assertEquals(0, m.cracks(1, 2, 4, Block.STONE, 40)); assertEquals(0, m.cracks(1, 2, 3, Block.STONE, 50), "healed"); assertFalse(m.blow(1, 2, 3, Block.BEDROCK, pick, false, 50));
     }
     @Test void clickingFastDigsNoFasterThanHolding() {

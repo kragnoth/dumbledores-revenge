@@ -36,6 +36,11 @@ final class Storage {
         return ifNew;
     }
 
+    /** Whether anything in this chunk was ever changed and saved. */
+    boolean stored(int cx, int cz) { return Files.exists(chunkFile(cx, cz)); }
+    Properties loadSky() throws IOException { return read(dir.resolve("sky.properties")); }
+    void saveSky(Properties p) throws IOException { write(dir.resolve("sky.properties"), p); }
+
     Chunk loadChunk(int cx, int cz) throws IOException {
         Path f = chunkFile(cx, cz);
         if (!Files.exists(f)) return null;
@@ -108,22 +113,21 @@ final class Storage {
         return bag;
     }
 
-    void savePlayer(String name, java.util.Map<Integer, Integer> bag, int[] bed, double... v) throws IOException {
-        Properties p = new Properties();
+    /** Survival for new players, creative for those saved before there were modes. */
+    jaffa.core.Mode loadMode(String name) throws IOException { if (!Files.exists(playerFile(name))) return jaffa.core.Mode.SURVIVAL; jaffa.core.Mode m = jaffa.core.Mode.named(read(playerFile(name)).getProperty("mode")); return m == null ? jaffa.core.Mode.CREATIVE : m; }
+
+    void savePlayer(String name, java.util.Map<Integer, Integer> bag, jaffa.core.Mode mode, int[] bed, double... v) throws IOException {
+        Properties p = new Properties(); p.setProperty("mode", mode.name());
         var s = new StringBuilder(); bag.forEach((item, n) -> s.append(item).append('x').append(n).append(' ')); p.setProperty("bag", s.toString().trim());
         if (bed != null) p.setProperty("bed", bed[0] + " " + bed[1] + " " + bed[2]);
         p.setProperty("position", v[0] + " " + v[1] + " " + v[2] + " " + v[3] + " " + v[4]);
         write(playerFile(name), p);
     }
 
-    /** A file of its own beside the others, or null. */
-    byte[] load(String name) throws IOException { Path f = dir.resolve(name); return Files.exists(f) ? Files.readAllBytes(f) : null; }
-    void save(String name, byte[] data) throws IOException { replace(dir.resolve(name), data); }
-
     private Path chunkFile(int cx, int cz) { return dir.resolve("chunks").resolve(cx + "." + cz + ".bin"); }
     private Path playerFile(String name) { return dir.resolve("players").resolve(name.replaceAll("[^A-Za-z0-9_-]", "_") + ".properties"); }
 
-    private static Properties read(Path f) throws IOException {
+    static Properties read(Path f) throws IOException {
         Properties p = new Properties();
         if (Files.exists(f)) try (var r = Files.newBufferedReader(f)) { p.load(r); }
         return p;
@@ -132,6 +136,10 @@ final class Storage {
         var w = new StringWriter(); p.store(w, null); replace(f, w.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
     /** Writes beside the old file and swaps, so a crash never leaves half a file. */
+    /** A file of its own for a part of the game that writes its own format; null if there is none yet. */
+    byte[] load(String name) throws IOException { Path f = dir.resolve(name); return Files.exists(f) ? Files.readAllBytes(f) : null; }
+    void save(String name, byte[] data) throws IOException { replace(dir.resolve(name), data); }
+
     private static void replace(Path f, byte[] data) throws IOException {
         Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
         Files.write(tmp, data);
