@@ -195,14 +195,14 @@ public final class Main {
     /** Moves the arm on. At a block it keeps the beat of digging, and quicker when building for free; in the open air each tool has its own weight. */
     private void strike(double dt, boolean held) {
         World.Hit t = target(); boolean at = t != null && cw.world.get(t.x(), t.y(), t.z()).breakable();
-        if (swing.update(dt, held, Swing.Kind.of(held()), !at ? 0 : bag ? Digging.SWING : REPEAT) && t != null) blow(t);
+        boolean contact = swing.update(dt, held, Swing.Kind.of(held()), !at ? 0 : bag ? Digging.SWING : REPEAT); cues.swung(swing, contact, t != null, player); if (contact && t != null) blow(t);
         renderer.swing = screenOpen ? null : swing; renderer.inHand = held(); double now = glfwGetTime();
         renderer.cracks = t == null ? 0 : mining.cracks(t.x(), t.y(), t.z(), cw.world.get(t.x(), t.y(), t.z()), now); if (t != null) { renderer.crackX = t.x(); renderer.crackY = t.y(); renderer.crackZ = t.z(); }
     }
     /** The moment a tool lands: chips, a crack or the break, all at once. */
     private void blow(World.Hit t) {
         Block b = cw.world.get(t.x(), t.y(), t.z()); if (b == Block.AIR) return;
-        if (!mining.blow(t.x(), t.y(), t.z(), b, held(), !bag, glfwGetTime())) { renderer.chips(b, t, 6); return; }
+        if (!mining.blow(t.x(), t.y(), t.z(), b, held(), !bag, glfwGetTime())) { renderer.chips(b, t, 6); cues.struck(b, t.x(), t.y(), t.z()); return; }
         if (bag) swing.rest(Digging.pause(mining.blows() * Digging.SWING));
         renderer.chips(b, t, 6); renderer.burst(b, t.x() + .5, t.y() + .5, t.z() + .5, bag ? 22 : 10, 1.5); cues.broke(b, t.x(), t.y(), t.z());
         cw.set(t.x(), t.y(), t.z(), Block.AIR); link.send(new ToServer.Break(t.x(), t.y(), t.z()));

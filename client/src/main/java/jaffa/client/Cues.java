@@ -25,6 +25,17 @@ final class Cues {
 
     private void material(Block b, String what, int x, int y, int z, double loud) { if (b.target()) out.play(Sounds.material(b) + what, x + .5, y + .5, z + .5, loud); }
     void broke(Block b, int x, int y, int z) { material(b, "_break", x, y, z, 1); }
+    /** A blow that did not break the block yet. The one that does is {@link #broke}, so each blow is heard once. */
+    void struck(Block b, int x, int y, int z) { material(b, "_dig", x, y, z, 1); }
+    /** The whoosh, softly, once for each stroke through empty air. Once a frame; at low frame rates the strike can be over within one, then the moment of contact counts. */
+    void swung(Swing s, boolean contact, boolean atBlock, Player p) {
+        if (!s.moving() && !contact) { whooshed = false; return; }
+        if (!whooshed && !atBlock && s.kind() != Swing.Kind.CHISEL && (contact || s.striking() && s.k() < 1)) {
+            out.play(s.kind() == Swing.Kind.HAMMER || s.kind() == Swing.Kind.AXE ? "swing_heavy" : "swing_light", p.body.x + p.lookX(), p.eyeY() + p.lookY(), p.body.z + p.lookZ(), s.kind() == Swing.Kind.HAND ? .25 : .5); whooshed = true;
+        }
+        if (contact) whooshed = false;
+    }
+    private boolean whooshed;
     void placed(Block b, int x, int y, int z) { material(b, "_place", x, y, z, 1); }
     void chiselled(Block b, int x, int y, int z) { material(b, "_dig", x, y, z, .7); }
     void exploded(ToClient.Explosion e) { out.play("explosion", e.x(), e.y(), e.z(), 1); }
