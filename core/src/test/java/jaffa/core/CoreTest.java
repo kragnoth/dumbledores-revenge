@@ -63,7 +63,7 @@ class CoreTest {
         World w = flat();
         assertEquals(new World.Hit(0, 10, 0, 0, 1, 0), w.raycast(.5, 12.6, .5, 0, -1, 0, 5));
         w.set(-4, 12, 0, Block.DIRT);
-        assertEquals(new World.Hit(-4, 12, 0, 1, 0, 0), w.raycast(.5, 12.6, .5, -1, 0, 0, 5));
+        assertEquals(new World.Hit(-4, 12, 0, 1, 0, 0, -3, 12.6, .5), w.raycast(.5, 12.6, .5, -1, 0, 0, 5));
         assertNull(w.raycast(.5, 12.6, .5, -1, 0, 0, 2)); assertNull(w.raycast(.5, 12.6, .5, 0, 1, 0, 5));
     }
 

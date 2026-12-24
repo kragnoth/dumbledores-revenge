@@ -9,7 +9,7 @@ import java.util.zip.*;
 
 /** Reads and writes one world folder. Only chunks that players changed are stored; the rest is regenerated from the seed. */
 final class Storage {
-    private static final int VERSION = 2;
+    private static final int VERSION = 3;
     private final Path dir;
 
     Storage(Path dir) throws IOException {
@@ -41,14 +41,16 @@ final class Storage {
         if (!Files.exists(f)) return null;
         try (var in = new DataInputStream(new InflaterInputStream(new BufferedInputStream(Files.newInputStream(f))))) {
             int v = in.readInt();
-            if (v != VERSION) throw new IOException(f + " has unknown version " + v);
-            return new Chunk(cx, cz, in.readNBytes(Chunk.VOLUME), in.readNBytes(Chunk.SIZE * Chunk.SIZE));
+            if (v != VERSION && v != 2) throw new IOException(f + " has unknown version " + v);
+            Chunk c = new Chunk(cx, cz, in.readNBytes(Chunk.VOLUME), in.readNBytes(Chunk.SIZE * Chunk.SIZE));
+            if (v > 2) { int[] s = new int[in.readInt()]; for (int i = 0; i < s.length; i++) s[i] = in.readInt(); c.unpack(s); }
+            return c;
         }
     }
 
     void saveChunk(Chunk c) throws IOException {
         var bytes = new ByteArrayOutputStream();
-        try (var out = new DataOutputStream(new DeflaterOutputStream(bytes))) { out.writeInt(VERSION); out.write(c.blocks); out.write(c.biomes); }
+        try (var out = new DataOutputStream(new DeflaterOutputStream(bytes))) { out.writeInt(VERSION); out.write(c.blocks); out.write(c.biomes); int[] s = c.packed(); out.writeInt(s.length); for (int p : s) out.writeInt(p); }
         replace(chunkFile(c.cx, c.cz), bytes.toByteArray());
     }
 

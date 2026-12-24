@@ -21,6 +21,10 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 | R / U | recipe / uses of what you look at |
 | T, / | type a line / a command (Tab completes, arrows recall) |
 | M / H | map size or off / hover text on or off |
+| Hold C with a block in hand | choose its shape with 1-9 or the wheel: block, slab, upright slab, stair, slope, gentle slope, strip, post, fence |
+| Hold C with a pickaxe, axe or shovel | left takes a corner off, right puts one back, wheel turns the block, 1-9 gives it that shape; keep the button down and sweep to repeat it |
+| Ctrl+Z | undo a change made with a tool |
+| X | exact building: nothing joins or turns by itself |
 | B | switch between building for free and using up your bag |
 | Q or G, with Shift | throw one, or sixteen, of the thing in hand |
 | Right mouse on a chest | open it |
@@ -37,6 +41,15 @@ Options: `--world NAME --seed N --view 3..16 --style ps2|n64|3ds`.
 For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch | --visit VOLCANO] [--blast SECONDS]`; `--wait SECONDS` lets the world run first, `--page N` picks a hotbar (-1 uses the bag),
 `--screen ITEM` opens the inventory on it, `--say LINE` types something.
 `--smoke SECONDS` plays by itself, hidden.
+
+`--shape 1..9` holds C with that shape in a picture.
+
+## Shapes and falling
+- Every solid building material comes in nine shapes, with no recipes. Using up your bag, a shape costs what it holds: a slab is four pieces, and eight pieces are a block. Two halves of the same material in one place join into a block.
+- Stairs and slopes make corners by themselves, clicking the tread of a stair builds the next step up, and fences join their neighbours.
+- The right tool reshapes what stands: pickaxe for stone, axe for wood, shovel for earth. Pieces go to your bag.
+- You walk up half steps, stairs and slopes without jumping.
+- Sand and gravel fall when nothing holds them. On something they cannot lie on, such as a low slab, they break into an item. Nothing else falls.
 
 ## Inventory
 Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the recipe. Right: everything, with search and "can make".

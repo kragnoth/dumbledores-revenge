@@ -5,7 +5,16 @@ import java.util.*;
 /** Things that can be carried. An item is a number: a block's id, or {@link #FIRST_MATERIAL} and up for things that cannot be placed. 0 is nothing. */
 public final class Items {
     /** The order is saved: only ever append. */
-    public enum Material { COAL, CRUSHED_IRON, IRON_INGOT, IRON_PLATE }
+    public enum Material { COAL, CRUSHED_IRON, IRON_INGOT, IRON_PLATE, STICK,
+        WOODEN_PICKAXE, WOODEN_AXE, WOODEN_SHOVEL, WOODEN_SWORD, WOODEN_HAMMER, STONE_PICKAXE, STONE_AXE, STONE_SHOVEL, STONE_SWORD, STONE_HAMMER, IRON_PICKAXE, IRON_AXE, IRON_SHOVEL, IRON_SWORD, IRON_HAMMER }
+    public enum Tool { NONE, PICKAXE, AXE, SHOVEL, SWORD, HAMMER }
+    /** What kind of tool this is. */
+    public static Tool tool(int item) { int i = item - FIRST_MATERIAL - Material.WOODEN_PICKAXE.ordinal(); return i < 0 || i >= 15 ? Tool.NONE : Tool.values()[1 + i % 5]; }
+    /** 0 for bare hands, 1 wood, 2 stone, 3 iron. */
+    public static int tier(int item) { return tool(item) == Tool.NONE ? 0 : 1 + (item - FIRST_MATERIAL - Material.WOODEN_PICKAXE.ordinal()) / 5; }
+    /** Added to a block's number: one eighth of it, left over from shaping. Eight of them become the block again. */
+    public static final int PIECES = 4096;
+    public static int pieces(Block b) { return PIECES + b.ordinal(); }
     public static final int FIRST_MATERIAL = 128;
     private static final Material[] MATERIALS = Material.values();
     /** @param chance of getting the last one of count */
@@ -14,10 +23,23 @@ public final class Items {
 
     public static int of(Block b) { return b.ordinal(); }
     public static int of(Material m) { return FIRST_MATERIAL + m.ordinal(); }
-    public static boolean valid(int item) { return item >= FIRST_MATERIAL ? item < FIRST_MATERIAL + MATERIALS.length : item > 0 && item < Block.values().length && Block.of(item).placeable(); }
+    public static boolean valid(int item) { if (item >= PIECES) return item < PIECES + Block.values().length && Block.of(item - PIECES).shapeable(); return item >= FIRST_MATERIAL ? item < FIRST_MATERIAL + MATERIALS.length : item > 0 && item < Block.values().length && Block.of(item).placeable(); }
     /** The block this item places, or AIR for a material. */
     public static Block block(int item) { return item > 0 && item < FIRST_MATERIAL ? Block.of(item) : Block.AIR; }
-    public static String name(int item) { return (item == 0 ? "nothing" : item < FIRST_MATERIAL ? Block.of(item).name() : MATERIALS[item - FIRST_MATERIAL].name()).toLowerCase(Locale.ROOT); }
+    public static String name(int item) { return (item >= PIECES ? Block.of(item - PIECES).name() + "_pieces" : item == 0 ? "nothing" : item < FIRST_MATERIAL ? Block.of(item).name() : MATERIALS[item - FIRST_MATERIAL].name()).toLowerCase(Locale.ROOT); }
+
+    /** Puts things in a bag or chest. Pieces turn into whole blocks as soon as there are eight. */
+    public static void gain(Map<Integer, Integer> bag, int item, int n) {
+        int have = bag.merge(item, n, Integer::sum);
+        if (item >= PIECES && have >= 8) { if (have % 8 == 0) bag.remove(item); else bag.put(item, have % 8); bag.merge(item - PIECES, have / 8, Integer::sum); }
+    }
+    /** Takes eighths of a block, loose pieces first. False, taking nothing, if there is not enough. */
+    public static boolean pay(Map<Integer, Integer> bag, Block b, int eighths) {
+        int whole = bag.getOrDefault(of(b), 0), left = bag.getOrDefault(pieces(b), 0) + whole * 8 - eighths; if (left < 0) return false;
+        // Break no more blocks than needed.
+        int loose = bag.getOrDefault(pieces(b), 0), broken = Math.max(0, (eighths - loose + 7) / 8); put(bag, of(b), whole - broken); put(bag, pieces(b), loose + broken * 8 - eighths); return true;
+    }
+    private static void put(Map<Integer, Integer> bag, int item, int n) { if (n > 0) bag.put(item, n); else bag.remove(item); }
 
     /** What digging a block up gives; 0 for nothing. */
     public static int dugUp(Block b) {
@@ -56,15 +78,16 @@ public final class Items {
         return out;
     }
     /** The item with this name (spaces or underscores), or 0. */
-    public static int named(String name) { for (int i : all()) if (name(i).equals(name.toLowerCase(Locale.ROOT).replace(' ', '_'))) return i; return 0; }
+    public static int named(String name) { for (Block b : Block.values()) if (b.shapeable() && name(pieces(b)).equals(name.toLowerCase(Locale.ROOT).replace(' ', '_'))) return pieces(b); for (int i : all()) if (name(i).equals(name.toLowerCase(Locale.ROOT).replace(' ', '_'))) return i; return 0; }
     /** Rows from top to bottom; a space means there must be no crafter there. */
-    private static void craft(Block out, int count, String... rows) {
+    private static void craft(Block out, int count, String... rows) { craft(of(out), count, rows); }
+    private static void craft(int out, int count, String... rows) {
         int[][] g = new int[rows.length][rows[0].length()];
         for (int y = 0; y < g.length; y++) for (int x = 0; x < g[0].length; x++) g[y][x] = switch (rows[y].charAt(x)) {
             case ' ' -> 0; case 'P' -> of(Block.PLANKS); case 'L' -> of(Block.LOG); case 'S' -> of(Block.SHAFT); case 'C' -> of(Block.COG); case 'I' -> of(Material.IRON_INGOT); case '#' -> of(Material.IRON_PLATE);
-            case 'K' -> of(Material.COAL); case 'A' -> of(Block.SAND); case 'B' -> of(Block.STONE); default -> throw new IllegalArgumentException(rows[y]);
+            case 'K' -> of(Material.COAL); case 'A' -> of(Block.SAND); case 'B' -> of(Block.STONE); case 'O' -> of(Block.COBBLESTONE); case '/' -> of(Material.STICK); default -> throw new IllegalArgumentException(rows[y]);
         };
-        CRAFT.add(new Recipe(Method.CRAFT, g, new Result(of(out), count, 1)));
+        CRAFT.add(new Recipe(Method.CRAFT, g, new Result(out, count, 1)));
     }
     static {
         craft(Block.PLANKS, 4, "L");
@@ -76,6 +99,12 @@ public final class Items {
         craft(Block.CRUSHING_WHEEL, 2, " ### ", "#BPB#", "#PSP#", "#BPB#", " ### ");
         craft(Block.TNT, 1, "KAK", "AKA", "KAK");
         craft(Block.BELT, 4, "S#S"); craft(Block.CHEST, 1, "PPP", "P P", "PPP"); craft(Block.FUNNEL_IN, 2, "P", "#"); craft(Block.FUNNEL_OUT, 2, "#", "P");
+        craft(of(Material.STICK), 4, "P", "P");
+        String heads = "POI";
+        for (int t = 0; t < 3; t++) {
+            String h = heads.substring(t, t + 1); int first = of(Material.WOODEN_PICKAXE) + t * 5;
+            craft(first, 1, h + h + h, " / ", " / "); craft(first + 1, 1, h + h, h + "/", " /"); craft(first + 2, 1, h, "/", "/"); craft(first + 3, 1, h, h, "/"); craft(first + 4, 1, h + h + h, h + "/" + h, " / ");
+        }
         ALL_RECIPES.addAll(CRAFT);
         for (int i : all()) {
             if (press(i) != 0) one(Method.PRESS, i, new Result(press(i), 1, 1));

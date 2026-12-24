@@ -24,7 +24,7 @@ public final class Main {
      *  With smoke set, it plays the normal loop in a hidden window for that many seconds, digging and building by itself. */
     private static final class Options {
         String world = "world"; long seed = new Random().nextLong(); int view = 10; Style style = Style.PS2;
-        Path shot; String visit; double[] at; boolean blast; int page; String screen, say; double after = 0, smoke = 0;
+        Path shot; String visit; double[] at; boolean blast; int page, shape = -1; String screen, say; double after = 0, smoke = 0;
         Options(String[] args) {
             for (int i = 0; i < args.length; i++) switch (args[i]) {
                 case "--world" -> world = args[++i];
@@ -37,6 +37,7 @@ public final class Main {
                 case "--blast" -> { blast = true; after = Double.parseDouble(args[++i]); }
                 case "--wait" -> after = Double.parseDouble(args[++i]);
                 case "--page" -> page = Integer.parseInt(args[++i]);
+                case "--shape" -> shape = Integer.parseInt(args[++i]) - 1;
                 case "--screen" -> screen = args[++i];
                 case "--say" -> say = args[++i];
                 case "--smoke" -> smoke = Double.parseDouble(args[++i]);
@@ -57,7 +58,7 @@ public final class Main {
         this.opt = opt; style = opt.style;
         server = new GameServer(Path.of("saves", opt.world), opt.seed);
         Link.Pair pair = Link.pair(); link = pair.client(); server.connect(pair.server());
-        link.send(new ToServer.Join("player", opt.view)); screen = new Screen(loadHotbars(), link::send);
+        link.send(new ToServer.Join("player", opt.view)); screen = new Screen(loadHotbars(), link::send); for (int r = 0; r < Screen.ROWS; r++) System.arraycopy(savedFamilies[r], 0, screen.families[r], 0, Screen.COLUMNS);
     }
 
     public static void main(String[] args) throws IOException {
@@ -67,16 +68,17 @@ public final class Main {
         try (m.server; m.cw) { m.server.start(); m.run(); } finally { glfwTerminate(); }
     }
 
+    private final int[][] savedFamilies = new int[Screen.ROWS][Screen.COLUMNS];
     private int[][] loadHotbars() {
-        int[][] h = {ids(FIRST), ids(MACHINES), MORE.clone(), {Items.of(Block.BELT), Items.of(Block.FUNNEL_IN), Items.of(Block.FUNNEL_OUT), Items.of(Block.CHEST), 0, 0, 0, 0, 0}};
+        int[][] h = {ids(FIRST), ids(MACHINES), MORE.clone(), {Items.of(Block.BELT), Items.of(Block.FUNNEL_IN), Items.of(Block.FUNNEL_OUT), Items.of(Block.CHEST), Items.of(Items.Material.IRON_PICKAXE), Items.of(Items.Material.IRON_AXE), Items.of(Items.Material.IRON_SHOVEL), Items.of(Block.GRAVEL), Items.of(Block.MARBLE)}};
         if (opt.shot == null && opt.smoke == 0) try {
-            if (Files.exists(HOTBARS)) { List<String> lines = Files.readAllLines(HOTBARS); for (int r = 0; r < Math.min(h.length, lines.size()); r++) { String[] n = lines.get(r).split(" ", -1); for (int i = 0; i < Math.min(Screen.COLUMNS, n.length); i++) h[r][i] = Items.named(n[i]); } }
+            if (Files.exists(HOTBARS)) { List<String> lines = Files.readAllLines(HOTBARS); for (int r = 0; r < Math.min(h.length, lines.size()); r++) { String[] n = lines.get(r).split(" ", -1); for (int i = 0; i < Math.min(Screen.COLUMNS, n.length); i++) { String[] p = n[i].split(":"); h[r][i] = Items.named(p[0]); if (p.length > 1 && p[1].matches("[0-8]")) savedFamilies[r][i] = p[1].charAt(0) - '0'; } } }
         } catch (IOException e) { System.err.println("Could not read " + HOTBARS + ": " + e.getMessage()); }
         return h;
     }
     private void saveHotbars() {
         if (opt.shot != null || opt.smoke > 0) return;
-        try { Files.createDirectories(HOTBARS.getParent()); Files.write(HOTBARS, Arrays.stream(screen.hotbars).map(r -> String.join(" ", Arrays.stream(r).mapToObj(Items::name).toArray(String[]::new))).toList()); }
+        try { Files.createDirectories(HOTBARS.getParent()); Files.write(HOTBARS, java.util.stream.IntStream.range(0, Screen.ROWS).mapToObj(r -> String.join(" ", java.util.stream.IntStream.range(0, Screen.COLUMNS).mapToObj(i -> Items.name(screen.hotbars[r][i]) + (screen.families[r][i] == 0 ? "" : ":" + screen.families[r][i])).toArray(String[]::new))).toList()); }
         catch (IOException e) { System.err.println("Could not write " + HOTBARS + ": " + e.getMessage()); }
     }
 
@@ -136,6 +138,8 @@ public final class Main {
         cw.explosions.clear();
         for (ToClient.Chest c : cw.chests) { if (c.open() && !screenOpen && !console.open()) openScreen(true); if (screenOpen) screen.chest(c); }
         cw.chests.clear();
+        for (ClientWorld.Fall f : cw.landings) renderer.burst(f.block, f.x, f.y + .3, f.z, (int) Math.min(14, 3 + f.landed), .8);
+        cw.landings.clear();
         ClientWorld.Machine belt = cw.machine((int) Math.floor(player.body.x), (int) Math.floor(player.body.y - .1), (int) Math.floor(player.body.z)); double run = belt == null || belt.kind != Block.BELT ? 0 : Rules.beltSpeed(belt.speed);
         player.beltX = belt == null || belt.axis == 0 ? 0 : -run; player.beltZ = belt == null || belt.axis != 0 ? 0 : run;
         for (double left = dt; left > 0; left -= 1 / 60.0) player.update(cw.world, wish, Math.min(left, 1 / 60.0));
@@ -146,7 +150,8 @@ public final class Main {
     private void frame(double dt) {
         int[] w = new int[1], h = new int[1]; glfwGetFramebufferSize(window, w, h);
         if (w[0] == 0 || h[0] == 0) return;
-        renderer.draw(cw, player, style, opt.view, screenOpen ? null : target(), screenOpen ? new int[0] : screen.hotbars[screen.row], bag && !screenOpen ? Arrays.stream(screen.hotbars[screen.row]).map(screen::count).toArray() : null, screen.slot, w[0], h[0], dt, ui -> overlay(ui, dt)); renderer.present(style, w[0], h[0]);
+        preview();
+        renderer.draw(cw, player, style, opt.view, screenOpen ? null : target(), screenOpen ? new int[0] : screen.hotbars[screen.row], screen.shapes(), bag && !screenOpen ? Arrays.stream(screen.hotbars[screen.row]).map(screen::count).toArray() : null, screen.slot, w[0], h[0], dt, ui -> overlay(ui, dt)); renderer.present(style, w[0], h[0]);
     }
 
     private void overlay(Ui ui, double dt) {
@@ -156,7 +161,8 @@ public final class Main {
         int x = (int) Math.floor(player.body.x), z = (int) Math.floor(player.body.z); Chunk c = cw.world.chunkAt(x, z);
         renderer.minimap(map, fresh, player.yaw, x + " " + (int) Math.floor(player.body.y) + " " + z, c == null ? "" : Ui.nice(Biome.of(c.biomes[(z & 15) << 4 | x & 15]).name()));
         if (held() != lastHeld) { lastHeld = held(); heldAt = now; }
-        if (now - heldAt < 2 && held() != 0) { String s = Ui.nice(Items.name(held())) + (bag ? "" : " (free)"); ui.text(s, (ui.width() - Ui.width(s)) / 2, ui.height() - 38, 0xFFFFFFFF); }
+        if (now - heldAt < 2 && held() != 0) { String s = Ui.nice(Items.name(held())) + (family() == Placing.Family.BLOCK || !Items.block(held()).shapeable() ? "" : " " + Ui.nice(family().name())) + (bag ? "" : " (free)"); ui.text(s, (ui.width() - Ui.width(s)) / 2, ui.height() - 38, 0xFFFFFFFF); }
+        if (shaping() && Items.block(held()).shapeable()) chooser(ui);
         console.draw(ui, now);
     }
 
@@ -166,6 +172,12 @@ public final class Main {
         boolean left = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS, right = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS;
         if (!left) nextBreak = 0;
         if (!right) nextPlace = 0;
+        if (!left && !right) { filled.clear(); sweep = null; }
+        if (shaping()) {
+            boolean first = left ? nextBreak == 0 : nextPlace == 0;
+            if (Items.tool(held()) != Items.Tool.NONE) { if ((left || right) && now >= Math.max(nextBreak, nextPlace)) { nextBreak = nextPlace = now + REPEAT; carve(left, first); } return; }
+            left = false; // choosing a shape must not dig
+        }
         if (left && now >= nextBreak) { nextBreak = now + REPEAT; dig(); }
         if (right && now >= nextPlace) { nextPlace = now + REPEAT; use(); }
     }
@@ -185,7 +197,8 @@ public final class Main {
         // Funnels go onto chests, so only they need no sneaking there.
         if (!sneak && (at == Block.CHEST && !funnel || (at == Block.FUNNEL_IN || at == Block.FUNNEL_OUT) && !mine.machine() && mine != Block.CHEST || at == Block.BELT && mine == Block.AIR)) { link.send(new ToServer.Use(t.x(), t.y(), t.z(), held(), bag)); nextPlace += .2; return; }
         // Pointing at a plant builds in its place, not beside it.
-        boolean onto = cw.world.get(t.x(), t.y(), t.z()).replaceable(); Block b = Items.block(held()); if (bag && screen.count(held()) == 0) return; if (b == Block.AIR) return;
+        Block b = Items.block(held()); if (b.shapeable()) { build(t, b); return; }
+        boolean onto = cw.world.get(t.x(), t.y(), t.z()).replaceable(); if (bag && screen.count(held()) == 0) return; if (b == Block.AIR) return;
         int x = t.x() + (onto ? 0 : t.nx()), y = t.y() + (onto ? 0 : t.ny()), z = t.z() + (onto ? 0 : t.nz());
         int axis = t.nx() != 0 ? 0 : t.ny() != 0 ? 1 : 2, look = Math.abs(player.lookX()) > Math.abs(player.lookZ()) ? 0 : 2;
         if (b.machine()) {
@@ -214,8 +227,80 @@ public final class Main {
         World.Hit t = target(); if (t == null) return;
         Block b = cw.world.get(t.x(), t.y(), t.z());
         int[] bar = screen.hotbars[screen.row]; int item = Items.of(b);
-        for (int i = 0; i < bar.length; i++) if (bar[i] == item) { screen.slot = i; return; }
-        if (Items.valid(item)) bar[screen.slot] = item;
+        for (int i = 0; i < bar.length; i++) if (bar[i] == item) { screen.slot = i; break; }
+        if (!Items.valid(item)) return;
+        bar[screen.slot] = item; screen.families[screen.row][screen.slot] = Placing.family(cw.world.shape(t.x(), t.y(), t.z())).ordinal(); heldAt = glfwGetTime();
+    }
+    private Placing.Family family() { return Placing.Family.of(screen.families[screen.row][screen.slot]); }
+    /** C is down: the wheel, the digits and the mouse buttons change shapes. */
+    private boolean shaping() { return robotShapes || grabbed && !console.open() && !screenOpen && key(GLFW_KEY_C) > 0; }
+    private boolean robotShapes, exact;
+    /** Cells built since the button went down: a held button never fills them up. */
+    private final Set<Long> filled = new HashSet<>();
+    /** Block, shape before and after of the change that a held button repeats on others like it. */
+    private int[] sweep;
+    private final Deque<int[]> undo = new ArrayDeque<>();
+
+    private boolean affords(Block b, int eighths) { return !bag || screen.count(Items.of(b)) * 8 + screen.count(Items.pieces(b)) >= eighths; }
+    private Placing.Plan plan(World.Hit t, Block b) { Placing.Plan p = Placing.at(cw.world, t, player.lookX(), player.lookZ(), b, family(), exact); return p == null || player.body.overlaps(p.x(), p.y(), p.z(), p.shape()) || !affords(b, p.cost()) ? null : p; }
+    private void build(World.Hit t, Block b) {
+        Placing.Plan p = plan(t, b); if (p == null || !cw.world.get(p.x(), p.y(), p.z()).replaceable() && filled.contains(Gears.key(p.x(), p.y(), p.z()))) return;
+        filled.add(Gears.key(p.x(), p.y(), p.z())); cw.set(p.x(), p.y(), p.z(), b, p.shape()); link.send(new ToServer.Place(p.x(), p.y(), p.z(), b.id(), (byte) 1, bag, p.shape()));
+    }
+    /** The cell and shape that C and a mouse button would make, or null. */
+    private int[] carved(World.Hit t, boolean less) {
+        double k = less ? -.01 : .01, x = t.px() + t.nx() * k, y = t.py() + t.ny() * k, z = t.pz() + t.nz() * k; int cx = (int) Math.floor(x), cy = (int) Math.floor(y), cz = (int) Math.floor(z);
+        Block b = cw.world.get(cx, cy, cz); if (b != cw.world.get(t.x(), t.y(), t.z())) return null;
+        int s = cw.world.shape(cx, cy, cz); return new int[]{cx, cy, cz, less ? Carving.less(s, x - cx, y - cy, z - cz) : Carving.more(s, x - cx, y - cy, z - cz)};
+    }
+    private void carve(boolean less, boolean first) {
+        World.Hit t = target(); if (t == null) return;
+        int b = cw.world.get(t.x(), t.y(), t.z()).ordinal(), s = cw.world.shape(t.x(), t.y(), t.z());
+        if (!first) { if (sweep != null && sweep[0] == b && sweep[1] == s) reshape(t.x(), t.y(), t.z(), sweep[2], false); return; }
+        int[] c = carved(t, less); if (c == null) return;
+        int before = cw.world.shape(c[0], c[1], c[2]); if (reshape(c[0], c[1], c[2], c[3], true)) sweep = new int[]{b, before, c[3]};
+    }
+    private boolean reshape(int x, int y, int z, int after, boolean say) {
+        Block b = cw.world.get(x, y, z); int before = cw.world.shape(x, y, z), more = Shapes.volume(after) - Shapes.volume(before);
+        if (!b.shapeable() || Items.tool(held()) != b.tool()) { if (say) console.add(b.shapeable() ? Ui.nice(b.name()) + " needs the " + Ui.nice(b.tool().name()) + "." : "That cannot be reshaped."); return false; }
+        if (after == before || !Shapes.legal(after) || b.loose() && !Placing.lies(after) || player.body.overlaps(x, y, z, after)) return false;
+        if (more > 0 && !affords(b, more)) { if (say) console.add("Not enough " + Ui.nice(b.name()) + "."); return false; }
+        send(x, y, z, b, before, after, held()); undo.push(new int[]{x, y, z, b.ordinal(), before, after}); if (undo.size() > 32) undo.removeLast();
+        return true;
+    }
+    private void send(int x, int y, int z, Block b, int before, int after, int tool) {
+        renderer.burst(b, x + .5, y + .5, z + .5, 4, .6); cw.set(x, y, z, b, after); link.send(new ToServer.Carve(x, y, z, before, after, tool, bag));
+    }
+    private void undo() {
+        if (undo.isEmpty()) return;
+        int[] u = undo.pop(); Block b = Block.of(u[3]); if (cw.world.get(u[0], u[1], u[2]) != b || cw.world.shape(u[0], u[1], u[2]) != u[5]) { console.add("That block has changed since."); return; }
+        int tool = 0; for (int i : Items.all()) if (Items.tool(i) == b.tool() && (!bag || screen.count(i) > 0)) tool = i;
+        int more = Shapes.volume(u[4]) - Shapes.volume(u[5]); if (tool == 0 || more > 0 && !affords(b, more)) { undo.push(u); console.add("That takes the tool and the pieces again."); return; }
+        send(u[0], u[1], u[2], b, u[5], u[4], tool);
+    }
+    /** Digit or wheel while C is down. */
+    private void shape(int digit, int turn) {
+        World.Hit t = target(); boolean tool = Items.tool(held()) != Items.Tool.NONE;
+        if (!tool) { if (Items.block(held()).shapeable()) { screen.families[screen.row][screen.slot] = digit >= 0 ? digit : Math.floorMod(family().ordinal() + turn, 9); heldAt = glfwGetTime(); } return; }
+        if (t == null) return;
+        int s = cw.world.shape(t.x(), t.y(), t.z()), axis = t.nx() != 0 ? 0 : t.nz() != 0 ? 2 : 1;
+        reshape(t.x(), t.y(), t.z(), digit >= 0 ? Placing.facing(cw.world, t.x(), t.y(), t.z(), Placing.Family.of(digit), player.lookX(), player.lookZ()) : Shapes.turn(s, axis, turn > 0), true);
+    }
+    /** Shows what the next click would make. */
+    private void preview() {
+        World.Hit t = screenOpen ? null : target(); if (t == null || !spawned) return;
+        Block b = Items.block(held());
+        if (b.shapeable()) { if (family() == Placing.Family.BLOCK && cw.world.shape(t.x(), t.y(), t.z()) == 0) return; Placing.Plan p = plan(t, b); if (p != null) renderer.marks.add(new Renderer.Mark(p.x(), p.y(), p.z(), p.shape(), 0xD0FFFFFF)); return; }
+        if (!shaping() || Items.tool(held()) == Items.Tool.NONE || Items.tool(held()) != cw.world.get(t.x(), t.y(), t.z()).tool()) return;
+        for (int i = 0; i < 2; i++) {
+            int[] c = carved(t, i == 0); if (c == null) continue; int s = cw.world.shape(c[0], c[1], c[2]);
+            if (Shapes.octants(s) && Shapes.octants(c[3]) && s != c[3]) renderer.marks.add(new Renderer.Mark(c[0], c[1], c[2], Shapes.mask(s) ^ Shapes.mask(c[3]), i == 0 ? 0xFFFF5040 : 0xFF60E060));
+        }
+    }
+    private void chooser(Ui ui) {
+        float w = 9 * 20 + 4, x = (ui.width() - w) / 2, y = ui.height() - 72; ui.panel(x, y, w, 31);
+        for (int i = 0; i < 9; i++) { boolean on = family().ordinal() == i; ui.fill(x + 3 + i * 20, y + 2, 18, 18, on ? 0xFF8A5A24 : 0xFF2B2622); ui.icon(held(), Placing.Family.of(i).shape(), x + 12 + i * 20, y + 11, 14, 1); ui.text("" + (i + 1), x + 4 + i * 20, y + 3, on ? 0xFFFFFFFF : 0xFFB5A98F); }
+        String s = Ui.nice(family().name()) + (exact ? ", exact" : ""); ui.text(s, (ui.width() - Ui.width(s)) / 2, y + 22, 0xFFE9E2D2); ui.layer();
     }
     private int held() { return screen.hotbars[screen.row][screen.slot]; }
     private void toss(int n) { if (held() != 0) link.send(new ToServer.Throw(held(), n, bag)); }
@@ -244,6 +329,9 @@ public final class Main {
         }
         if (n % 7 == 6) toss(1);
         if (n % 20 == 19) { bag = !bag; map.zoom(); say(n % 40 == 19 ? "/what" : "/give water 5"); }
+        if (Items.block(held()).shapeable()) screen.families[screen.row][screen.slot] = r.nextInt(9);
+        if (Items.tool(held()) != Items.Tool.NONE) { robotShapes = true; if (r.nextInt(3) == 0) shape(r.nextInt(9), 0); else if (r.nextBoolean()) shape(-1, 1); else carve(r.nextInt(3) > 0, true); if (r.nextInt(5) == 0) undo(); return; }
+        robotShapes = n % 5 == 0; filled.clear();
         if (n % 3 == 0) dig(); else use();
     }
 
@@ -265,7 +353,7 @@ public final class Main {
         });
         glfwSetScrollCallback(window, (w, dx, dy) -> {
             if (dy == 0) return;
-            if (screenOpen) { pointer(); screen.scroll(dy); } else if (!console.open()) screen.slot = Math.floorMod(screen.slot - (int) Math.signum(dy), Screen.COLUMNS);
+            if (screenOpen) { pointer(); screen.scroll(dy); } else if (shaping()) shape(-1, dy > 0 ? -1 : 1); else if (!console.open()) screen.slot = Math.floorMod(screen.slot - (int) Math.signum(dy), Screen.COLUMNS);
         });
         glfwSetCharCallback(window, (w, c) -> { if (c > 126) return; if (typedKey) typedKey = false; else if (screenOpen) screen.type((char) c); else console.type((char) c); });
         glfwSetWindowFocusCallback(window, (w, focus) -> { if (!focus) grab(false); });
@@ -291,7 +379,9 @@ public final class Main {
                 if (!was && screen.typing()) typedKey = true;
                 return;
             }
-            if (k >= GLFW_KEY_1 && k <= GLFW_KEY_9) screen.slot = k - GLFW_KEY_1;
+            if (k >= GLFW_KEY_1 && k <= GLFW_KEY_9) { if (shaping()) shape(k - GLFW_KEY_1, 0); else screen.slot = k - GLFW_KEY_1; }
+            else if (k == GLFW_KEY_Z && (mods & GLFW_MOD_CONTROL) != 0) undo();
+            else if (k == GLFW_KEY_X) { exact = !exact; console.add(exact ? "Exact: nothing joins or turns by itself." : "Blocks join and turn by themselves."); }
             else if (k == GLFW_KEY_ESCAPE) { if (grabbed) grab(false); else glfwSetWindowShouldClose(window, true); }
             else if (k == GLFW_KEY_F1) style = style.next();
             else if (k == GLFW_KEY_F2) { player.fly = !player.fly; }
@@ -324,6 +414,7 @@ public final class Main {
             link.send(new ToServer.Place(x, y, z, Block.TNT.id())); link.send(new ToServer.Ignite(x, y, z));
         }
         if (opt.page < 0) bag = true; else screen.row = opt.page % Screen.ROWS;
+        if (opt.shape >= 0) { robotShapes = true; screen.slot = 8; screen.families[screen.row][8] = opt.shape % 9; }
         if (opt.say != null) say(opt.say);
         if (opt.screen != null) { openScreen(true); screen.show(Items.named(opt.screen), false); }
         if (opt.after > 0) {

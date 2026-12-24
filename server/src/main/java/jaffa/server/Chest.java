@@ -10,7 +10,7 @@ final class Chest {
     /** Returns how many fitted. */
     int put(int item, int n) {
         if (!items.containsKey(item) && items.size() >= KINDS) return 0;
-        n = Math.min(n, ROOM - total()); if (n > 0) items.merge(item, n, Integer::sum);
+        n = Math.min(n, ROOM - total()); if (n > 0) jaffa.core.Items.gain(items, item, n);
         return Math.max(0, n);
     }
     int take(int item, int n) {

@@ -24,7 +24,7 @@ final class Hover {
     static Info about(ClientWorld cw, World.Hit t) {
         if (t == null) return null;
         Block b = cw.world.get(t.x(), t.y(), t.z()), kind = b.liquid() ? b.fluid() : b; if (b == Block.AIR) return null;
-        List<String> out = new ArrayList<>(); out.add(Ui.nice(kind.name()));
+        List<String> out = new ArrayList<>(); int shape = cw.world.shape(t.x(), t.y(), t.z()); out.add(Ui.nice(kind.name()) + (shape == 0 ? "" : " " + Shapes.name(shape)));
         if (b.liquid()) out.add(b.source() ? "still" : b == Block.WATER_FALL || b == Block.LAVA_FALL ? "falling" : "running, " + b.level() + (kind == Block.LAVA ? " of 4" : " of 8"));
         ClientWorld.Machine m = cw.machine(t.x(), t.y(), t.z());
         if (kind == Block.CHEST) out.add("right click to open");
