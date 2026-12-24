@@ -43,5 +43,14 @@ final class Minimap {
         tiles.put(key, t); if (tiles.size() > 3000) tiles.clear();
         return t;
     }
+    /** In the upper right corner. @param below lines under it. Returns its left edge. */
+    float draw(Ui ui, float yaw, String... below) {
+        if (scale == 0) return ui.width(); float x = ui.width() - SIZE - 6, y = 6, cx = x + SIZE / 2f, cy = y + SIZE / 2f; ui.panel(x - 1, y - 1, SIZE + 2, SIZE + 2); ui.map(x, y, SIZE); ui.layer(); ui.text("N", cx - 2, y + 1, Theme.WHITE);
+        // The player: an arrow that points where they look, dark edge first.
+        double a = Math.toRadians(yaw); float sin = (float) Math.sin(a), cos = (float) Math.cos(a);
+        for (int pass = 0; pass < 2; pass++) for (int side = -1; side <= 1; side += 2) { float k = pass == 0 ? 1.55f : 1; float[] p = {0, -4, 2.6f * side, 3, 0, 1.6f, 0, 1.6f}, q = new float[8]; for (int i = 0; i < 8; i += 2) { q[i] = cx + (p[i] * cos - p[i + 1] * sin) * k; q[i + 1] = cy + (p[i] * sin + p[i + 1] * cos) * k; } ui.quad(pass == 0 ? Theme.INK : Theme.WHITE, q); }
+        for (int i = 0; i < below.length; i++) ui.right(below[i], ui.width() - 5, y + SIZE + 5 + i * Ui.LINE, i == 0 ? Theme.TEXT : Theme.QUIET);
+        return x - 3;
+    }
     private static int shade(int c, float k) { int r = (int) Math.min(255, (c >> 16 & 255) * k), g = (int) Math.min(255, (c >> 8 & 255) * k), b = (int) Math.min(255, (c & 255) * k); return 0xFF000000 | r << 16 | g << 8 | b; }
 }
