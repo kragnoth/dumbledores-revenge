@@ -9,7 +9,7 @@ import java.util.function.Consumer;
  * the right. Knows nothing about OpenGL or the window, so tests can click through it.
  */
 final class Screen {
-    static final int ROWS = 4, COLUMNS = 9;
+    static final int ROWS = 4, COLUMNS = 9, LEAST = 380;
     private static final int SLOT = 18, BAG_ROWS = 5, INK = 0xFFE9E2D2, DIM = 0xFF9A8F7E, GOLD = 0xFFF0C050, RED = 0xFFE0604A, GREEN = 0xFF9CCB5A;
     private enum Sort { FOUND, NAME, COUNT }
     private enum Place { BAG, LIST, RECIPE, HOTBAR, CHEST }

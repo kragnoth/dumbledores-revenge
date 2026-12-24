@@ -50,7 +50,7 @@ For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch |
 `--screen ITEM` opens the inventory on it, `--say LINE` types something (several lines with `;` between them).
 `--smoke SECONDS` plays by itself, hidden. `--mode survival` starts in that mode; hidden runs are creative without it.
 
-`--shape 1..9` holds C with that shape in a picture.
+`--shape 1..9` holds C with that shape in a picture. `--size WIDTHxHEIGHT` makes the window another size. `--menu TITLE|WORLDS|CREATE|DELETE|PAUSE|SAVING|FAILED` takes a picture of that page of the menu.
 
 ## Placing
 - **By itself** (normal): a click lays one block. Keep the button down and it fills, but only the row, floor or wall you began. Running, jumping, falling or clicking fast makes it quick, for a wall between you and whatever is coming.
@@ -109,7 +109,7 @@ Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the r
 - **Spectator**: flies through everything, touches nothing and has no hand. Leaving it inside a block puts you in the nearest free place.
 - The server never refuses a dig that comes too early, it only lets it wait (`Toil`). It puts back who stays in the air for 5 seconds without getting lower, or goes on through solid blocks (`Footing`).
 
-In survival `/tp`, `/visit`, `/star` and changing time or weather are off. Commands: `/creative /survival /spectator /help /what /past /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /time /weather /star /bob /volume 0..10 /clear /home` (`/clear` empties your bag, `/bob` turns the swaying view off or on).
+In survival `/tp`, `/visit`, `/star` and changing time or weather are off. Commands: `/creative /survival /spectator /help /what /past /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /time /weather /star /bob /volume 0..10 /interface small|large|tips /clear /home` (`/clear` empties your bag, `/bob` turns the swaying view off or on, `/interface tips` the help for beginners).
 
 ## Sky
 A day takes 20 minutes and starts at eight in the morning. `/time` tells the hour, `/time set dusk` or `/time set 18:30` changes it, `/time stop` and `/time run` hold and free the clock.

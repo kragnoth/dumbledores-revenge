@@ -26,7 +26,7 @@ public final class Main {
      *  With smoke set, it plays the normal loop in a hidden window for that many seconds, digging and building by itself. */
     private static final class Options {
         String world = "world"; long seed = new Random().nextLong(); int view = 10; Style style = Style.PS2;
-        Path shot; String visit; double[] at; boolean blast, fell, swing; String hold; int page, shape = -1; String screen, say; Mode mode; double after = 0, smoke = 0;
+        Path shot; int[] size = {1280, 720}; Menu.Page menu; String visit; double[] at; boolean blast, fell, swing; String hold; int page, shape = -1; String screen, say; Mode mode; double after = 0, smoke = 0;
         /** Goes into a world at once; without it the menu comes first. */
         boolean straight;
         Options(String[] args) {
@@ -44,6 +44,8 @@ public final class Main {
                 case "--hold" -> hold = args[++i];
                 case "--swing" -> { swing = true; after = Double.parseDouble(args[++i]); }
                 case "--wait" -> after = Double.parseDouble(args[++i]);
+                case "--size" -> size = Arrays.stream(args[++i].split("x")).mapToInt(Integer::parseInt).toArray();
+                case "--menu" -> menu = Menu.Page.valueOf(args[++i].toUpperCase(Locale.ROOT));
                 case "--page" -> page = Integer.parseInt(args[++i]);
                 case "--shape" -> shape = Integer.parseInt(args[++i]) - 1;
                 case "--screen" -> screen = args[++i];
@@ -62,9 +64,9 @@ public final class Main {
 
     private final Options opt; private final GameServer server; private final Link<ToClient, ToServer> link; private final ClientWorld cw = new ClientWorld();
     private final Player player = new Player(); private final Stage stage; private final Renderer renderer; private final long window;
-    private final Screen screen; private final Console console = new Console(java.util.stream.Stream.concat(GameServer.COMMANDS.stream(), java.util.stream.Stream.of("/volume 0..10")).toList()); private final Minimap map = new Minimap(); private final Sounds sounds; private final Cues cues; private final WeatherSounds weather;
+    private final Screen screen; private final Console console = new Console(java.util.stream.Stream.concat(GameServer.COMMANDS.stream(), java.util.stream.Stream.of("/volume 0..10", "/interface small")).toList()); private final Minimap map = new Minimap(); private final Hud hud = new Hud(); private final Settings settings; private final Sounds sounds; private final Cues cues; private final WeatherSounds weather;
     /** With bag set, placing and throwing use up what the player carries; otherwise it is free. */
-    private boolean bag, builderBag, stale, screenOpen, hover = true; private Mode mode = Mode.CREATIVE; private int tourLand = -1, tourBiome = -1, lastHeld; private double heldAt = -9; private String place = "";
+    private boolean bag, builderBag, stale, screenOpen, hover = true; private Mode mode = Mode.CREATIVE; private int tourLand = -1, tourBiome = -1, lastHeld = -1; private String place = "";
     private final Swing swing = new Swing(); private final Mining mining = new Mining(); private boolean wasLeft;
     private double nextBreak, nextPlace, mouseX, mouseY; private boolean grabbed, fresh = true, spawned;
 
@@ -72,7 +74,7 @@ public final class Main {
     private Menu menu; private Menu.End end, after; private Future<Void> saving;
 
     private Main(Options opt, Stage stage) throws IOException {
-        this.opt = opt; this.stage = stage; renderer = stage.renderer; window = stage.window; sounds = stage.sounds; cues = new Cues(sounds); weather = new WeatherSounds(sounds);
+        this.opt = opt; this.stage = stage; renderer = stage.renderer; window = stage.window; settings = stage.settings; sounds = stage.sounds; cues = new Cues(sounds); weather = new WeatherSounds(sounds);
         server = new GameServer(SAVES.resolve(opt.world), opt.seed);
         Link.Pair pair = Link.pair(); link = pair.client(); server.connect(pair.server());
         link.send(new ToServer.Join("player", opt.view)); if (opt.mode != null) link.send(new ToServer.Say("/" + opt.mode.name().toLowerCase(Locale.ROOT))); screen = new Screen(loadHotbars(), link::send); for (int r = 0; r < Screen.ROWS; r++) System.arraycopy(savedFamilies[r], 0, screen.families[r], 0, Screen.COLUMNS);
@@ -82,7 +84,8 @@ public final class Main {
         Options o;
         try { o = new Options(args); } catch (IllegalArgumentException | ArrayIndexOutOfBoundsException e) { System.err.println(e.getMessage()); System.exit(2); return; }
         boolean hidden = o.shot != null || o.smoke > 0, go = o.straight; String said = null; Worlds worlds = new Worlds(SAVES);
-        try (Stage stage = new Stage(hidden, !hidden, o.style)) {
+        try (Stage stage = new Stage(hidden, !hidden, o.style, o.size)) {
+            if (o.menu != null && !o.menu.inGame()) { stage.shoot(worlds, o.menu, o.shot); return; }
             while (true) {
                 if (!go) {
                     Menu.Act a = stage.choose(worlds, said); said = null; if (a == null) return;
@@ -100,7 +103,7 @@ public final class Main {
         if (!stage.hidden) stage.picture(0, ui -> loading(ui));
         try { Main m = new Main(o, stage); try (m.server; m.cw) { m.server.start(); return m.run(); } } finally { stage.renderer.forget(); }
     }
-    private static void loading(Ui ui) { String s = "MAKING THE LAND..."; ui.text(s, (ui.width() - Ui.width(s)) / 2, ui.height() / 2 - 4, 0xFFF0C050); }
+    private static void loading(Ui ui) { String s = "Making the land..."; float w = Ui.width(s) + 24, x = (float) Math.floor((ui.width() - w) / 2), y = (float) Math.floor(ui.height() / 2) - 10; Theme.frame(ui, x, y, w, 21); ui.text(s, x + 12, y + 7, Theme.GOLD); ui.layer(); }
 
     private final int[][] savedFamilies = new int[Screen.ROWS][Screen.COLUMNS];
     private static final int CHISEL = Items.of(Items.Material.CHISEL);
@@ -200,19 +203,21 @@ public final class Main {
         int[] w = new int[1], h = new int[1]; glfwGetFramebufferSize(window, w, h);
         if (w[0] == 0 || h[0] == 0) return;
         preview(); arcs();
-        renderer.draw(cw, player, stage.style, opt.view, screenOpen || menu != null || animal() != null ? null : target(), screenOpen || menu != null || !mode.touches() ? new int[0] : screen.hotbars[screen.row], screen.shapes(), bag && !screenOpen && menu == null ? Arrays.stream(screen.hotbars[screen.row]).map(screen::count).toArray() : null, screen.slot, w[0], h[0], dt, ui -> overlay(ui, dt)); cw.music.play(cw, player, renderer.clock(), sounds); renderer.present(stage.style, w[0], h[0]);
+        renderer.draw(cw, player, stage.style, opt.view, screenOpen || menu != null || animal() != null ? null : target(), w[0], h[0], dt); cw.music.play(cw, player, renderer.clock(), sounds); renderer.present(stage.style, w[0], h[0]);
+        if (spawned && map.update(cw, player.body.x, player.body.z, dt)) renderer.paint.map(map.pixels, Minimap.SIZE);
+        stage.glass(w[0], h[0], menu != null ? Menu.LEAST : screenOpen ? Screen.LEAST : Hud.LEAST, this::overlay);
     }
 
     /** Stops the game behind a menu, or lets it go on. */
     private void stop(boolean on) {
         if (on == (menu != null)) return; if (on && screenOpen) openScreen(false); if (on) console.input = null;
-        menu = on ? new Menu(true, sounds::volume, () -> stage.style.label, this::chosen) : null; stale = true; grab(!on);
+        menu = on ? new Menu(true, sounds::volume, () -> stage.style.label, () -> settings.small, this::chosen) : null; stale = true; grab(!on);
     }
     private void chosen(Menu.Act a) {
         cues.clicked();
         switch (a) {
             case Menu.Act.Resume r -> stop(false); case Menu.Act.Save s -> save(s.end()); case Menu.Act.Abandon s -> { server.abandon(); end = s.end(); }
-            case Menu.Act.Volume v -> sounds.volume(v.to()); case Menu.Act.Look l -> stage.style = stage.style.next();
+            case Menu.Act.Volume v -> sounds.volume(v.to()); case Menu.Act.Look l -> stage.style = stage.style.next(); case Menu.Act.Letters l -> { settings.small = l.small(); settings.save(); }
             case Menu.Act.Play p -> { } case Menu.Act.Create c -> { } case Menu.Act.Delete d -> { } case Menu.Act.Quit q -> { }
         }
     }
@@ -223,17 +228,17 @@ public final class Main {
         catch (ExecutionException e) { menu.failed(Stage.why(e), after); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
     }
 
-    private void overlay(Ui ui, double dt) {
+    private void overlay(Ui ui) {
         if (!spawned) loading(ui); if (menu != null) { menu.draw(ui); return; } if (!spawned) return;
-        double now = glfwGetTime(); boolean fresh = map.update(cw, player.body.x, player.body.z, dt);
-        if (screenOpen) { screen.draw(ui); return; }
-        if (hover) { Herd.Hit a = animal(); Hover.draw(ui, a != null ? Hover.about(a.beast(), held(), !bag || screen.count(held()) > 0) : Hover.about(cw, Hover.look(cw.world, player, target()))); }
+        double now = glfwGetTime(); if (screenOpen) { screen.draw(ui); return; }
         int x = (int) Math.floor(player.body.x), z = (int) Math.floor(player.body.z); Chunk c = cw.world.chunkAt(x, z);
-        renderer.minimap(map, fresh, player.yaw, x + " " + (int) Math.floor(player.body.y) + " " + z, c == null ? "" : Ui.nice(Biome.of(c.biomes[(z & 15) << 4 | x & 15]).name()));
-        if (held() != lastHeld) { lastHeld = held(); heldAt = now; link.send(new ToServer.Hold(lastHeld)); }
-        if (now - heldAt < 2 && held() != 0) { String s = Ui.nice(Items.name(held())) + (family() == Placing.Family.BLOCK || !Items.block(held()).shapeable() ? "" : " " + Ui.nice(family().name())) + (bag ? "" : " (free)") + (laying.mode == Laying.Mode.AUTO ? "" : ", " + laying.mode.name().toLowerCase(Locale.ROOT)); ui.text(s, (ui.width() - Ui.width(s)) / 2, ui.height() - 38, 0xFFFFFFFF); }
-        // Survival is the usual thing and needs no sign.
-        if (mode != Mode.SURVIVAL) { String s = Ui.nice(mode.name()); ui.text(s, mode.touches() ? ui.width() / 2 - 106 - Ui.width(s) : (ui.width() - Ui.width(s)) / 2, ui.height() - 16, 0xFFFFC24A); }
+        float right = map.draw(ui, player.yaw, c == null ? "" : Ui.title(Biome.of(c.biomes[(z & 15) << 4 | x & 15]).name()), x + " " + (int) Math.floor(player.body.y) + " " + z);
+        if (hover) { Herd.Hit a = animal(); hud.looks(ui, a != null ? Hover.about(a.beast(), held(), !bag || screen.count(held()) > 0) : Hover.about(cw, Hover.look(cw.world, player, target())), now, now < nextPlace, right); }
+        boolean shapes = Items.block(held()).shapeable();
+        if (held() != lastHeld) { lastHeld = held(); link.send(new ToServer.Hold(lastHeld)); hud.holds(held() == 0 ? "" : Ui.title(Items.name(held())) + (family() == Placing.Family.BLOCK || !shapes ? "" : ", " + Ui.nice(family().name())), shapes && settings.tips && !settings.learned.contains("shape") ? "[C] hold to choose a shape" : null, now); }
+        if (shaping()) hud.holds("", null, -9);
+        List<String> unusual = new ArrayList<>(); if (!bag) unusual.add(Font.ENDLESS + " Free"); if (laying.mode != Laying.Mode.AUTO) unusual.add(Ui.title(laying.mode.name())); if (exact) unusual.add("Exact");
+        int[] bar = mode.touches() ? screen.hotbars[screen.row] : new int[0]; hud.draw(ui, new Hud.State(bar, screen.shapes(), bag ? Arrays.stream(bar).map(screen::count).toArray() : null, screen.row, screen.slot, mode, unusual), now);
         if (shaping()) chooser(ui);
         console.draw(ui, now);
     }
@@ -413,7 +418,7 @@ public final class Main {
         int[] bar = screen.hotbars[screen.row]; Farming.Plant grown = b == Block.CROP ? Farming.plant(cw.world.note(t.x(), t.y(), t.z())) : null; int item = grown != null ? grown.item() : b.crop() ? Farming.seed(b) : b.farmland() ? Items.of(Block.FARMLAND) : Items.of(b);
         for (int i = 0; i < bar.length; i++) if (bar[i] == item) { screen.slot = i; break; }
         if (!Items.valid(item)) return;
-        bar[screen.slot] = item; screen.families[screen.row][screen.slot] = Placing.family(cw.world.shape(t.x(), t.y(), t.z())).ordinal(); heldAt = glfwGetTime();
+        bar[screen.slot] = item; screen.families[screen.row][screen.slot] = Placing.family(cw.world.shape(t.x(), t.y(), t.z())).ordinal(); lastHeld = -1;
     }
     private Placing.Family family() { return Placing.Family.of(screen.families[screen.row][screen.slot]); }
     /** C is down: the wheel, the digits and the mouse buttons change shapes. */
@@ -470,7 +475,7 @@ public final class Main {
     /** Digit or wheel while C is down. */
     private void shape(int digit, int turn) {
         World.Hit t = target();
-        if (held() != CHISEL) { if (Items.block(held()).shapeable()) { screen.families[screen.row][screen.slot] = digit >= 0 ? digit : Math.floorMod(family().ordinal() + turn, 9); heldAt = glfwGetTime(); } return; }
+        if (held() != CHISEL) { if (Items.block(held()).shapeable()) { screen.families[screen.row][screen.slot] = digit >= 0 ? digit : Math.floorMod(family().ordinal() + turn, 9); lastHeld = -1; } return; }
         if (t == null) return;
         int s = cw.world.shape(t.x(), t.y(), t.z()), axis = t.nx() != 0 ? 0 : t.nz() != 0 ? 2 : 1;
         reshape(t.x(), t.y(), t.z(), digit >= 0 ? Placing.facing(cw.world, t.x(), t.y(), t.z(), Placing.Family.of(digit), player.lookX(), player.lookZ()) : Shapes.turn(s, axis, turn > 0), true);
@@ -501,9 +506,9 @@ public final class Main {
         World.Hit t = target(); int item = held(); Placing.Family now = family();
         if (item == CHISEL && t != null) { item = Items.of(cw.world.get(t.x(), t.y(), t.z())); now = Placing.family(cw.world.shape(t.x(), t.y(), t.z())); }
         if (!Items.block(item).shapeable()) return;
-        float w = 9 * 20 + 4, x = (ui.width() - w) / 2, y = ui.height() - 72; ui.panel(x, y, w, 31);
-        for (int i = 0; i < 9; i++) { boolean on = now.ordinal() == i; ui.fill(x + 3 + i * 20, y + 2, 18, 18, on ? 0xFF8A5A24 : 0xFF2B2622); ui.icon(item, Placing.Family.of(i).shape(), x + 12 + i * 20, y + 11, 14, 1); ui.text("" + (i + 1), x + 4 + i * 20, y + 3, on ? 0xFFFFFFFF : 0xFFB5A98F); }
-        String s = Ui.nice(now.name()) + (exact ? ", exact" : ""); ui.text(s, (ui.width() - Ui.width(s)) / 2, y + 22, 0xFFE9E2D2); ui.layer();
+        if (grabbed) settings.learn("shape"); float w = 9 * 20 + 6, x = (float) Math.floor((ui.width() - w) / 2), y = ui.height() - 76; ui.layer(); Theme.plate(ui, x, y, w, 35, Theme.LIGHT);
+        for (int i = 0; i < 9; i++) { boolean on = now.ordinal() == i; float sx = x + 4 + i * 20; Theme.button(ui, "", sx, y + 3, 18, 18, on ? Theme.State.ON : Theme.State.PLAIN); ui.icon(item, Placing.Family.of(i).shape(), sx + 9, y + 12, 13, 1); ui.count(i + 1, sx + 5, y + 5, on ? Theme.GOLD : Theme.WHITE); }
+        ui.middle(Ui.title(now.name()) + (exact ? ", exact" : ""), x, w, y + 24, Theme.TEXT); ui.layer();
     }
     private int held() { return screen.hotbars[screen.row][screen.slot]; }
     private void toss(int n) { if (held() != 0 && mode.touches()) link.send(new ToServer.Throw(held(), n, bag)); }
@@ -519,6 +524,10 @@ public final class Main {
             case "/volume" -> {
                 if (w.length > 1 && w[1].trim().matches("\\d|10")) sounds.volume(Integer.parseInt(w[1].trim()) / 10.0); else if (w.length > 1) { console.add("Use it like this: /volume 0..10"); return; }
                 console.add("Volume " + Math.round(sounds.volume() * 10) + " of 10" + (sounds.on() ? "." : ", but there is no sound device."));
+            }
+            case "/interface" -> {
+                switch (w.length > 1 ? w[1].trim() : "") { case "small" -> settings.small = true; case "large" -> settings.small = false; case "tips" -> settings.tips = !settings.tips; default -> { console.add("Use it like this: /interface small, large or tips"); return; } }
+                settings.save(); console.add("Letters are " + (settings.small ? "small" : "large") + ", tips are " + (settings.tips ? "on." : "off."));
             }
             case "/fly" -> { if (!mode.flies() || !mode.touches()) { console.add(mode.says); return; } player.fly = !player.fly; console.add(player.fly ? "Flying." : "Walking."); }
             case "/bob" -> { player.bob = !player.bob; console.add(player.bob ? "The view bobs while walking." : "The view stays level while walking."); }
@@ -636,6 +645,7 @@ public final class Main {
             if (System.nanoTime() > limit) throw new IllegalStateException("the view did not load within a minute");
         } while (!spawned || opt.visit != null && place.isEmpty() || !renderer.covers(player.body.x, player.body.z, opt.view) || !cw.settled());
         console.clear(); // what was said on joining
+        map.again();
         if (opt.blast) {
             World.Hit t = target(); if (t == null) throw new IllegalStateException("nothing in reach to put TNT on");
             int x = t.x() + t.nx(), y = t.y() + t.ny(), z = t.z() + t.nz();
@@ -647,6 +657,7 @@ public final class Main {
         if (opt.say != null) for (String line : opt.say.split(";")) say(line.trim());
         if (opt.screen != null) { openScreen(true); screen.show(Items.named(opt.screen), false); }
         if (opt.hold != null) screen.hotbars[screen.row][screen.slot] = Items.named(opt.hold);
+        if (opt.menu != null) { stop(true); if (opt.menu == Menu.Page.FAILED) menu.failed("no space left on device, saves/" + opt.world + "/chunks/3.-4.tmp", Menu.End.QUIT); else menu.open(opt.menu); }
         strike(0, false);
         if (opt.after > 0) {
             double last = glfwGetTime(), end = last + opt.after;
@@ -654,6 +665,7 @@ public final class Main {
         }
         long t0 = System.nanoTime(); for (int i = 0; i < 60; i++) { frame(0); glFinish(); }
         System.out.printf("%s %.2f ms/frame, %d chunks drawn, at %.1f %.1f %.1f%n", stage.style.label, (System.nanoTime() - t0) / 60e6, renderer.drawn, player.body.x, player.body.y, player.body.z);
+        renderer.timing = new double[3]; for (int i = 0; i < 1000; i++) frame(0); double[] took = renderer.timing; renderer.timing = null; System.out.printf("interface: processor %.3f ms, graphics %.3f ms a frame%n", took[0] / took[2], took[1] / took[2]);
         int[] w = new int[1], h = new int[1]; glfwGetFramebufferSize(window, w, h);
         if (opt.shot.getParent() != null) Files.createDirectories(opt.shot.getParent());
         ImageIO.write(Renderer.capture(w[0], h[0]), "png", opt.shot.toFile());

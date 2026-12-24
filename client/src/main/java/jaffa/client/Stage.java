@@ -5,23 +5,24 @@ import static org.lwjgl.opengl.GL33C.*;
 import static org.lwjgl.system.MemoryUtil.NULL;
 import jaffa.server.Worlds;
 import java.io.IOException;
+import java.nio.file.*;
 import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.opengl.GL;
 
 /** The window with its picture and sound. It stays while worlds come and go, and shows the menu in between. */
 final class Stage implements AutoCloseable {
-    final long window; final Renderer renderer; final Sounds sounds = new Sounds(); final boolean hidden; Style style;
+    final long window; final Renderer renderer; final Sounds sounds = new Sounds(); final boolean hidden; final Settings settings; Style style;
     private double mouseX, mouseY;
 
-    Stage(boolean hidden, boolean loud, Style style) {
-        this.hidden = hidden; this.style = style;
+    Stage(boolean hidden, boolean loud, Style style, int[] size) {
+        this.hidden = hidden; this.style = style; settings = new Settings(hidden ? null : Path.of("config", "interface.properties"));
         GLFWErrorCallback.createPrint(System.err).set();
         if (!glfwInit()) throw new IllegalStateException("cannot start the window system");
         try {
             glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3); glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
             glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE); glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GLFW_TRUE);
             if (hidden) glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
-            window = glfwCreateWindow(1280, 720, "Jaffa", NULL, NULL);
+            window = glfwCreateWindow(size[0], size[1], "Jaffa", NULL, NULL);
             if (window == NULL) throw new IllegalStateException("cannot open a window with OpenGL 3.3");
             glfwMakeContextCurrent(window); GL.createCapabilities(); glfwSwapInterval(hidden ? 0 : 1);
             renderer = new Renderer(); if (loud) sounds.start();
@@ -39,11 +40,11 @@ final class Stage implements AutoCloseable {
     /** Shows the menu until somebody chooses a world to play or make; null to quit. @param said why the last world ended, if it did not end well */
     Menu.Act choose(Worlds worlds, String said) {
         Menu.Act[] chosen = new Menu.Act[1]; boolean[] quit = new boolean[1]; Menu[] self = new Menu[1]; Player nobody = new Player();
-        Menu menu = self[0] = new Menu(false, sounds::volume, () -> style.label, a -> {
+        Menu menu = self[0] = new Menu(false, sounds::volume, () -> style.label, () -> settings.small, a -> {
             sounds.here("click");
             switch (a) {
                 case Menu.Act.Play p -> chosen[0] = p; case Menu.Act.Create c -> chosen[0] = c; case Menu.Act.Quit q -> quit[0] = true;
-                case Menu.Act.Volume v -> sounds.volume(v.to()); case Menu.Act.Look l -> style = style.next();
+                case Menu.Act.Volume v -> sounds.volume(v.to()); case Menu.Act.Look l -> style = style.next(); case Menu.Act.Letters l -> { settings.small = l.small(); settings.save(); }
                 case Menu.Act.Delete d -> { String how = Menu.title(d.folder()) + " is deleted."; try { worlds.delete(d.folder()); } catch (IOException e) { how = "Could not delete all of " + Menu.title(d.folder()) + ": " + why(e); } show(self[0], worlds); self[0].note(how); }
                 case Menu.Act.Resume r -> { } case Menu.Act.Save s -> { } case Menu.Act.Abandon s -> { }
             }
@@ -64,8 +65,16 @@ final class Stage implements AutoCloseable {
         return chosen[0];
     }
     private static void show(Menu menu, Worlds worlds) { try { menu.worlds(worlds.list()); } catch (IOException e) { menu.note("Could not look for worlds: " + why(e)); } }
+    /** Lays an interface over the finished picture. @param need interface pixels it wants across */
+    void glass(int w, int h, int need, java.util.function.Consumer<Ui> over) { renderer.paint.need = need; renderer.paint.small = settings.small; renderer.glass(w, h, over); }
     /** Draws the sky and whatever lies over it. */
-    void picture(double dt, java.util.function.Consumer<Ui> over) { int[] w = new int[1], h = new int[1]; glfwGetFramebufferSize(window, w, h); if (w[0] > 0 && h[0] > 0) { renderer.empty(style, w[0], h[0], dt, over); renderer.present(style, w[0], h[0]); } glfwSwapBuffers(window); }
+    void picture(double dt, java.util.function.Consumer<Ui> over) { paint(dt, over); glfwSwapBuffers(window); }
+    private int[] paint(double dt, java.util.function.Consumer<Ui> over) { int[] w = new int[1], h = new int[1]; glfwGetFramebufferSize(window, w, h); if (w[0] > 0 && h[0] > 0) { renderer.empty(style, w[0], h[0], dt); renderer.present(style, w[0], h[0]); glass(w[0], h[0], Menu.LEAST, over); } return new int[]{w[0], h[0]}; }
+    /** A picture of one page of the first menu. */
+    void shoot(Worlds worlds, Menu.Page page, Path file) throws IOException {
+        Menu menu = new Menu(false, sounds::volume, () -> style.label, () -> settings.small, a -> { }); menu.worlds(worlds.list()); menu.choose(); menu.open(page); int[] s = null; for (int i = 0; i < 3; i++) s = paint(.1, menu::draw);
+        if (file.getParent() != null) Files.createDirectories(file.getParent()); javax.imageio.ImageIO.write(Renderer.capture(s[0], s[1]), "png", file.toFile()); int error = glGetError(); if (error != 0) throw new IllegalStateException("OpenGL error " + error);
+    }
 
     /** What went wrong, in words for a player. */
     static String why(Throwable e) {
