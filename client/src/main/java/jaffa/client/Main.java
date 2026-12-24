@@ -176,9 +176,9 @@ public final class Main {
         cw.landings.clear();
         ClientWorld.Machine belt = cw.machine((int) Math.floor(player.body.x), (int) Math.floor(player.body.y - .1), (int) Math.floor(player.body.z)); double run = belt == null || belt.kind != Block.BELT ? 0 : Rules.beltSpeed(belt.speed);
         player.beltX = belt == null || belt.axis == 0 ? 0 : -run; player.beltZ = belt == null || belt.axis != 0 ? 0 : run;
-        for (double left = dt; left > 0; left -= 1 / 60.0) player.update(cw.world, wish, Math.min(left, 1 / 60.0));
+        for (double left = dt; left > 0; left -= 1 / 60.0) { double part = Math.min(left, 1 / 60.0); player.update(cw.world, wish, part); cues.moved(cw.world, player, part); }
         if (player.sprung != null) { Springs.Flight f = player.sprung; player.sprung = null; ClientWorld.Machine m = cw.machine(f.x, f.y, f.z); if (m != null) m.work = 1e-4f; cues.worked(cw, new ToClient.Work(f.x, f.y, f.z)); }
-        cues.moved(cw.world, player, dt); cues.around(cw, player, dt); weather.update(cw.world, cw.sky, player, dt);
+        cw.herd.update(dt); cues.animals(cw.herd, dt); for (Creatures.Look l : cw.herd.munches()) { renderer.burst(Block.WHEAT_CROP, l.x + Math.sin(l.facing) * .7, l.front(.7) + .1, l.z + Math.cos(l.facing) * .7, 3, .4); cues.munched(l); } cues.around(cw, player, dt); weather.update(cw.world, cw.sky, player, dt);
         link.send(new ToServer.Move(player.body.x, player.body.y, player.body.z, player.yaw, player.pitch));
         cw.schedule(player.body.x, player.body.z);
     }
@@ -196,7 +196,7 @@ public final class Main {
         int[] w = new int[1], h = new int[1]; glfwGetFramebufferSize(window, w, h);
         if (w[0] == 0 || h[0] == 0) return;
         preview(); arcs();
-        renderer.draw(cw, player, stage.style, opt.view, screenOpen || menu != null ? null : target(), screenOpen || menu != null || !mode.touches() ? new int[0] : screen.hotbars[screen.row], screen.shapes(), bag && !screenOpen && menu == null ? Arrays.stream(screen.hotbars[screen.row]).map(screen::count).toArray() : null, screen.slot, w[0], h[0], dt, ui -> overlay(ui, dt)); cw.music.play(cw, player, renderer.clock(), sounds); renderer.present(stage.style, w[0], h[0]);
+        renderer.draw(cw, player, stage.style, opt.view, screenOpen || menu != null || animal() != null ? null : target(), screenOpen || menu != null || !mode.touches() ? new int[0] : screen.hotbars[screen.row], screen.shapes(), bag && !screenOpen && menu == null ? Arrays.stream(screen.hotbars[screen.row]).map(screen::count).toArray() : null, screen.slot, w[0], h[0], dt, ui -> overlay(ui, dt)); cw.music.play(cw, player, renderer.clock(), sounds); renderer.present(stage.style, w[0], h[0]);
     }
 
     /** Stops the game behind a menu, or lets it go on. */
@@ -223,10 +223,10 @@ public final class Main {
         if (!spawned) loading(ui); if (menu != null) { menu.draw(ui); return; } if (!spawned) return;
         double now = glfwGetTime(); boolean fresh = map.update(cw, player.body.x, player.body.z, dt);
         if (screenOpen) { screen.draw(ui); return; }
-        if (hover) Hover.draw(ui, Hover.about(cw, Hover.look(cw.world, player, target())));
+        if (hover) { Herd.Hit a = animal(); Hover.draw(ui, a != null ? Hover.about(a.beast(), held(), !bag || screen.count(held()) > 0) : Hover.about(cw, Hover.look(cw.world, player, target()))); }
         int x = (int) Math.floor(player.body.x), z = (int) Math.floor(player.body.z); Chunk c = cw.world.chunkAt(x, z);
         renderer.minimap(map, fresh, player.yaw, x + " " + (int) Math.floor(player.body.y) + " " + z, c == null ? "" : Ui.nice(Biome.of(c.biomes[(z & 15) << 4 | x & 15]).name()));
-        if (held() != lastHeld) { lastHeld = held(); heldAt = now; }
+        if (held() != lastHeld) { lastHeld = held(); heldAt = now; link.send(new ToServer.Hold(lastHeld)); }
         if (now - heldAt < 2 && held() != 0) { String s = Ui.nice(Items.name(held())) + (family() == Placing.Family.BLOCK || !Items.block(held()).shapeable() ? "" : " " + Ui.nice(family().name())) + (bag ? "" : " (free)") + (laying.mode == Laying.Mode.AUTO ? "" : ", " + laying.mode.name().toLowerCase(Locale.ROOT)); ui.text(s, (ui.width() - Ui.width(s)) / 2, ui.height() - 38, 0xFFFFFFFF); }
         // Survival is the usual thing and needs no sign.
         if (mode != Mode.SURVIVAL) { String s = Ui.nice(mode.name()); ui.text(s, mode.touches() ? ui.width() / 2 - 106 - Ui.width(s) : (ui.width() - Ui.width(s)) / 2, ui.height() - 16, 0xFFFFC24A); }
@@ -236,13 +236,23 @@ public final class Main {
 
     private World.Hit target() { return !mode.touches() ? null : cw.world.raycast(player.body.x, player.eyeY(), player.body.z, player.lookX(), player.lookY(), player.lookZ(), Rules.REACH); }
 
+    /** The animal pointed at, or null. */
+    private Herd.Hit animal() { return mode.touches() ? cw.herd.pointed(player) : null; }
+    /** The button went down on an animal, so until it is let go it neither digs nor lays. */
+    private boolean petting;
+
     private void act(double now, double dt) {
         boolean left = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS, right = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS;
         if (stale) { stale = left || right; left = right = false; }
         if (!left) nextBreak = 0;
-        if (left && !wasLeft && held() != CHISEL && !shaping()) swing.press(); wasLeft = left;
+        boolean pressed = left && !wasLeft; if (pressed && held() != CHISEL && !shaping()) swing.press(); wasLeft = left;
         if (!right) { nextPlace = 0; laying.release(); }
-        if (!left && !right) { filled.clear(); sweep = null; }
+        if (!left && !right) { filled.clear(); sweep = null; petting = false; }
+        if ((left || right) && !petting) {
+            Herd.Hit a = animal();
+            if (a != null && pressed) { link.send(new ToServer.Strike(a.id())); petting = true; } else if (a != null && right && nextPlace == 0 && bag && screen.count(held()) == 0 && Hover.helps(a.beast(), held())) { console.add(Hover.missing(held())); petting = true; } else if (a != null && right && nextPlace == 0) { link.send(new ToServer.Tend(a.id(), owned(), bag)); petting = true; if (held() == Items.of(Items.Material.WHEAT)) cw.herd.offer(a.id()); } else if (a != null) { strike(dt, false); return; }
+        }
+        if (petting) { strike(dt, false); return; }
         if (held() == CHISEL) {
             World.Hit t = target(); boolean first = left ? nextBreak == 0 : nextPlace == 0;
             // It still opens chests and turns motors, but never digs.
@@ -256,7 +266,8 @@ public final class Main {
     /** Moves the arm on. At a block it keeps the beat of digging, and quicker when building for free; in the open air each tool has its own weight. */
     private void strike(double dt, boolean held) {
         if (!mode.touches()) { renderer.swing = null; renderer.cracks = 0; return; }
-        World.Hit t = target(); boolean at = t != null && cw.world.get(t.x(), t.y(), t.z()).breakable();
+        // An arm swung at an animal must not dig what is behind it.
+        World.Hit t = petting || animal() != null ? null : target(); boolean at = t != null && cw.world.get(t.x(), t.y(), t.z()).breakable();
         boolean contact = swing.update(dt, held, Swing.Kind.of(owned()), !at ? 0 : bag ? Digging.SWING : REPEAT); cues.swung(swing, contact, t != null, player); if (contact && t != null) blow(t);
         renderer.swing = screenOpen ? null : swing; renderer.inHand = owned(); double now = glfwGetTime();
         renderer.cracks = t == null ? 0 : mining.cracks(t.x(), t.y(), t.z(), cw.world.get(t.x(), t.y(), t.z()), now); if (t != null) { renderer.crackX = t.x(); renderer.crackY = t.y(); renderer.crackZ = t.z(); }
@@ -453,7 +464,7 @@ public final class Main {
     }
     /** Shows what the next click would make. */
     private void preview() {
-        World.Hit t = screenOpen ? null : target(); cw.music.aimed = hole(t); if (t == null || !spawned) return;
+        World.Hit t = screenOpen || animal() != null ? null : target(); cw.music.aimed = hole(t); if (t == null || !spawned) return;
         Block b = Items.block(held());
         if (b.shapeable()) { int on = cw.world.shape(t.x(), t.y(), t.z()); if (!laying.outline() && family() == Placing.Family.BLOCK && (on == 0 || Shapes.fitting(on))) return; Placing.Plan p = plan(t, b); if (p != null) renderer.marks.add(new Renderer.Mark(p.x(), p.y(), p.z(), p.shape(), 0xD0FFFFFF)); return; }
         if (held() != CHISEL || !cw.world.get(t.x(), t.y(), t.z()).shapeable()) return;

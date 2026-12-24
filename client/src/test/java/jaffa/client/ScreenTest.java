@@ -23,14 +23,14 @@ class ScreenTest {
     private void thing(int item, int n, int button, boolean shift) { draw(); float[] at = p.icons.get(item).get(n); s.mouse(at[0], at[1]); s.click(button, shift); draw(); }
 
     @Test void searchShowsARecipeAndHandCraftingAsksTheServer() {
-        s.bag(new int[]{LOG}, new int[]{5}); word("SEARCH", false); assertTrue(s.typing()); for (char c : "plan".toCharArray()) s.type(c);
+        s.bag(new int[]{LOG}, new int[]{5}); word("SEARCH", false); assertTrue(s.typing()); for (char c : "plank".toCharArray()) s.type(c);
         assertEquals(List.of(PLANKS), s.listed()); draw(); assertFalse(s.key(Screen.Key.CLOSE, false)); assertFalse(s.typing());
         thing(PLANKS, 0, 0, false); word("MAKE ONE", false); ToServer.Craft c = (ToServer.Craft) sent.getLast();
         assertEquals(PLANKS, Items.recipes().get(c.recipe()).out().item()); assertFalse(c.crafters()); word("FILL CRAFTERS", false); assertTrue(((ToServer.Craft) sent.getLast()).crafters());
     }
     @Test void canMakeListsOnlyWhatTheBagAllows() {
         word("CAN MAKE", false); assertEquals(List.of(), s.listed());
-        s.bag(new int[]{LOG, Items.of(Items.Material.IRON_INGOT)}, new int[]{1, 2}); assertEquals(Set.of(PLANKS, Items.of(Block.SHAFT), PLATE), new HashSet<>(s.listed()));
+        s.bag(new int[]{LOG, Items.of(Items.Material.IRON_INGOT)}, new int[]{1, 2}); assertEquals(Set.of(PLANKS, Items.of(Block.SHAFT), PLATE, Items.of(Items.Material.SHEARS)), new HashSet<>(s.listed()));
     }
     @Test void thingsMoveFromTheBagToTheHotbars() {
         s.bag(new int[]{LOG, PLATE}, new int[]{5, 1200}); thing(LOG, 0, 0, false); s.mouse(6 + 18 * 3 + 5, 121 + 18 + 5); s.click(0, false); assertEquals(LOG, s.hotbars[1][3]);

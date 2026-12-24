@@ -58,4 +58,10 @@ class WorldsTest {
     @Test @Timeout(60) void nobodyWaitsForeverForAServerThatHasStopped() throws Exception {
         GameServer s = new GameServer(dir.resolve("w"), 42); s.start(); s.close(); assertThrows(ExecutionException.class, () -> s.saveNow().get());
     }
+    @Test void aDamagedWorldHidesNoOther() throws IOException {
+        world("good", Terrain.VERSION, "mode=SURVIVAL\n", 1000); world("words", Terrain.VERSION, null, 2000); world("bytes", Terrain.VERSION, null, 3000); world("player", Terrain.VERSION, "mode=\\u12\n", 4000);
+        Files.writeString(dir.resolve("words/level.properties"), "seed=\\uZZ\n"); Files.write(dir.resolve("bytes/level.properties"), new byte[]{(byte) 0xC3, 0x28, (byte) 0xFF});
+        Worlds w = new Worlds(dir); assertEquals(List.of("good"), w.list().stream().map(Worlds.World::folder).toList());
+        assertEquals("words-2", w.free("words")); assertTrue(Files.exists(dir.resolve("words/level.properties")));
+    }
 }

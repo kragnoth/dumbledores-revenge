@@ -19,17 +19,17 @@ public final class Worlds {
     public Path folder(String name) { return dir.resolve(name); }
     public static boolean named(String folder) { return folder.matches("[A-Za-z0-9_-]+"); }
 
-    /** The one played last comes first. */
+    /** The one played last comes first. One that cannot be read is left out and left alone, and does not hide the others. */
     public List<World> list() throws IOException {
         List<World> out = new ArrayList<>(); if (!Files.isDirectory(dir)) return out;
         try (var all = Files.newDirectoryStream(dir, d -> named(d.getFileName().toString()) && Files.isRegularFile(d.resolve("level.properties")))) {
-            for (Path d : all) {
+            for (Path d : all) try {
                 Properties p = Storage.read(d.resolve("level.properties")); if (!p.containsKey("seed")) continue;
                 Path player = d.resolve("players").resolve("player.properties"); long at = 0; Mode m = null;
                 for (Path f : List.of(d.resolve("level.properties"), player, d.resolve("sky.properties"))) if (Files.exists(f)) at = Math.max(at, Files.getLastModifiedTime(f).toMillis());
                 if (Files.exists(player)) { m = Mode.named(Storage.read(player).getProperty("mode")); if (m == null) m = Mode.CREATIVE; }
                 out.add(new World(d.getFileName().toString(), m, at, Terrain.fits(Storage.version(p))));
-            }
+            } catch (IOException e) { System.err.println("The world in " + d + " cannot be read: " + e.getMessage()); }
         }
         out.sort(Comparator.comparingLong(World::played).reversed().thenComparing(World::folder)); return out;
     }

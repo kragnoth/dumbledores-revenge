@@ -38,7 +38,7 @@ final class Storage {
             for (Path c : all) { var m = java.util.regex.Pattern.compile("(-?\\d+)\\.(-?\\d+)\\.bin").matcher(c.getFileName().toString()); if (m.matches()) older.putIfAbsent(Chunk.key(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2))), v); }
         }
         try (var all = Files.newDirectoryStream(dir.resolve("players"), "*.properties")) {
-            for (Path c : all) { String[] at = read(c).getProperty("position", "").trim().split(" "); if (at.length > 2) older.putIfAbsent(Chunk.key((int) Math.floor(Double.parseDouble(at[0])) >> 4, (int) Math.floor(Double.parseDouble(at[2])) >> 4), v); }
+            for (Path c : all) try { String[] at = read(c).getProperty("position", "").trim().split(" "); if (at.length > 2) older.putIfAbsent(Chunk.key((int) Math.floor(Double.parseDouble(at[0])) >> 4, (int) Math.floor(Double.parseDouble(at[2])) >> 4), v); } catch (IOException | NumberFormatException e) { /* a damaged player must not keep the world shut */ }
         }
         var bytes = new ByteArrayOutputStream(); var out = new DataOutputStream(bytes); out.writeInt(older.size()); for (var e : older.entrySet()) { out.writeLong(e.getKey()); out.writeInt(e.getValue()); }
         replace(f, bytes.toByteArray()); p.setProperty("terrain", "" + Terrain.VERSION); write(l, p);
@@ -164,7 +164,7 @@ final class Storage {
 
     static Properties read(Path f) throws IOException {
         Properties p = new Properties();
-        if (Files.exists(f)) try (var r = Files.newBufferedReader(f)) { p.load(r); }
+        if (Files.exists(f)) try (var r = Files.newBufferedReader(f)) { p.load(r); } catch (IllegalArgumentException e) { throw new IOException(f + " is damaged", e); }
         return p;
     }
     private static void write(Path f, Properties p) throws IOException {

@@ -1,3 +1,3 @@
 state: working
-now: 8 is fixed for slopes and gets the new main; then 16, 21 (with the failed-save fault) and 25, each brought up to date; steady frames after that.
+now: 16 is ready with the newest main (peg drum, history, motor); 21 follows on top of it, then 25; the steady frames wait finished but for their pull request.
 waiting: nothing
