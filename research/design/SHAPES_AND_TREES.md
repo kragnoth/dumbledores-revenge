@@ -152,6 +152,8 @@ On placing, the four neighbours are tested once more and may turn from straight 
 - Eye: rises onto boxes ease out at 14/s; rises on slopes do not, or the view lags behind.
 
 ## 3. Changing shapes with a tool
+**Changed by the user on 2026-12-24:** one separate tool, the chisel, does all of this for every material, without holding C for the two buttons. Pickaxe, axe and shovel only dig. The rest of this section still holds.
+
 Tools are not items yet **[A]**. `Block.tool()`: pickaxe for stone kinds, roof tile, obsidian; axe for planks, logs, screen wall; shovel for earth, snow, sand. Hold or tap **C** with the tool in hand; in this mode the left button never digs.
 
 | Input | Whole block, OCTANTS | SLOPE | POST |

@@ -123,7 +123,7 @@ public final class GameServer implements AutoCloseable {
             case ToServer.Carve c -> {
                 Block b = world.get(c.x(), c.y(), c.z());
                 boolean may = b.shapeable() && inReach(s, c.x(), c.y(), c.z()) && world.shape(c.x(), c.y(), c.z()) == c.before() && c.after() != c.before() && Shapes.legal(c.after()) && (!b.loose() || Placing.lies(c.after()))
-                    && Items.tool(c.tool()) == b.tool() && (!c.bag() || s.bag.containsKey(c.tool())) && !occupied(c.x(), c.y(), c.z(), c.after());
+                    && c.tool() == Items.of(Items.Material.CHISEL) && (!c.bag() || s.bag.containsKey(c.tool())) && !occupied(c.x(), c.y(), c.z(), c.after());
                 int more = Shapes.volume(c.after()) - Shapes.volume(c.before());
                 if (!may || c.bag() && more > 0 && !pay(s, b, more)) { correct(s, c.x(), c.y(), c.z()); return; }
                 if (c.bag() && more < 0) { Items.gain(s.bag, Items.pieces(b), -more); showBag(s); }
@@ -465,14 +465,15 @@ public final class GameServer implements AutoCloseable {
         for (int side = 2; side < 6; side++) { int nx = x + Funnels.SIDES[side][0], nz = z + Funnels.SIDES[side][2], was = world.shape(nx, y, nz); if (was == 0) continue; int now = Placing.adjusted(world, nx, y, nz, corners); if (now != was) set(nx, y, nz, world.get(nx, y, nz), now); }
     }
 
-    /** Lets loose blocks go that lost their hold, and moves those in the air. Each one waits a moment, so a column comes down as a stream. */
+    /** Lets loose blocks go that lost their hold, and moves those in the air. */
     private void tickFalls() {
         double dt = 1.0 / Rules.TICKS_PER_SECOND;
         for (var e : List.copyOf(shaky.entrySet())) {
             if (e.getValue() > ticks || falls.size() >= MOST_FALLS) continue;
             long k = e.getKey(); shaky.remove(k); int x = (int) (k >> 38), y = (int) (k << 52 >> 52), z = (int) (k << 26 >> 38); Block b = world.get(x, y, z);
             if (!b.loose() || y < 1 || world.carries(x, y - 1, z)) continue;
-            Fall f = new Fall(nextId(), b, world.shape(x, y, z)); f.body.x = x + .5; f.body.y = y; f.body.z = z + .5; set(x, y, z, Block.AIR); falls.add(f); broadcast(f.body, falling(f));
+            // Everything loose above comes along at once, lowest first, so that a column falls as one.
+            for (; b.loose() && falls.size() < MOST_FALLS; b = world.get(x, ++y, z)) { Fall f = new Fall(nextId(), b, world.shape(x, y, z)); f.body.x = x + .5; f.body.y = y; f.body.z = z + .5; set(x, y, z, Block.AIR); falls.add(f); broadcast(f.body, falling(f)); }
         }
         for (Fall f : List.copyOf(falls)) {
             Body b = f.body; int x = (int) Math.floor(b.x), z = (int) Math.floor(b.z); if (world.chunkAt(x, z) == null) continue;

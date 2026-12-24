@@ -93,8 +93,17 @@ class GameServerTest {
             Fake a = new Fake(s, "a"); ready(s, a);
             int x = a.x() + 2, y = a.y(), z = a.z(); World w = s.world();
             for (int k = 0; k < 6; k++) w.set(x, y + k, z, k == 0 ? Block.DIRT : k < 3 ? Block.SAND : Block.AIR);
-            a.link.send(new ToServer.Break(x, y, z)); run(s, 3, a); assertEquals(Block.SAND, w.get(x, y + 2, z), "the upper one waits its turn"); run(s, 30, a); assertEquals(2, a.falling.size()); assertEquals(a.falling, a.landed);
+            a.link.send(new ToServer.Break(x, y, z)); run(s, 30, a); assertEquals(2, a.falling.size()); assertEquals(a.falling, a.landed);
             assertEquals(List.of(Block.SAND, Block.SAND, Block.AIR), List.of(w.get(x, y, z), w.get(x, y + 1, z), w.get(x, y + 2, z)));
+        }
+    }
+
+    @Test void aSandColumnFallsAsOneAndLosesNothing() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 2, y = o[1], z = o[2] + 2, n = 0;
+            a.link.send(new ToServer.Place(x, y + 1, z, Block.PLANKS.id())); for (int i = 2; i < 5; i++) if (s.world().get(x, y + i, z) == Block.AIR) { a.link.send(new ToServer.Place(x, y + i, z, Block.SAND.id())); n++; }
+            run(s, 1, a); assertTrue(n >= 2); a.link.send(new ToServer.Break(x, y + 1, z)); run(s, 4, a); assertEquals(n, a.falling.size(), "all start together");
+            run(s, 16, a); assertEquals(a.falling, a.landed); for (int i = 0; i < n; i++) assertEquals(Block.SAND, a.world.get(x, y + i, z)); assertEquals(0, lying(a, Items.of(Block.SAND)));
         }
     }
 
@@ -108,14 +117,15 @@ class GameServerTest {
     }
 
     @Test void shapesCostWhatTheyHoldAndSurviveARestart() throws Exception {
-        int x, y, z; int stone = Items.of(Block.STONE), bits = Items.pieces(Block.STONE), pick = Items.of(Items.Material.IRON_PICKAXE);
+        int x, y, z; int stone = Items.of(Block.STONE), bits = Items.pieces(Block.STONE), pick = Items.of(Items.Material.IRON_PICKAXE), chisel = Items.of(Items.Material.CHISEL);
         try (GameServer s = new GameServer(dir, 42)) {
             Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); x = o[0] + 2; y = o[1]; z = o[2] + 2;
             a.link.send(new ToServer.Give(stone, 2)); a.link.send(new ToServer.Place(x, y, z, Block.STONE.id(), (byte) 1, true, 0x0F)); run(s, 1, a); assertEquals(Map.of(stone, 1, bits, 4), a.bag); assertEquals(0x0F, a.world.shape(x, y, z));
             a.link.send(new ToServer.Place(x, y, z, Block.DIRT.id(), (byte) 1, false, 0)); run(s, 1, a); assertEquals(Block.STONE, a.world.get(x, y, z), "no mixing");
             a.link.send(new ToServer.Place(x, y, z, Block.STONE.id(), (byte) 1, true, 0)); run(s, 1, a); assertEquals(Map.of(stone, 1), a.bag, "two halves cost one block"); assertEquals(0, a.world.shape(x, y, z));
-            a.link.send(new ToServer.Carve(x, y, z, 0, 0x7F, pick, true)); run(s, 1, a); assertEquals(0, a.world.shape(x, y, z), "no pickaxe"); a.link.send(new ToServer.Give(pick, 1)); a.link.send(new ToServer.Carve(x, y, z, 0, 0x7F, pick, true));
-            a.link.send(new ToServer.Carve(x, y, z, 0, 0x3F, pick, true)); run(s, 1, a); assertEquals(0x7F, a.world.shape(x, y, z), "the second asked about a shape that was gone"); assertEquals(1, a.bag.get(bits));
+            a.link.send(new ToServer.Give(pick, 1)); a.link.send(new ToServer.Carve(x, y, z, 0, 0x7F, pick, true)); a.link.send(new ToServer.Carve(x, y, z, 0, 0x7F, chisel, true)); run(s, 1, a); assertEquals(0, a.world.shape(x, y, z), "a pickaxe only digs, and there is no chisel");
+            a.link.send(new ToServer.Give(chisel, 1)); a.link.send(new ToServer.Carve(x, y, z, 0, 0x7F, chisel, true));
+            a.link.send(new ToServer.Carve(x, y, z, 0, 0x3F, chisel, true)); run(s, 1, a); assertEquals(0x7F, a.world.shape(x, y, z), "the second asked about a shape that was gone"); assertEquals(1, a.bag.get(bits));
             a.link.send(new ToServer.Place(x + 1, y, z, Block.PLANKS.id(), (byte) 1, false, 0x1234)); run(s, 1, a); assertEquals(Block.AIR, a.world.get(x + 1, y, z), "no such shape");
         }
         try (GameServer s = new GameServer(dir, 42)) {

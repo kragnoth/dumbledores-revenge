@@ -69,8 +69,9 @@ public final class Main {
     }
 
     private final int[][] savedFamilies = new int[Screen.ROWS][Screen.COLUMNS];
+    private static final int CHISEL = Items.of(Items.Material.CHISEL);
     private int[][] loadHotbars() {
-        int[][] h = {ids(FIRST), ids(MACHINES), MORE.clone(), {Items.of(Block.BELT), Items.of(Block.FUNNEL_IN), Items.of(Block.FUNNEL_OUT), Items.of(Block.CHEST), Items.of(Items.Material.IRON_PICKAXE), Items.of(Items.Material.IRON_AXE), Items.of(Items.Material.IRON_SHOVEL), Items.of(Block.GRAVEL), Items.of(Block.MARBLE)}};
+        int[][] h = {ids(FIRST), ids(MACHINES), MORE.clone(), {Items.of(Block.BELT), Items.of(Block.FUNNEL_IN), Items.of(Block.FUNNEL_OUT), Items.of(Block.CHEST), Items.of(Items.Material.IRON_PICKAXE), Items.of(Items.Material.IRON_AXE), Items.of(Items.Material.IRON_SHOVEL), Items.of(Block.GRAVEL), CHISEL}};
         if (opt.shot == null && opt.smoke == 0) try {
             if (Files.exists(HOTBARS)) { List<String> lines = Files.readAllLines(HOTBARS); for (int r = 0; r < Math.min(h.length, lines.size()); r++) { String[] n = lines.get(r).split(" ", -1); for (int i = 0; i < Math.min(Screen.COLUMNS, n.length); i++) { String[] p = n[i].split(":"); h[r][i] = Items.named(p[0]); if (p.length > 1 && p[1].matches("[0-8]")) savedFamilies[r][i] = p[1].charAt(0) - '0'; } } }
         } catch (IOException e) { System.err.println("Could not read " + HOTBARS + ": " + e.getMessage()); }
@@ -162,7 +163,7 @@ public final class Main {
         renderer.minimap(map, fresh, player.yaw, x + " " + (int) Math.floor(player.body.y) + " " + z, c == null ? "" : Ui.nice(Biome.of(c.biomes[(z & 15) << 4 | x & 15]).name()));
         if (held() != lastHeld) { lastHeld = held(); heldAt = now; }
         if (now - heldAt < 2 && held() != 0) { String s = Ui.nice(Items.name(held())) + (family() == Placing.Family.BLOCK || !Items.block(held()).shapeable() ? "" : " " + Ui.nice(family().name())) + (bag ? "" : " (free)"); ui.text(s, (ui.width() - Ui.width(s)) / 2, ui.height() - 38, 0xFFFFFFFF); }
-        if (shaping() && Items.block(held()).shapeable()) chooser(ui);
+        if (shaping()) chooser(ui);
         console.draw(ui, now);
     }
 
@@ -173,11 +174,12 @@ public final class Main {
         if (!left) nextBreak = 0;
         if (!right) nextPlace = 0;
         if (!left && !right) { filled.clear(); sweep = null; }
-        if (shaping()) {
-            boolean first = left ? nextBreak == 0 : nextPlace == 0;
-            if (Items.tool(held()) != Items.Tool.NONE) { if ((left || right) && now >= Math.max(nextBreak, nextPlace)) { nextBreak = nextPlace = now + REPEAT; carve(left, first); } return; }
-            left = false; // choosing a shape must not dig
+        if (held() == CHISEL) {
+            World.Hit t = target(); boolean first = left ? nextBreak == 0 : nextPlace == 0;
+            // It still opens chests and turns motors, but never digs.
+            if (left || t == null || sweep != null || cw.world.get(t.x(), t.y(), t.z()).shapeable()) { if ((left || right) && now >= Math.max(nextBreak, nextPlace)) { nextBreak = nextPlace = now + REPEAT; carve(left, first); } return; }
         }
+        if (shaping()) left = false; // choosing a shape must not dig
         if (left && now >= nextBreak) { nextBreak = now + REPEAT; dig(); }
         if (right && now >= nextPlace) { nextPlace = now + REPEAT; use(); }
     }
@@ -262,7 +264,7 @@ public final class Main {
     }
     private boolean reshape(int x, int y, int z, int after, boolean say) {
         Block b = cw.world.get(x, y, z); int before = cw.world.shape(x, y, z), more = Shapes.volume(after) - Shapes.volume(before);
-        if (!b.shapeable() || Items.tool(held()) != b.tool()) { if (say) console.add(b.shapeable() ? Ui.nice(b.name()) + " needs the " + Ui.nice(b.tool().name()) + "." : "That cannot be reshaped."); return false; }
+        if (!b.shapeable()) { if (say) console.add("That cannot be reshaped."); return false; }
         if (after == before || !Shapes.legal(after) || b.loose() && !Placing.lies(after) || player.body.overlaps(x, y, z, after)) return false;
         if (more > 0 && !affords(b, more)) { if (say) console.add("Not enough " + Ui.nice(b.name()) + "."); return false; }
         send(x, y, z, b, before, after, held()); undo.push(new int[]{x, y, z, b.ordinal(), before, after}); if (undo.size() > 32) undo.removeLast();
@@ -274,14 +276,14 @@ public final class Main {
     private void undo() {
         if (undo.isEmpty()) return;
         int[] u = undo.pop(); Block b = Block.of(u[3]); if (cw.world.get(u[0], u[1], u[2]) != b || cw.world.shape(u[0], u[1], u[2]) != u[5]) { console.add("That block has changed since."); return; }
-        int tool = 0; for (int i : Items.all()) if (Items.tool(i) == b.tool() && (!bag || screen.count(i) > 0)) tool = i;
-        int more = Shapes.volume(u[4]) - Shapes.volume(u[5]); if (tool == 0 || more > 0 && !affords(b, more)) { undo.push(u); console.add("That takes the tool and the pieces again."); return; }
+        int tool = !bag || screen.count(CHISEL) > 0 ? CHISEL : 0;
+        int more = Shapes.volume(u[4]) - Shapes.volume(u[5]); if (tool == 0 || more > 0 && !affords(b, more)) { undo.push(u); console.add("That takes a chisel and the pieces again."); return; }
         send(u[0], u[1], u[2], b, u[5], u[4], tool);
     }
     /** Digit or wheel while C is down. */
     private void shape(int digit, int turn) {
-        World.Hit t = target(); boolean tool = Items.tool(held()) != Items.Tool.NONE;
-        if (!tool) { if (Items.block(held()).shapeable()) { screen.families[screen.row][screen.slot] = digit >= 0 ? digit : Math.floorMod(family().ordinal() + turn, 9); heldAt = glfwGetTime(); } return; }
+        World.Hit t = target();
+        if (held() != CHISEL) { if (Items.block(held()).shapeable()) { screen.families[screen.row][screen.slot] = digit >= 0 ? digit : Math.floorMod(family().ordinal() + turn, 9); heldAt = glfwGetTime(); } return; }
         if (t == null) return;
         int s = cw.world.shape(t.x(), t.y(), t.z()), axis = t.nx() != 0 ? 0 : t.nz() != 0 ? 2 : 1;
         reshape(t.x(), t.y(), t.z(), digit >= 0 ? Placing.facing(cw.world, t.x(), t.y(), t.z(), Placing.Family.of(digit), player.lookX(), player.lookZ()) : Shapes.turn(s, axis, turn > 0), true);
@@ -291,16 +293,19 @@ public final class Main {
         World.Hit t = screenOpen ? null : target(); if (t == null || !spawned) return;
         Block b = Items.block(held());
         if (b.shapeable()) { if (family() == Placing.Family.BLOCK && cw.world.shape(t.x(), t.y(), t.z()) == 0) return; Placing.Plan p = plan(t, b); if (p != null) renderer.marks.add(new Renderer.Mark(p.x(), p.y(), p.z(), p.shape(), 0xD0FFFFFF)); return; }
-        if (!shaping() || Items.tool(held()) == Items.Tool.NONE || Items.tool(held()) != cw.world.get(t.x(), t.y(), t.z()).tool()) return;
+        if (held() != CHISEL || !cw.world.get(t.x(), t.y(), t.z()).shapeable()) return;
         for (int i = 0; i < 2; i++) {
             int[] c = carved(t, i == 0); if (c == null) continue; int s = cw.world.shape(c[0], c[1], c[2]);
             if (Shapes.octants(s) && Shapes.octants(c[3]) && s != c[3]) renderer.marks.add(new Renderer.Mark(c[0], c[1], c[2], Shapes.mask(s) ^ Shapes.mask(c[3]), i == 0 ? 0xFFFF5040 : 0xFF60E060));
         }
     }
     private void chooser(Ui ui) {
+        World.Hit t = target(); int item = held(); Placing.Family now = family();
+        if (item == CHISEL && t != null) { item = Items.of(cw.world.get(t.x(), t.y(), t.z())); now = Placing.family(cw.world.shape(t.x(), t.y(), t.z())); }
+        if (!Items.block(item).shapeable()) return;
         float w = 9 * 20 + 4, x = (ui.width() - w) / 2, y = ui.height() - 72; ui.panel(x, y, w, 31);
-        for (int i = 0; i < 9; i++) { boolean on = family().ordinal() == i; ui.fill(x + 3 + i * 20, y + 2, 18, 18, on ? 0xFF8A5A24 : 0xFF2B2622); ui.icon(held(), Placing.Family.of(i).shape(), x + 12 + i * 20, y + 11, 14, 1); ui.text("" + (i + 1), x + 4 + i * 20, y + 3, on ? 0xFFFFFFFF : 0xFFB5A98F); }
-        String s = Ui.nice(family().name()) + (exact ? ", exact" : ""); ui.text(s, (ui.width() - Ui.width(s)) / 2, y + 22, 0xFFE9E2D2); ui.layer();
+        for (int i = 0; i < 9; i++) { boolean on = now.ordinal() == i; ui.fill(x + 3 + i * 20, y + 2, 18, 18, on ? 0xFF8A5A24 : 0xFF2B2622); ui.icon(item, Placing.Family.of(i).shape(), x + 12 + i * 20, y + 11, 14, 1); ui.text("" + (i + 1), x + 4 + i * 20, y + 3, on ? 0xFFFFFFFF : 0xFFB5A98F); }
+        String s = Ui.nice(now.name()) + (exact ? ", exact" : ""); ui.text(s, (ui.width() - Ui.width(s)) / 2, y + 22, 0xFFE9E2D2); ui.layer();
     }
     private int held() { return screen.hotbars[screen.row][screen.slot]; }
     private void toss(int n) { if (held() != 0) link.send(new ToServer.Throw(held(), n, bag)); }
@@ -330,7 +335,7 @@ public final class Main {
         if (n % 7 == 6) toss(1);
         if (n % 20 == 19) { bag = !bag; map.zoom(); say(n % 40 == 19 ? "/what" : "/give water 5"); }
         if (Items.block(held()).shapeable()) screen.families[screen.row][screen.slot] = r.nextInt(9);
-        if (Items.tool(held()) != Items.Tool.NONE) { robotShapes = true; if (r.nextInt(3) == 0) shape(r.nextInt(9), 0); else if (r.nextBoolean()) shape(-1, 1); else carve(r.nextInt(3) > 0, true); if (r.nextInt(5) == 0) undo(); return; }
+        if (held() == CHISEL) { robotShapes = true; if (r.nextInt(3) == 0) shape(r.nextInt(9), 0); else if (r.nextBoolean()) shape(-1, 1); else carve(r.nextInt(3) > 0, true); if (r.nextInt(5) == 0) undo(); return; }
         robotShapes = n % 5 == 0; filled.clear();
         if (n % 3 == 0) dig(); else use();
     }
