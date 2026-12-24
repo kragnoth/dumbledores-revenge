@@ -101,4 +101,16 @@ class PlayerTest {
             assertEquals(2.5, v, .25, fps + " fps");
         }
     }
+
+    @Test void ridingIsTheSameAtEveryFrameRateAndJumpingGetsOff() {
+        for (int x = -32; x < 48; x++) for (int z = -96; z < 48; z++) w.set(x, 11, z, Block.WATER);
+        double first = 0;
+        for (int fps : RATES) {
+            Player p = new Player(); p.board(7, .5, 11.725, .5, 0); assertEquals(7, p.raftId);
+            for (int i = 0; i < 4 * fps; i++) { p.update(w, RUN, 1.0 / fps); assertEquals(p.raft.body.y + Raft.DECK, p.body.y, 1e-9); } if (first == 0) first = p.body.z; assertEquals(first, p.body.z, .06, fps + " fps"); assertTrue(p.body.z < -10 && p.body.z > -14, "" + p.body.z);
+            assertEquals(11.725 + Raft.DECK + Rules.EYE, p.eyeY(), .01, "no nodding on the water"); p.update(w, JUMP, 1.0 / fps); assertNull(p.raft); assertEquals(-1, p.raftId); assertTrue(p.body.vy > 5);
+        }
+        Player held = new Player(); held.board(1, .5, 11.725, .5, 0); for (int i = 0; i < 20; i++) held.update(w, JUMP, .02); assertNotNull(held.raft, "a key still down from before does not throw you off");
+        Player blown = new Player(); blown.board(1, .5, 11.725, .5, 0); blown.push(new ToClient.Explosion(1, 3.5, 12, .5, 4)); for (int i = 0; i < 30; i++) blown.update(w, STILL, .05); assertNotNull(blown.raft, "a blast pushes the raft"); assertTrue(blown.body.x < -1);
+    }
 }

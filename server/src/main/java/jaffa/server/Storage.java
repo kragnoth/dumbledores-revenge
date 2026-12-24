@@ -13,7 +13,7 @@ final class Storage {
     private final Path dir;
 
     Storage(Path dir) throws IOException {
-        this.dir = dir; setAsideIfOutdated();
+        this.dir = dir; finish(); setAsideIfOutdated();
         Files.createDirectories(dir.resolve("chunks")); Files.createDirectories(dir.resolve("players"));
     }
 
@@ -108,11 +108,33 @@ final class Storage {
         if (Files.exists(f)) try (var r = Files.newBufferedReader(f)) { p.load(r); }
         return p;
     }
-    private static void write(Path f, Properties p) throws IOException {
+    private void write(Path f, Properties p) throws IOException {
         var w = new StringWriter(); p.store(w, null); replace(f, w.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
+    interface Work { void run() throws IOException; }
+    /** Files of a save that is not complete yet; null outside of one. */
+    private java.util.Map<Path, byte[]> waiting;
+    /**
+     * Everything written in here reaches the disk as a whole or not at all, so that nothing is in two places after a crash, or in none.
+     * First all files are written beside the old ones, then a list of them; from the moment the list is there they count.
+     */
+    void together(Work work) throws IOException {
+        waiting = new java.util.LinkedHashMap<>(); java.util.Map<Path, byte[]> files = waiting; try { work.run(); } finally { waiting = null; }
+        for (var e : files.entrySet()) Files.write(fresh(e.getKey()), e.getValue());
+        replace(dir.resolve(LIST), String.join("\n", files.keySet().stream().map(f -> dir.relativize(f).toString().replace('\\', '/')).toList()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        finish();
+    }
+    private static final String LIST = "saving.txt";
+    private static Path fresh(Path f) { return f.resolveSibling(f.getFileName() + ".new"); }
+    /** Puts the files of a finished list in place; also after a crash in the middle of that. */
+    private void finish() throws IOException {
+        Path list = dir.resolve(LIST); if (!Files.exists(list)) return;
+        for (String s : Files.readAllLines(list)) { Path f = dir.resolve(s); if (!s.isEmpty() && Files.exists(fresh(f))) Files.move(fresh(f), f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); }
+        Files.delete(list);
+    }
     /** Writes beside the old file and swaps, so a crash never leaves half a file. */
-    private static void replace(Path f, byte[] data) throws IOException {
+    private void replace(Path f, byte[] data) throws IOException {
+        if (waiting != null) { waiting.put(f, data); return; }
         Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
         Files.write(tmp, data);
         Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);

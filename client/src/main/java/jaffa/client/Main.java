@@ -124,7 +124,7 @@ public final class Main {
         }
         if (cw.teleport != null) {
             var t = cw.teleport; cw.teleport = null; player.body.x = t.x(); player.body.y = t.y(); player.body.z = t.z(); player.body.vx = player.body.vy = player.body.vz = 0;
-            player.yaw = t.yaw(); player.pitch = t.pitch(); player.fly = true; place = " - " + t.place().toLowerCase(Locale.ROOT).replace('_', ' ');
+            player.getOff(); player.yaw = t.yaw(); player.pitch = t.pitch(); player.fly = true; place = " - " + t.place().toLowerCase(Locale.ROOT).replace('_', ' ');
         }
         if (cw.bagChanged) { cw.bagChanged = false; screen.bag(cw.bagItems, cw.bagCounts); }
         for (String n : cw.notes) { console.add(n); screen.note(n); }
@@ -143,7 +143,10 @@ public final class Main {
         cw.landings.clear();
         ClientWorld.Machine belt = cw.machine((int) Math.floor(player.body.x), (int) Math.floor(player.body.y - .1), (int) Math.floor(player.body.z)); double run = belt == null || belt.kind != Block.BELT ? 0 : Rules.beltSpeed(belt.speed);
         player.beltX = belt == null || belt.axis == 0 ? 0 : -run; player.beltZ = belt == null || belt.axis != 0 ? 0 : run;
+        boolean rode = rafts();
         for (double left = dt; left > 0; left -= 1 / 60.0) player.update(cw.world, wish, Math.min(left, 1 / 60.0));
+        if (player.fly && player.raft != null) player.getOff();
+        if (rode && player.raft == null) link.send(new ToServer.Leave());
         link.send(new ToServer.Move(player.body.x, player.body.y, player.body.z, player.yaw, player.pitch));
         cw.schedule(player.body.x, player.body.z);
     }
@@ -174,6 +177,7 @@ public final class Main {
         if (!left) nextBreak = 0;
         if (!right) { nextPlace = 0; laying.release(); }
         if (!left && !right) { filled.clear(); sweep = null; }
+        if (raftClick(left, right)) return;
         if (held() == CHISEL) {
             World.Hit t = target(); boolean first = left ? nextBreak == 0 : nextPlace == 0;
             // It still opens chests and turns motors, but never digs.
@@ -182,6 +186,25 @@ public final class Main {
         if (shaping()) left = false; // choosing a shape must not dig
         if (left && now >= nextBreak) { nextBreak = now + REPEAT; dig(); }
         if (right && now >= nextPlace) { nextPlace = now + REPEAT; use(); }
+    }
+    /** Gets on or off as the server says; whether the player rides now. */
+    private boolean rafts() {
+        Rafting r = cw.rafts; if (r.lost == player.raftId) player.getOff(); r.lost = -2;
+        Rafting.Craft on = r.all.get(r.boarded); r.boarded = -1; if (on != null) player.board(on.id, on.x, on.y, on.z, on.yaw);
+        return player.raft != null;
+    }
+    /** The buttons went down on a raft or to launch one, so until they are let go they do nothing else. */
+    private boolean pushing;
+    private static final int RAFT = Items.of(Items.Material.RAFT);
+    private boolean raftClick(boolean left, boolean right) {
+        if (!left && !right) pushing = false;
+        if (pushing || !left && !right) return pushing;
+        World.Hit t = target(); double far = t == null ? Rules.REACH : Math.sqrt(Math.pow(t.px() - player.body.x, 2) + Math.pow(t.py() - player.eyeY(), 2) + Math.pow(t.pz() - player.body.z, 2)); Rafting.Craft c = cw.rafts.pointed(player, far);
+        boolean first = left ? nextBreak == 0 : nextPlace == 0; if (!first) return c != null;
+        if (c != null) { link.send(left ? new ToServer.TakeRaft(c.id) : new ToServer.Board(c.id)); return pushing = true; }
+        if (left || held() != RAFT) return false;
+        World.Hit water = Hover.look(cw.world, player, t); if (water != null && cw.world.get(water.x(), water.y(), water.z()).liquid()) link.send(new ToServer.Launch(water.x(), water.y(), water.z(), player.yaw, bag));
+        return pushing = true;
     }
     private void dig() {
         World.Hit t = target(); if (t == null) return;

@@ -20,6 +20,7 @@ final class ClientWorld implements AutoCloseable {
     /** An animal in view. p.. is where it was one message ago, age the seconds since, as for {@link Pile}. */
     static final class Beast { jaffa.core.creature.Animal kind; jaffa.core.creature.Animal.Pose pose; int look; double x, y, z, px, py, pz, age; float yaw, pyaw; }
     final Map<Integer, Beast> animals = new HashMap<>();
+    final Rafting rafts = new Rafting();
     static final class Tnt { double x, y, z, px, py, pz; int fuse; double age; }
 
     final World world = new World();
@@ -69,6 +70,10 @@ final class ClientWorld implements AutoCloseable {
             case ToClient.AnimalMove a -> { Beast o = animals.get(a.id()); if (o != null) { o.px = o.x; o.py = o.y; o.pz = o.z; o.pyaw = o.yaw; o.x = a.x(); o.y = a.y(); o.z = a.z(); o.yaw = a.yaw(); o.age = 0; } }
             case ToClient.AnimalPose a -> { Beast o = animals.get(a.id()); if (o != null) { o.pose = jaffa.core.creature.Animal.Pose.values()[a.pose()]; o.look = a.look(); } }
             case ToClient.AnimalGone a -> animals.remove(a.id());
+            case ToClient.Raft r -> rafts.appear(r, welcome == null ? -1 : welcome.playerId());
+            case ToClient.RaftMove r -> rafts.moved(r);
+            case ToClient.RaftRider r -> rafts.rider(r, welcome == null ? -1 : welcome.playerId());
+            case ToClient.RaftGone r -> rafts.gone(r.id());
             case ToClient.Explosion e -> { tnt.remove(e.tntId()); explosions.add(e); }
             case ToClient.Tnt t -> {
                 Tnt o = tnt.get(t.id());

@@ -527,6 +527,19 @@ def shears():
         for a in range(0, 360, 6):
             for r, c in ((5, 0), (4, 3), (3, 1)): dot(img, 16 - side*5.5 + r*math.cos(math.radians(a))*.85, 25 + r*math.sin(math.radians(a)), b[c])
     dot(img, 15, 18, q[4]); dot(img, 16, 18, q[0]); return img
+def raft():
+    """Seen from above and the side: five logs with their rings at the front, two planks across."""
+    img = clear(); b, w, p = R["bark"], R["wood"], R["plank"]
+    for i in range(5):
+        for t in range(20):
+            for k in range(5): dot(img, 2 + i*4 + t*.42 + k*.9, 25 - t, b[0] if k == 0 else b[3] if k == 1 else b[2] if k < 4 else b[1])
+        for dy in range(4):
+            for dx in range(4): dot(img, 2 + i*4 + dx, 26 + dy, w[0] if dx == 3 or dy == 3 else w[4] if dx == 1 and dy == 1 else w[2])
+    for y0 in (11, 20):
+        off = (25 - y0)*.42
+        for x in range(0, 23):
+            for dy in range(3): dot(img, 1 + off + x, y0 + dy, p[0] if dy == 2 or x in (0, 22) else p[4] if dy == 0 else p[2])
+    return img
 def gravel():
     i, dx, dy, _ = cells(90, 77, 1); a = np.where(dx + dy < -.6, 3, np.where(dx + dy > .9, 1, 2)) + (i % 6 == 0) - (i % 5 == 1); a[borders(i) & (dx + dy > 0)] = 0; return np.clip(a, 0, 4)
 def obsidian():
@@ -580,7 +593,7 @@ def build():
      "greatwood_side": ramped(log_side(), "great"), "greatwood_end": log_end("great"), "greatwood_leaves": leaves("great_leaf"), "shimmerleaf": shimmerleaf(),
      "shale": ramped(strata((2, 7, 15, 20, 28), 3), "shale"), "limestone": ramped(strata((4, 14, 19, 29), 8), "limestone"), "claystone": ramped(strata((1, 10, 16, 25), 5), "claystone"),
      "belt": ramped(belt(), "belt"), "funnel": machine("steel", "brass", "brass"), "chest_top": chest(False), "chest_side": chest(True),
-     "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel")) for k in ("pickaxe", "axe", "shovel", "sword", "hammer")}, "item_stick": stick(), "wheat_crop": wheat_crop(), "item_wheat": sheaf(), "item_wool": wool(), "item_shears": shears(), "item_chisel": tool("chisel", "steel"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(), "motor_hole": machine("wheel", "brass", "brass"),
+     "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel")) for k in ("pickaxe", "axe", "shovel", "sword", "hammer")}, "item_stick": stick(), "item_raft": raft(), "wheat_crop": wheat_crop(), "item_wheat": sheaf(), "item_wool": wool(), "item_shears": shears(), "item_chisel": tool("chisel", "steel"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(), "motor_hole": machine("wheel", "brass", "brass"),
      "air_crystal": crystals("air"), "fire_crystal": crystals("fire"), "water_crystal": crystals("aqua"), "earth_crystal": crystals("earth"),
      "amber_stone": ore(s, R["amber"], [(5,5,7,0),(19,9,8,2),(9,20,8,1),(24,23,6,3)], [(15,3),(28,17)], False), "rune": rune(), "blood": paint(np.array([1, 2, 3, 4])[water_index()], R["blood"])}
     side = ramped(d, "slime_dirt").copy(); m = over[..., 3] > 0; col = over[..., :3].copy()

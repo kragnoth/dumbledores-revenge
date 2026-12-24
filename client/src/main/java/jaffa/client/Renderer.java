@@ -153,6 +153,7 @@ final class Renderer implements Ui {
 
         clock += dt;
         machines(cw, seen, ex, ey, ez, dt); piles(cw, ex, ey, ez, dt);
+        rafts(cw, p, ex, ey, ez, dt);
         for (ClientWorld.Tnt t : cw.tnt.values()) {
             t.age += dt;
             double k = Math.min(1, t.age * Rules.TICKS_PER_SECOND), late = Math.max(0, 1 - t.fuse / 12.0);
@@ -244,6 +245,14 @@ final class Renderer implements Ui {
     private static boolean card(int item) { return item >= Items.FIRST_MATERIAL && item < Items.PIECES; }
     private Drawable item(int id) { return id >= Items.PIECES ? shaped.computeIfAbsent(-id, k -> upload(Mesher.piece(Block.of(id - Items.PIECES)))) : id < Items.FIRST_MATERIAL ? cubes.get(Block.of(id)) : materials.get(id - Items.FIRST_MATERIAL); }
 
+    private void rafts(ClientWorld cw, Player p, double ex, double ey, double ez, double dt) {
+        worldShader.set("uModel", true).set("uScale", 1).set("uLit", 1, 0);
+        for (Rafting.Craft c : cw.rafts.all.values()) {
+            c.age += dt; boolean mine = c.id == p.raftId; double x = mine ? p.raft.body.x : c.x(), y = mine ? p.raft.body.y : c.y(), z = mine ? p.raft.body.z : c.z(), yaw = mine ? p.raft.yaw : c.yaw();
+            worldShader.set("uOffset", (float) (x - ex), (float) (y + Math.sin(clock * 1.7 + c.id) * .015 - ey), (float) (z - ez)).set("uTurn", new Matrix3f().rotateY((float) -Math.toRadians(yaw))); models.get(Models.Part.RAFT).draw();
+        }
+        worldShader.set("uModel", false).set("uTurn", new Matrix3f()).set("uLit", -1, 0);
+    }
     /** Items on the ground turn and bob; a pile shows up to three. */
     private void piles(ClientWorld cw, double ex, double ey, double ez, double dt) {
         for (Iterator<ClientWorld.Pile> it = cw.piles.values().iterator(); it.hasNext(); ) {

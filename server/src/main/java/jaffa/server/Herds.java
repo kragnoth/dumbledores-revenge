@@ -166,6 +166,7 @@ final class Herds {
     private void perch(int cx, int cz) {
         for (int i = 0; i < 256; i++) for (int y = Terrain.SEA - 2; y < Terrain.SEA + 4; y++) if (world.chunk(cx, cz).get(i & 15, y, i >> 4) == Block.LILY_PAD) { perch(cx * 16 + (i & 15), y, cz * 16 + (i >> 4)); return; }
     }
+    boolean perchedAt(int x, int z) { return all.values().stream().anyMatch(b -> b.perched && cell(b.body.x) == x && cell(b.body.z) == z); }
     /** Null if there is one in this swamp already. */
     Beast perch(int x, int y, int z) {
         if (all.values().stream().anyMatch(b -> b.perched && b.far(x, z) < PIG_APART)) return null;

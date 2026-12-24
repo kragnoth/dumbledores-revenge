@@ -23,6 +23,10 @@ final class Player {
     /** Speed of the belt underfoot. */
     double beltX, beltZ;
     boolean fly;
+    /** What the player rides, and its number; null and -1 on foot. */
+    Raft raft; int raftId = -1;
+    /** Jump was let go since getting on, so that it means getting off. */
+    private boolean mayHop;
 
     record Wish(double forward, double right, boolean jump, boolean run, boolean down) {}
 
@@ -40,6 +44,7 @@ final class Player {
     void update(World w, Wish wish, double dt) {
         int bx = (int) Math.floor(body.x), bz = (int) Math.floor(body.z);
         if (w.chunkAt(bx, bz) == null) return; // do not fall through land that has not arrived
+        if (raft != null && !fly) { ride(w, wish, dt); return; }
         Block in = w.get(bx, (int) Math.floor(body.y + .6), bz);
         boolean swim = in.liquid() && !fly;
         double s = Math.sin(Math.toRadians(yaw)), c = Math.cos(Math.toRadians(yaw));
@@ -58,6 +63,18 @@ final class Player {
         boolean hit = body.glide(w, toX, toY, toZ, dt);
         double rise = body.y - from; head(w, dt, swim, stood, rise, speedY);
         if (swim && wish.jump && hit) body.vy = 7; // climb out onto the bank
+    }
+
+    void board(int id, double x, double y, double z, double facing) { raft = new Raft(x, y, z, facing, true); raftId = id; mayHop = false; fly = false; body.x = x; body.y = y + Raft.DECK; body.z = z; body.vx = body.vy = body.vz = 0; }
+    void getOff() { raft = null; raftId = -1; }
+    /** Standing on a raft: the keys push it, jumping gets off. */
+    private void ride(World w, Wish wish, double dt) {
+        for (int i = 0; i < 4; i++) if (w.chunkAt((int) Math.floor(raft.body.x + (i & 1) * 4 - 2), (int) Math.floor(raft.body.z + (i >> 1) * 4 - 2)) == null) return; // no sea there yet
+        double s = Math.sin(Math.toRadians(yaw)), c = Math.cos(Math.toRadians(yaw));
+        raft.move(w, s * wish.forward + c * wish.right, -c * wish.forward + s * wish.right, dt);
+        body.x = raft.body.x; body.y = raft.body.y + Raft.DECK; body.z = raft.body.z; body.vx = raft.body.vx; body.vy = raft.body.vy; body.vz = raft.body.vz; body.onGround = false;
+        head(w, dt, true, false, 0, 0); mayHop |= !wish.jump;
+        if (wish.jump && mayHop) { getOff(); body.vy = Rules.JUMP_SPEED; }
     }
 
     /** Lets the eyes follow the feet. Everything here goes by time or by the way covered, never by the number of frames. */
@@ -93,6 +110,7 @@ final class Player {
         double dx = body.x - e.x(), dy = body.y + .9 - e.y(), dz = body.z - e.z(), d = Math.max(.6, Math.sqrt(dx * dx + dy * dy + dz * dz)), range = e.power() * 2.2;
         if (d > range) return;
         double f = 17 * (1 - d / range) / d;
+        if (raft != null) { raft.body.vx += dx * f * .7; raft.body.vy += 3; raft.body.vz += dz * f * .7; return; }
         body.vx += dx * f; body.vy += dy * f + 4; body.vz += dz * f; body.onGround = false;
     }
 }

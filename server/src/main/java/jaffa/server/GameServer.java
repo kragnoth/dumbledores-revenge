@@ -33,6 +33,7 @@ public final class GameServer implements AutoCloseable {
     private final Fluids fluids = new Fluids(world, this::pour);
     private final Terrain terrain;
     private final Herds herds;
+    private final Rafts rafts;
     private final Storage storage;
     private final Queue<Session> joining = new ConcurrentLinkedQueue<>();
     private final List<Session> sessions = new ArrayList<>();
@@ -57,6 +58,7 @@ public final class GameServer implements AutoCloseable {
         terrain = new Terrain(storage.seed(seedIfNew));
         storage.loadMachines(gears, drops, chests); gears.changed.clear();
         herds = new Herds(world, terrain.seed, this::nextId, this::drop); herds.load(storage.load("animals.bin"));
+        rafts = new Rafts(world, this::nextId, this::crunch); rafts.load(storage.load("rafts.bin"));
     }
 
     /** Safe to call from any thread. */
@@ -93,7 +95,7 @@ public final class GameServer implements AutoCloseable {
         for (Gears.Part p : gears.changed) tell(p);
         gears.changed.clear();
         streamChunks();
-        herds.tick(ticks, sessions.stream().filter(s -> s.name != null).map(Session::eye).toList());
+        List<Herds.Eye> eyes = sessions.stream().filter(s -> s.name != null).map(Session::eye).toList(); herds.tick(ticks, eyes); rafts.tick(ticks, eyes);
         if (++ticks % AUTOSAVE_TICKS == 0) save();
     }
 
@@ -107,7 +109,7 @@ public final class GameServer implements AutoCloseable {
                 double[] p = storage.loadPlayer(s.name);
                 if (p == null) p = spawn();
                 s.x = p[0]; s.y = p[1]; s.z = p[2]; s.yaw = (float) p[3]; s.pitch = (float) p[4];
-                s.link.send(new ToClient.Welcome(s.id, s.x, s.y, s.z, s.yaw, s.pitch)); showBag(s);
+                s.link.send(new ToClient.Welcome(s.id, s.x, s.y, s.z, s.yaw, s.pitch)); showBag(s); rafts.back(s.id, s.name, s.x, s.z);
             }
             // Movement is trusted for now; check speed and collisions here before allowing strangers to connect.
             case ToServer.Move m -> {
@@ -177,6 +179,10 @@ public final class GameServer implements AutoCloseable {
             case ToServer.Craft c -> craft(s, c);
             case ToServer.Give g -> give(s, g.item(), g.count());
             case ToServer.Say t -> say(s, t.text());
+            case ToServer.Launch l -> { if (l.bag() && !s.bag.containsKey(RAFT)) return; if (rafts.launch(s.eye(), l.x(), l.y(), l.z(), l.yaw()) == null) note(s, "It does not fit there."); else if (l.bag()) take(s, RAFT); }
+            case ToServer.TakeRaft t -> { if (rafts.pick(s.eye(), t.id())) { Items.gain(s.bag, RAFT, 1); showBag(s); } }
+            case ToServer.Board b -> { String no = rafts.board(s.eye(), b.id()); if (no != null) note(s, no); }
+            case ToServer.Leave l -> rafts.leave(s.id);
             case ToServer.Hold h -> s.held = h.item();
             case ToServer.Strike k -> herds.strike(s.eye(), k.id());
             case ToServer.Tend t -> { if (!t.bag() || s.bag.containsKey(t.item())) herds.tend(s.eye(), t.id(), t.item()); }
@@ -520,6 +526,9 @@ public final class GameServer implements AutoCloseable {
             else dug(f.block, f.shape, b.x, b.y + .3, b.z); // on something it cannot lie on
         }
     }
+    private static final int RAFT = Items.of(Items.Material.RAFT);
+    /** A lily pad gives way under a raft, unless somebody rare stands on it. */
+    private void crunch(int raft, int[] at) { if (herds.perchedAt(at[0], at[2])) return; dug(Block.LILY_PAD, 0, at[0] + .5, at[1] + .3, at[2] + .5); set(at[0], at[1], at[2], Block.AIR); }
     private static ToClient falling(Fall f) { return new ToClient.Falling(f.id, f.block.id(), f.shape, f.body.x, f.body.y, f.body.z); }
 
     private void light(int x, int y, int z, int fuse) { set(x, y, z, Block.AIR); LitTnt t = new LitTnt(nextId(), x, y, z, fuse); lit.add(t); }
@@ -548,7 +557,7 @@ public final class GameServer implements AutoCloseable {
             if (d > Rules.TNT_POWER - b.resistance * .28 - random.nextDouble() * .9) continue;
             if (b == Block.TNT) light(x, y, z, CHAIN_FUSE + random.nextInt(CHAIN_FUSE)); else set(x, y, z, Block.AIR);
         }
-        herds.scare(cx, cy, cz, 5 * Rules.TNT_POWER);
+        herds.scare(cx, cy, cz, 5 * Rules.TNT_POWER); rafts.push(cx, cy, cz, Rules.TNT_POWER);
         for (LitTnt o : lit) {
             double dx = o.body.x - cx, dy = o.body.y + .5 - cy, dz = o.body.z - cz, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (d < .01 || d > 2 * Rules.TNT_POWER) continue;
@@ -610,7 +619,8 @@ public final class GameServer implements AutoCloseable {
         return new double[]{.5, Chunk.HEIGHT, .5, 0, 0};
     }
 
-    void save() throws IOException {
+    void save() throws IOException { storage.together(this::saveAll); }
+    private void saveAll() throws IOException {
         for (Iterator<Long> it = unsaved.iterator(); it.hasNext(); ) {
             long k = it.next(); storage.saveChunk(world.chunk(Chunk.keyX(k), Chunk.keyZ(k))); it.remove();
         }
@@ -618,10 +628,12 @@ public final class GameServer implements AutoCloseable {
         List<Drop> lying = new ArrayList<>(drops);
         for (Fall f : falls) { int[] y = loot(f.block, f.shape); if (y != null) lying.add(still(y[0], y[1], f.body.x, f.body.y, f.body.z)); }
         storage.saveMachines(gears, lying, chests); storage.save("animals.bin", herds.save());
+        Map<Integer, String> names = new HashMap<>(); for (Session s : sessions) if (s.name != null) names.put(s.id, s.name); storage.save("rafts.bin", rafts.save(names));
         for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.x, s.y, s.z, s.yaw, s.pitch);
     }
 
     World world() { return world; }
     Herds herds() { return herds; }
+    Rafts rafts() { return rafts; }
     List<Drop> drops() { return drops; }
 }

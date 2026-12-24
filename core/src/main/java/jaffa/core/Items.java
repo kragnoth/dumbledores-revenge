@@ -10,7 +10,7 @@ public final class Items {
         /** Changes the shape of blocks and does nothing else, so that digging never reshapes by accident. */
         CHISEL,
         /** Animals follow it. */
-        WHEAT, WOOL, /** for sheep */ SHEARS }
+        WHEAT, WOOL, /** for sheep */ SHEARS, /** goes on water */ RAFT }
     public enum Tool { NONE, PICKAXE, AXE, SHOVEL, SWORD, HAMMER }
     /** What kind of tool this is. */
     public static Tool tool(int item) { int i = item - FIRST_MATERIAL - Material.WOODEN_PICKAXE.ordinal(); return i < 0 || i >= 15 ? Tool.NONE : Tool.values()[1 + i % 5]; }
@@ -107,6 +107,7 @@ public final class Items {
         craft(Block.BELT, 4, "S#S"); craft(Block.CHEST, 1, "PPP", "P P", "PPP"); craft(Block.FUNNEL_IN, 2, "P", "#"); craft(Block.FUNNEL_OUT, 2, "#", "P");
         craft(of(Material.STICK), 4, "P", "P");
         craft(of(Material.CHISEL), 1, "I", "/");
+        craft(of(Material.RAFT), 1, "PPP", "LLL");
         craft(of(Material.SHEARS), 1, " I", "I ");
         String heads = "POI";
         for (int t = 0; t < 3; t++) {

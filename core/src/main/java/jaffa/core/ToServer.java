@@ -32,5 +32,12 @@ public sealed interface ToServer {
     record Strike(int id) implements ToServer {}
     /** Right click on an animal, holding an item. */
     record Tend(int id, int item, boolean bag) implements ToServer {}
+    /** Puts a raft on the water of this cell. */
+    record Launch(int x, int y, int z, float yaw, boolean bag) implements ToServer {}
+    /** Gets on a raft; while riding, {@link Move} tells where the rider is, and so the raft. */
+    record Board(int id) implements ToServer {}
+    record Leave() implements ToServer {}
+    /** Puts an empty raft back into the bag. */
+    record TakeRaft(int id) implements ToServer {}
     record Ignite(int x, int y, int z) implements ToServer {}
 }

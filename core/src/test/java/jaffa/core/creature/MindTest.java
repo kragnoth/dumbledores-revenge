@@ -102,9 +102,9 @@ class MindTest {
         return w;
     }
     @Test void slopesDoNotSlowTheHunt() {
-        int slopes = 0; Random r = new Random(8);
+        int slopes = 0; Random r = new Random(8); List<World> lands = new ArrayList<>(); for (int i = 0; i < 25; i++) lands.add(rolling(i, Block.SAND));
         for (Species s : Species.values()) if (fights(s) && s.temper != Temper.GUARD) for (int i = 0; i < 25; i++) {
-            World w = rolling(i, Block.SAND); Paths p = new Paths(w, s); double[] at = null, to = null;
+            World w = lands.get(i); Paths p = new Paths(w, s); double[] at = null, to = null;
             while (at == null || to == null) { int cx = r.nextInt(24) - 12, cz = r.nextInt(24) - 12; for (int cy = 8; cy < 18; cy++) { double f = p.feet(cx, cy, cz); if (f < 0 || s.move.flies() && !w.get(cx, cy - 1, cz).solid()) continue; double[] c = { cx + s.wide() / 2.0, f, cz + s.wide() / 2.0 }; if (at == null) at = c; else if (to == null && Math.hypot(c[0] - at[0], c[2] - at[2]) > 8) to = c; break; } }
             Mind m = new Mind(s, at[0], at[1], at[2], i); Target t = new Target(to[0], to[1], to[2], 60); double far = Math.hypot(to[0] - at[0], to[2] - at[2]), x = at[0], y = at[1], z = at[2]; int ticks = 0, still = 0; m.hurt(to[0], to[1], to[2], false);
             for (; ticks < 600 && m.state() != State.WIND_UP; ticks++) { if (ticks % 40 == 0) m.hurt(to[0], to[1], to[2], false); m.tick(w, t); if (Math.hypot(Math.hypot(m.body.x - x, m.body.z - z), m.body.y - y) < .01) still++; x = m.body.x; y = m.body.y; z = m.body.z; }
