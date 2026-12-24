@@ -161,7 +161,7 @@ public final class Main {
         if (hover) Hover.draw(ui, Hover.about(cw, Hover.look(cw.world, player, target())));
         int x = (int) Math.floor(player.body.x), z = (int) Math.floor(player.body.z); Chunk c = cw.world.chunkAt(x, z);
         renderer.minimap(map, fresh, player.yaw, x + " " + (int) Math.floor(player.body.y) + " " + z, c == null ? "" : Ui.nice(Biome.of(c.biomes[(z & 15) << 4 | x & 15]).name()));
-        if (held() != lastHeld) { lastHeld = held(); heldAt = now; }
+        if (held() != lastHeld) { lastHeld = held(); heldAt = now; link.send(new ToServer.Hold(lastHeld)); }
         if (now - heldAt < 2 && held() != 0) { String s = Ui.nice(Items.name(held())) + (family() == Placing.Family.BLOCK || !Items.block(held()).shapeable() ? "" : " " + Ui.nice(family().name())) + (bag ? "" : " (free)") + (laying.mode == Laying.Mode.AUTO ? "" : ", " + laying.mode.name().toLowerCase(Locale.ROOT)); ui.text(s, (ui.width() - Ui.width(s)) / 2, ui.height() - 38, 0xFFFFFFFF); }
         if (shaping()) chooser(ui);
         console.draw(ui, now);

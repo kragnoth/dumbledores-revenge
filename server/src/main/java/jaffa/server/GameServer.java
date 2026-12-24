@@ -173,6 +173,9 @@ public final class GameServer implements AutoCloseable {
             case ToServer.Craft c -> craft(s, c);
             case ToServer.Give g -> give(s, g.item(), g.count());
             case ToServer.Say t -> say(s, t.text());
+            case ToServer.Hold h -> { }
+            case ToServer.Strike k -> { }
+            case ToServer.Tend t -> { }
             case ToServer.Ignite i -> { if (inReach(s, i.x(), i.y(), i.z()) && world.get(i.x(), i.y(), i.z()) == Block.TNT) light(i.x(), i.y(), i.z(), Rules.FUSE_TICKS); }
         }
     }

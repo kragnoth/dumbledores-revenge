@@ -28,6 +28,7 @@ R = {k: [rgb(c) for c in v.split()] for k, v in {
  "air": "#9C940E #C3BA12 #ECE231 #F4E285 #FFFAD0", "fire": "#5E1A06 #A8300B #F06420 #F5996C #FFD9B8", "aqua": "#0C3F80 #1172E6 #3AA1F0 #86C5F6 #DCF0FF", "earth": "#205A1B #33912C #4EB838 #80D36F #D2F5C6",
  "shimmer": "#72AAC4 #A4C9D9 #C8E2E8 #E5F1F4 #FFFFFF", "blood": "#3A0508 #5E0A0E #7E1115 #A01B1D #D0423A",
  "shale": "#3F3A36 #574F49 #6E655D #857A70 #9C9084", "limestone": "#8F8167 #AFA082 #C6B697 #D6C8AB #E6DBC2", "claystone": "#6B3E29 #8A5338 #A3694A #B87E5B #CC9672", "belt": "#141416 #232327 #323237 #45454C #62626B",
+ "wheat": "#6E4A12 #A87820 #D2A238 #E8C460 #F6E09A", "wool": "#A79C8C #C9C0B0 #E2DBCD #F1ECE2 #FFFFFF",
  "meteor": "#1A1210 #33231E #4E382F #6B5042 #8A6B58"}.items()}
 paint = lambda idx, ramp: np.array(ramp, np.uint8)[idx]
 wrapd = lambda d: (d + N/2) % N - N/2
@@ -490,6 +491,42 @@ def tool(kind, ramp):
 def stick():
     img = tool("sword", "wood"); yy, xx = np.mgrid[:N, :N]; s = xx - yy; t = abs(xx + yy - 31); img = clear(); r = [np.append(c, 255) for c in R["wood"]]; m = (t < 4) & (abs(s) < 21)
     img[m] = r[2]; img[m & (xx + yy < 31)] = r[3]; img[m & (t > 2)] = r[0]; return img
+def ear(img, x, y, p):
+    """One head of corn: grains in pairs, a light edge at the upper left."""
+    for k in range(5):
+        for dx in (-2, -1, 0, 1, 2): dot(img, x + dx, y + 2*k, p[0] if abs(dx) == 2 else p[4] if dx == -1 else p[2])
+        for dx in (-1, 0, 1): dot(img, x + dx, y + 2*k + 1, p[1])
+    dot(img, x, y - 1, p[3]); dot(img, x, y - 2, p[3])
+def wheat_plant():
+    img = clear(); p = R["wheat"]
+    for x, y, foot in ((7, 9, 11), (13, 5, 14), (20, 7, 17), (25, 11, 20)):
+        for t in range(y + 9, 32): dot(img, foot + (x - foot)*(31 - t)/(22 - y), t, p[1] if t % 6 else p[0])
+        ear(img, x, y, p)
+    for d in (40, 140): blade(img, 16, 31, math.radians(d), 9, p)
+    return img
+def sheaf():
+    img = clear(); p = R["wheat"]
+    for x, foot in ((7, 12), (12, 14), (20, 17), (25, 19)):
+        for t in range(12, 31): dot(img, foot + (x - foot)*abs(20 - t)/9, t, p[2] if (x + t) % 3 else p[1]); dot(img, foot + 1 + (x - foot)*abs(20 - t)/9, t, p[1])
+        ear(img, x, 3 if 9 < x < 22 else 5, p)
+    for y in (19, 20, 21):
+        for x in range(11, 21): dot(img, x, y, R["bark"][0 if y == 21 else 2])
+    return img
+def wool():
+    img = clear(); p = R["wool"]; yy, xx = np.mgrid[:N, :N]; m = np.zeros((N, N), int)
+    for cx, cy, r in ((10, 13, 6), (18, 10, 6), (23, 17, 6), (15, 20, 7), (8, 20, 4)):
+        d = np.hypot(xx - cx, yy - cy); a = (xx - cx) + (yy - cy); in_ = d <= r; m[in_] = np.where(d > r - 1.2, 1, np.where(a < -r*.5, 5, np.where(a > r*.5, 2, 3)))[in_]
+    for k in range(1, 6): img[m == k] = np.append(p[k - 1], 255)
+    e = (m > 0) & ~((np.roll(m, 1, 0) > 0) & (np.roll(m, -1, 0) > 0) & (np.roll(m, 1, 1) > 0) & (np.roll(m, -1, 1) > 0)); img[e] = np.append(p[0], 255); return img
+def shears():
+    img = clear(); q = R["steel"]; b = R["bark"]
+    for side in (-1, 1):
+        for t in range(18):
+            w = 2 if t > 4 else 1
+            for k in range(-w, w + 1): dot(img, 16 + side*(5.5 - t*.36) + k, 3 + t, q[0] if abs(k) == w else q[4] if k == -1 else q[2])
+        for a in range(0, 360, 6):
+            for r, c in ((5, 0), (4, 3), (3, 1)): dot(img, 16 - side*5.5 + r*math.cos(math.radians(a))*.85, 25 + r*math.sin(math.radians(a)), b[c])
+    dot(img, 15, 18, q[4]); dot(img, 16, 18, q[0]); return img
 def gravel():
     i, dx, dy, _ = cells(90, 77, 1); a = np.where(dx + dy < -.6, 3, np.where(dx + dy > .9, 1, 2)) + (i % 6 == 0) - (i % 5 == 1); a[borders(i) & (dx + dy > 0)] = 0; return np.clip(a, 0, 4)
 def obsidian():
@@ -543,7 +580,7 @@ def build():
      "greatwood_side": ramped(log_side(), "great"), "greatwood_end": log_end("great"), "greatwood_leaves": leaves("great_leaf"), "shimmerleaf": shimmerleaf(),
      "shale": ramped(strata((2, 7, 15, 20, 28), 3), "shale"), "limestone": ramped(strata((4, 14, 19, 29), 8), "limestone"), "claystone": ramped(strata((1, 10, 16, 25), 5), "claystone"),
      "belt": ramped(belt(), "belt"), "funnel": machine("steel", "brass", "brass"), "chest_top": chest(False), "chest_side": chest(True),
-     "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel")) for k in ("pickaxe", "axe", "shovel", "sword", "hammer")}, "item_stick": stick(), "item_chisel": tool("chisel", "steel"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(), "motor_hole": machine("wheel", "brass", "brass"),
+     "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel")) for k in ("pickaxe", "axe", "shovel", "sword", "hammer")}, "item_stick": stick(), "wheat_plant": wheat_plant(), "item_wheat": sheaf(), "item_wool": wool(), "item_shears": shears(), "item_chisel": tool("chisel", "steel"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(), "motor_hole": machine("wheel", "brass", "brass"),
      "air_crystal": crystals("air"), "fire_crystal": crystals("fire"), "water_crystal": crystals("aqua"), "earth_crystal": crystals("earth"),
      "amber_stone": ore(s, R["amber"], [(5,5,7,0),(19,9,8,2),(9,20,8,1),(24,23,6,3)], [(15,3),(28,17)], False), "rune": rune(), "blood": paint(np.array([1, 2, 3, 4])[water_index()], R["blood"])}
     side = ramped(d, "slime_dirt").copy(); m = over[..., 3] > 0; col = over[..., :3].copy()
