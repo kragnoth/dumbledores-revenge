@@ -740,6 +740,8 @@ def pig():
     """Smooth skin with a few folds and bristles."""
     a = np.full((N, N), 2); i, dx, dy, gap = cells(6, 44, 1); a[(np.hypot(dx + 2, dy + 3) < 3.2) & (i % 2 == 0)] = 3
     for x, y in ((4, 6), (13, 3), (24, 8), (8, 17), (19, 14), (29, 20), (3, 27), (15, 25), (25, 29)): a[y, x] = a[(y+1) % N, x] = 1; a[y, (x-1) % N] = 4
+    for x, y, n in ((2, 1, 5), (10, 12, 4), (21, 2, 4), (28, 13, 5), (16, 21, 4), (6, 23, 3)): # bristles, leaning back
+        for t in range(n): a[(y + t) % N, (x + t//2) % N] = 1
     return a
 def feathers():
     """Rounded feathers like roof tiles, every second row shifted."""
@@ -760,7 +762,7 @@ COATS = (("cow", shag, ("#3A1A0C #5E2E14 #86451E #AB622E #CF8A4A", "#0F0D10 #1E1
  ("chicken", feathers, ("#7A5A34 #B08A54 #DDBE88 #F0DDB4 #FCF3DC", "#8E8C88 #BDBBB6 #E2E0DB #F3F2EE #FFFFFF", "#14141C #22242F #343845 #4A505F #6B7384", "#4A1E0E #743216 #A04C22 #C26A34 #E29858")))
 def hide_parts():
     """Sixteen plain squares for the small things: eyes, horns, hooves, snouts and beaks."""
-    img = np.zeros((N, N, 3), np.uint8); c = "#14110F #D9C79A #2B211B #C4756C #F0A02C #C62A24 #2E2622 #FFFFFF #E2B23A #7E3F3C #8C2B26 #E8A79C #CF8A4A #F6EBD0 #5E2E14 #4A3F38".split()
+    img = np.zeros((N, N, 3), np.uint8); c = "#14110F #D9C79A #2B211B #C4756C #F0A02C #C62A24 #2E2622 #FFFFFF #E2B23A #7E3F3C #8C2B26 #E8A79C #CF8A4A #9A8676 #7A675A #8A7874".split()
     for k, v in enumerate(c):
         y, x = k // 4 * 8, k % 4 * 8; r = np.array(rgb(v), float); img[y:y+8, x:x+8] = r; img[y:y+2, x:x+8] = img[y:y+8, x:x+2] = np.minimum(255, r * 1.14 + 8); img[y+6:y+8, x:x+8] = img[y:y+8, x+6:x+8] = r * .8
     img[1:4, 1:4] = 235 # the glint in an eye
