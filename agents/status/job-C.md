@@ -1,3 +1,3 @@
 state: working
-now: 16 and 21 are ready with the newest main; 25 follows on top, then the pull request of the steady frames, which are finished but for the newest main.
+now: 21 and 25 are ready, with main f8dfdb8 and the animals (17); the pull request of the steady frames is next.
 waiting: nothing
