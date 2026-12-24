@@ -258,8 +258,8 @@ final class Renderer implements Ui {
         double off = (p.yaw - turned) % 360; if (off > 180) off -= 360; if (off < -180) off += 360; double most = way > .3 * dt ? 0 : 55, to = Math.max(-most, Math.min(most, off)); turned = p.yaw - Math.max(-80, Math.min(80, to + (off - to) * java.lang.Math.exp(-dt * 12)));
     }
     private void self(ClientWorld cw, Player p, double ex, double ey, double ez) {
-        double speed = java.lang.Math.hypot(p.body.vx - p.beltX, p.body.vz - p.beltZ); boolean wet = !p.body.onGround && !p.fly && p.eyesIn(cw.world).liquid();
-        Figure.Act act = wet ? Figure.Act.SWIM : !p.body.onGround ? Figure.Act.JUMP : speed > 5.5 ? Figure.Act.RUN : speed > .3 ? Figure.Act.WALK : Figure.Act.STAND;
+        double speed = java.lang.Math.hypot(p.body.vx - p.beltX, p.body.vz - p.beltZ); boolean ground = Figure.stands(cw.world, p.body), wet = !ground && !p.fly && p.eyesIn(cw.world).liquid();
+        Figure.Act act = wet ? Figure.Act.SWIM : !ground ? Figure.Act.JUMP : speed > 5.5 ? Figure.Act.RUN : speed > .3 ? Figure.Act.WALK : Figure.Act.STAND;
         lit(p.body.x, p.body.y + 1, p.body.z);
         Figure.Pose pose = Figure.pose(act, act == Figure.Act.STAND || wet ? clock : round, swing != null && swing.moving() ? swing.k() : Double.NaN, p.pitch, turned - p.yaw); if (inHand != 0 && act != Figure.Act.SWIM && (swing == null || !swing.moving())) pose.forward()[Figure.Limb.RIGHT_ARM.ordinal()] = pose.forward()[Figure.Limb.RIGHT_ARM.ordinal()] * .4 + 22;
         Matrix3f body = new Matrix3f().rotateY((float) Math.toRadians(180 - turned)), turn = new Matrix3f(); float x = (float) (p.body.x - ex), y = (float) (p.body.y - ey), z = (float) (p.body.z - ez); figure(avatar, pose, body, x, y, z, 1);

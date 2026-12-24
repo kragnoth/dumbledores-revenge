@@ -34,6 +34,9 @@ class FigureTest {
     }
 
     private static World room(double wall) { World w = new World(); w.put(new Chunk(0, 0)); for (int y = 0; y < 20; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) if (y < 10 || z >= wall) w.set(x, y, z, Block.STONE); return w; }
+    @Test void itStandsOnTheGroundAndJumpsAboveIt() {
+        World w = room(99); Body b = new Body(Rules.PLAYER_WIDTH, Rules.PLAYER_HEIGHT); b.x = b.z = 8; b.y = 10; assertTrue(Figure.stands(w, b)); b.vy = 6; assertFalse(Figure.stands(w, b), "just leaving"); b.vy = 0; b.y = 10.3; assertFalse(Figure.stands(w, b));
+    }
     @Test void theCameraStopsBeforeAWall() {
         Player p = new Player(); p.body.x = 8; p.body.y = 10; p.body.z = 8; // looks along -Z, so the wall is behind
         World open = room(99), wall = room(10); double[] at = Camera.BEHIND.place(open, p); assertEquals(4, at[3], .01); assertEquals(12, at[2], .01);

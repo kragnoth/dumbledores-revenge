@@ -198,6 +198,8 @@ final class Figure {
         if (!Double.isNaN(blow)) { f[ra] = blow < 0 ? 55 + 85 * -blow : 55 - 25 * blow; o[ra] = blow > 0 ? -12 * blow : 4; }
         f[h] = -Math.clamp(-60.0, 60.0, down) + lean + tilt * .8; return new Pose(lean, tilt, lift, f, o, headTurn);
     }
+    /** Whether there is ground right under the feet. The body's own note of it changes within a frame. */
+    static boolean stands(World w, Body b) { if (b.onGround) return true; Body feet = new Body(b.width - .02, .1); feet.x = b.x; feet.y = b.y - .08; feet.z = b.z; return b.vy < 1 && feet.collides(w); }
     /** Turns a limb and tells where its joint is, in blocks from the feet. @param body how the whole figure is turned */
     static Vector3f place(Pose p, Limb l, Matrix3f body, Matrix3f turn) {
         boolean leg = l == Limb.RIGHT_LEG || l == Limb.LEFT_LEG; float hip = 10; int i = l.ordinal(); Matrix3f all = new Matrix3f(body).rotateX((float) Math.toRadians(p.tilt)); if (!leg) all.rotateX((float) Math.toRadians(p.lean));
