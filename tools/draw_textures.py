@@ -28,6 +28,7 @@ R = {k: [rgb(c) for c in v.split()] for k, v in {
  "air": "#9C940E #C3BA12 #ECE231 #F4E285 #FFFAD0", "fire": "#5E1A06 #A8300B #F06420 #F5996C #FFD9B8", "aqua": "#0C3F80 #1172E6 #3AA1F0 #86C5F6 #DCF0FF", "earth": "#205A1B #33912C #4EB838 #80D36F #D2F5C6",
  "shimmer": "#72AAC4 #A4C9D9 #C8E2E8 #E5F1F4 #FFFFFF", "blood": "#3A0508 #5E0A0E #7E1115 #A01B1D #D0423A",
  "shale": "#3F3A36 #574F49 #6E655D #857A70 #9C9084", "limestone": "#8F8167 #AFA082 #C6B697 #D6C8AB #E6DBC2", "claystone": "#6B3E29 #8A5338 #A3694A #B87E5B #CC9672", "belt": "#141416 #232327 #323237 #45454C #62626B",
+ "tilled": "#3A2413 #52341D #6B4327 #825533 #9A6A43", "mud": "#21140C #332013 #452C1B #573A25 #6D4B31", "wheat": "#6E4A12 #A8761F #D3A033 #E6BE52 #F4DB86", "barley": "#7A6636 #A8925A #CDB97E #E0D09C #F2E8C2", "shoot": "#22400F #37601A #4F8026 #6A9C36 #8AB850", "crust": "#4E2810 #7A431B #A8662B #C98A42 #E8C07C",
  "glove": "#3A2415 #56381F #74502E #8E6740 #AD8658", "linen": "#6F6A58 #9A937B #BDB59A #D2CBB2 #E6E0CC",
  "meteor": "#1A1210 #33231E #4E382F #6B5042 #8A6B58"}.items()}
 paint = lambda idx, ramp: np.array(ramp, np.uint8)[idx]
@@ -475,11 +476,12 @@ def plate():
 def tool(kind, ramp):
     """Lies across the picture, handle at the lower left. s runs along the handle, t across it."""
     yy, xx = np.mgrid[:N, :N]; s = ((xx - 15.5) - (yy - 15.5))/2**.5; t = ((xx - 15.5) + (yy - 15.5))/2**.5; img = clear(); a = abs(t)
-    top = {"sword": -6, "shovel": 8, "axe": 13, "pickaxe": 11, "hammer": 12, "chisel": 0}[kind]
+    top = {"sword": -6, "shovel": 8, "axe": 13, "pickaxe": 11, "hammer": 12, "hoe": 13, "chisel": 0}[kind]
     handle = (a < 1.7) & (s > -18) & (s < top); wood = [np.append(c, 255) for c in R["wood"]]; head = [np.append(c, 255) for c in R[ramp]]
     if kind == "chisel": handle = (a < 3.4 - (s > -4)*.9) & (s > -18) & (s < 0); m = (s >= 0) & (s < 17 - (t + 4)*.35) & (a < np.where(s > 9, 1.8 + (s - 9)*.32, 1.8))
     elif kind == "pickaxe": mid = 11 - t*t/16; m = (abs(s - mid) < 3 - a*.13) & (a < 13.5)
     elif kind == "axe": m = (t > -11) & (t < 3) & (abs(s - 8) < np.where(t < 0, 2.8 + abs(t)*.42, 3))
+    elif kind == "hoe": m = ((s > 9) & (s < 13.5) & (t > -9.5) & (t < 2.5)) | ((s > 5.5) & (s < 13.5) & (t > -11) & (t < -7.5))
     elif kind == "shovel": m = (s > 6) & (s < 19) & (a < np.minimum(5, (19.5 - s)*1.3))
     elif kind == "sword": m = ((s > -6) & (s < 20) & (a < np.minimum(2.9, (20.5 - s)*.9))) | ((s > -8.5) & (s < -5.5) & (a < 6.5))
     else: m = (s > 5) & (s < 14) & (a < 9.5)
@@ -547,6 +549,61 @@ def cracks(stage):
                         a, b = int(x + j*math.cos(ang + turn)), int(y + j*math.sin(ang + turn))
                         if 0 <= a < N and 0 <= b < N: img[b, a] = (22, 18, 18, 255)
     return img
+def farmland(wet):
+    """Furrows across the block: a lit ridge, a shaded side and a dark trench, broken up by clods."""
+    rng = np.random.default_rng(17); i = np.zeros((N, N), int); row = [3, 3, 2, 2, 1, 0, 0, 1]
+    for y in range(N):
+        for x in range(N): i[y, x] = row[(y + (1 if math.sin(x*2*math.pi/16) > .6 else 0)) % 8]
+    for _ in range(26):
+        x, y = int(rng.integers(N)), int(rng.integers(4))*8 + int(rng.integers(0, 4)); i[y % N, x] = 4 if y % 8 < 2 else 1; i[y % N, (x+1) % N] = 3; i[(y+1) % N, x] = 1
+    return paint(i, R["mud" if wet else "tilled"])
+def crop(kind, left):
+    """A clump of stalks. left counts the steps to ripe: green shoots, taller, ears forming, golden."""
+    rng = np.random.default_rng(3); img = clear(); g = R["shoot"]; p = R[kind] if left == 0 else R["shoot"] if left > 1 else [(a.astype(int)+b)//2 for a, b in zip(np.array(R["shoot"]), np.array(R[kind]))]
+    tall = {3: 9, 2: 16, 1: 23, 0: 25 if kind == "wheat" else 23}[left]
+    for n, x in enumerate((2, 6, 10, 14, 18, 22, 26, 29)):
+        h = tall - int(rng.integers(0, 4)); lean = rng.uniform(-1.6, 1.6)
+        for t in range(h): c = x + lean*(t/h)**2; dot(img, c, 31 - t, p[1 if n % 2 else 3]); dot(img, c + 1, 31 - t, p[0 if t < 3 else 1 if n % 2 else 2])
+        if left > 0 or n % 3 == 0: blade(img, x, 31 - h//4, math.radians(60 if n % 2 else 120), max(4, h//3), g if left else p, 2)
+        if left > 1: continue
+        top = 31 - h; cx = x + lean
+        if kind == "wheat":
+            for t in range(8):
+                for d in range(-1, 2):
+                    if d == 0 or 0 < t < 7: dot(img, cx + d + .5, top + t, p[0] if d == 1 and t % 2 else p[4] if d < 0 else p[3] if d == 0 else p[2])
+        else: # barley nods, with long whiskers
+            side = 1 if lean > 0 else -1
+            for t in range(8):
+                for d in (0, 1): dot(img, cx + side*t*.45 + d, top + t*.8, p[4 if d == 0 and t % 2 == 0 else 2 if d else 3])
+                if t % 2 == 0:
+                    for q in range(1, 5): dot(img, cx + side*(t*.45 + q*.7), top + t*.8 + 2 + q, p[3 if q < 3 else 4])
+    return img
+def sheaf(kind):
+    """Cut stalks tied in the middle, across the picture like the tools."""
+    img = clear(); p = R[kind]
+    for k, off in enumerate((-6, -3.5, -1, 1.5, 4, 6)):
+        for t in range(26):
+            f = (t - 9)/16; x = 5 + t*.82 + off*.7*f*abs(f)**.2*.9; y = 27 - t*.82 + off*.7*f*abs(f)**.2*.9; dot(img, x, y, p[1 + k % 3]); dot(img, x + 1, y, p[0 if k == 5 else 2])
+            if t > 17: dot(img, x - 1, y, p[4]); dot(img, x, y - 1, p[3 + t % 2]); dot(img, x + 1, y + 1, p[1])
+            if kind == "barley" and t > 21: dot(img, x + 3, y - 2, p[4])
+    for d in range(-3, 4): dot(img, 12.5 + d*.8, 19.5 + d*.8, R["bark"][1]); dot(img, 13.3 + d*.8, 18.7 + d*.8, R["bark"][3])
+    return img
+def seeds(kind):
+    img = clear(); p = R[kind]
+    for x, y, a in ((9, 21, 0), (15, 24, 1), (21, 21, 0), (12, 15, 1), (19, 14, 0), (25, 16, 1), (16, 19, 0), (7, 14, 1), (22, 8, 0)):
+        for dy in range(-3, 4):
+            for dx in range(-3, 4):
+                u = (dx + dy)*.7 if a else (dx - dy)*.7; v = (dx - dy)*.7 if a else (dx + dy)*.7; e = u*u/10 + v*v/3.2
+                if e <= 1: dot(img, x + dx, y + dy, p[0] if e > .72 else p[1] if abs(v) < .4 else p[4] if dx + dy < -1 else p[3] if dx + dy < 1 else p[2])
+    return img
+def bread():
+    img = clear(); p = R["crust"]
+    for y in range(N):
+        for x in range(N):
+            u = ((x - 15.5) - (y - 15.5))*.707; v = ((x - 15.5) + (y - 15.5))*.707; e = (u/14)**2 + (v/7)**2
+            if e > 1: continue
+            cut = min(abs(u - v*.5 - c) for c in (-7, 0, 7)); dot(img, x, y, p[0] if e > .84 else p[4] if cut < 1 and v < 3 else p[1] if v > 3 or 1 <= cut < 1.8 else p[3] if v < -2 else p[2])
+    return img
 def build():
     d, s = dirt(), stone(); side, over = grass_side(d)
     t = {"grass_top": paint(grass_top(), R["grass"]), "grass_side": side, "dirt": paint(d, R["dirt"]), "stone": paint(s, R["stone"]),
@@ -566,7 +623,8 @@ def build():
      "greatwood_side": ramped(log_side(), "great"), "greatwood_end": log_end("great"), "greatwood_leaves": leaves("great_leaf"), "shimmerleaf": shimmerleaf(),
      "shale": ramped(strata((2, 7, 15, 20, 28), 3), "shale"), "limestone": ramped(strata((4, 14, 19, 29), 8), "limestone"), "claystone": ramped(strata((1, 10, 16, 25), 5), "claystone"),
      "belt": ramped(belt(), "belt"), "funnel": machine("steel", "brass", "brass"), "chest_top": chest(False), "chest_side": chest(True),
-     "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel")) for k in ("pickaxe", "axe", "shovel", "sword", "hammer")}, "item_stick": stick(), "item_chisel": tool("chisel", "steel"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(), "motor_hole": machine("wheel", "brass", "brass"),
+     "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel")) for k in ("pickaxe", "axe", "shovel", "sword", "hammer", "hoe")}, "item_stick": stick(), "item_chisel": tool("chisel", "steel"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(), "motor_hole": machine("wheel", "brass", "brass"),
+     "farmland": farmland(False), "farmland_wet": farmland(True), **{f"{k}_crop_{i}": crop(k, i) for k in ("wheat", "barley") for i in range(4)}, **{f"item_{k}": sheaf(k) for k in ("wheat", "barley")}, **{f"item_{k}_seeds": seeds(k) for k in ("wheat", "barley")}, "item_bread": bread(),
      "glove": cloth("glove", (6, 24)), "sleeve": cloth("linen", (3, 27)), **{f"cracks_{i}": cracks(i) for i in range(1, 6)},
      "air_crystal": crystals("air"), "fire_crystal": crystals("fire"), "water_crystal": crystals("aqua"), "earth_crystal": crystals("earth"),
      "amber_stone": ore(s, R["amber"], [(5,5,7,0),(19,9,8,2),(9,20,8,1),(24,23,6,3)], [(15,3),(28,17)], False), "rune": rune(), "blood": paint(np.array([1, 2, 3, 4])[water_index()], R["blood"])}

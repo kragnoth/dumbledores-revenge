@@ -19,7 +19,9 @@ public final class World {
     }
 
     /** 0 for whole blocks, see {@link Shapes}. */
-    public int shape(int x, int y, int z) { if (y < 0 || y >= Chunk.HEIGHT) return 0; Chunk c = chunkAt(x, z); return c == null ? 0 : c.shape(x & 15, y, z & 15); }
+    public int shape(int x, int y, int z) { if (y < 0 || y >= Chunk.HEIGHT) return 0; Chunk c = chunkAt(x, z); if (c == null) return 0; int s = c.shape(x & 15, y, z & 15); return s != 0 && c.get(x & 15, y, z & 15).crop() ? 0 : s; }
+    /** Steps a crop still has to grow, 0 when ripe and for everything else. It is kept where other blocks have their shape. */
+    public int stage(int x, int y, int z) { return get(x, y, z).crop() ? chunkAt(x, z).shape(x & 15, y, z & 15) : 0; }
 
     /** @return whether anything changed */
     public boolean set(int x, int y, int z, Block b) { return set(x, y, z, b, 0); }
