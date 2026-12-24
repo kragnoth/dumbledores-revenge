@@ -149,7 +149,7 @@ RRR-R
 RR---
 W---W
 
-ruin stone_circle  lands=PLAINS,SNOWY,MAGIC_FOREST  meets=follow  slope=6  weight=6  stone=STONE  second=MARBLE  MAGIC_FOREST=MARBLE/STONE
+ruin stone_circle  lands=PLAINS,SNOWY,MAGIC_FOREST  meets=follow  slope=6  weight=4  stone=STONE  second=MARBLE  MAGIC_FOREST=MARBLE/STONE
 layer 0
 ...........
 ...........
@@ -513,7 +513,7 @@ layer 5
 ........
 ........
 
-ruin jungle_steps  lands=JUNGLE  meets=level  slope=5  weight=6  when=lived  ways=VINE  stone=COBBLESTONE  second=STONE  holds=IRON_INGOT:1-4@50,IRON_PLATE:1-2@30,FIRE_CRYSTAL:1-2@20  gear=20
+ruin jungle_steps  lands=JUNGLE  meets=level  slope=5  weight=6  when=lived  stone=COBBLESTONE  second=STONE  holds=IRON_INGOT:1-4@50,IRON_PLATE:1-2@30,FIRE_CRYSTAL:1-2@20  gear=20
 layer 0-1
 #########
 #########

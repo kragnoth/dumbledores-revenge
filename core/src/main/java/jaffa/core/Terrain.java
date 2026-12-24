@@ -16,7 +16,7 @@ public final class Terrain {
     public static boolean fits(int version) { return version >= OLDEST && version <= VERSION; }
     /** The version that a chunk was first saved by, {@link #VERSION} if it never was. */
     final java.util.function.LongToIntFunction made;
-    public final Ruins ruins = new Ruins(this);
+    public final Ruins ruins;
     /** Trees by the chunk they are rooted in. */
     final java.util.concurrent.ConcurrentHashMap<Long, List<Tree>> trees = new java.util.concurrent.ConcurrentHashMap<>();
     public static final int SEA = 48;
@@ -34,7 +34,7 @@ public final class Terrain {
 
     public Terrain(long seed) { this(seed, k -> VERSION); }
     public Terrain(long seed, java.util.function.LongToIntFunction made) {
-        this.seed = seed; this.made = made;
+        this.seed = seed; this.made = made; ruins = new Ruins(this);
         land = new Noise(seed); hills = new Noise(seed + 1); rough = new Noise(seed + 2); caveA = new Noise(seed + 3); caveB = new Noise(seed + 4); forest = new Noise(seed + 5);
         cavern = new Noise(seed + 6); heat = new Noise(seed + 7); wet = new Noise(seed + 8); river = new Noise(seed + 9); strange = new Noise(seed + 10); marble = new Noise(seed + 11);
         home(Landmark.Kind.OIL_GEYSER, 77, 285); home(Landmark.Kind.SEA_PAGODA, -30, 335); home(Landmark.Kind.GIANT_TREE_ISLAND, -112, 325); home(Landmark.Kind.OIL_SEEP, 272, -7);
@@ -117,10 +117,12 @@ public final class Terrain {
         Landmark m = cell(Math.floorDiv(x, CELL), Math.floorDiv(z, CELL));
         return m != null && within(m, x, z) ? m : null;
     }
+    /** A seep keeps room for the village around it. */
+    private static int reach(Landmark m) { return m.kind() == Landmark.Kind.OIL_SEEP ? 75 : m.kind().radius; }
     /** Whether a landmark on the ground reaches closer than this. */
     boolean marked(int x, int z, int gap) {
-        for (Landmark m : home) if (Math.hypot(x - m.x(), z - m.z()) < m.kind().radius + gap) return true;
-        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) { Landmark m = cell(Math.floorDiv(x, CELL) + dx, Math.floorDiv(z, CELL) + dz); if (m != null && Math.hypot(x - m.x(), z - m.z()) < m.kind().radius + gap) return true; }
+        for (Landmark m : home) if (Math.hypot(x - m.x(), z - m.z()) < reach(m) + gap) return true;
+        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) { Landmark m = cell(Math.floorDiv(x, CELL) + dx, Math.floorDiv(z, CELL) + dz); if (m != null && Math.hypot(x - m.x(), z - m.z()) < reach(m) + gap) return true; }
         return false;
     }
     private static boolean within(Landmark m, int x, int z) { long dx = x - m.x(), dz = z - m.z(), r = m.kind().radius + 2; return dx * dx + dz * dz <= r * r; }
@@ -160,7 +162,7 @@ public final class Terrain {
         return near(x, z);
     }
 
-    /** Centre of the nearest landmark or biome with this name, or null. */
+    /** Centre of the nearest landmark, biome or ruin with this name, or null. */
     public Landmark find(String place, int x, int z) {
         for (Biome b : Biome.values()) if (b.name().equals(place)) {
             for (int r = 0; r < 6000; r += 48) for (int i = 0, n = Math.max(1, r / 12); i < n; i++) {
@@ -170,6 +172,7 @@ public final class Terrain {
             }
             return null;
         }
+        if (ruins.find(place, x, z) instanceof Ruins.Site s) return new Landmark(null, s.x + s.wide / 2, s.z + s.deep + 12, s.y, 0);
         Landmark best = null; double near = Double.MAX_VALUE; boolean sky = place.equals(Landmark.Kind.SLIME_ISLAND.name()); int size = sky ? SLIME_CELL : CELL;
         if (!sky) for (Landmark m : home) if (m.kind().name().equals(place) && Math.hypot(m.x() - x, m.z() - z) < near) { best = m; near = Math.hypot(m.x() - x, m.z() - z); }
         for (int ring = 0; ring < 24 && near > (ring - 1) * size; ring++) for (int dz = -ring; dz <= ring; dz++) for (int dx = -ring; dx <= ring; dx++) {
