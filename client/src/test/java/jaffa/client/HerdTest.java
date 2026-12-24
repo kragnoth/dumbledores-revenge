@@ -59,6 +59,11 @@ class HerdTest {
             assertTrue(g[0] < .02 && g[1] < .02, a + " " + yaw + " " + g[0] + " " + g[1]); cw.receiveAll(new ToClient.AnimalGone(id)); cw.herd.update(.02);
         }
     }
+    @Test void itCanBePointedAtDownToItsFeetOnASlope() {
+        for (int x = -6; x < 6; x++) for (int z = -6; z < 6; z++) { for (int y = 10; y < 16 + x; y++) cw.world.set(x, y, z, Block.DIRT); cw.world.set(x, 16 + x, z, Block.DIRT, Shapes.slope(0, 0, 2, 0, 2)); }
+        comes(1, Animal.SHEEP, 0, Animal.Pose.STAND, .5, 16.5 + Animal.SHEEP.width / 2, -2, 0); cw.herd.update(.02); assertTrue(only().sunk > .2);
+        p.body.x = -2.5; p.body.z = -2; p.body.y = 14; p.yaw = 90; double low = only().y - only().sunk * .5, far = .5 - Animal.SHEEP.width / 2 + 2.5; p.pitch = (float) -Math.toDegrees(Math.atan2(low - p.eyeY(), far)); assertNotNull(cw.herd.pointed(p));
+    }
     @Test void onTheFlatAtAnEdgeAndInTheAirItIsLevel() {
         comes(1, Animal.COW, 0, Animal.Pose.STAND, .2, 10, .2, 40); cw.herd.update(.02); assertEquals(0, only().sunk, 1e-6); assertEquals(0, only().nose, 1e-6); assertEquals(0, only().side, 1e-6);
         for (int z = -6; z < 0; z++) for (int x = -6; x < 6; x++) cw.world.set(x, 9, z, Block.AIR); // a cliff to the north

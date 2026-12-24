@@ -1,3 +1,3 @@
-state: working
-now: Animals (17) are up to date with herds, farming and swing; the sounds of the weather are next (agent/sky-sounds).
-waiting: someone to listen to the sounds
+state: done
+now: Animals (17) have herds with main in them, feet follow slopes, tests pass, ready for a look.
+waiting: someone to listen to the sounds; the peg drum (22) waits for its review
