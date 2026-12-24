@@ -22,6 +22,8 @@ final class Textures {
     /** Which dots of a picture are filled, for things held in the hand. */
     private static final Map<Integer, boolean[]> FILLED = new HashMap<>();
     static boolean[] filled(int layer) { return FILLED.get(layer); }
+    /** Layers of {@link Creatures#HIDES}, in the same order. */
+    static final int[] HIDES = Creatures.HIDES.stream().mapToInt(Textures::layer).toArray();
     static final int GRASS_FRINGE = layer("grass_side_overlay");
     private static int layer(String n) { if (!NAMES.contains(n)) NAMES.add(n); return NAMES.indexOf(n); }
     private static final int[] AVERAGE = new int[256];

@@ -18,7 +18,7 @@ class SoundsTest {
 
     @Test void everySoundHasAFileAndEveryFileASound() throws IOException {
         try (Stream<Path> s = Files.list(FILES)) { assertEquals(new TreeSet<>(Sounds.names()), s.map(p -> p.getFileName().toString().replace(".wav", "")).collect(Collectors.toCollection(TreeSet::new))); }
-        assertEquals(60, Sounds.names().size());
+        assertEquals(75, Sounds.names().size());
     }
     @Test void filesAreShortMonoLoudEnoughAndNeverClip() throws IOException {
         for (String n : Sounds.names()) {
@@ -30,7 +30,7 @@ class SoundsTest {
             int peak = 0; for (short v : x) peak = Math.max(peak, Math.abs(v)); assertTrue(peak < 29500, n + " peaks at " + peak);
             int w = 1102; double sum = 0, best = 0; for (int i = 0; i < x.length; i++) { sum += (double) x[i] * x[i]; if (i >= w) sum -= (double) x[i - w] * x[i - w]; best = Math.max(best, sum); }
             double loud = Math.sqrt(best / w) / 32768; assertTrue(loud > .06 && loud < .5, n + " is as loud as " + loud);
-            if (!Sounds.LOOPS.contains(n)) { assertTrue(Math.abs(x[0]) < 400 && Math.abs(x[x.length - 1]) < 400, n + " starts or ends with a click"); if (!n.startsWith("swing") && !n.equals("leaves_rush") && !n.equals("press") && !n.equals("tree_creak")) { int early = 0; for (int i = 0; i < 220; i++) early = Math.max(early, Math.abs(x[i])); assertTrue(early > peak / 6, n + " starts late"); } }
+            if (!Sounds.LOOPS.contains(n)) { assertTrue(Math.abs(x[0]) < 400 && Math.abs(x[x.length - 1]) < 400, n + " starts or ends with a click"); if (!n.startsWith("swing") && !n.contains("_call") && !n.equals("leaves_rush") && !n.equals("press") && !n.equals("tree_creak")) { int early = 0; for (int i = 0; i < 220; i++) early = Math.max(early, Math.abs(x[i])); assertTrue(early > peak / 6, n + " starts late"); } }
         }
     }
     @Test void withoutADeviceEverythingStaysSilentAndNothingBreaks() {

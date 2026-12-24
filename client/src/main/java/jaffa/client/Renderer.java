@@ -29,6 +29,7 @@ final class Renderer implements Ui {
     record Mark(int x, int y, int z, int shape, int argb) {}
     final List<Mark> marks = new ArrayList<>();
     private final List<Drawable> materials = new ArrayList<>();
+    private final CreatureView creatures = new CreatureView();
     private double clock;
     private final List<Bit> bits = new ArrayList<>();
     private final java.util.Random random = new java.util.Random();
@@ -158,7 +159,7 @@ final class Renderer implements Ui {
         for (var e : seen) { offset(e.getKey(), ex, ey, ez); e.getValue().solid.draw(); }
 
         clock += dt;
-        machines(cw, seen, ex, ey, ez, dt); piles(cw, ex, ey, ez, dt);
+        machines(cw, seen, ex, ey, ez, dt); piles(cw, ex, ey, ez, dt); creatures.draw(worldShader, cw.herd.looks(), ex, ey, ez);
         for (ClientWorld.Tnt t : cw.tnt.values()) {
             t.age += dt;
             double k = Math.min(1, t.age * Rules.TICKS_PER_SECOND), late = Math.max(0, 1 - t.fuse / 12.0);
