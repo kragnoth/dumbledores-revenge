@@ -29,9 +29,12 @@ public enum Block {
     WATER_FALL("water", 100, LIQUID, Tint.WATER), LAVA_3("lava", "lava", "lava", 100, LIQUID, NONE, 15), LAVA_2("lava", "lava", "lava", 100, LIQUID, NONE, 15), LAVA_1("lava", "lava", "lava", 100, LIQUID, NONE, 15), LAVA_FALL("lava", "lava", "lava", 100, LIQUID, NONE, 15),
     BELT("belt", 2, MACHINE, NONE), FUNNEL_IN("funnel", 2, MACHINE, NONE), FUNNEL_OUT("funnel", 2, MACHINE, NONE), CHEST("chest_top", "chest_side", "chest_top", 2),
     // Layers of rock, seen in cliffs and craters.
-    SHALE("shale", 3), LIMESTONE("limestone", 3), CLAYSTONE("claystone", 2.5f), GRAVEL("gravel", .8f);
+    SHALE("shale", 3), LIMESTONE("limestone", 3), CLAYSTONE("claystone", 2.5f), GRAVEL("gravel", .8f),
+    // Which way they stand, halves, open and lit are in the shape, see Fittings.
+    FURNACE("cobblestone", 3.5f), TORCH("torch", FITTING, 14), LANTERN("lantern", FITTING, 15), DOOR("door", 2, FITTING, NONE), LADDER("ladder", 1, FITTING, NONE), BED("bed", 1, FITTING, NONE), GLASS("glass", .3f),
+    COPPER_ORE("copper_ore", 3), TIN_ORE("tin_ore", 3), DIAMOND_ORE("diamond_ore", 4);
 
-    public enum Shape { CUBE, LIQUID, /** two crossed cards */ CROSS, /** flat on water */ PAD, /** flat against walls */ VINE, /** drawn as a moving model, see {@link Gears} */ MACHINE }
+    public enum Shape { CUBE, LIQUID, /** two crossed cards */ CROSS, /** flat on water */ PAD, /** flat against walls */ VINE, /** drawn as a moving model, see {@link Gears} */ MACHINE, /** fixed to something, see {@link Fittings} */ FITTING }
     /** Which biome colour is mixed in. */
     public enum Tint { NONE, GRASS, FOLIAGE, WATER }
 
@@ -57,10 +60,10 @@ public enum Block {
     public static Block of(int id) { return ALL[id]; }
     public byte id() { return (byte) ordinal(); }
     /** Stops movement. */
-    public boolean solid() { return shape == CUBE && this != AIR || shape == MACHINE; }
+    public boolean solid() { return shape == CUBE && this != AIR || shape == MACHINE || this == DOOR || this == BED; }
     public boolean machine() { return shape == MACHINE; }
     /** Fully hides whatever is behind it and stops light. */
-    public boolean opaque() { return solid() && !leafy() && shape != MACHINE; }
+    public boolean opaque() { return solid() && !leafy() && shape == CUBE && this != GLASS; }
     public boolean leafy() { return solid() && side.endsWith("leaves"); }
     public boolean liquid() { return shape == LIQUID; }
     /** The liquid this is a part of (WATER, LAVA, OIL, BLOOD), or AIR. */
@@ -78,17 +81,17 @@ public enum Block {
     /** Can be pointed at. */
     public boolean target() { return this != AIR && !liquid(); }
     /** Can be built over. */
-    public boolean replaceable() { return !solid(); }
+    public boolean replaceable() { return !solid() && shape != FITTING; }
     /** Lies only on something, and falls when that goes. */
     public boolean loose() { return this == SAND || this == GRAVEL; }
     /** Can be built and cut in other shapes than a whole block. */
     public boolean shapeable() {
-        return shape == CUBE && !leafy() && switch (this) { case AIR, BEDROCK, TNT, CACTUS, COAL_ORE, IRON_ORE, AMBER_STONE, METEOR, RUNE, CHEST, CONGEALED_SLIME -> false; default -> true; };
+        return shape == CUBE && !leafy() && switch (this) { case AIR, BEDROCK, TNT, CACTUS, COAL_ORE, IRON_ORE, AMBER_STONE, METEOR, RUNE, CHEST, CONGEALED_SLIME, FURNACE, GLASS, COPPER_ORE, TIN_ORE, DIAMOND_ORE -> false; default -> true; };
     }
     /** The tool that works this material. */
     public Items.Tool tool() {
         return switch (this) {
-            case LOG, PLANKS, REDWOOD_LOG, SILVERWOOD_LOG, GREATWOOD_LOG, SCREEN_WALL, CHEST, CACTUS -> Items.Tool.AXE;
+            case LOG, PLANKS, REDWOOD_LOG, SILVERWOOD_LOG, GREATWOOD_LOG, SCREEN_WALL, CHEST, CACTUS, DOOR, LADDER, BED -> Items.Tool.AXE;
             case DIRT, GRASS, SNOWY_GRASS, SLIMY_GRASS, SLIME_DIRT, SAND, GRAVEL, SNOW, CONGEALED_SLIME -> Items.Tool.SHOVEL;
             default -> leafy() ? Items.Tool.SWORD : shape == MACHINE || solid() ? Items.Tool.PICKAXE : Items.Tool.NONE;
         };

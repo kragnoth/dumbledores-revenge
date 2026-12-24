@@ -18,7 +18,7 @@ public final class GameServer implements AutoCloseable {
     private static final class Session {
         final Deque<Cut> cuts = new ArrayDeque<>(); final Deque<Laid> laid = new ArrayDeque<>();
         final Link<ToServer, ToClient> link; final int id; final Set<Long> known = new HashSet<>();
-        String name; /** the chest this player looked into last */ Long chest; Map<Integer, Integer> bag = new LinkedHashMap<>(); int view; double x, y, z; float yaw, pitch;
+        String name; /** the chest or furnace this player looked into last */ Long chest; /** where they come back */ int[] bed; Map<Integer, Integer> bag = new LinkedHashMap<>(); int view; double x, y, z; float yaw, pitch;
         Session(Link<ToServer, ToClient> link, int id) { this.link = link; this.id = id; }
     }
     private static final class LitTnt {
@@ -36,6 +36,7 @@ public final class GameServer implements AutoCloseable {
     private final List<Session> sessions = new ArrayList<>();
     private final List<Drop> drops = new ArrayList<>();
     private final Map<Long, Chest> chests = new HashMap<>();
+    private final Map<Long, Furnace> furnaces;
     /** A loose block on its way down. */
     private static final class Fall { final int id, shape; final Block block; final Body body = new Body(.98, .98); int age; Fall(int id, Block b, int shape) { this.id = id; block = b; this.shape = shape; } }
     private static final int FALL_DELAY = 2, MOST_FALLS = 400;
@@ -53,7 +54,7 @@ public final class GameServer implements AutoCloseable {
     public GameServer(Path folder, long seedIfNew) throws IOException {
         storage = new Storage(folder);
         terrain = new Terrain(storage.seed(seedIfNew));
-        storage.loadMachines(gears, drops, chests); gears.changed.clear();
+        storage.loadMachines(gears, drops, chests); gears.changed.clear(); furnaces = storage.loadFurnaces();
     }
 
     /** Safe to call from any thread. */
@@ -86,7 +87,7 @@ public final class GameServer implements AutoCloseable {
     void tick() throws IOException {
         for (Session s; (s = joining.poll()) != null; ) sessions.add(s);
         for (Session s : sessions) for (ToServer m; (m = s.link.poll()) != null; ) handle(s, m);
-        fluids.tick(ticks); tickTnt(); tickFalls(); tickDrops(); tickMachines();
+        fluids.tick(ticks); tickTnt(); tickFalls(); tickDrops(); tickMachines(); tickFurnaces();
         for (Gears.Part p : gears.changed) tell(p);
         gears.changed.clear();
         streamChunks();
@@ -99,7 +100,7 @@ public final class GameServer implements AutoCloseable {
             case ToServer.Join j -> {
                 if (s.name != null) return;
                 s.name = j.name(); s.view = Math.max(2, Math.min(MAX_VIEW, j.viewRadius()));
-                s.bag = storage.loadBag(s.name);
+                s.bag = storage.loadBag(s.name); s.bed = storage.loadBed(s.name);
                 double[] p = storage.loadPlayer(s.name);
                 if (p == null) p = spawn();
                 s.x = p[0]; s.y = p[1]; s.z = p[2]; s.yaw = (float) p[3]; s.pitch = (float) p[4];
@@ -115,6 +116,7 @@ public final class GameServer implements AutoCloseable {
             }
             case ToServer.Place p -> {
                 Block block = p.block() > 0 && p.block() < Block.values().length ? Block.of(p.block()) : Block.AIR;
+                if (Fittings.is(block)) { fit(s, p, block); return; }
                 Block there = world.get(p.x(), p.y(), p.z()); int was = world.shape(p.x(), p.y(), p.z()), shape = p.shape();
                 // Either into a free cell, or more of the same block to what is there already.
                 boolean adds = there == block && was != 0 && Shapes.octants(was) && Shapes.octants(shape) && Shapes.mask(shape) != was && (Shapes.mask(shape) & was) == was;
@@ -139,13 +141,14 @@ public final class GameServer implements AutoCloseable {
                 if (c.bag() && more < 0 && crumbs != b) { s.cuts.addFirst(new Cut(cell, b, c.before(), c.after(), ticks)); if (s.cuts.size() > Rules.TAKE_BACK_COUNT) s.cuts.removeLast(); } adjust(c.x(), c.y(), c.z(), false, null);
             }
             case ToServer.Stow w -> {
-                long key = Gears.key(w.x(), w.y(), w.z()); Chest c = chests.get(key);
+                long key = Gears.key(w.x(), w.y(), w.z()); Chest c = chests.get(key); if (furnaces.containsKey(key)) { stoke(s, w, key); return; }
                 if (c == null || w.count() < 1 || !Items.valid(w.item()) || !inReach(s, w.x(), w.y(), w.z())) return;
                 if (w.in()) { int n = c.put(w.item(), Math.min(w.count(), s.bag.getOrDefault(w.item(), 0))); if (n > 0 && s.bag.merge(w.item(), -n, Integer::sum) <= 0) s.bag.remove(w.item()); else if (n == 0) note(s, "The chest is full."); }
                 else { int n = c.take(w.item(), w.count()); if (n > 0) Items.gain(s.bag, w.item(), n); }
                 showBag(s); showChest(key);
             }
             case ToServer.Use u -> {
+                if (inReach(s, u.x(), u.y(), u.z()) && (bucket(s, u) || fitting(s, u))) return;
                 if (inReach(s, u.x(), u.y(), u.z()) && world.get(u.x(), u.y(), u.z()) == Block.CHEST) { s.chest = Gears.key(u.x(), u.y(), u.z()); chests.computeIfAbsent(s.chest, k -> new Chest()); sendChest(s, true); return; }
                 Gears.Part p = gears.get(u.x(), u.y(), u.z());
                 if (p == null || !inReach(s, u.x(), u.y(), u.z())) return;
@@ -221,7 +224,7 @@ public final class GameServer implements AutoCloseable {
     }
 
     /** Every command, for /help and for completing them while typing. */
-    public static final List<String> COMMANDS = List.of("/help", "/what (names the structure)", "/give ITEM COUNT", "/tp X Y Z", "/visit PLACE", "/where", "/seed", "/fly", "/recipe ITEM", "/clear");
+    public static final List<String> COMMANDS = List.of("/help", "/what (names the structure)", "/give ITEM COUNT", "/tp X Y Z", "/visit PLACE", "/where", "/seed", "/fly", "/recipe ITEM", "/clear", "/home (to your bed)");
     private void say(Session s, String text) throws IOException {
         if (text.length() > 200) return;
         if (!text.startsWith("/")) { for (Session o : sessions) if (o.name != null) note(o, s.name + ": " + text); return; }
@@ -238,6 +241,7 @@ public final class GameServer implements AutoCloseable {
                 case "/visit" -> { String place = w[1].toUpperCase(Locale.ROOT); if (!visit(s, place)) note(s, "No such place. Try volcano, sea_pagoda, swamp or jungle."); }
                 case "/where" -> note(s, String.format(Locale.ROOT, "%.0f %.0f %.0f, %s", s.x, s.y, s.z, terrain.biome((int) Math.floor(s.x), (int) Math.floor(s.z)).name().toLowerCase(Locale.ROOT).replace('_', ' ')));
                 case "/what", "/wits" -> whatIsThat(s);
+                case "/home" -> home(s);
                 case "/seed" -> note(s, "Seed " + terrain.seed);
                 case "/clear" -> { s.bag.clear(); showBag(s); note(s, "Your bag is empty now."); }
                 default -> note(s, "Unknown command. /help lists them.");
@@ -298,10 +302,11 @@ public final class GameServer implements AutoCloseable {
     private void back(Block b, int shape, double x, double y, double z) { boolean whole = shape == 0 || !b.shapeable(); drop(whole ? Items.of(b) : Items.pieces(b), whole ? 1 : Shapes.volume(shape), x, y, z); }
     private static int[] loot(Block b, int shape) {
         int item = Items.dugUp(b); if (item == 0) return null;
-        return shape == 0 ? new int[]{item, 1} : new int[]{Items.pieces(Items.crumbs(b)), Shapes.volume(shape)};
+        return shape == 0 || !b.shapeable() ? new int[]{item, 1} : new int[]{Items.pieces(Items.crumbs(b)), Shapes.volume(shape)};
     }
     private static Drop still(int item, int count, double x, double y, double z) { Drop d = new Drop(0, item, count); d.body.x = x; d.body.y = y; d.body.z = z; return d; }
     private void dug(Block b, int shape, double x, double y, double z) {
+        if (b == Block.LEAVES && random.nextDouble() < Items.APPLE) drop(Items.of(Items.Material.APPLE), 1, x, y, z);
         int item = Items.dugUp(b); if (item == 0) return;
         int[] n = loot(b, shape); drop(n[0], n[1], x, y, z);
     }
@@ -315,6 +320,71 @@ public final class GameServer implements AutoCloseable {
     private void out(Gears.Part p, int item, int count) {
         int nx = p.axis == 0 ? 1 : 0, nz = 1 - nx, side = world.get(p.x + nx, p.y, p.z + nz).solid() ? -1 : 1;
         Drop d = drop(item, count, p.x + .5 + nx * side * .8, p.y + .35, p.z + .5 + nz * side * .8); d.body.vx = nx * side * 1.5; d.body.vz = nz * side * 1.5;
+    }
+
+    // ---- furnaces, doors, beds, buckets ----
+
+    private void fit(Session s, ToServer.Place p, Block b) {
+        int x = p.x(), y = p.y(), z = p.z(), shape = p.shape(); boolean may = inReach(s, x, y, z) && Fittings.fits(world, x, y, z, b, shape); int[] d = may ? Fittings.partner(shape) : null;
+        if (may && b.solid()) may = !occupied(x, y, z, shape) && (d == null || !occupied(x + d[0], y + d[1], z + d[2], shape));
+        if (!may || p.bag() && !take(s, Items.of(b))) { correct(s, x, y, z); int[] o = Fittings.legal(b, shape) ? Fittings.partner(shape) : null; if (o != null) correct(s, x + o[0], y + o[1], z + o[2]); return; }
+        int[][] halves = d == null ? new int[][]{{x, y, z, shape}} : new int[][]{{x, y, z, shape}, {x + d[0], y + d[1], z + d[2], shape | Fittings.FAR}};
+        for (int[] h : halves) { Block there = world.get(h[0], h[1], h[2]); if (there.target()) dug(there, 0, h[0] + .5, h[1] + .3, h[2] + .5); }
+        for (int[] h : halves) { set(h[0], h[1], h[2], b, h[3]); if (p.bag()) lay(s, h[0], h[1], h[2], b); }
+        if (b == Block.FURNACE) adjust(x, y, z, false, null);
+    }
+    /** Opens doors and furnaces and remembers beds. False if there is none of them. */
+    private boolean fitting(Session s, ToServer.Use u) {
+        int x = u.x(), y = u.y(), z = u.z(), shape = world.shape(x, y, z);
+        switch (world.get(x, y, z)) {
+            case DOOR -> { int[] d = Fittings.partner(shape); if (!Fittings.whole(world, x, y, z)) return true; int far = world.shape(x + d[0], y + d[1], z + d[2]); set(x, y, z, Block.DOOR, shape ^ Fittings.OPEN); set(x + d[0], y + d[1], z + d[2], Block.DOOR, far & ~Fittings.OPEN | (shape ^ Fittings.OPEN) & Fittings.OPEN); }
+            case BED -> { s.bed = new int[]{x, y, z}; note(s, "You will come back here. /home takes you to your bed."); }
+            case FURNACE -> { s.chest = Gears.key(x, y, z); furnaces.computeIfAbsent(s.chest, k -> new Furnace()); sendFurnace(s, true); }
+            default -> { return false; }
+        }
+        return true;
+    }
+    /** Fills an empty bucket from a spring, or empties a full one into a free cell. False if that is not what was asked. */
+    private boolean bucket(Session s, ToServer.Use u) {
+        int empty = Items.of(Items.Material.BUCKET), water = Items.of(Items.Material.BUCKET_WATER), lava = Items.of(Items.Material.BUCKET_LAVA), x = u.x(), y = u.y(), z = u.z(); Block there = world.get(x, y, z);
+        int gives; Block now;
+        if (u.item() == empty && (there == Block.WATER || there == Block.LAVA)) { gives = there == Block.WATER ? water : lava; now = Block.AIR; }
+        else if ((u.item() == water || u.item() == lava) && there.replaceable() && !there.source()) { gives = empty; now = u.item() == water ? Block.WATER : Block.LAVA; }
+        else return false;
+        if (u.bag() && !take(s, u.item())) { correct(s, x, y, z); return true; }
+        if (there.target()) dug(there, 0, x + .5, y + .3, z + .5);
+        set(x, y, z, now); if (u.bag()) { Items.gain(s.bag, gives, 1); showBag(s); }
+        return true;
+    }
+    /** To the bed, or to where the world begins if it is gone. */
+    private void home(Session s) throws IOException {
+        int[] b = s.bed;
+        if (b != null) {
+            load(b[0] >> 4, b[2] >> 4);
+            if (world.get(b[0], b[1], b[2]) == Block.BED && !world.get(b[0], b[1] + 1, b[2]).solid() && !world.get(b[0], b[1] + 2, b[2]).solid()) { move(s, "home", b[0] + .5, b[1] + .6, b[2] + .5); return; }
+            note(s, "Your bed is gone or built over.");
+        }
+        double[] p = spawn(); move(s, "home", p[0], p[1], p[2]);
+    }
+
+    private void stoke(Session s, ToServer.Stow w, long key) {
+        Furnace f = furnaces.get(key); if (w.count() < 1 || !Items.valid(w.item()) || !inReach(s, w.x(), w.y(), w.z())) return;
+        if (w.in()) { int n = f.put(w.item(), Math.min(w.count(), s.bag.getOrDefault(w.item(), 0))); if (n > 0 && s.bag.merge(w.item(), -n, Integer::sum) <= 0) s.bag.remove(w.item()); else if (n == 0) note(s, "That does not go into the furnace now."); }
+        else { int n = f.take(w.item(), w.count()); if (n > 0) Items.gain(s.bag, w.item(), n); }
+        showBag(s); showFurnace(key);
+    }
+    private void sendFurnace(Session s, boolean open) {
+        long k = s.chest; Furnace f = furnaces.get(k); if (f == null) return;
+        s.link.send(new ToClient.Furnace((int) (k >> 38), (int) (k << 52 >> 52), (int) (k << 26 >> 38), f.item.clone(), f.count.clone(), f.full == 0 ? 0 : f.fire / (float) f.full, f.done / (float) Items.SMELT_TICKS, open));
+    }
+    private void showFurnace(long key) { for (Session s : sessions) if (s.chest != null && s.chest == key && inReach(s, (int) (key >> 38), (int) (key << 52 >> 52), (int) (key << 26 >> 38))) sendFurnace(s, false); }
+    /** They all work, also far from any player. How they look follows once their land is loaded. */
+    private void tickFurnaces() {
+        for (var e : furnaces.entrySet()) {
+            Furnace f = e.getValue(); boolean was = f.lit(), changed = f.tick(); long k = e.getKey(); if (changed || was != f.lit() || f.lit() && ticks % 5 == 0) showFurnace(k);
+            int x = (int) (k >> 38), y = (int) (k << 52 >> 52), z = (int) (k << 26 >> 38), shape = world.shape(x, y, z);
+            if (world.get(x, y, z) == Block.FURNACE && Shapes.fitting(shape) && (shape & Fittings.LIT) != 0 != f.lit()) set(x, y, z, Block.FURNACE, shape ^ Fittings.LIT);
+        }
     }
 
     private void tickDrops() {
@@ -408,6 +478,7 @@ public final class GameServer implements AutoCloseable {
     }
     /** Returns how many the chest or crafter there took. */
     private int store(int x, int y, int z, int item, int count) {
+        long key = Gears.key(x, y, z); Furnace o = furnaces.get(key); if (o != null) { int n = o.put(item, count); if (n > 0) showFurnace(key); return n; }
         Chest c = chests.get(Gears.key(x, y, z)); if (c != null) { int n = c.put(item, count); if (n > 0) showChest(Gears.key(x, y, z)); return n; }
         Gears.Part q = gears.get(x, y, z); if (q == null || q.kind != Block.CRAFTER || q.item != 0 || q.work != 0) return 0;
         q.item = item; gears.changed.add(q); return 1;
@@ -415,15 +486,16 @@ public final class GameServer implements AutoCloseable {
     /** Takes one thing out of the chest and pushes it out of the other end. */
     private void empty(Gears.Part p) {
         int f = Funnels.faces(world, p.x, p.y, p.z, p.kind); if (f < 0) return; int[] s = Funnels.SIDES[f], o = Funnels.SIDES[f ^ 1];
-        long key = Gears.key(p.x + s[0], p.y + s[1], p.z + s[2]); Chest c = chests.get(key); if (c == null || c.items.isEmpty()) return;
-        int item = p.item != 0 ? p.item : c.items.keySet().iterator().next(); if (!c.items.containsKey(item)) return;
+        long key = Gears.key(p.x + s[0], p.y + s[1], p.z + s[2]); Chest c = chests.get(key); Furnace from = furnaces.get(key); if (from == null ? c == null || c.items.isEmpty() : from.item[Furnace.OUT] == 0) return;
+        // Out of a furnace comes only what is done.
+        int item = p.item != 0 ? p.item : from != null ? from.item[Furnace.OUT] : c.items.keySet().iterator().next(); if (from != null ? from.item[Furnace.OUT] != item : !c.items.containsKey(item)) return;
         int x = p.x + o[0], y = p.y + o[1], z = p.z + o[2];
         if (world.get(x, y, z).solid()) { if (store(x, y, z, item, 1) == 0) return; }
         else {
             if (lying(x, y, z, d -> d.count >= 16) != null) return; // it backs up
             Drop d = drop(item, 1, p.x + .5 + o[0] * .75, p.y + .35 + o[1] * .7, p.z + .5 + o[2] * .75); d.body.vx = o[0]; d.body.vy = 0; d.body.vz = o[2]; d.wait = 20;
         }
-        c.take(item, 1); showChest(key);
+        if (from != null) { from.take(item, 1); showFurnace(key); } else { c.take(item, 1); showChest(key); }
     }
     private void work(Gears.Part p) { long key = Chunk.key(p.x >> 4, p.z >> 4); for (Session s : sessions) if (s.known.contains(key)) s.link.send(new ToClient.Work(p.x, p.y, p.z)); }
 
@@ -457,11 +529,15 @@ public final class GameServer implements AutoCloseable {
 
     private void set(int x, int y, int z, Block b) { set(x, y, z, b, 0); }
     private void set(int x, int y, int z, Block b, int shape) {
-        Block before = world.get(x, y, z);
+        Block before = world.get(x, y, z); int stood = world.shape(x, y, z);
         if (!world.set(x, y, z, b, shape)) return;
         long at = Gears.key(x, y, z); for (Session o : sessions) { o.cuts.removeIf(c -> c.cell == at); if (b != before) o.laid.removeIf(l -> l.cell == at); }
         if (b == Block.CHEST) chests.putIfAbsent(Gears.key(x, y, z), new Chest());
         if (before == Block.CHEST && b != before) { Chest c = chests.remove(Gears.key(x, y, z)); if (c != null) c.items.forEach((item, n) -> { for (int left = n; left > 0; left -= 64) drop(item, Math.min(64, left), x + .5, y + .4, z + .5); }); }
+        if (b == Block.FURNACE) furnaces.putIfAbsent(at, new Furnace());
+        if (before == Block.FURNACE && b != before) { Furnace o = furnaces.remove(at); if (o != null) for (int i = 0; i < 3; i++) drop(o.item[i], o.count[i], x + .5, y + .4, z + .5); }
+        // The other half goes along without a word: whoever took this one answers for the whole.
+        if (Fittings.is(before) && b != before) { int[] d = Fittings.partner(stood); int o = d == null ? 0 : world.shape(x + d[0], y + d[1], z + d[2]); if (d != null && world.get(x + d[0], y + d[1], z + d[2]) == before && ((o ^ stood) & Fittings.FAR) != 0 && Fittings.side(o) == Fittings.side(stood)) set(x + d[0], y + d[1], z + d[2], Block.AIR); }
         if (before.machine() && b != before) { Gears.Part p = gears.get(x, y, z); if (p != null) spill(p); gears.remove(x, y, z); }
         if (before.fluid() != b.fluid() && (before.fluid() == Block.WATER || b.fluid() == Block.WATER)) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
             Gears.Part p = gears.get(x + dx, y + dy, z + dz);
@@ -474,6 +550,12 @@ public final class GameServer implements AutoCloseable {
         fluids.touched(x, y, z);
         if (b.loose()) shaky.putIfAbsent(Gears.key(x, y, z), ticks + FALL_DELAY);
         if (world.get(x, y + 1, z).loose()) shaky.putIfAbsent(Gears.key(x, y + 1, z), ticks + FALL_DELAY);
+        for (int[] d : Funnels.SIDES) loosen(x + d[0], y + d[1], z + d[2]);
+    }
+    /** What is fixed to something pops off when that is gone. */
+    private void loosen(int x, int y, int z) {
+        Block b = world.get(x, y, z); if (!Fittings.is(b) || Fittings.holds(world, x, y, z)) return;
+        dug(b, 0, x + .5, y + .3, z + .5); set(x, y, z, Block.AIR);
     }
     /** A liquid takes a cell; plants in the way float off, sand above comes down. */
     private void pour(int x, int y, int z, Block b) {
@@ -609,8 +691,8 @@ public final class GameServer implements AutoCloseable {
         // What is in the air is written as things lying there, in case nothing is saved after it lands.
         List<Drop> lying = new ArrayList<>(drops);
         for (Fall f : falls) { int[] y = loot(f.block, f.shape); if (y != null) lying.add(still(y[0], y[1], f.body.x, f.body.y, f.body.z)); }
-        storage.saveMachines(gears, lying, chests);
-        for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.x, s.y, s.z, s.yaw, s.pitch);
+        storage.saveMachines(gears, lying, chests); storage.saveFurnaces(furnaces);
+        for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.bed, s.x, s.y, s.z, s.yaw, s.pitch);
     }
 
     World world() { return world; }

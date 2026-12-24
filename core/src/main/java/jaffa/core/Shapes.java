@@ -6,11 +6,12 @@ import java.util.*;
  * What part of its cell a block fills. A shape is a 16 bit number beside the block; 0 is the whole cell.
  * <ul><li>Octants: one bit per half-size corner, x + 2z + 4y. Slabs, stairs and anything cut by hand.
  * <li>{@link #SLOPE}: bits 9-8 say floor, ceiling or upright. Floor and ceiling have four corner heights in half blocks, two bits each, corner x + 2z; upright has the solid corner.
- * <li>{@link #POST}: bits 5-0 directions in the order of {@link Funnels#SIDES}, 8-6 thickness, 11-9 style.</ul>
+ * <li>{@link #POST}: bits 5-0 directions in the order of {@link Funnels#SIDES}, 8-6 thickness, 11-9 style.
+ * <li>{@link #FITTING}: doors, torches and the like, see {@link Fittings}.</ul>
  * Everything here works in the cell's own coordinates, 0 to 1.
  */
 public final class Shapes {
-    public static final int SLOPE = 0x1000, POST = 0x2000, CEILING = 0x100, UPRIGHT = 0x200, PILLAR = 3 << 9, FENCE = 4 << 9, FENCE_FIXED = 5 << 9;
+    public static final int SLOPE = 0x1000, POST = 0x2000, FITTING = 0x3000, CEILING = 0x100, UPRIGHT = 0x200, PILLAR = 3 << 9, FENCE = 4 << 9, FENCE_FIXED = 5 << 9;
     private static final int KIND = 0x3000, WIDTH = 7 << 6, STYLE = 7 << 9;
     private static final float[][][] CUT = new float[256][][];
     private static final byte[][] COVER = new byte[0x4000][];
@@ -38,6 +39,7 @@ public final class Shapes {
     public static int mask(int s) { return s == 0 ? 255 : s & 255; }
     public static boolean slope(int s) { return (s & KIND) == SLOPE; }
     public static boolean post(int s) { return (s & KIND) == POST; }
+    public static boolean fitting(int s) { return (s & KIND) == FITTING; }
     public static boolean fence(int s) { return post(s) && (s & STYLE) >= FENCE; }
     public static int slope(int base, int h0, int h1, int h2, int h3) { return SLOPE | base | h0 | h1 << 2 | h2 << 4 | h3 << 6; }
     /** Corner height of a sloped floor or ceiling, 0 to 2 halves. */
@@ -68,6 +70,7 @@ public final class Shapes {
     /** Boxes that block and can be pointed at. Slopes have none, see {@link #height}. */
     public static float[][] boxes(int s) {
         if (octants(s)) return CUT[s & 255];
+        if (fitting(s)) return Fittings.boxes(s);
         List<float[]> out = new ArrayList<>(); float a = .5f - width(s) / 32f, b = 1 - a;
         if (fence(s)) {
             out.add(new float[]{a, 0, a, b, 1, b});
@@ -136,6 +139,7 @@ public final class Shapes {
     private static int covers(int s, int side) {
         int axis = side < 2 ? 1 : side < 4 ? 0 : 2, high = side == 1 || side == 2 || side == 4 ? 1 : 0, out = 0;
         if (octants(s)) { for (int q = 0; q < 4; q++) if ((mask(s) >> octant(axis, high, q & 1, q >> 1) & 1) != 0) out |= 1 << q; return out; }
+        if (fitting(s)) return Fittings.fills(s, side) ? 15 : 0;
         if (!slope(s)) return 0;
         if (base(s) == UPRIGHT) return axis == 1 ? 1 << (s & 3) : (axis == 0 ? s & 1 : s >> 1 & 1) == high ? 15 : 0;
         boolean ceiling = base(s) == CEILING;
@@ -150,6 +154,7 @@ public final class Shapes {
     /** Eighths of a block of material in it, at least 1. */
     public static int volume(int s) {
         if (octants(s)) return Integer.bitCount(mask(s));
+        if (fitting(s)) return 8;
         if (slope(s)) {
             if (base(s) == UPRIGHT) return 4;
             int a = corner(s, 0) + corner(s, 3), b = corner(s, 1) + corner(s, 2); return (int) Math.max(1, Math.min(7, Math.round((fold(s) ? 2 * a + b : 2 * b + a) * 2 / 3.0)));
@@ -159,7 +164,7 @@ public final class Shapes {
 
     /** A quarter turn round an axis, clockwise seen from its positive end when forward. */
     public static int turn(int s, int axis, boolean forward) {
-        if (s == 0) return 0;
+        if (s == 0 || fitting(s)) return s;
         if (!forward) return turn(turn(turn(s, axis, true), axis, true), axis, true);
         if (octants(s)) {
             int out = 0;
@@ -177,7 +182,7 @@ public final class Shapes {
 
     /** What people call it; empty for a whole block. */
     public static String name(int s) {
-        if (s == 0) return "";
+        if (s == 0 || fitting(s)) return "";
         if (slope(s)) return base(s) == UPRIGHT ? "wedge" : switch (volume(s)) { case 2, 6 -> "gentle slope"; case 4 -> "slope"; default -> "sloped corner"; };
         if (post(s)) return fence(s) ? "fence" : "post";
         int m = s & 255; if (m == 0x0F || m == 0xF0) return "slab"; if (m == 0x55 || m == 0xAA || m == 0x33 || m == 0xCC) return "upright slab";

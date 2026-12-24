@@ -11,7 +11,7 @@ final class Mesher {
     private static final int[][] N = {{0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}, {1, 0, 0}, {-1, 0, 0}};
     private static final float[] SHADE = {1, .5f, .8f, .8f, .64f, .64f}, AO = {.5f, .7f, .85f, 1};
     private static final boolean[] OPAQUE = new boolean[256], CLEAR = new boolean[256];
-    static { for (Block b : Block.values()) { OPAQUE[b.ordinal()] = b.opaque(); CLEAR[b.ordinal()] = b.replaceable() && !b.liquid() || b.machine(); } }
+    static { for (Block b : Block.values()) { OPAQUE[b.ordinal()] = b.opaque(); CLEAR[b.ordinal()] = b.replaceable() && !b.liquid() || b.machine() || b.shape == Block.Shape.FITTING || b == Block.GLASS; } }
     private static final ThreadLocal<Mesher> LOCAL = ThreadLocal.withInitial(Mesher::new);
 
     record Mesh(float[] solid, float[] water, java.util.Map<Integer, float[]> lit) {}
@@ -40,17 +40,18 @@ final class Mesher {
         solidN = waterN = 0; lights = new java.util.HashMap<>();
         for (int y = 0; y < H; y++) for (int z = 16; z < 32; z++) for (int x = 16; x < 32; x++) {
             Block b = Block.of(blocks[y * LAYER + z * W + x]);
-            int s = shaped ? shape[y * LAYER + z * W + x] : 0; if (s != 0) { shaped(b, s, x, y, z); continue; }
+            int s = shaped ? shape[y * LAYER + z * W + x] : 0; if (Shapes.fitting(s)) { fitting(b, s, x, y, z); continue; } if (s != 0) { shaped(b, s, x, y, z); continue; }
             switch (b.shape) {
                 case CUBE, LIQUID -> { if (b != Block.AIR) for (int f = 0; f < 6; f++) {
                     Block next = at(x + N[f][0], y + N[f][1], z + N[f][2]);
-                    if (cover(x + N[f][0], y + N[f][1], z + N[f][2], SIDE[f] ^ 1) == 15 || b.liquid() && next.fluid() == b.fluid() || b.fluid() == Block.WATER && next.liquid()) continue;
+                    if (cover(x + N[f][0], y + N[f][1], z + N[f][2], SIDE[f] ^ 1) == 15 || b == Block.GLASS && next == b || b.liquid() && next.fluid() == b.fluid() || b.fluid() == Block.WATER && next.liquid()) continue;
                     face(b, f, x, y, z, Textures.layer(b, f == 0 ? 0 : f == 1 ? 2 : 1), b == Block.GRASS && f != 0 ? NO_TINT : tint(b, x, z));
                     if (b == Block.GRASS && f > 1) face(b, f, x, y, z, Textures.GRASS_FRINGE, tint(b, x, z));
                 } }
                 case CROSS -> cross(b, x, y, z);
                 case PAD -> { float t = y + .03f; card(b, x, y, z, 0, t, 1, 1, t, 1, 1, t, 0, 0, t, 0); }
                 case VINE -> vine(b, x, y, z);
+                case FITTING -> { }
                 case MACHINE -> lights.put(Chunk.index(x & 15, y, z & 15), new float[]{sky(x, y, z) / 15f, glow(x, y, z) / 15f});
             }
         }
@@ -97,7 +98,7 @@ final class Mesher {
     private void blocklight() {
         light = glow; Arrays.fill(light, (byte) 0);
         int tail = 0;
-        for (int i = 0; i < light.length; i++) { int v = Block.of(blocks[i]).light; if (v > 0) { light[i] = (byte) v; tail = push(i, tail); } }
+        for (int i = 0; i < light.length; i++) { int v = shape[i] == 0 ? Block.of(blocks[i]).light : Fittings.light(Block.of(blocks[i]), shape[i] & 0xFFFF); if (v > 0) { light[i] = (byte) v; tail = push(i, tail); } }
         spread(tail);
     }
     private void spread(int tail) {
@@ -220,6 +221,14 @@ final class Mesher {
             }
         }
     }
+    private void fitting(Block b, int s, int x, int y, int z) {
+        if (b == Block.FURNACE) {
+            for (int f = 0; f < 6; f++) if (cover(x + N[f][0], y + N[f][1], z + N[f][2], SIDE[f] ^ 1) != 15) face(b, f, x, y, z, SIDE[f] != Fittings.side(s) ? Textures.layer(b, 1) : (s & Fittings.LIT) != 0 ? Textures.FURNACE_LIT : Textures.FURNACE, NO_TINT);
+            return;
+        }
+        float l = sky(x, y, z) / 15f, g = Math.max(b.light, glow(x, y, z)) / 15f; int layer = Textures.layer(b, 1);
+        for (FittingModel.Quad q : FittingModel.of(b, s)) for (int k = 0; k < 4; k++) { float[] p = q.p(); int i = k * 5; put(false, x - 16 + p[i], y + p[i + 1], z - 16 + p[i + 2], p[i + 3], p[i + 4], layer, l, b.light > 0 ? 1 : SHADE[q.face()], g, NO_TINT); }
+    }
     private void slope(Block b, int s, int x, int y, int z) {
         boolean up = Shapes.base(s) == Shapes.UPRIGHT, hang = Shapes.base(s) == Shapes.CEILING; int k = s & 3;
         for (int f = 0; f < 6; f++) {
@@ -322,7 +331,7 @@ final class Mesher {
     }
 
     /** A lone block centred on its origin, for lit TNT and flying debris. */
-    static float[] cube(Block b) { return cube(b, 0); }
+    static float[] cube(Block b) { return cube(b, b == Block.FURNACE ? Fittings.of(b, 5) : 0); }
     /** A loose eighth of a block, a little larger than life. */
     static float[] piece(Block b) { float[] v = cube(b, 1); for (int i = 0; i < v.length; i += FLOATS) for (int k = 0; k < 3; k++) v[i + k] = (v[i + k] + .25f) * 1.3f; return v; }
     static float[] cube(Block b, int shape) {

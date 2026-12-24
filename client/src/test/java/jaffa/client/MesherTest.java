@@ -51,4 +51,20 @@ class MesherTest {
             assertEquals(0, light(build(c)), 1e-6, "roof " + Integer.toHexString(roof)); c.set(7, 53, 7, Block.PLANKS, 0x33); assertTrue(light(build(c)) > .5, "a gap lets light in");
         }
     }
+
+    @Test void fittingsStayInTheirCellAndFireGetsOutAtTheFront() {
+        for (Block b : Block.values()) for (int s = 0x3000; s < 0x4000; s++) if (Fittings.legal(b, s) && b != Block.FURNACE) {
+            var quads = FittingModel.of(b, s); assertTrue(quads.size() >= 2, b + " is not drawn");
+            for (var q : quads) for (int i = 0; i < 20; i++) assertTrue(q.p()[i] >= -.07 && q.p()[i] <= 1.07, b + " " + Integer.toHexString(s) + " sticks out: " + q.p()[i]);
+        }
+        // A closed-in furnace lights the cell before it and not the one behind.
+        for (int lit : new int[]{0, Fittings.LIT}) {
+            Chunk c = new Chunk(0, 0); for (int x = 2; x < 13; x++) for (int y = 2; y < 9; y++) for (int z = 2; z < 13; z++) c.set(x, y, z, x > 4 && x < 10 && y == 5 && z > 4 && z < 10 ? Block.AIR : Block.STONE);
+            c.set(7, 5, 7, Block.FURNACE, Fittings.of(Block.FURNACE, 4) | lit); float[] v = build(c); float before = 0;
+            for (int i = 0; i < v.length; i += Mesher.FLOATS) if (v[i + 2] > 8.5 && v[i + 2] < 9.5 && v[i + 1] > 4.5 && v[i + 1] < 6.5) before = Math.max(before, v[i + 8]);
+            assertEquals(lit != 0, before > .5f, "glow in front " + before);
+        }
+        Chunk one = new Chunk(0, 0), two = new Chunk(0, 0); one.set(5, 60, 5, Block.GLASS); two.set(5, 60, 5, Block.GLASS); two.set(6, 60, 5, Block.GLASS);
+        assertEquals(build(one).length / 6 * 10, build(two).length, "no panes between two blocks of glass");
+    }
 }
