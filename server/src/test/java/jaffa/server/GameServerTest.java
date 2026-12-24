@@ -139,21 +139,36 @@ class GameServerTest {
         try (GameServer s = new GameServer(dir, 42)) {
             Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 5, y = o[1], z = o[2] + 5, stone = Items.of(Block.STONE), cobble = Items.of(Block.COBBLESTONE), chisel = Items.of(Items.Material.CHISEL), most = 48; Random r = new Random(8); Deque<int[]> done = new ArrayDeque<>();
             a.link.send(new ToServer.Give(stone, 6)); a.link.send(new ToServer.Give(chisel, 1)); run(s, 1, a);
-            a.link.send(new ToServer.Place(x, y, z, Block.STONE.id(), (byte) 1, true, 0)); a.link.send(new ToServer.Carve(x, y, z, 0, 0x7F, chisel, true)); run(s, 1, a); assertEquals(1, a.bag.get(Items.pieces(Block.COBBLESTONE)));
-            a.link.send(new ToServer.Carve(x, y, z, 0x7F, 0, chisel, true)); run(s, 1, a); assertEquals(0, a.world.shape(x, y, z)); assertFalse(a.bag.containsKey(Items.pieces(Block.COBBLESTONE))); assertEquals(5, a.bag.get(stone), "undone with the same piece");
-            // Cut, dig up, lay again: the old cut is no way to turn cobblestone into stone.
-            a.link.send(new ToServer.Carve(x, y, z, 0, 0x0F, chisel, true)); a.link.send(new ToServer.Break(x, y, z)); a.link.send(new ToServer.Place(x, y, z, Block.STONE.id(), (byte) 1, true, 0x0F)); run(s, 1, a); int crumbs = a.bag.getOrDefault(Items.pieces(Block.COBBLESTONE), 0) + 8 * a.bag.getOrDefault(cobble, 0);
-            a.link.send(new ToServer.Carve(x, y, z, 0x0F, 0, chisel, true)); run(s, 1, a); assertTrue(a.bag.getOrDefault(Items.pieces(Block.COBBLESTONE), 0) + 8 * a.bag.getOrDefault(cobble, 0) >= crumbs, "paid in stone"); a.link.send(new ToServer.Break(x, y, z)); run(s, 1, a);
-            // Stone may only come back from cuts, so it never passes what was given less what was dug up whole.
-            most -= 4 + 8;
-            for (int i = 0; i < 1500; i++) {
+            s.world().set(x, y, z, Block.STONE); a.link.send(new ToServer.Carve(x, y, z, 0, 0x7F, chisel, true)); run(s, 1, a); assertEquals(1, a.bag.get(Items.pieces(Block.COBBLESTONE)));
+            a.link.send(new ToServer.Carve(x, y, z, 0x7F, 0, chisel, true)); run(s, 1, a); assertEquals(0, a.world.shape(x, y, z)); assertFalse(a.bag.containsKey(Items.pieces(Block.COBBLESTONE))); assertEquals(6, a.bag.get(stone), "undone with the same piece");
+            a.link.send(new ToServer.Break(x, y, z)); run(s, 1, a); most = 48;
+            // Old stone, cut and put back in every way: it may only come back from a cut just made, so all stone together never passes what was given less what was dug up whole.
+            for (int i = 0; i < 2000; i++) {
                 int px = x + r.nextInt(2), was = s.world().shape(px, y, z); boolean there = s.world().get(px, y, z) == Block.STONE;
-                if (!there) a.link.send(new ToServer.Place(px, y, z, Block.STONE.id(), (byte) 1, true, r.nextBoolean() ? 0 : 0x0F)); else if (r.nextInt(12) == 0) { most -= Shapes.volume(was); a.link.send(new ToServer.Break(px, y, z)); }
+                if (!there) { s.world().set(px, y, z, Block.STONE); most += 8; } else if (r.nextInt(12) == 0) { most -= Shapes.volume(was); a.link.send(new ToServer.Break(px, y, z)); }
                 else if (r.nextInt(3) == 0 && !done.isEmpty()) { int[] u = done.pop(); a.link.send(new ToServer.Carve(u[0], y, z, u[2], u[1], chisel, true)); }
                 else { int to = Shapes.normal(r.nextBoolean() ? Shapes.mask(was) & ~(1 << r.nextInt(8)) : Shapes.mask(was) | 1 << r.nextInt(8)); if (to >= 0 && to != was) { done.push(new int[]{px, was, to}); a.link.send(new ToServer.Carve(px, y, z, was, to, chisel, true)); } }
-                run(s, 1, a); int now = 8 * a.bag.getOrDefault(stone, 0) + a.bag.getOrDefault(Items.pieces(Block.STONE), 0); for (int k = 0; k < 2; k++) if (s.world().get(x + k, y, z) == Block.STONE) now += Shapes.volume(s.world().shape(x + k, y, z)); assertTrue(now <= most, "stone grew at " + i);
-                if (now < 16) { a.link.send(new ToServer.Give(stone, 6)); run(s, 1, a); most += 48; }
+                run(s, 1, a); assertTrue(eighths(s, a, Block.STONE, x, y, z, 2) <= most, "stone grew at " + i);
             }
+        }
+    }
+    /** Everything of one block in the bag, on the ground and in a row of cells, in eighths. */
+    private static int eighths(GameServer s, Fake a, Block b, int x, int y, int z, int cells) {
+        int now = 8 * a.bag.getOrDefault(Items.of(b), 0) + a.bag.getOrDefault(Items.pieces(b), 0); for (Drop d : s.drops()) now += d.item == Items.of(b) ? 8 * d.count : d.item == Items.pieces(b) ? d.count : 0;
+        for (int k = 0; k < cells; k++) if (s.world().get(x + k, y, z) == b) now += Shapes.volume(s.world().shape(x + k, y, z)); return now;
+    }
+    @Test void whatWasJustLaidComesBackAsItself() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 5, y = o[1], z = o[2] + 5, chisel = Items.of(Items.Material.CHISEL); Random r = new Random(3);
+            a.link.send(new ToServer.Give(Items.of(Block.STONE), 12)); a.link.send(new ToServer.Give(chisel, 1)); run(s, 1, a);
+            for (int i = 0; i < 400; i++) { // laid, cut and broken at once, nothing turns into cobblestone or is lost
+                int px = x + r.nextInt(3), was = s.world().shape(px, y, z);
+                if (s.world().get(px, y, z) == Block.AIR) a.link.send(new ToServer.Place(px, y, z, Block.STONE.id(), (byte) 1, true, r.nextBoolean() ? 0 : 0x0F)); else if (r.nextInt(3) > 0) a.link.send(new ToServer.Break(px, y, z)); else { int to = Shapes.normal(Shapes.mask(was) & ~(1 << r.nextInt(8))); if (to >= 0 && to != was) a.link.send(new ToServer.Carve(px, y, z, was, to, chisel, true)); }
+                run(s, 1, a); assertEquals(96, eighths(s, a, Block.STONE, x, y, z, 3), "at " + i);
+            }
+            for (int k = 0; k < 3; k++) a.link.send(new ToServer.Break(x + k, y, z)); run(s, 40, a); a.link.send(new ToServer.Give(Items.of(Block.STONE), 1)); a.link.send(new ToServer.Place(x, y, z, Block.STONE.id(), (byte) 1, true, 0)); run(s, 1, a); assertEquals(Block.STONE, a.world.get(x, y, z)); run(s, Rules.TAKE_BACK_SECONDS * 20 + 5, a); a.link.send(new ToServer.Break(x, y, z)); run(s, 1, a); assertEquals(96, eighths(s, a, Block.STONE, x, y, z, 3), "too late: cobblestone"); assertEquals(8, eighths(s, a, Block.COBBLESTONE, x, y, z, 3));
+            // Half of old stone and half of new is old.
+            s.world().set(x, y, z, Block.STONE, 0x0F); a.link.send(new ToServer.Give(Items.of(Block.STONE), 1)); a.link.send(new ToServer.Place(x, y, z, Block.STONE.id(), (byte) 1, true, 0)); run(s, 1, a); a.link.send(new ToServer.Break(x, y, z)); run(s, 1, a); assertEquals(100, eighths(s, a, Block.STONE, x, y, z, 3)); assertEquals(16, eighths(s, a, Block.COBBLESTONE, x, y, z, 3));
         }
     }
     @Test void shapesCostWhatTheyHoldAndSurviveARestart() throws Exception {
@@ -165,7 +180,7 @@ class GameServerTest {
             a.link.send(new ToServer.Place(x, y, z, Block.STONE.id(), (byte) 1, true, 0)); run(s, 1, a); assertEquals(Map.of(stone, 1), a.bag, "two halves cost one block"); assertEquals(0, a.world.shape(x, y, z));
             a.link.send(new ToServer.Give(pick, 1)); a.link.send(new ToServer.Carve(x, y, z, 0, 0x7F, pick, true)); a.link.send(new ToServer.Carve(x, y, z, 0, 0x7F, chisel, true)); run(s, 1, a); assertEquals(0, a.world.shape(x, y, z), "a pickaxe only digs, and there is no chisel");
             a.link.send(new ToServer.Give(chisel, 1)); a.link.send(new ToServer.Carve(x, y, z, 0, 0x7F, chisel, true));
-            a.link.send(new ToServer.Carve(x, y, z, 0, 0x3F, chisel, true)); run(s, 1, a); assertEquals(0x7F, a.world.shape(x, y, z), "the second asked about a shape that was gone"); assertEquals(1, a.bag.get(Items.pieces(Block.COBBLESTONE)));
+            a.link.send(new ToServer.Carve(x, y, z, 0, 0x3F, chisel, true)); run(s, 1, a); assertEquals(0x7F, a.world.shape(x, y, z), "the second asked about a shape that was gone"); assertEquals(1, a.bag.get(bits), "laid a moment ago, so still stone");
             a.link.send(new ToServer.Place(x + 1, y, z, Block.PLANKS.id(), (byte) 1, false, 0x1234)); run(s, 1, a); assertEquals(Block.AIR, a.world.get(x + 1, y, z), "no such shape");
         }
         try (GameServer s = new GameServer(dir, 42)) {
