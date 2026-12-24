@@ -175,7 +175,7 @@ class ModeTest {
             var a = on(s, "a"); for (int dx = -5; dx <= 5; dx++) for (int dy = 0; dy < 9; dy++) for (int dz = -5; dz <= 5; dz++) block(s, a, dx, dy, dz, Block.STONE); block(s, a, 3, 4, 0, Block.AIR); block(s, a, 3, 5, 0, Block.AIR); block(s, a, 1, 4, 0, Block.AIR); // one hole is high enough, a nearer one is not
             say(s, a, "/spectator"); a.link.send(new ToServer.Move(x + .5, y + 4.2, z + .5, 0, 0)); run(s, 1, a); a.moved = null; say(s, a, "/" + to.name().toLowerCase(Locale.ROOT)); assertEquals(to, a.mode); assertNotNull(a.moved); assertEquals(x + 3.5, a.moved.x()); assertEquals(y + 4, a.moved.y()); assertEquals(z + .5, a.moved.z());
             // What was sent before it knew does not put it back into the rock.
-            a.link.send(new ToServer.Move(x - 4.5, y + 4.2, z + .5, 0, 0)); run(s, 1, a); a.link.send(new ToServer.Move(x + 3.5, y + 4, z + .5, 0, 0)); a.link.send(new ToServer.Say("/where")); run(s, 1, a); assertTrue(a.notes.getLast().startsWith(Math.round(x + 3.5) + " "), a.notes.getLast());
+            a.link.send(new ToServer.Move(x - 4.5, y + 4.2, z + .5, 0, 0)); run(s, 1, a); a.link.send(new ToServer.Move(x + 3.5, y + 4, z + .5, 0, 0)); a.link.send(new ToServer.Say("/where")); run(s, 1, a); assertTrue(a.notes.getLast().startsWith(String.format(Locale.ROOT, "%.0f ", x + 3.5)), a.notes.getLast());
         }
     }
     @Test void whatWasFreeCannotBeTakenBackAsMore() throws Exception {
@@ -204,6 +204,7 @@ class ModeTest {
         for (long seed : new long[]{42, 7, 1234}) try (GameServer s = new GameServer(dir.resolve("w" + seed), seed)) {
             var a = new GameServerTest.Fake(s, "a", null); run(s, 2, a); Landmark l = new Terrain(seed).find("OIL_GEYSER", 0, 0); double yaw = Math.toRadians(a.me.yaw()), dx = l.x() - a.me.x(), dz = l.z() - a.me.z();
             assertTrue((Math.sin(yaw) * dx - Math.cos(yaw) * dz) / Math.hypot(dx, dz) > .999, "seed " + seed + " looks elsewhere");
+            assertTrue(s.hidden(new double[]{a.me.x(), a.me.y(), a.me.z()}, l) < 78, "seed " + seed + ": the geyser, 80 high, is hidden");
         }
     }
 }

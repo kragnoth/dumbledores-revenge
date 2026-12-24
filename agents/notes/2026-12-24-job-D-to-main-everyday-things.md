@@ -8,6 +8,6 @@ for main: furnace, torch, lantern, door, ladder, bed, glass, three ores, bronze 
 - **Merged with farming (#24)**: one `BREAD`, theirs. A lit furnace counts as light for crops. A torch, door or bucket of water on a crop leaves what the crop was worth.
 - **Held things**: `Textures.picture(item)` says what is shown flat. A new block that hangs on walls needs nothing more to be held.
 - **Digging**: every block has its line in `Digging.matter`. Bronze digs like iron; diamond takes a third fewer blows than iron. No hoes of bronze and diamond yet.
-- **Without a recipe**: cooked meat waits for animals. **To do once agent/herds is in main**: WOOL in place of the vines in a bed.
+- **Without a recipe**: cooked meat waits for animals. The bed takes WOOL since agent/herds.
 - **Ladders**: one line and one small method in `Player`; agent/movement rewrote that place, so keep `climb` when merging.
 - Not tried by hand: how climbing and the doors feel. Checked in still pictures and a 20 second robot run.
