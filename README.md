@@ -23,7 +23,7 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 | M / H | map size or off / hover text on or off |
 | Hold C with a block in hand | choose its shape with 1-9 or the wheel: block, slab, upright slab, stair, slope, gentle slope, strip, post, fence |
 | Chisel in hand | left takes a corner off, right puts one back; keep the button down and sweep to repeat it. Hold C: wheel turns the block, 1-9 gives it that shape |
-| Ctrl+Z | undo a change made with the chisel |
+| Ctrl+Z | undo a change made with the chisel, or put back what the hammer broke in the last 30 seconds, for what came out of it |
 | V | placing: by itself, precise, quick |
 | X | exact building: nothing joins or turns by itself |
 | B | switch between building for free and using up your bag |
@@ -76,7 +76,7 @@ For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch |
 Plains, snow, deserts and beaches roll in slopes; woods stay blocky. A slope gives a whole block when dug, and anything heavy put on it levels the ground beneath.
 
 ## Hands and tools
-- The hand shows what you hold. Every tool has its own stroke: wind-up, a quick strike, a short stop on contact, and the way back. Hammers are slow in the open air, swords sweep, shovels stab.
+- The hand shows what you hold. Every tool has its own stroke: wind-up, a quick strike, a short stop on contact, and the way back. A hammer breaks rock three by three, outlined beforehand, in three times what a pickaxe needs for one; left Shift takes one block. Hammers are slow in the open air, swords sweep, shovels stab.
 - Digging from the bag takes strokes. The right tool and better material need fewer; hands break everything, slowly. Cracks grow with each blow and heal after five seconds.
 - Building for free, everything comes off in one quick stroke, and so does whatever you laid in the last 30 seconds.
 - For pictures: `--hold ITEM`, and `--swing SECONDS` holds the button down that long.

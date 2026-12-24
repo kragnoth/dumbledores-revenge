@@ -8,7 +8,7 @@ final class Mining {
     /** Seconds after which a cracked block is whole again. */
     static final double HEALS = 5;
     static final int STAGES = 5;
-    private long cell = -1; private Block block; private int blows, need; private double last;
+    private long cell = -1; private int way = -1; private Block block; private int blows, need; private double last;
     private long broken = -1; private double brokenAt;
     private record Laid(Block block, double at) {}
     private final LinkedHashMap<Long, Laid> laid = new LinkedHashMap<>();
@@ -28,9 +28,16 @@ final class Mining {
         return free || laid.containsKey(k) || k == broken && now - brokenAt < 9 ? 1 : Digging.swings(b, Items.tool(item), Items.tier(item));
     }
     /** @return true if this blow breaks it */
-    boolean blow(int x, int y, int z, Block b, int item, boolean free, double now) {
-        long k = Gears.key(x, y, z); if (k != cell || b != block || now - last > HEALS) { cell = k; block = b; blows = 0; }
-        need = need(k, b, item, free, now); if (need == 0) return false;
+    boolean blow(int x, int y, int z, Block b, int item, boolean free, double now) { return blow(Gears.key(x, y, z), -1, b, need(Gears.key(x, y, z), b, item, free, now), now); }
+    /** The same for a hammer and all these cells, the struck one first. */
+    boolean blow(World w, List<int[]> cells, int axis, int item, boolean free, double now) {
+        laid.values().removeIf(l -> now - l.at > Rules.TAKE_BACK_SECONDS - 1); int[] c = cells.getFirst();
+        if (!blow(Gears.key(c[0], c[1], c[2]), axis, w.get(c[0], c[1], c[2]), free ? 1 : Hammer.blows(w, cells, item, laid::containsKey), now)) return false;
+        for (int[] o : cells) laid.remove(Gears.key(o[0], o[1], o[2])); return true;
+    }
+    private boolean blow(long k, int way, Block b, int need, double now) {
+        if (k != cell || way != this.way || b != block || now - last > HEALS) { cell = k; this.way = way; block = b; blows = 0; }
+        this.need = need; if (need == 0) return false;
         last = now; if (++blows < need) return false;
         cell = -1; laid.remove(k); broken = b.name().endsWith("LOG") ? k : -1; brokenAt = now; return true;
     }

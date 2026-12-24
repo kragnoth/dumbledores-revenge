@@ -99,6 +99,20 @@ class HonestTest {
         p.body.x = 1.5; for (int i = 0; i < 20; i++) p.update(w, still, 1 / 60.0); assertTrue(p.body.y < high, "falls"); assertFalse(p.thrown());
         Player g = new Player(); g.pads = p.pads; g.ghost = true; g.body.x = g.body.z = .5; g.body.y = 60.5; g.body.onGround = true; g.update(w, still, 1 / 60.0); assertFalse(g.thrown()); assertNull(g.sprung);
     }
+    /** Nine by nine through mixed rock with the real arm, against the clock of the server. */
+    @Test void aHammerIsNotHeldUpEither() {
+        Items.Material[] all = {Items.Material.WOODEN_HAMMER, Items.Material.STONE_HAMMER, Items.Material.IRON_HAMMER, Items.Material.DIAMOND_HAMMER};
+        for (int fps : RATES) for (boolean bad : new boolean[]{false, true}) for (int seed = 0; seed < 4; seed++) {
+            World w = new World(); for (int cx = 0; cx < 8; cx++) w.put(new Chunk(cx, 0)); Random r = new Random(seed); for (int x = 0; x < 128; x++) for (int y = 0; y < 3; y++) for (int z = 0; z < 3; z++) w.set(x, 9 + y, z, r.nextInt(8) == 0 ? Block.IRON_ORE : Block.STONE);
+            Line line = new Line(seed, bad ? .25 : .02, bad ? .8 : 0); Swing swing = new Swing(); Mining mining = new Mining(); Toil toil = new Toil(); double now = 0, longest = 0; int x = 0, item = Items.of(all[seed]); swing.press();
+            while (now < 60 && x < 128) {
+                double real = 1.0 / fps * (.6 + .8 * r.nextDouble()); now += real; if (!swing.update(Math.min(.1, real), true, Swing.Kind.of(item), Digging.SWING)) continue; var c = Hammer.cells(w, x, 10, 1, 0); assertEquals(9, c.size()); int blows = Hammer.blows(w, c, item, k -> false); long k = Gears.key(x, 10, 1);
+                if (!mining.blow(w, c, 0, item, false, now)) { if (mining.began()) toil.begin(k, w.get(x, 10, 1), line.arrives(now)); continue; }
+                swing.rest(Digging.pause(mining.blows() * Digging.SWING)); double at = line.arrives(now); longest = Math.max(longest, toil.due(k, w.get(x, 10, 1), blows, at) - at); x++;
+            }
+            assertTrue(x > 5, "only " + x); assertTrue(longest < (bad ? 1 : 1e-6), fps + " fps, waited " + longest);
+        }
+    }
     @Test void onlyCreativeBuildsForFree() { for (Mode m : Mode.values()) assertEquals(m == Mode.CREATIVE, m.free()); assertTrue(Mode.SURVIVAL.says.contains("/creative")); }
     @Test void aGhostGoesThroughWallsAndNothingMovesIt() {
         World w = land(1); Player p = new Player(); p.ghost = p.fly = true; p.body.x = p.body.z = .5; p.body.y = 10; p.yaw = 90; Player.Wish go = new Player.Wish(1, 0, false, false, false); boolean inside = false;
