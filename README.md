@@ -38,7 +38,7 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 | Right mouse on a crafter | put the thing in hand in, or take out what is there |
 | Right mouse on a motor | change its speed and direction |
 | F2 | fly on / off (Space up, left Shift down, left Ctrl fast) |
-| F3 / F4 | travel to the next landmark / the next kind of land |
+| F3 / F4 | travel to the next landmark / the next kind of land (not in survival) |
 | F1 | switch look: PS2, N64, 3DS |
 | Esc | free the mouse; again to save and quit |
 
@@ -106,7 +106,7 @@ Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the r
 - **Spectator**: flies through everything, touches nothing and has no hand. Leaving it inside a block puts you in the nearest free place.
 - The server never refuses a dig that comes too early, it only lets it wait (`Toil`). It puts back who stays in the air for 5 seconds without getting lower, or goes on through solid blocks (`Footing`).
 
-Commands: `/creative /survival /spectator /help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /time /weather /star /bob /volume 0..10 /clear /home` (`/clear` empties your bag, `/bob` turns the swaying view off or on).
+In survival `/tp`, `/visit`, `/star` and changing time or weather are off. Commands: `/creative /survival /spectator /help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /time /weather /star /bob /volume 0..10 /clear /home` (`/clear` empties your bag, `/bob` turns the swaying view off or on).
 
 ## Sky
 A day takes 20 minutes and starts at eight in the morning. `/time` tells the hour, `/time set dusk` or `/time set 18:30` changes it, `/time stop` and `/time run` hold and free the clock.
