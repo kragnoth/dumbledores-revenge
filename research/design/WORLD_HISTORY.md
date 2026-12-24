@@ -34,7 +34,7 @@ Not peoples with traits, but **ways of building**. There are eight, one for each
 
 | Way | Homeland | Main stone / second | Colours | Sign | Known for | Names sound like |
 |---|---|---|---|---|---|---|
-| Field | plains | limestone / roof tile | wheat, brick red | a sheaf | mills, granaries, lanes | Lormer, Wendow |
+| Field | plains | limestone / roof tile | wheat, brick red | an ear of wheat | mills, granaries, lanes | Lormer, Wendow |
 | Wood | forest | cobblestone / planks | dark green, cream | a leaf with three points | halls, bows, carved posts | Oithael, Elaswen |
 | Fen | swamp | claystone / shale | black, moss | an eel in a ring | stilts, bells, lamp oil | Mulog, Domulm |
 | Dune | desert | sandstone / marble | ochre, deep blue | a half sun | buried halls, glass, oil | Irizush, Sharet |
@@ -173,7 +173,7 @@ About forty lines in all are enough: four or five for each cause.
 ## 6. How the player learns it
 No diaries, no speeches, no library. In the order in which it happens:
 
-1. **Stone and colour.** After an hour you know that black-and-moss brick means bells and stilts. Nothing tells you.
+1. **Stone and colour.** After an hour you know that slimy claystone brick means bells and stilts. Nothing tells you.
 2. **The sign** on a brick, a coin, a sword. You see the same half sun on a tower and, far away, on a chest in somebody else's vault. That is the moment it clicks.
 3. **One line on a good piece.**
 4. **Picture stones.** At seats and in dungeons stands a slab with three pictures in a row: sign, deed, sign. Half sun, flame, eel. Nine deeds are enough: settled, built, made, beat, burned, sick, star, buried, left. Marks below give the year, one for each hundred. **It is read without a single word**, also by somebody who does not know the language of the game.
