@@ -38,7 +38,7 @@ public final class Altar {
         return switch (got) {
             case ASCEND -> {
                 Piece up = Loot.make(r, p.id(), p.base(), Grade.values()[p.grade().ordinal() + 1], -1, p.seed(), flags & ~Gear.OVERREACHING, ready);
-                yield new Result(got, new Piece(up.id(), up.base(), up.grade(), up.flags(), Math.min(p.wear(), up.durability()), p.rerolls(), -1, up.title(), up.seed(), up.work(), up.affixes()), 0);
+                yield new Result(got, new Piece(up.id(), up.base(), up.grade(), up.flags(), 0, p.rerolls(), -1, up.title(), up.seed(), up.work(), up.affixes()).wornAs(p), 0);
             }
             case FORBIDDEN, MARRED -> {
                 List<Roll> list = new ArrayList<>(p.affixes()); list.add(extra(p, got == Outcome.MARRED ? Affix.Kind.FLAW : Affix.Kind.FORBIDDEN, ready, r));

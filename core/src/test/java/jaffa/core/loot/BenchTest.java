@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 /** Altar and marking bench. */
 class BenchTest {
     private static final Set<Need> ALL = LootTest.ALL;
-    private static Piece sword(Grade g, int work, long seed) { return new Piece(Gear.FIRST, Base.IRON_SWORD, g, 0, 0, 0, -1, -1, seed, List.of(work), List.of()); }
+    private static Piece sword(Grade g, int work, long seed) { return new Piece(Gear.FIRST, Base.IRON_SWORD, g, Gear.FOUND, 0, 0, -1, -1, seed, List.of(work), List.of()); }
     private static int work(int shown) { return (shown - 1) * 255 / 9; }
 
     @Test void altarOddsFollowTheDesign() {
@@ -33,8 +33,9 @@ class BenchTest {
                 if (r.outcome() == Outcome.SHATTERED) { assertNull(r.piece()); assertEquals(2 * Bench.scrap(p), r.scrap()); continue; }
                 Piece q = r.piece(); assertNull(Loot.problem(q), () -> p + " became " + q); assertEquals(p.id(), q.id()); assertEquals(p.seed(), q.seed()); assertEquals(0, r.scrap());
                 assertNotNull(Altar.refusal(q)); assertThrows(IllegalArgumentException.class, () -> Altar.offer(q, f, false, ALL));
+                assertEquals(p.broken(), q.broken(), "the altar neither breaks nor mends");
                 switch (r.outcome()) {
-                    case ASCEND -> { assertEquals(p.grade().ordinal() + 1, q.grade().ordinal()); assertEquals(Math.min(p.wear(), q.durability()), q.wear()); }
+                    case ASCEND -> { assertEquals(p.grade().ordinal() + 1, q.grade().ordinal()); assertEquals(p.worn(), q.worn(), 1.0 / q.durability()); }
                     case SILENT -> assertEquals(p.affixes(), q.affixes());
                     default -> { assertEquals(p.affixes(), q.affixes().subList(0, p.affixes().size())); assertSame(r.outcome() == Outcome.MARRED ? Affix.Kind.FLAW : Affix.Kind.FORBIDDEN, q.affixes().getLast().affix().kind); }
                 }
@@ -55,6 +56,14 @@ class BenchTest {
             Piece p = sword(Grade.values()[g], work(shown[w]) + (w == 0 ? 1 : 0), 1); assertEquals(shown[w], p.workmanship());
             assertEquals(want[g][w], Bench.scrap(p)); assertEquals(Math.max(1, want[g][w] * 3 / 4), Bench.crushed(p));
         }
+    }
+    @Test void changesNeverBreakAWorkingTool() {
+        for (Base b : Base.values()) for (int i = 0; i < 400; i++) {
+            Piece p = LootTest.plain(b, Loot.capped(Grade.GEARWROUGHT, b), i); p = p.withWear(p.durability() - 1 - i % 3);
+            Piece q = Bench.reroll(p, i % p.affixes().size(), ALL); assertFalse(q.broken(), () -> q.toString()); Piece hidden = p.withFlags(Gear.UNAPPRAISED); assertFalse(hidden.broken()); assertFalse(hidden.appraised().broken());
+            Piece gone = p.withWear(p.durability()); assertTrue(Bench.reroll(gone, 0, ALL).broken());
+        }
+        Piece p = LootTest.plain(Base.IRON_PICKAXE, Grade.COMMON, 1); assertEquals(GearText.lines(p, 0).get(3).text() + ", once mended", GearText.lines(p.withWear(9999), 0).get(3).text());
     }
     @Test void mendingInFourSteps() {
         for (Base b : Base.values()) { Piece p = LootTest.plain(b, Grade.COMMON, 3); p = p.withWear(99_999); assertTrue(p.broken()); for (int i = 0; i < 4; i++) p = Bench.mend(p); assertEquals(0, p.wear()); }

@@ -45,6 +45,6 @@ public final class Bench {
     public static Piece trade(Piece a, Piece b, Base wanted, Collection<Piece> owned, int id, Set<Need> ready) {
         if (!spares(a, b, owned) || !a.set().pieces.contains(wanted)) throw new IllegalArgumentException("not two spares of a set with " + wanted);
         for (Piece p : owned) if (p.set() == a.set() && p.base() == wanted) throw new IllegalArgumentException("nothing is missing there");
-        Random r = Loot.random(a.seed() ^ Long.rotateLeft(b.seed(), 1), 4); return Loot.make(r, id, wanted, Grade.SET, a.special(), r.nextLong(), 0, ready);
+        Random r = Loot.random(a.seed() ^ Long.rotateLeft(b.seed(), 1), 4); return Loot.make(r, id, wanted, Grade.SET, a.special(), r.nextLong(), Gear.FOUND, ready);
     }
 }
