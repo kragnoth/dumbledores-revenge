@@ -282,7 +282,7 @@ public final class GameServer implements AutoCloseable {
                 Drop d = drop(t.item(), n, s.x, s.y + Rules.EYE - .3, s.z); d.wait = 30;
                 d.body.vx = Math.sin(yaw) * Math.cos(pitch) * 6; d.body.vy = 2 - Math.sin(pitch) * 6; d.body.vz = -Math.cos(yaw) * Math.cos(pitch) * 6;
             }
-            case ToServer.Visit v -> visit(s, v.place());
+            case ToServer.Visit v -> { if (!honest(s)) visit(s, v.place()); }
             case ToServer.Craft c -> craft(s, c);
             case ToServer.Give g -> give(s, g.item(), g.count());
             case ToServer.Say t -> say(s, t.text());
@@ -350,12 +350,12 @@ public final class GameServer implements AutoCloseable {
                     int item = Items.named(name), n = counted ? Math.min(9999, Integer.parseInt(w[w.length - 1])) : 1;
                     if (item == 0) note(s, "There is no " + (name.isEmpty() ? "item without a name" : name) + "."); else { give(s, item, n); note(s, n + " " + Items.name(item).replace('_', ' ') + " put in your bag."); }
                 }
-                case "/tp" -> move(s, "tp", Double.parseDouble(w[1]), Double.parseDouble(w[2]), Double.parseDouble(w[3]));
-                case "/visit" -> { String place = w[1].toUpperCase(Locale.ROOT); if (!visit(s, place)) note(s, "No such place. Try volcano, sea_pagoda, swamp or jungle."); }
+                case "/tp" -> { if (honest(s)) return; move(s, "tp", Double.parseDouble(w[1]), Double.parseDouble(w[2]), Double.parseDouble(w[3])); }
+                case "/visit" -> { if (honest(s)) return; String place = w[1].toUpperCase(Locale.ROOT); if (!visit(s, place)) note(s, "No such place. Try volcano, sea_pagoda, swamp or jungle."); }
                 case "/where" -> note(s, String.format(Locale.ROOT, "%.0f %.0f %.0f, %s", s.x, s.y, s.z, terrain.biome((int) Math.floor(s.x), (int) Math.floor(s.z)).name().toLowerCase(Locale.ROOT).replace('_', ' ')));
                 case "/what", "/wits" -> whatIsThat(s);
-                case "/time", "/weather" -> note(s, sky.command(w, random, s.x, s.z));
-                case "/star" -> note(s, stars.command(w, random, s.x, s.z, places(), terrain, land));
+                case "/time", "/weather" -> { if (w.length > 1 && honest(s)) return; note(s, sky.command(w, random, s.x, s.z)); }
+                case "/star" -> { if (honest(s)) return; note(s, stars.command(w, random, s.x, s.z, places(), terrain, land)); }
                 case "/home" -> home(s);
                 case "/seed" -> note(s, "Seed " + terrain.seed);
                 case "/clear" -> { s.bag.clear(); showBag(s); note(s, "Your bag is empty now."); }
@@ -365,6 +365,8 @@ public final class GameServer implements AutoCloseable {
             note(s, "Use it like this: " + COMMANDS.stream().filter(c -> c.startsWith(w[0].toLowerCase(Locale.ROOT))).findFirst().orElse("/help"));
         }
     }
+    /** In survival ways are walked, and time, weather and stars come by themselves. */
+    private boolean honest(Session s) { if (s.mode != Mode.SURVIVAL) return false; note(s, "Not in survival. /creative or /spectator, and it works."); return true; }
     /** Names the landmark the player looks at, however far off, or else the one around them, or else the nearest. */
     private void whatIsThat(Session s) {
         double yaw = Math.toRadians(s.yaw), pitch = Math.toRadians(s.pitch), dx = Math.sin(yaw) * Math.cos(pitch), dy = -Math.sin(pitch), dz = -Math.cos(yaw) * Math.cos(pitch); Landmark m = null;
@@ -928,16 +930,31 @@ public final class GameServer implements AutoCloseable {
         return c;
     }
 
-    /** The nearest dry, open, grassy spot to the origin. */
+    /** The nearest dry, open, grassy spot to the origin, close by if possible one with a free view of the geyser; looking at it either way. */
     private double[] spawn() throws IOException {
-        for (int r = 0; r < 4000; r += 8) for (int i = 0; i < Math.max(1, r / 2); i++) {
+        Landmark far = terrain.find("OIL_GEYSER", 0, 0); double[] first = null;
+        for (int r = 0; r < 4000; r += 8) { if (r > 48 && first != null) return first; for (int i = 0; i < Math.max(1, r / 2); i++) {
             double a = 2 * Math.PI * i / Math.max(1, r / 2);
             int x = (int) (r * Math.cos(a)), z = (int) (r * Math.sin(a)), h = terrain.height(x, z);
             if (h < Terrain.SEA + 3) continue;
             load(x >> 4, z >> 4);
-            if (world.get(x, h, z) == Block.GRASS && world.get(x, h + 1, z) == Block.AIR && world.get(x, h + 2, z) == Block.AIR) return new double[]{x + .5, h + 1, z + .5, 0, 0};
-        }
+            if (world.get(x, h, z) == Block.GRASS && world.get(x, h + 1, z) == Block.AIR && world.get(x, h + 2, z) == Block.AIR) {
+                double[] p = {x + .5, h + 1, z + .5, far == null ? 0 : Math.toDegrees(Math.atan2(far.x() - x, z - far.z())), 0};
+                if (far == null || r > 48 || seen(p, far)) return p;
+                if (first == null) first = p;
+            }
+        } }
         return new double[]{.5, Chunk.HEIGHT, .5, 0, 0};
+    }
+
+    /** Whether neither hills nor, close by, trees hide the upper half of a tall landmark. */
+    private boolean seen(double[] p, Landmark far) throws IOException {
+        double dx = far.x() + .5 - p[0], dz = far.z() + .5 - p[2], way = Math.hypot(dx, dz), eye = p[1] + Rules.EYE, rise = (72 - eye) / way;
+        for (double d = 1; d < way - 12; d++) {
+            int x = (int) Math.floor(p[0] + dx / way * d), y = (int) Math.floor(eye + rise * d), z = (int) Math.floor(p[2] + dz / way * d);
+            if (d < 40) { load(x >> 4, z >> 4); if (world.get(x, y, z) != Block.AIR) return false; } else if (terrain.height(x, z) >= y) return false;
+        }
+        return true;
     }
 
     void save() throws IOException {
