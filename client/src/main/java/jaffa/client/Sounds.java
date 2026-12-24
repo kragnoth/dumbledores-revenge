@@ -16,8 +16,8 @@ import org.lwjgl.system.MemoryUtil;
 final class Sounds implements Cues.Output, AutoCloseable {
     static final List<String> MATERIALS = List.of("stone", "wood", "earth", "sand", "leaves", "metal", "glass");
     /** These run round and round, see {@link #loop}. */
-    static final List<String> LOOPS = List.of("fuse", "cog", "water", "lava");
-    private static final List<String> ONCE = List.of("land_soft", "land_hard", "land_sand", "tree_creak", "trunk_crash", "leaves_rush", "swing_light", "swing_heavy", "hoof_1", "hoof_2", "hoof_3", "pickup", "chest_open", "chest_close", "explosion", "press", "click");
+    static final List<String> LOOPS = List.of("fuse", "cog", "water", "lava", "rain", "rain_water", "rain_inside", "rain_roof", "wind", "sand_wind", "crickets");
+    private static final List<String> ONCE = List.of("land_soft", "land_hard", "land_sand", "tree_creak", "trunk_crash", "leaves_rush", "swing_light", "swing_heavy", "hoof_1", "hoof_2", "hoof_3", "pickup", "chest_open", "chest_close", "explosion", "press", "click", "thunder_near", "thunder_far1", "thunder_far2", "bird_1", "bird_2", "bird_3", "spring_1", "spring_2", "spring_3", "spring_4");
     static final List<String> CALLERS = List.of("cow", "sheep", "pig", "chicken");
     static final int VOICES = 24, SAME = 4, STEPS = 3;
     private static final double EASE = .15;
@@ -38,6 +38,7 @@ final class Sounds implements Cues.Output, AutoCloseable {
     static List<String> names() {
         List<String> n = new ArrayList<>(LOOPS); n.addAll(ONCE);
         for (String m : MATERIALS) { for (String k : List.of("dig", "break", "place")) n.add(m + "_" + k); for (int i = 1; i <= STEPS; i++) n.add(m + "_step" + i); }
+        for (String v : Music.VOICES) for (int i = 1; i <= Tune.NOTES; i++) n.add("chime_" + v + "_" + i);
         for (String a : CALLERS) for (int i = 1; i <= STEPS; i++) n.add(a + "_call" + i);
         return n;
     }
@@ -46,7 +47,7 @@ final class Sounds implements Cues.Output, AutoCloseable {
         return switch (b) {
             case SAND, GRAVEL, SNOW -> "sand";
             case DIRT, GRASS, SNOWY_GRASS, SLIMY_GRASS, SLIME_DIRT, CONGEALED_SLIME, TNT -> "earth";
-            case SHAFT, COG, LARGE_COG, WATER_WHEEL, CRAFTER -> "wood";
+            case SHAFT, COG, LARGE_COG, WATER_WHEEL, CRAFTER, PEG_DRUM, CHIME -> "wood";
             case AIR_CRYSTAL, FIRE_CRYSTAL, WATER_CRYSTAL, EARTH_CRYSTAL -> "glass";
             default -> b.machine() ? "metal" : b.leafy() || b.shape == Block.Shape.CROSS || b.shape == Block.Shape.PAD || b.shape == Block.Shape.VINE ? "leaves" : b.tool() == Items.Tool.AXE ? "wood" : "stone";
         };
@@ -92,13 +93,14 @@ final class Sounds implements Cues.Output, AutoCloseable {
     private static double clamp(double v) { return Math.max(0, Math.min(1, v)); }
 
     /** How far away a sound can still be heard. */
-    static double reach(String name) { return switch (name) { case "explosion" -> 120; case "trunk_crash" -> 72; case "tree_creak", "leaves_rush" -> 40; case "water", "lava", "fuse", "cog" -> 16; default -> name.contains("_call") ? 36 : 28; }; }
+    static double reach(String name) { return switch (name) { case "explosion", "thunder_near", "thunder_far1", "thunder_far2" -> 120; case "trunk_crash" -> 72; case "tree_creak", "leaves_rush" -> 40; case "water", "lava", "fuse", "cog" -> 16; default -> name.startsWith("chime") || name.contains("_call") ? 36 : 28; }; }
     /** Loudness from 1 close by to 0 at the edge of its reach. */
     static double heard(String name, double distance) { double k = Math.max(0, 1 - Math.max(0, distance - 1) / reach(name)); return k * k; }
 
     /** Plays a sound once at a place. A name ending in "_step", "_call" or "hoof_" takes one of three, never the same twice running. */
     void play(String name, double x, double y, double z) { play(name, x, y, z, 1); }
     @Override public void play(String name, double x, double y, double z, double loud) { emit(name, x, y, z, loud, .94 + random.nextDouble() * .12, false); }
+    @Override public void note(String name, double x, double y, double z, double loud) { emit(name, x, y, z, loud, 1, false); }
     /** Plays a sound at the player's own ears, always at the same pitch: menus and picking things up. */
     @Override public void here(String name) { emit(name, earX, earY, earZ, 1, 1, true); }
     private void emit(String name, double x, double y, double z, double loud, double pitch, boolean own) {

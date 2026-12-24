@@ -10,7 +10,7 @@ final class Herd {
     record Hit(int id, ClientWorld.Beast beast, double distance) {}
     /** Seconds between two places from the server, and how long without a new one until an animal counts as standing; and the speed between an animal led by wheat, which trots at up to 2, and a running one. */
     private static final double BETWEEN = .1, STOPPED = .22, RUNS = 2.2;
-    private static final class Seen { final Creatures.Look look; double light, speed, offered, meal, bite; boolean fresh = true; Seen(Creatures.Look l) { look = l; } }
+    private static final class Seen { final Creatures.Look look; double speed, offered, meal, bite; boolean fresh = true; Seen(Creatures.Look l) { look = l; } }
 
     private final ClientWorld cw; private final Map<Integer, Seen> seen = new HashMap<>(); private final List<Creatures.Look> looks = new ArrayList<>();
     Herd(ClientWorld cw) { this.cw = cw; }
@@ -43,7 +43,6 @@ final class Herd {
             l.x = b.px + (b.x - b.px) * k; l.y = b.py + (b.y - b.py) * k; l.z = b.pz + (b.z - b.pz) * k; l.facing = facing(b.pyaw + turn(b.yaw - b.pyaw) * k);
             boolean fresh = s.fresh; double walked = s.fresh ? 0 : Math.hypot(l.x - ox, l.z - oz); s.speed = b.age > STOPPED ? 0 : Math.hypot(b.x - b.px, b.z - b.pz) / BETWEEN; s.fresh = false;
             l.kind = kind(b); l.coat = b.look & Animal.COATS; l.act = act(b, s.speed); l.advance(dt, walked); l.stand(cw.world, dt, fresh);
-            if ((s.light -= dt) <= 0) { s.light = .25; float[] lit = Creatures.light(cw.world, l.x, l.y, l.z); l.sky = lit[0]; l.warm = lit[1]; }
             looks.add(l); chew(b, s, dt);
         });
     }

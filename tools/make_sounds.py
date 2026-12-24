@@ -7,7 +7,7 @@ import pathlib, sys, wave, zlib
 import numpy as np
 RATE = 22050
 OUT = pathlib.Path(__file__).resolve().parent.parent / "art/sounds"
-LOOPS = ("fuse", "cog", "water", "lava")
+LOOPS = ("fuse", "cog", "water", "lava", "rain", "rain_water", "rain_inside", "rain_roof", "wind", "sand_wind", "crickets")
 
 # Building stones. Times in seconds, pitches in Hz.
 def count(seconds): return int(seconds * RATE)
@@ -160,11 +160,69 @@ def chicken_call(rng, i):
     return x, .14
 def hoof(rng, i): return blow(rng, "earth", .13, .55, .3) + .5 * blow(rng, "wood", .13, .35, .5), .09
 
-ALONE = (land_soft, land_hard, land_sand, tree_creak, trunk_crash, leaves_rush, swing_light, swing_heavy, pickup, click, chest_open, chest_close, explosion, press, fuse, cog, water, lava)
+def spring(rng, i):
+    """A clack, then a tight coil that wobbles as it settles; stronger springs start higher and swing longer."""
+    n = .55 + .15 * i; t = clock(n); f = (150 + 45 * i) * (1 + .5 * np.exp(-t / .05) + .16 * np.exp(-t / (.16 + .05 * i)) * np.sin(2 * np.pi * (13 + i) * t)); p = 2 * np.pi * np.cumsum(f) / RATE
+    x = (np.sin(p) + .5 * np.sin(2.76 * p) * np.exp(-t / .12) + .3 * np.sin(5.4 * p) * np.exp(-t / .06)) * fade(n, .12 + .04 * i, .002) * (.7 + .3 * np.cos(2 * np.pi * (13 + i) * t)); put(x, blow(rng, "metal", .1, .8), 0, .35); return x, .16 + .015 * i
+# Five notes that fit together in any order: C D E G A.
+NOTES = (523.25, 587.33, 659.26, 783.99, 880.0)
+def chime_wood(rng, f): return ring(rng, .5, [f / 2, f * 2, f * 5.02], .11) + .25 * noise(rng, .5, 700, 3000) * fade(.5, .006), .16
+def chime_stone(rng, f): return ring(rng, .22, [f, f * 2.76, f * 4.1], .028) + .5 * noise(rng, .22, 1800, 6000) * fade(.22, .005), .14
+def chime_metal(rng, f): return ring(rng, 1.4, [f, f * 2, f * 2.99, f * 4.17, f * 5.43], .42) * fade(1.4, 1.2, .001) + .12 * noise(rng, 1.4, 3000, 7000) * fade(1.4, .004), .13
+def chime_glass(rng, f): return ring(rng, 1.0, [f * 2, f * 4.02, f * 6.4], .28), .11
+def chime_slime(rng, f):
+    t = clock(.5); bend = f / 2 * (1 + .55 * np.exp(-t / .035) + .05 * np.sin(2 * np.pi * 11 * t) * np.exp(-t / .2)); w = np.sin(2 * np.pi * np.cumsum(bend) / RATE)
+    return (w + .3 * np.sin(2 * np.pi * np.cumsum(bend * 2) / RATE)) * fade(.5, .13, .004), .17
+
+def drops(rng, x, n, seconds, low, high, long, loud):
+    """Single drops over a rush of them, going round the seam of a loop."""
+    for _ in range(n): f = rng.uniform(low, high); put(x, noise(rng, .03, f, f * 1.7) * fade(.03, long, .0008), rng.random() * seconds, loud * rng.uniform(.3, 1), True)
+def swelling(rng, seconds, least, waves=(1, 2, 3)):
+    """Slow gusts that end as they began."""
+    t = clock(seconds) / seconds; g = sum(np.sin(2 * np.pi * (k * t + rng.random())) / k for k in waves); g = (g - g.min()) / (g.max() - g.min()); return least + (1 - least) * g
+def rain(rng): x = (noise(rng, 5.0, 700, 6500) + .35 * noise(rng, 5.0, 150, 700)) * swelling(rng, 5.0, .85); drops(rng, x, 420, 5.0, 1200, 4200, .004, .8); return x, .11
+def rain_water(rng):
+    x = noise(rng, 5.0, 1800, 7300) * swelling(rng, 5.0, .85)
+    for _ in range(260): f = rng.uniform(900, 2600); put(x, chirp(.035, f, f * rng.uniform(1.3, 1.8), .008), rng.random() * 5, rng.uniform(.1, .5), True)
+    return x, .1
+def rain_inside(rng): return band(noise(rng, 5.0, 90, 620), 60, 520) * swelling(rng, 5.0, .85), .1
+def rain_roof(rng): x = .25 * noise(rng, 4.0, 250, 1500); drops(rng, x, 330, 4.0, 380, 1300, .009, 1.1); return x, .1
+def wind(rng):
+    x = np.zeros(count(6.0))
+    for a, b, least in ((90, 260, .3), (220, 520, .1), (480, 900, 0)): x += noise(rng, 6.0, a, b) * swelling(rng, 6.0, least) / (1 + a / 400)
+    return x, .11
+def sand_wind(rng): return .8 * noise(rng, 6.0, 140, 600) * swelling(rng, 6.0, .3) + .7 * noise(rng, 6.0, 2200, 6800) * swelling(rng, 6.0, .15) ** 1.5, .12
+def crickets(rng):
+    x = .02 * noise(rng, 6.0, 1500, 5000)
+    for pitch, every, start, loud in ((4150, 1.0, .1, 1), (3720, 1.5, .55, .6), (4480, .75, .3, .35)):
+        for i in range(round(6 / every)):
+            for k in range(4): t = clock(.032); put(x, np.sin(2 * np.pi * pitch * t) * np.sin(np.pi * t / .032) ** 2, start + i * every + k * .046 + rng.uniform(-.012, .012), loud * rng.uniform(.8, 1), True)
+    return x, .07
+def rolling(rng, n, knocks, top, first):
+    """Thunder: many low knocks that run into each other."""
+    x = np.zeros(count(n))
+    for k in range(knocks): at = first + (n - 1.6) * rng.random() ** 1.4; put(x, noise(rng, 1.3, 25, top * rng.uniform(.6, 1)) * fade(1.3, rng.uniform(.18, .4), .05), at, rng.uniform(.4, 1) * (1 - .6 * at / n))
+    return x * np.interp(np.linspace(0, 1, len(x)), (0, .05, .5, 1), (0 if first else 1, 1, .7, 0))
+def thunder_near(rng):
+    x = rolling(rng, 4.5, 16, 420, 0); put(x, noise(rng, .5, 300, 6000) * fade(.5, .05), 0, 2.2); put(x, thump(1.4, 120, 30, .35), .01, 2.4)
+    for _ in range(9): put(x, noise(rng, .12, 500, 5000) * fade(.12, .02), rng.random() * .5, rng.uniform(.3, 1)); 
+    return x, .42
+def thunder_far1(rng): return rolling(rng, 4.6, 13, 190, .1), .2
+def thunder_far2(rng): return rolling(rng, 3.8, 9, 150, .15), .18
+def bird(rng, i):
+    x = np.zeros(count((.75, .55, 1.0)[i])); notes = (((0, 2900, 3600), (.13, 3500, 2700), (.27, 2900, 3700), (.41, 3300, 2500)), ((0, 4300, 3600), (.1, 4300, 3600), (.2, 4300, 3500), (.3, 4200, 3300)), ((0, 2300, 2500), (.3, 2900, 2700), (.56, 2300, 1900)))[i]
+    for at, a, b in notes: n = (.1, .07, .22)[i]; t = clock(n); f = a * (b / a) ** (t / n); put(x, np.sin(2 * np.pi * np.cumsum(f * (1 + .01 * np.sin(2 * np.pi * 30 * t))) / RATE) * np.sin(np.pi * t / n) ** .8, at, rng.uniform(.8, 1))
+    return x, .08
+
+ALONE = (rain, rain_water, rain_inside, rain_roof, wind, sand_wind, crickets, thunder_near, thunder_far1, thunder_far2, land_soft, land_hard, land_sand, tree_creak, trunk_crash, leaves_rush, swing_light, swing_heavy, pickup, click, chest_open, chest_close, explosion, press, fuse, cog, water, lava)
 def build():
     made = {f.__name__: f for f in ALONE}
     for m in MATERIAL:
         for kind, f in (("dig", dig), ("break", broken), ("place", place), ("step1", step), ("step2", step), ("step3", step)): made[f"{m}_{kind}"] = lambda rng, m=m, f=f: f(m, rng)
+    for i in range(4): made[f"spring_{i + 1}"] = lambda rng, i=i: spring(rng, i)
+    for i in range(3): made[f"bird_{i + 1}"] = lambda rng, i=i: bird(rng, i)
+    for f in (chime_wood, chime_stone, chime_metal, chime_glass, chime_slime):
+        for i, pitch in enumerate(NOTES): made[f"{f.__name__}_{i + 1}"] = lambda rng, f=f, pitch=pitch: f(rng, pitch)
     for i in range(3):
         for f in (cow_call, sheep_call, pig_call, chicken_call): made[f"{f.__name__}{i + 1}"] = lambda rng, f=f, i=i: f(rng, i)
         made[f"hoof_{i + 1}"] = lambda rng, i=i: hoof(rng, i)

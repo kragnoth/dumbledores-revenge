@@ -2,6 +2,7 @@ package jaffa.client;
 
 import static org.lwjgl.opengl.GL33C.*;
 import java.util.*;
+import java.util.function.Consumer;
 import org.joml.Matrix3f;
 
 /** Draws {@link Creatures} with the world's shader, turned and lit like machine parts. Each pose goes to the graphics card when it is first seen. */
@@ -10,13 +11,13 @@ final class CreatureView {
     private record Shape(int vao, int corners, int points, int order) {}
     private final Map<Pose, Shape> shapes = new HashMap<>();
 
-    /** While the world shader is in use and its textures are bound. ex, ey and ez are the eye. */
-    void draw(Shader world, Collection<Creatures.Look> looks, double ex, double ey, double ez) {
+    /** While the world shader is in use and its textures are bound. ex, ey and ez are the eye; lit sets the light where one stands. */
+    void draw(Shader world, Collection<Creatures.Look> looks, double ex, double ey, double ez, Consumer<Creatures.Look> lit) {
         world.set("uModel", true).set("uScale", 1);
         for (Creatures.Look c : looks) {
             Shape s = shapes.computeIfAbsent(new Pose(c.kind, c.act, c.pose, c.coat), k -> upload(Creatures.mesh(k.kind, k.act, k.pose, k.coat)));
-            world.set("uOffset", (float) (c.x - ex), (float) (c.y - c.sunk - ey), (float) (c.z - ez)).set("uLit", c.sky, c.warm).set("uFlash", c.act == Creatures.Act.HURT ? .25f : 0);
-            glBindVertexArray(s.vao); int legs = Creatures.legs(c.kind, c.act) * 6;
+            world.set("uOffset", (float) (c.x - ex), (float) (c.y - c.sunk - ey), (float) (c.z - ez)).set("uFlash", c.act == Creatures.Act.HURT ? .25f : 0);
+            lit.accept(c); glBindVertexArray(s.vao); int legs = Creatures.legs(c.kind, c.act) * 6;
             world.set("uTurn", lean(c, true)); glDrawElements(GL_TRIANGLES, legs, GL_UNSIGNED_INT, 0);
             world.set("uTurn", lean(c, legs == 0 || c.act == Creatures.Act.EAT)); glDrawElements(GL_TRIANGLES, s.corners - legs, GL_UNSIGNED_INT, legs * 4L);
         }

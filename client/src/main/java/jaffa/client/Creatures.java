@@ -29,15 +29,13 @@ final class Creatures {
         double x, y, z; /** The angle whose sine is x and whose cosine is z. */ double facing;
         /** How the ground under the feet runs: how far below y it is, and how much it climbs per block to the front and to the side. */
         double sunk, nose, side; private double settle; private double[] under = {0, 0, 0};
-        /** Light from the sky and from blocks, 0 to 1. */
-        float sky = 1, warm;
         private double phase, held; private Act was = Act.STAND;
         Look(Kind kind) { this.kind = kind; }
         /** Height of the ground a bit in front of the middle. */
         double front(double far) { return y - sunk + nose * far; }
         /** Sets the feet on the ground, softly, so that a kerb is no jolt. Once a frame. */
         void stand(World w, double dt, boolean fresh) {
-            if (fresh || (settle -= dt) <= 0) { settle = 1 / RATE; under = act == Act.FLAP || act == Act.PERCH ? new double[3] : Footing.under(w, x, y, z, facing, stance(kind)); }
+            if (fresh || (settle -= dt) <= 0) { settle = 1 / RATE; under = act == Act.FLAP || act == Act.PERCH ? new double[3] : Stance.under(w, x, y, z, facing, stance(kind)); }
             double k = fresh ? 1 : 1 - Math.exp(-dt * 14); sunk += (under[0] - sunk) * k; nose += (under[1] - nose) * k; side += (under[2] - side) * k;
         }
         /** Once a frame. @param walked blocks gone since the last call: the feet keep step with the ground */
@@ -54,15 +52,6 @@ final class Creatures {
 
     /** How far the feet stand to the side and to the front, in blocks. */
     static double[] stance(Kind k) { return switch (k) { case COW -> new double[]{.29, .48}; case SHEEP, SHORN_SHEEP -> new double[]{.19, .31}; case PIG -> new double[]{.2, .3}; case CHICKEN -> new double[]{.1, .1}; }; }
-
-    /** About the light at a place, from 0 to 1: sky, then blocks. Near enough for something that moves; blocks have the exact light in their mesh. */
-    static float[] light(World w, double x, double y, double z) {
-        int bx = (int) Math.floor(x), by = (int) Math.floor(y + .5), bz = (int) Math.floor(z); float sky = 0, warm = 0;
-        for (int r = 0; r <= 6 && sky == 0; r += 2) for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) if (sky == 0 && open(w, bx + d[0] * r, by, bz + d[1] * r)) sky = 1 - r / 15f;
-        for (int dy = -4; dy <= 4; dy++) for (int dz = -4; dz <= 4; dz++) for (int dx = -4; dx <= 4; dx++) { int l = w.get(bx + dx, by + dy, bz + dz).light; if (l > 0) warm = Math.max(warm, (l - Math.abs(dx) - Math.abs(dy) - Math.abs(dz)) / 15f); }
-        return new float[]{sky, warm};
-    }
-    private static boolean open(World w, int x, int y, int z) { if (w.get(x, y, z).opaque()) return false; for (int up = y; up < Chunk.HEIGHT; up++) if (w.get(x, up, z).opaque()) return false; return true; }
 
     // ---- shapes ----
 

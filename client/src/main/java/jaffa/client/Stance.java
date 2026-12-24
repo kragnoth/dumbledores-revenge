@@ -3,10 +3,10 @@ package jaffa.client;
 import jaffa.core.*;
 
 /** Where the feet of an animal find the ground. The server stands it on the highest spot below it, so on a slope the other feet would hang in the air. */
-final class Footing {
+final class Stance {
     /** Kerbs and slabs a leg reaches over; at anything higher the ground ends for that foot. */
     private static final double STEP = .55, DEEPEST = 1.3;
-    private Footing() {}
+    private Stance() {}
 
     /** Height of the ground at a spot, looking down from the given height; NaN if there is none near or a wall. */
     static double ground(World w, double x, double from, double z) {

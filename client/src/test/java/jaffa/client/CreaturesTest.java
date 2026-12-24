@@ -37,11 +37,6 @@ class CreaturesTest {
     @Test void hidesAreThere() throws Exception {
         for (String h : Creatures.HIDES) try (var in = getClass().getResourceAsStream("/textures/" + h + ".png")) { assertNotNull(in, h); var i = ImageIO.read(in); assertEquals(32, i.getWidth()); assertEquals(32, i.getHeight()); }
     }
-    @Test void lightIsFullOutsideDarkInsideAndWarmNearLava() {
-        World w = new World(); for (int cx = -2; cx <= 1; cx++) for (int cz = -2; cz <= 1; cz++) w.put(new Chunk(cx, cz)); assertArrayEquals(new float[]{1, 0}, Creatures.light(w, .5, 10, .5));
-        for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) w.set(x, 14, z, Block.STONE); assertArrayEquals(new float[]{0, 0}, Creatures.light(w, .5, 10, .5));
-        w.set(2, 10, 0, Block.LAVA); assertEquals(13 / 15f, Creatures.light(w, .5, 10, .5)[1], 1e-6); assertTrue(Creatures.light(w, 9.5, 10, .5)[0] > .5);
-    }
     /** They are drawn apart from the body, so that they reach down a slope. */
     @Test void theFirstFacesAreTheLegs() {
         for (var k : Creatures.Kind.values()) for (int pose = 0; pose < 8; pose++) {

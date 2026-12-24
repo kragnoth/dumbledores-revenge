@@ -33,8 +33,8 @@ jobs:
       - name: Play by itself, then take a picture
         run: |
           game=client/build/install/client/bin/client
-          xvfb-run -a -s "-screen 0 1280x720x24" $game --world ci --seed 42 --view 4 --smoke 20 | tee smoke.log
+          xvfb-run -a -s "-screen 0 1280x720x24" $game --world ci --seed 42 --view 4 --mode creative --smoke 20 | tee smoke.log
           grep -q "smoke ok" smoke.log
-          xvfb-run -a -s "-screen 0 1280x720x24" $game --world picture --seed 42 --view 5 --shot picture.png
+          xvfb-run -a -s "-screen 0 1280x720x24" $game --world picture --seed 42 --view 5 --mode creative --shot picture.png
       - uses: actions/upload-artifact@v7
         with: { name: picture, path: picture.png }

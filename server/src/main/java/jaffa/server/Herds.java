@@ -9,8 +9,10 @@ import java.util.function.*;
 
 /** Cows, sheep, pigs and chickens: where they live, what they do, and who sees them. They never change a block and cannot be harmed. */
 final class Herds {
-    /** A player as animals see one. */
-    record Eye(int id, double x, double y, double z, int held, Set<Long> known, Consumer<ToClient> tell) {}
+    /** A player as animals see one. @param ghost a spectator: sees everything, but nobody notices them */
+    record Eye(int id, double x, double y, double z, int held, Set<Long> known, Consumer<ToClient> tell, boolean ghost) {
+        Eye(int id, double x, double y, double z, int held, Set<Long> known, Consumer<ToClient> tell) { this(id, x, y, z, held, known, tell, false); }
+    }
     /** Puts an item into the world. */
     interface Dropper { void drop(int item, int count, double x, double y, double z); }
 
@@ -63,7 +65,7 @@ final class Herds {
     // ---- what one animal does ----
 
     private void live(Beast b, List<Eye> eyes) {
-        Eye near = null; for (Eye e : eyes) if (Math.abs(e.y - b.body.y) < 6 && (near == null || b.far(e.x, e.z) < b.far(near.x, near.z))) near = e;
+        Eye near = null; for (Eye e : eyes) if (!e.ghost && Math.abs(e.y - b.body.y) < 6 && (near == null || b.far(e.x, e.z) < b.far(near.x, near.z))) near = e;
         if (b.perched) {
             if (world.get(cell(b.body.x), cell(b.body.y + .01), cell(b.body.z)) == Block.LILY_PAD) { b.pose = Pose.PERCH; if (near != null && b.far(near.x, near.z) < 24) b.legs.face(near.x - b.body.x, near.z - b.body.z); return; }
             b.perched = false; frighten(b, b.body.x, b.body.z, BOLT / 2);
@@ -99,7 +101,7 @@ final class Herds {
     private Eye leader(Beast b, List<Eye> eyes) {
         Eye best = null; double least = 0;
         for (Eye e : eyes) {
-            double far = b.far(e.x, e.z); boolean mine = e.id == b.leader; if (e.held != Items.of(Items.Material.WHEAT) || far > (mine ? KEEPS_FOLLOWING : SEES_WHEAT) || Math.abs(e.y - b.body.y) > 6) continue;
+            double far = b.far(e.x, e.z); boolean mine = e.id == b.leader; if (e.ghost || e.held != Items.of(Items.Material.WHEAT) || far > (mine ? KEEPS_FOLLOWING : SEES_WHEAT) || Math.abs(e.y - b.body.y) > 6) continue;
             if (mine) return e; if (best == null || far < least) { best = e; least = far; }
         }
         return best;
@@ -119,7 +121,7 @@ final class Herds {
 
     // ---- what players do ----
 
-    private Beast reached(Eye e, int id) { Beast b = all.get(id); return b != null && b.seenBy.contains(e.id) && Math.hypot(b.far(e.x, e.z), b.body.y + b.kind.height / 2 - e.y - Rules.EYE) <= Rules.REACH + 1.5 ? b : null; }
+    private Beast reached(Eye e, int id) { Beast b = all.get(id); return b != null && !e.ghost && b.seenBy.contains(e.id) && Math.hypot(b.far(e.x, e.z), b.body.y + b.kind.height / 2 - e.y - Rules.EYE) <= Rules.REACH + 1.5 ? b : null; }
     /** It jumps and runs, and those beside it run too. */
     void strike(Eye e, int id) {
         Beast b = reached(e, id); if (b == null || now - blows.getOrDefault(e.id, -BLOW) < BLOW) return; blows.put(e.id, now); double d = Math.max(.1, b.far(e.x, e.z)); b.perched = false;

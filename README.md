@@ -2,8 +2,8 @@
 
 A blocky, destructible-world game with an N64 / PS2 / 3DS look, in the spirit of the Tekkit era. A sandbox for now.
 
-    gradle run                                   # play (world is saved in saves/world)
-    gradle run --args="--world hills --seed 42"  # another world; the seed only matters the first time
+    gradle run                                   # play; the menu makes, opens and deletes worlds (kept in saves/)
+    gradle run --args="--world hills --seed 42"  # straight into a world; the seed only matters the first time
     gradle test
 
 Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested and played for a few seconds by GitHub.
@@ -38,14 +38,14 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 | Right mouse on a crafter | put the thing in hand in, or take out what is there |
 | Right mouse on a motor | change its speed and direction |
 | F2 | fly on / off (Space up, left Shift down, left Ctrl fast) |
-| F3 / F4 | travel to the next landmark / the next kind of land |
+| F3 / F4 | travel to the next landmark / the next kind of land (not in survival) |
 | F1 | switch look: PS2, N64, 3DS |
-| Esc | free the mouse; again to save and quit |
+| Esc | stop the game: go on, save, volume, look, leave to the menu, quit |
 
-Options: `--world NAME --seed N --view 3..16 --style ps2|n64|3ds`.
+Options: `--world NAME --seed N --view 3..16 --style ps2|n64|3ds`. With only `--view` and `--style`, or nothing, the menu comes first.
 For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch | --visit VOLCANO] [--blast SECONDS]`; `--wait SECONDS` lets the world run first, `--page N` picks a hotbar (-1 uses the bag),
-`--screen ITEM` opens the inventory on it, `--say LINE` types something.
-`--smoke SECONDS` plays by itself, hidden.
+`--screen ITEM` opens the inventory on it, `--say LINE` types something (several lines with `;` between them).
+`--smoke SECONDS` plays by itself, hidden. `--mode survival` starts in that mode; hidden runs are creative without it.
 
 `--shape 1..9` holds C with that shape in a picture.
 
@@ -99,7 +99,23 @@ Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the r
 
 `/what` (or `/wits`) names the structure you look at, or the nearest one.
 
-Commands: `/help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /bob /volume 0..10 /clear /home` (`/clear` empties your bag, `/bob` turns the swaying view off or on).
+## Game modes
+`/creative`, `/survival` and `/spectator`. Each player has their own; the server keeps it, saves it and enforces it. The bag stays the same in all of them.
+- **Creative**: blocks break at once, build for free or from the bag (B), fly, `/give`. Players saved before there were modes are here.
+- **Survival**: new players start here. Only from the bag, no flying, no `/give`. Digging takes its real time.
+- **Spectator**: flies through everything, touches nothing and has no hand. Leaving it inside a block puts you in the nearest free place.
+- The server never refuses a dig that comes too early, it only lets it wait (`Toil`). It puts back who stays in the air for 5 seconds without getting lower, or goes on through solid blocks (`Footing`).
+
+In survival `/tp`, `/visit`, `/star` and changing time or weather are off. Commands: `/creative /survival /spectator /help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /time /weather /star /bob /volume 0..10 /clear /home` (`/clear` empties your bag, `/bob` turns the swaying view off or on).
+
+## Sky
+A day takes 20 minutes and starts at eight in the morning. `/time` tells the hour, `/time set dusk` or `/time set 18:30` changes it, `/time stop` and `/time run` hold and free the clock.
+Rain is a dark wall that comes over the horizon and walks across the land; it falls as snow in snowy land and as blown dust in the desert.
+`/weather rain` calls one from nearby, `/weather rain now` puts it overhead, `/weather clear` ends it, `/weather off` and `/weather on` switch weather for the world.
+Every 40 to 60 minutes a star falls, 120 to 250 blocks from someone. It leaves a crater with 6 to 12 stones that are too hot to dig for four to seven minutes, and smoke for ten.
+It only lands where nobody has changed anything. `/star` calls one, `/star off` and `/star on` switch them for the world. `core/Stars.java` has the rules.
+You hear it too: wind before the rain, rain softer and duller under a roof and gone deep underground, thunder later the further off it is, birds at dawn and crickets at night. `/volume` counts for all of it.
+Only the light of the open sky follows the time. `core/Sky.java` has the rules, `client/Heaven.java` the looks, `client/WeatherSounds.java` the sounds.
 
 ## Water and lava
 Water runs 7 blocks, lava 3 and slower. Streams drain when their spring is built over. Two springs side by side make a third.
@@ -117,7 +133,7 @@ Water wheels turn over a stream or beside falling water. A part that would jam t
 New parts line up with the machine you click; hold left Shift to follow the clicked face instead.
 
 What you dig drops as an item; walk over it to put it in the bag. Things left lying disappear after five minutes.
-- **Press**: needs a turning shaft. Stamps items lying in the space right below it, one per cycle (iron ingot to plate).
+- **Press**: needs a turning shaft. Stamps items lying in the space right below it, one per cycle (iron ingot to plate). The first plate is beaten by hand from two ingots.
 - **Crushing wheels**: two, with one empty block between, turning inwards and in opposite directions. Drop ore in from above; it comes out below.
 - **Furnace**: smelts by itself, also when you are away. Coal does eight things, a log three, planks one. Shift+click things in from the bag, or use funnels: they put things where they belong and take only what is done.
 - **Smelting without one**: leave items on a solid block that has lava right under it (crushed iron or ore to ingot).
@@ -126,6 +142,11 @@ What you dig drops as an item; walk over it to put it in the bag. Things left ly
 - **Belts**: run the way you look when placing them. Drive one by its shaft; belts side by side or in a row turn together. They carry items and you.
 - **Funnels**: turn towards the chest beside them by themselves. One kind fills it (or a crafter), the other empties it.
 - **Chests**: 48 kinds, 4096 things. A press over a belt holds what it can stamp until it is done.
+- **Spring pads**: step on one and it throws you, 6, 12, 24 or 40 blocks far, or 3 to 20 high. Items, falling sand and lit TNT fly just as far. Put on the floor it throws the way you look, on a wall away from it, under a ceiling down.
+  Right click with a hammer for more strength, with left Shift to turn it. With a hammer or a pad in the hand, dotted lines show where you will land. Keys do not steer a throw; hold left Shift to stand still on a pad or to let go in mid-air. Back on the same pad, just walk off.
+- **Peg drum**: a music machine, 16 steps round and 5 notes along. Put it on a turning shaft and a **chime** beside, above or below it, then right click its holes to put pegs in or take them out. 16 rpm is a good tempo; above 64 it only rattles.
+  What the chime stands on is its voice: wood, stone, metal, crystal or slime; other ground muffles it. A second chime on the far side answers half a turn later, and drums on one shaft stay in time.
+  Turned the other way, the tune runs backwards. Right click the flat end to turn the drum a quarter by hand. A drum you dig up keeps its tune for the next one you put down.
 - Faster turning means faster work.
 
 ## Layout
@@ -143,4 +164,4 @@ version, other players need drawing, and the server must start checking movement
 
 ## Not in yet
 Power limits for machines. Next: see `agents/BOARD.md`.
-Mobs, day and night, other worlds, online play.
+Mobs, other worlds, online play.

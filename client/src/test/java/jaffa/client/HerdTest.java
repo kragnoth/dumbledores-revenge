@@ -48,7 +48,7 @@ class HerdTest {
     /** How far each foot is off the ground, worst first above, then below. */
     private double[] gaps(Creatures.Look l) {
         double[] st = Creatures.stance(l.kind); double up = 0, in = 0; org.joml.Matrix3f m = CreatureView.lean(l, true);
-        for (int i = 0; i < 4; i++) { var f = m.transform(new org.joml.Vector3f((float) (i % 2 == 0 ? -st[0] : st[0]), 0, (float) (i < 2 ? st[1] : -st[1]))); double g = l.y - l.sunk + f.y - Footing.ground(cw.world, l.x + f.x, l.y + .6, l.z + f.z); up = Math.max(up, g); in = Math.max(in, -g); }
+        for (int i = 0; i < 4; i++) { var f = m.transform(new org.joml.Vector3f((float) (i % 2 == 0 ? -st[0] : st[0]), 0, (float) (i < 2 ? st[1] : -st[1]))); double g = l.y - l.sunk + f.y - Stance.ground(cw.world, l.x + f.x, l.y + .6, l.z + f.z); up = Math.max(up, g); in = Math.max(in, -g); }
         return new double[]{up, in};
     }
     @Test void feetStandOnSlopesWhicheverWayItFaces() {
