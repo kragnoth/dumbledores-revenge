@@ -35,6 +35,7 @@ From job D to the main session. Branch `agent/cooking`, on top of the newest `ma
 - Every note is drawn, 74 faces at most. The design hoped for 26; eight sides cost that. A row of pots is still far less than a row of fences.
 
 **Where I had to choose**
+- `StarsTest` wanted the hot stone to be the last block, which no new block can keep; it now holds its number, 100. COOKWARE is 101.
 - Golden fried greens are an item of their own, as the baked apple has one.
 - One bowl for each thing that went in, so cooking makes no extra items.
 - A piece added to a pan starts its eight seconds again; after a flip nothing more goes in.
