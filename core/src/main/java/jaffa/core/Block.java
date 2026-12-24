@@ -36,6 +36,8 @@ public enum Block {
     // Which way they stand, halves, open and lit are in the shape, see Fittings.
     FURNACE("cobblestone", 3.5f), TORCH("torch", FITTING, 14), LANTERN("lantern", FITTING, 15), DOOR("door", 2, FITTING, NONE), LADDER("ladder", 1, FITTING, NONE), BED("bed", 1, FITTING, NONE), GLASS("glass", .3f),
     COPPER_ORE("copper_ore", 3), TIN_ORE("tin_ore", 3), DIAMOND_ORE("diamond_ore", 4),
+    /** Throws whatever steps on it, see {@link Springs}. */
+    SPRING_PAD("spring_plate", 3, MACHINE, NONE),
     /** A stone of a fallen star. Too hot to dig or build with; it turns into METEOR by itself, see {@link Stars}. */
     HOT_METEOR("hot_meteor", "hot_meteor", "hot_meteor", 5, CUBE, NONE, 15);
 

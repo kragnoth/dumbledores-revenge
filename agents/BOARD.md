@@ -16,4 +16,6 @@
 | Job A: playtest our own game | job A | done | user's approval of the pull request; `agents/notes/job-A-bugs.md` waits for main | `research/feel/PLAYTEST_OUR_GAME.md` |
 | Job B: weight of an open block game, measured | job B | done, waiting for review | | `research/feel/OPEN_BLOCK_GAME_FEEL.md` |
 | JOB C: weight and feel of modded combat, tools and trees (reading only) | agent C | done | | `research/feel/MODDED_FEEL_RESEARCH.md` |
+| JOB C, second part: loot core as pure rules | agent C | done, waiting for review | | `core/src/main/java/jaffa/core/loot`, `agents/notes/2026-12-24-job-C-to-main-loot-core.md` |
+| JOB C, third part: ten creatures, path finding, simple states | agent C | done, waiting for review | | `research/design/CREATURES.md`, `core/src/main/java/jaffa/core/creature` |
 | Movement feel; block breaking times | job A | in review | shaped blocks (#4) | branches `agent/movement`, `agent/digging` |

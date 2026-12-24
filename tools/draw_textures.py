@@ -638,6 +638,15 @@ def belt():
     for y in range(N): a[y] = (4, 3, 2, 2, 2, 2, 1, 0)[y % 8]
     a[:, :3] = 1; a[:, 3] = 0; a[:, -3:] = 1; a[:, -4] = 0
     return a
+def spring(arrow):
+    """A dark iron plate with a yellow and black edge."""
+    yy, xx = np.mgrid[:N, :N]; s = R["steel"]; img = np.zeros((N, N, 3), np.uint8); rim = np.minimum(np.minimum(xx, yy), np.minimum(N-1-xx, N-1-yy)); img[:] = s[1]
+    img[(xx + yy) < 26] = rgb("#666C6F"); edge = rim < 4; stripe = np.where(((xx + yy) // 4 % 2 == 0)[..., None], rgb("#E2B52E"), rgb("#1B1A18")); img[edge] = stripe[edge]; img[rim == 4] = s[0]
+    if arrow: m = (np.abs(yy - 15.5) < 2.2) & (xx > 8) & (xx < 17) | (np.abs(yy - 15.5) < (24 - xx) * .85) & (xx > 15) & (xx < 25)
+    else: d = np.maximum(np.maximum(abs(xx-15.5), abs(yy-15.5)), (abs(xx-15.5) + abs(yy-15.5))*.72); m = (d < 8) & (d > 4.5)
+    img[moved(m, 1, 1)] = s[0]; img[m] = rgb("#E2B52E"); return img
+def spring_rim():
+    yy, xx = np.mgrid[:N, :N]; return np.where(((xx + yy) // 4 % 2 == 0)[..., None], rgb("#C99B22"), rgb("#1B1A18")).astype(np.uint8)
 def chest(side):
     img = machine("plank", "steel").copy(); s = R["steel"]
     if side:
@@ -647,7 +656,7 @@ def chest(side):
     return img
 
 # Drawings that stand alone, so tiling checks do not apply.
-LOOSE = {"hot_meteor", "furnace_front", "furnace_front_lit", "belt", "funnel", "chest_top", "chest_side", "crusher", "crafter", "casing", "casing_hole", "chain", "shaft", "cog", "wheel_wood", "motor", "motor_hole", "log_end", "silverwood_end", "greatwood_end", "rune", "meteor", "redwood_end", "grass_side", "snowy_grass_side", "slimy_grass_side", "tnt_side", "tnt_top", "tnt_bottom", "sandstone_side", "sandstone_top", "cactus_side", "cactus_top", "screen_wall", "congealed_slime", "roof_tile"}
+LOOSE = {"hot_meteor", "spring_plate", "spring_top", "spring_rim", "furnace_front", "furnace_front_lit", "belt", "funnel", "chest_top", "chest_side", "crusher", "crafter", "casing", "casing_hole", "chain", "shaft", "cog", "wheel_wood", "motor", "motor_hole", "log_end", "silverwood_end", "greatwood_end", "rune", "meteor", "redwood_end", "grass_side", "snowy_grass_side", "slimy_grass_side", "tnt_side", "tnt_top", "tnt_bottom", "sandstone_side", "sandstone_top", "cactus_side", "cactus_top", "screen_wall", "congealed_slime", "roof_tile"}
 
 def hot_meteor(c):
     """Our meteor stone while it glows: the same chips, but every crack is alight."""
@@ -856,7 +865,7 @@ def build():
      "obsidian": obsidian(), "silverwood_side": ramped(log_side(), "silver"), "silverwood_end": log_end("silver"), "silverwood_leaves": leaves("silver_leaf"),
      "greatwood_side": ramped(log_side(), "great"), "greatwood_end": log_end("great"), "greatwood_leaves": leaves("great_leaf"), "shimmerleaf": shimmerleaf(),
      "shale": ramped(strata((2, 7, 15, 20, 28), 3), "shale"), "limestone": ramped(strata((4, 14, 19, 29), 8), "limestone"), "claystone": ramped(strata((1, 10, 16, 25), 5), "claystone"),
-     "belt": ramped(belt(), "belt"), "funnel": machine("steel", "brass", "brass"), "chest_top": chest(False), "chest_side": chest(True),
+     "belt": ramped(belt(), "belt"), "funnel": machine("steel", "brass", "brass"), "spring_plate": spring(True), "spring_top": spring(False), "spring_rim": spring_rim(), "chest_top": chest(False), "chest_side": chest(True),
      "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel"), ("bronze", "bronze"), ("diamond", "diamond")) for k in ("pickaxe", "axe", "shovel", "sword", "hammer")}, **{f"item_{n}_hoe": tool("hoe", r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel"))}, "item_stick": stick(), "item_chisel": tool("chisel", "steel"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(),
      "torch": torch(), "lantern": lantern(), "furnace_front": furnace(False), "furnace_front_lit": furnace(True), "door": door(), "ladder": ladder(), "bed": bed(), "glass": glass(),
      "item_bucket": bucket(), "item_bucket_water": bucket("#234F86 #2C6199 #3873AC #6FA6D0"), "item_bucket_lava": bucket("#8E2A08 #D8560C #F79A24 #FFE07A"), "item_apple": apple(), "item_cooked_meat": cooked_meat(), **{f"item_iron_{k}": armour(k) for k in ("helmet", "chestplate", "leggings", "boots")},
