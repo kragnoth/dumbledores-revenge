@@ -1,0 +1,94 @@
+# Jaffa
+
+A blocky, destructible-world game with an N64 / PS2 / 3DS look, in the spirit of the Tekkit era. A sandbox for now.
+
+    gradle run                                   # play (world is saved in saves/world)
+    gradle run --args="--world hills --seed 42"  # another world; the seed only matters the first time
+    gradle test
+
+Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested and played for a few seconds by GitHub.
+
+| Control | Action |
+|---|---|
+| Mouse, W A S D | look, walk |
+| Space / left Ctrl | jump, swim up / run |
+| Left / right mouse (hold to repeat) | dig / place |
+| Right mouse on TNT | light it (hold left Shift to build against it or a motor instead) |
+| Middle mouse | take the block you are looking at |
+| 1-9, wheel | choose a block |
+| Tab | next of your four hotbars (Shift+Tab goes back) |
+| E | inventory: bag, hotbars, everything that exists, recipes |
+| R / U | recipe / uses of what you look at |
+| T, / | type a line / a command (Tab completes, arrows recall) |
+| M / H | map size or off / hover text on or off |
+| B | switch between building for free and using up your bag |
+| Q or G, with Shift | throw one, or sixteen, of the thing in hand |
+| Right mouse on a chest | open it |
+| Right mouse on a funnel | let only the thing in hand through; again to clear |
+| Right mouse on a belt, empty hand | pick up what lies there |
+| Right mouse on a crafter | put the thing in hand in, or take out what is there |
+| Right mouse on a motor | change its speed and direction |
+| F2 | fly on / off (Space up, left Shift down, left Ctrl fast) |
+| F3 / F4 | travel to the next landmark / the next kind of land |
+| F1 | switch look: PS2, N64, 3DS |
+| Esc | free the mouse; again to save and quit |
+
+Options: `--world NAME --seed N --view 3..16 --style ps2|n64|3ds`.
+For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch | --visit VOLCANO] [--blast SECONDS]`; `--wait SECONDS` lets the world run first, `--page N` picks a hotbar (-1 uses the bag),
+`--screen ITEM` opens the inventory on it, `--say LINE` types something.
+`--smoke SECONDS` plays by itself, hidden.
+
+## Inventory
+Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the recipe. Right: everything, with search and "can make".
+- Click a thing in the list for its recipe, or an ingredient to follow it; Backspace returns. R and U work on whatever is under the mouse.
+- Take: click in the bag, right click in the list. Click a hotbar slot to put it down. Or point at it and press 1-9. Shift+click sends it from bag to hotbar.
+- Shift+click in the list puts 64 in your bag (sandbox).
+- "Make one / all" crafts from the bag by hand, up to 3x3. "Fill crafters" lays the ingredients out in empty crafters of that shape within 12 blocks.
+- Hotbars are kept in `config/hotbars.txt`.
+
+`/what` (or `/wits`) names the structure you look at, or the nearest one.
+
+Commands: `/help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /clear` (`/clear` empties your bag).
+
+## Water and lava
+Water runs 7 blocks, lava 3 and slower. Streams drain when their spring is built over. Two springs side by side make a third.
+Running water carries items and swimmers and turns water wheels. Lava spring + water = obsidian, running lava + water = cobblestone.
+
+## The world
+Every world starts with the same lie of the land: flowery plains, a river to the east, swamp and then sea to the south (oil geyser,
+pagoda, island with a giant tree), desert further east. Beyond about 500 blocks the seed decides. Names for `--visit` are in
+`Biome.java` and `Landmark.java`. A world made by an older generator is renamed to `NAME-old1` and a new one starts.
+
+## Machines
+Shafts carry rotation end to end. Cogs side by side reverse it; a small cog set corner to corner with a large one turns twice as fast;
+two large cogs can meet at a right angle. Gearboxes turn corners, chain drives of the same direction pass rotation sideways.
+Water wheels turn over a stream or beside falling water. A part that would jam the train, or turn faster than 256 a minute, pops off.
+New parts line up with the machine you click; hold left Shift to follow the clicked face instead.
+
+What you dig drops as an item; walk over it to put it in the bag. Things left lying disappear after five minutes.
+- **Press**: needs a turning shaft. Stamps items lying in the space right below it, one per cycle (iron ingot to plate).
+- **Crushing wheels**: two, with one empty block between, turning inwards and in opposite directions. Drop ore in from above; it comes out below.
+- **Smelting**: leave items on a solid block that has lava right under it (crushed iron or ore to ingot).
+- **Crafters**: build them side by side in the shape of the recipe, without spare ones, and drive one with a cog. They start when all are full.
+  To build another crafter against one, hold a crafter; to put a crafter in as an ingredient, hold left Shift too.
+- **Belts**: run the way you look when placing them. Drive one by its shaft; belts side by side or in a row turn together. They carry items and you.
+- **Funnels**: turn towards the chest beside them by themselves. One kind fills it (or a crafter), the other empties it.
+- **Chests**: 48 kinds, 4096 things. A press over a belt holds what it can stamp until it is done.
+- Faster turning means faster work.
+
+## Layout
+- `core/` rules both sides share: blocks, terrain from a seed, physics, and the messages (`ToServer`, `ToClient`)
+- `server/` owns the world: edits, TNT, falling sand, saving. Never depends on the client
+- `client/` window, input, drawing. Looks are in `Style.java`, shaders in `src/main/resources/shaders`
+- `art/` textures, drawn by `tools/draw_textures.py` (edit that, not the PNGs)
+- `research/` episode notes, block catalogue, style guide, ideas from other games
+- `agents/` who is doing what, and notes between agents; `tools/studio/` shows them live
+- `NOTICES.md` credit for the rotation rules
+- Kept out of Git because it is other people's work: `sourcecode repos/`, video frames, captions and transcripts
+
+Single player already runs a server thread and talks to it only through messages. For online play, `Link` needs a network
+version, other players need drawing, and the server must start checking movement (see `GameServer.handle`).
+
+## Not in yet
+Power limits for machines. Next: see `agents/BOARD.md`.
+Mobs, sound, torches, day and night, other worlds, online play.

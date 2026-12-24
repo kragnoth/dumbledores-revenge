@@ -1,0 +1,114 @@
+package jaffa.server;
+
+import jaffa.core.Chunk;
+import java.io.*;
+import java.nio.file.*;
+import jaffa.core.Terrain;
+import java.util.Properties;
+import java.util.zip.*;
+
+/** Reads and writes one world folder. Only chunks that players changed are stored; the rest is regenerated from the seed. */
+final class Storage {
+    private static final int VERSION = 2;
+    private final Path dir;
+
+    Storage(Path dir) throws IOException {
+        this.dir = dir; setAsideIfOutdated();
+        Files.createDirectories(dir.resolve("chunks")); Files.createDirectories(dir.resolve("players"));
+    }
+
+    /** Land from another generator version would not fit the new land, so the old world is renamed and a new one starts. */
+    private void setAsideIfOutdated() throws IOException {
+        Properties p = read(dir.resolve("level.properties"));
+        if (!p.containsKey("seed") || p.getProperty("terrain", "1").equals("" + Terrain.VERSION)) return;
+        Path to; int n = 1;
+        do to = dir.resolveSibling(dir.getFileName() + "-old" + n++); while (Files.exists(to));
+        Files.move(dir, to);
+        System.out.println("The world in " + dir + " was made by an older version. It is kept in " + to + "; a new one starts now.");
+    }
+
+    /** The stored seed, or the given one if this is a new world. */
+    long seed(long ifNew) throws IOException {
+        Properties p = read(dir.resolve("level.properties"));
+        if (p.containsKey("seed")) return Long.parseLong(p.getProperty("seed"));
+        p.setProperty("seed", Long.toString(ifNew)); p.setProperty("terrain", "" + Terrain.VERSION);
+        write(dir.resolve("level.properties"), p);
+        return ifNew;
+    }
+
+    Chunk loadChunk(int cx, int cz) throws IOException {
+        Path f = chunkFile(cx, cz);
+        if (!Files.exists(f)) return null;
+        try (var in = new DataInputStream(new InflaterInputStream(new BufferedInputStream(Files.newInputStream(f))))) {
+            int v = in.readInt();
+            if (v != VERSION) throw new IOException(f + " has unknown version " + v);
+            return new Chunk(cx, cz, in.readNBytes(Chunk.VOLUME), in.readNBytes(Chunk.SIZE * Chunk.SIZE));
+        }
+    }
+
+    void saveChunk(Chunk c) throws IOException {
+        var bytes = new ByteArrayOutputStream();
+        try (var out = new DataOutputStream(new DeflaterOutputStream(bytes))) { out.writeInt(VERSION); out.write(c.blocks); out.write(c.biomes); }
+        replace(chunkFile(c.cx, c.cz), bytes.toByteArray());
+    }
+
+    void loadMachines(jaffa.core.Gears g, java.util.Collection<Drop> drops, java.util.Map<Long, Chest> chests) throws IOException {
+        Path f = dir.resolve("machines.bin"); if (!Files.exists(f)) return;
+        try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(f)))) {
+            int v = in.readInt(); boolean items = v <= -2; // the first format had no items and started with the count
+            for (int n = items ? in.readInt() : v; n > 0; n--) { var p = new jaffa.core.Gears.Part(in.readInt(), in.readInt(), in.readInt(), jaffa.core.Block.of(in.readByte()), in.readByte()); p.drive = in.readFloat(); if (items) p.item = in.readInt(); g.add(p); }
+            if (items) for (int n = in.readInt(); n > 0; n--) { Drop d = new Drop(-n, in.readInt(), in.readInt()); d.body.x = in.readDouble(); d.body.y = in.readDouble(); d.body.z = in.readDouble(); drops.add(d); }
+            if (v <= -3) for (int n = in.readInt(); n > 0; n--) { Chest c = new Chest(); chests.put(in.readLong(), c); for (int k = in.readInt(); k > 0; k--) c.items.put(in.readInt(), in.readInt()); }
+        }
+    }
+    void saveMachines(jaffa.core.Gears g, java.util.Collection<Drop> drops, java.util.Map<Long, Chest> chests) throws IOException {
+        var bytes = new ByteArrayOutputStream(); var out = new DataOutputStream(bytes); out.writeInt(-3); out.writeInt(g.all().size());
+        for (var p : g.all()) { out.writeInt(p.x); out.writeInt(p.y); out.writeInt(p.z); out.writeByte(p.kind.id()); out.writeByte(p.axis); out.writeFloat(p.drive); out.writeInt(p.item); }
+        out.writeInt(drops.size());
+        for (Drop d : drops) { out.writeInt(d.item); out.writeInt(d.count); out.writeDouble(d.body.x); out.writeDouble(d.body.y); out.writeDouble(d.body.z); }
+        out.writeInt(chests.size());
+        for (var c : chests.entrySet()) { out.writeLong(c.getKey()); out.writeInt(c.getValue().items.size()); for (var e : c.getValue().items.entrySet()) { out.writeInt(e.getKey()); out.writeInt(e.getValue()); } }
+        replace(dir.resolve("machines.bin"), bytes.toByteArray());
+    }
+
+    /** x, y, z, yaw, pitch, or null for someone new. */
+    double[] loadPlayer(String name) throws IOException {
+        Properties p = read(playerFile(name));
+        if (!p.containsKey("position")) return null;
+        String[] s = p.getProperty("position").split(" ");
+        double[] v = new double[5];
+        for (int i = 0; i < 5; i++) v[i] = Double.parseDouble(s[i]);
+        return v;
+    }
+
+    java.util.Map<Integer, Integer> loadBag(String name) throws IOException {
+        var bag = new java.util.LinkedHashMap<Integer, Integer>();
+        for (String s : read(playerFile(name)).getProperty("bag", "").split(" ")) if (!s.isEmpty()) { String[] kv = s.split("x"); int item = Integer.parseInt(kv[0]); if (jaffa.core.Items.valid(item)) bag.put(item, Integer.parseInt(kv[1])); }
+        return bag;
+    }
+
+    void savePlayer(String name, java.util.Map<Integer, Integer> bag, double... v) throws IOException {
+        Properties p = new Properties();
+        var s = new StringBuilder(); bag.forEach((item, n) -> s.append(item).append('x').append(n).append(' ')); p.setProperty("bag", s.toString().trim());
+        p.setProperty("position", v[0] + " " + v[1] + " " + v[2] + " " + v[3] + " " + v[4]);
+        write(playerFile(name), p);
+    }
+
+    private Path chunkFile(int cx, int cz) { return dir.resolve("chunks").resolve(cx + "." + cz + ".bin"); }
+    private Path playerFile(String name) { return dir.resolve("players").resolve(name.replaceAll("[^A-Za-z0-9_-]", "_") + ".properties"); }
+
+    private static Properties read(Path f) throws IOException {
+        Properties p = new Properties();
+        if (Files.exists(f)) try (var r = Files.newBufferedReader(f)) { p.load(r); }
+        return p;
+    }
+    private static void write(Path f, Properties p) throws IOException {
+        var w = new StringWriter(); p.store(w, null); replace(f, w.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+    /** Writes beside the old file and swaps, so a crash never leaves half a file. */
+    private static void replace(Path f, byte[] data) throws IOException {
+        Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
+        Files.write(tmp, data);
+        Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+    }
+}

@@ -1,0 +1,55 @@
+block	mod	first_seen_ep	evidence	palette_hex	description	confidence
+Netherrack	vanilla	72	072/TBuRJIl0p8M-1240.png; 073/f9XYzEH6sHY-45.png	#46130F,#2E0B05,#240804	Dark red rock with rounded, lighter red pebble blotches; burns forever	seen
+Soul sand	vanilla	72	072/TBuRJIl0p8M-1290.png	#1C110A,#2C2217	Dark brown, one large wailing oval face per block	seen
+Lava	vanilla	65	065/OM0vXzux7-E-850.png; 073/f9XYzEH6sHY-45.png	#C3844A,#91531B,#652E06	Bright yellow-orange crack network around red-brown plates; glows; turns to stone on contact with water	seen
+Obsidian	vanilla	72	086/7DKgV8ZCZ98-150.png	#1C1530,#2F2450	Purple-black large facets	seen (hex estimated)
+Nether portal film	vanilla	72	073/f9XYzEH6sHY-72.png	#4F1D6D,#3D105F,#5F2C83	Translucent violet, swirling bands, square sparks, glows	seen
+Snow	vanilla	75	077/Pj2CLxgVwpM-375.png; 081/RHFr9Gai14I-870.png	#E0F3FB,#DEF1F8	Near white with soft wavy ripple; melts near lamps and torches	seen
+Ice	vanilla	75	078/hCZyBuvAjRE-810.png; 75 02:00	#6F93A8,#9BB7C4	Pale blue translucent; made with Zero Ring on water; melts near light	seen (hex estimated)
+Grass block	vanilla	68	068/YgmThcofJQA-595.png; 071/ZW1WG2FRH7Q-1165.png	#415B1B,#3C5418	Flat saturated green top, ragged green fringe over chocolate dirt	seen
+Sand	vanilla	68	068/YgmThcofJQA-595.png	#E7CA75,#A4985E	Pale smooth yellow with faint ripples	seen
+Glowstone	vanilla	89	089/4p_K-JnLabU-450.png	#C69535,#925E0E,#592E09	Amber pebble clusters in dark brown matrix, glows	seen
+Wood planks (connected)	vanilla, updated pack	80	081/RHFr9Gai14I-440.png	#B98A4A,#2E1E0A	After ep 80 planks join into long unbroken boards; before, framed square panels	seen
+Marble and marble brick	RedPower	68	068/YgmThcofJQA-595.png; 068/YgmThcofJQA-1050.png	#D6D2C8,#898783	Off-white slabs with thin grey joints and slight chips	seen
+Basalt brick	RedPower	68	068/YgmThcofJQA-595.png	#2C2C2C,#484848,#1C1C1C	Dark charcoal large bricks	seen
+Lamp (16 colours, inverted or normal)	RedPower	64	068/YgmThcofJQA-595.png; 064/fmAFj5wTAts-240.png; 069/_n_cd26wFpw-980.png	#FFAF00,#FFC400,#E23BE8,#1E32E6,#8FE000	Flat glowing coloured pane in thin frame with white corner caps, bloom when lit; melts snow	seen
+Red alloy wire	RedPower	68	068/YgmThcofJQA-595.png	#FF1010,#5A0A0A	Thin flat red line, vivid when powered; can run on walls	seen
+Transposer	RedPower	69	069/_n_cd26wFpw-980.png; 71 15:30	#5B614C,#2B2E26	Riveted green-grey block, claw jaws on intake face; sucks loose items or pulls from inventory once per pulse, pushes out of the back	seen
+Filter	RedPower	73	86 04:00	-	Like transposer but only chosen items; recipe heard: cobble, gold, piston, red-doped wafer	said
+Deployer	RedPower	67	73 15:00; 67 13:30	-	Right-clicks with held item: plants, bone meals, milks cows at the same level	said
+Block breaker	RedPower	67	67 14:30; 71 18:30	-	Breaks block in front on pulse and passes the drop on	said
+Pneumatic / redstone / magnetic tube	RedPower	66	069/_n_cd26wFpw-1130.png; 66 04:00; 85 05:30	#5A3A28,#C9C4BC	Dark brown open rail-like tube, pale metal joints; redstone type also carries signal, magnetic type is swirly and faster; never overfills a target	seen (hex estimated)
+Sequencer	RedPower	66	66 15:30	-	Rotating pointer pulses four sides in turn; made with stone wafers and pointers	said
+Timer	RedPower	70	70 15:00; 76 11:30	-	Pulses at a set interval, 4 s or so by default as heard	said
+Covers and panels	RedPower	69	069/_n_cd26wFpw-1130.png; 69 08:00	-	Any block sawn into thin sheets, hides pipes and wires in floors	seen
+Project table	RedPower	68	080/IuMOpucohGQ-215.png	#4A2E1E,#ECEAE4	Dark wooden chest-like table with white cloth top; keeps grid and has storage	seen (hex estimated)
+Sonic Screwdriver	RedPower/other	69	69 14:30	-	Rotates machines, holds charge	said
+Coke oven brick	RailCraft	68	068/YgmThcofJQA-1050.png; 069/_n_cd26wFpw-980.png	#70562D,#462911,#351E09	Rust-brown bricks; 3x3x3 hollow cube forms oven, dark window each side, orange cracked glow when lit; coal to coke plus creosote	seen
+Blast furnace brick	RailCraft	73	074/3aKXS_kuKMs-285.png; 73 11:00; 73 19:00	#1C1A1E,#2A2024	Very dark structure 3x3x4; magma cream, soul sand corners, nether brick; iron plus coke gives steel	seen
+Rolling machine	RailCraft	68	68 16:30; 74 05:30	-	Shapes iron or steel into standard rails	said
+Standard and booster track	RailCraft	80	080/IuMOpucohGQ-610.png; 085/34F92dof7e0-55.png	#5C5148,#C99A2E,#D42A22	Steel rails on dark ties; booster has gold side rails and a red gem, needs power about every 3 blocks on slopes	seen (hex estimated)
+Launcher track	RailCraft	81	087/Y_mWlPjmr08-560.png; 86 01:00	-	Throws cart in an arc, force adjustable (default 5)	said
+Suspended track	RailCraft	84	85 15:00; 88 01:00	-	Cracked, rickety look; no support needed directly below, about 2 blocks from an anchor	said
+Elevator track	RailCraft	86	86 14:30	-	Vertical ladder-like rail, iron and redstone	said
+Holding / boarding track	RailCraft	84	84 04:30; 84 13:00	-	Holds cart until powered or full	said
+Item loader / unloader	RailCraft	82	82 09:00; 85 10:30	-	Loader sits by track and fills chest cart; unloader goes under the track	said
+Wooden scaffolding	IndustrialCraft	80	085/34F92dof7e0-900.png	#312516,#433625,#A9A098	See-through dark brown lattice, X braces tied with pale rope; climbable, falls as a unit if base is cut; 3 planks and 3 sticks give 16	seen
+Recycler	IndustrialCraft	61	061/8cdaYrncrwo-405.png	#8A6A3C,#B8AFA0	Destroys any item, sometimes gives scrap; window shows crumbling gear	seen
+Mass fabricator	IndustrialCraft	62	62 14:00; 79 10:30	-	Computer-like hum; huge EU draw; scrap in below speeds it, UU-matter out of the top	said
+Low/medium voltage solar array	Compact Solars addon	68	077/Pj2CLxgVwpM-900.png; 68 09:30	#1B3FA0	Blue-topped panel, day only; nothing in rain	said
+LV/MV transformer	IndustrialCraft	77	78 02:00; 77 16:00	-	Steps voltage; lightning-marked side is input; skipping it explodes the machine	said
+Crop sticks	IndustrialCraft	62	062/_qGntNBYvHc-240.png; 062/_qGntNBYvHc-905.png	#7A5A38,#4E3822	Four thin posts per block; crossed pair forms lattice; plants cross-breed in it	seen (hex estimated)
+Weed-EX	IndustrialCraft	62	062/_qGntNBYvHc-905.png; 62 13:30	#6E6C78,#C8241C,#1F5A2A	Grey can, red top, green emblem; grin powder, redstone, empty cell	seen (hex estimated)
+Beer keg and mug	IndustrialCraft	64	064/fmAFj5wTAts-480.png; 64 07:30	#3A3D40,#7B5636	Tap with treetap, drink from stone mug; ageing and ratios decide quality, Black Stuff poisons and blinds	seen (mug icons)
+Coffee	IndustrialCraft	61	61 14:30	-	Cold, heat, add sugar and milk; brief speed and haste	said
+Terra wart	IndustrialCraft	63	63 03:30	#3FA63A	Greenish food that clears bad effects	said
+Reinforced door	IndustrialCraft	64	064/fmAFj5wTAts-285.png	#4B4E3E,#8C1B16	Olive steel door, barred oval window, red button	seen (hex estimated)
+Energy collector	Equivalent Exchange	69	078/hCZyBuvAjRE-810.png; 069/_n_cd26wFpw-215.png	#C8860A,#5A3204,#D0CFD4	Amber honeycomb cube, white sun disc on top; makes EMC from light; upgrades fuel along slots	seen (hex estimated)
+Energy condenser	Equivalent Exchange	65	065/OM0vXzux7-E-440.png; 077/Pj2CLxgVwpM-375.png	#D8B23A,#2F7A5A	Window with target slot and gold EMC bar; turns stored value into copies	seen (window)
+Antimatter relay	Equivalent Exchange	75	75 07:30	-	Links collector to condenser	said
+Zero Ring, Evertide and Volcanic amulets	Equivalent Exchange	75	75 02:00; 75 10:00	-	Snow and freezing in chargeable radius; endless water; lava	said
+Ender chest	Ender Storage	73	073/f9XYzEH6sHY-155.png	#1A1524,#D08A12,#7A2A14	Black-violet stone, gold brackets, red lid with three coloured tabs; same colours share contents across worlds	seen (hex estimated)
+BuildCraft quarry frame	BuildCraft	74	074/3aKXS_kuKMs-840.png	#8F4703,#71421B,#D9790A	Orange lattice girders with X panels round the dig, grey drill pipe with red markings	seen
+BuildCraft engine, pipes, tank	BuildCraft	73	073/f9XYzEH6sHY-155.png	#C81414,#5A5650	Redstone engine with bright red pumping head and red flecks; grey cage pipes; glass tank shows lava	seen (hex estimated)
+Crystal, diamond, emerald chests	Iron Chests	75	070/h2xR2GEE8C0-960.png; 075/KSjSFF4WyI0-75.png	#4FA6AE,#2C2F33	Crystal: teal frame with items visible inside; replaced with diamond in ep 89 to reduce lag	seen (hex estimated)
+Automatic crafting table Mk II	BuildCraft / RailCraft	80	80 16:30; 082/mxKvdkQCmgs-950.png	#6A4A34,#D8D2D0	Recipe set in window, ingredients piped in, one slot per item type	seen

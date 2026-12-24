@@ -1,0 +1,50 @@
+block	mod	first_seen_ep	evidence	palette_hex	description	confidence
+Sand replacing removed blocks	vanilla (pack change)	093	frames/art/jaffa-093: jmG-qsnowUg-1100.png; 093 [02:00]		Smooth pale yellow cube with soft wave bands, stands where missing blocks were	seen
+Obsidian	vanilla	094	094/eiTo4sFwcTo-20.png	#241428,#36213c,#2b0b27	Dark violet cracked stone with glowing magenta patches	seen
+Basalt	RedPower (inferred)	096	096/pv82zsK3C7c-290.png	#1f1f1f,#131313	Near-black stone with fine wavy cracks; drops cobble; smelts to brick; survives creepers	seen
+Lava	vanilla	101	101/UsPQHDxlPJo-240.png	#d58a30,#914808,#6d1d04	Dark red cells outlined in bright orange	seen
+Silverwood log	Thaumcraft	094	098/HigPmc_ldWM-185.png; 113/Qx-roHOC-ZA-1025.png	#a7b6b9,#b3bec0,#9dafb2	Pale blue-white bark with short horizontal ridges	seen
+Silverwood leaves	Thaumcraft	094	101/UsPQHDxlPJo-665.png; 113/Qx-roHOC-ZA-1040.png	#27494f,#3e5960,#234147	Overlapping pointed teal leaves	seen
+Infused crystal cluster (air, fire, water, earth)	Thaumcraft	095	099/0GesdGFqU2g-630.png	#868b4c,#2c2f17	Transparent cube of small angular shards, tinted per element, glows and sparkles	seen
+Amber-bearing stone	Thaumcraft	095	095/Gy05ir5SOqM-36.png; 093/jmG-qsnowUg-560.png (tooltip)	#d58a30	Stone with two rounded orange capsules	seen
+Cinnabar ore	Thaumcraft	095	095 [02:00]		Red mercury ore	said
+Meadow hive	Forestry	094	096/pv82zsK3C7c-480.png	#432f1a,#543e24,#847339	Brown cube with branching glowing cracks; break with scoop or laser for princess, drone, comb	seen
+Apiary	Forestry	097	103/fRFHs_IxGjQ-620.png	#a07332,#976d30,#674c25	Honey-orange wooden box with dark round openings and honey drips; slots for princess, drone, frames, outputs	seen
+Apiary interface	Forestry	099	099/0GesdGFqU2g-1050.png		Two bee slots with a yellow life bar, seven output slots, side tabs for climate and errors	seen
+Hill cherry log	Extra Trees style woods	100	103/fRFHs_IxGjQ-940.png; 112/hA_U_U37KlA-1080.png	#9c2b2b,#942929,#751f1c	Deep red bark with horizontal bands; planks are plain honey colour (101 [18:30])	seen
+Hill cherry leaves	Extra Trees style woods	100	103/fRFHs_IxGjQ-940.png	#5c494f,#7d6477,#4a2c44	Purple-pink overlapping leaves with small dark fruit	seen
+Larch log	Forestry arboriculture	107	107/AboqUOS8FzA-95.png; 107 [01:00]		Dark outer bark, pink-grey cut end; pink planks and fences	seen
+Walnut log	Forestry arboriculture	113	113/Qx-roHOC-ZA-1025.png	#3d3630,#48423b,#2c2822	Grey-brown vertical ribs; dark brown planks	seen
+Chestnut log	Forestry arboriculture	116	116/RlNtXOOLdr0-325.png; 116 [06:00]	#403826,#4d452e	Ribbed brown bark, yellow-green wood	seen
+Balsa log	Forestry arboriculture	116	116/RlNtXOOLdr0-540.png	#66625c,#86847b	Pale grey-tan, long vertical grain	seen
+Kapok log	Forestry arboriculture	116	116/RlNtXOOLdr0-720.png	#515b41,#5b6a4a	Grey-green bark with close horizontal lines	seen
+Teak planks	Forestry arboriculture	113	113 [08:30-09:30]		Dull grey, swamp-like	said
+Grafter	Forestry	098	113/Qx-roHOC-ZA-1040.png; 098 [04:00]		Orange-bronze paddle blade on a stick; few uses; hybrid leaf always gives a sapling	seen
+Scoop	Forestry	094	094 [05:00-07:00]		Small net of sticks and wool; collects hives	said
+Treealyzer and beealyzer	Forestry	101	101 [11:00-12:30]; 102 [01:30]		Handheld readers; burn one honey drop per specimen; show species, growth, fruit, girth	said
+Beeswax candle	Forestry	098	101/UsPQHDxlPJo-665.png; 113/Qx-roHOC-ZA-1025.png		Tall cream stick with orange flame; right-click to snuff; dimmer than a torch	seen
+Squeezer	Forestry	097	097 [00:00], [07:00]; 097/7S9rPJwqjvw-300.png		Brown block with a face-like front; seeds or fruit to liquid	said
+Carpenter	Forestry	096	111/EB1kLt05HXs-870.png (crate-like block, inferred)		Crafts from a pattern plus a liquid tank plus power	inferred
+Centrifuge	Forestry	098	098 [07:30]; 109 [09:30]		Spins comb into honey drops, wax, propolis	said
+Thermionic fabricator	Forestry	103	108 [10:00]; 104 [10:30]		Fills patterns with liquid glass; one Stirling engine was too weak, two worked	said
+Fermenter/still for mead	Forestry	110	110 [17:00-19:00]		Turns honey and mulch into short mead	said
+Pulverizer	Thermal Expansion	111	111/EB1kLt05HXs-870.png; 113 [00:00]	#807f7d,#2a2e32	Light grey steel machine with a dark front; ore to 2 dust plus about 10% by-product	seen
+Induction smelter	Thermal Expansion	111	111 [03:00]; 112 [09:00]		Two inputs; makes alloys, hardened glass, slag	said
+Sawmill	Thermal Expansion	110	110 [12:30-13:30]; 111/EB1kLt05HXs-870.png (saw-blade front)	#797776,#2a2e32	Logs to extra planks plus sawdust, which compresses and bakes to charcoal	seen
+Magma crucible	Thermal Expansion	104	105 [05:00-06:30]; 112 [03:00]		Melts solids; works for glass, redstone, ender pearls; very power hungry	said
+Liquid transposer	Thermal Expansion	112	114 [10:00-12:30]; 115 [01:00]		Fills frames and conduits with liquid; side colours blue in, orange out	said
+Redstone energy conduit	Thermal Expansion	112	112 [04:00]; 115 [14:00]		Power wire; only draws what is needed; must be filled with liquid redstone	said
+Tesseract	Thermal Expansion	096	115 [12:00-13:30]		Wireless link by named channel, public or private, send or receive	said
+Magmatic engine	Thermal Expansion	107	115 [17:00-18:30]		Burns lava, runs until stopped by redstone	said
+Assembly table and laser	BuildCraft	116	117 [01:30-02:00]; 117 [05:00]		Laser beam charges the table; makes chipsets and gates; more lasers are faster	said
+Gate	BuildCraft	117	117 [12:30-13:30]; 117/LJwJTrJM12Y-790.png		Clipped to a pipe; condition on the left, action on the right	seen
+Iron tank multiblock	Railcraft	103	106 [14:30]; 109/L4bQHypaRQQ-800.png		Full shell of wall, gauge and valve blocks; liquid shows through the gauge blocks	seen
+Research table and Thaumonomicon	Thaumcraft	107	107/AboqUOS8FzA-990.png; 111/EB1kLt05HXs-380.png	#6a2169,#813e77	Book opens on a magenta starfield with icon tiles; table has black wood panels and an item, note and paper slot	seen
+Crucible	Thaumcraft	109	109 [12:30-17:30]		Cauldron touched by a wand; needs heat below and water; dissolves items to essences	said
+Wood golem	Thaumcraft	107	107/AboqUOS8FzA-140.png (item in hand); 107 [02:00-02:30]	#2e261c,#40372b	Squat wooden figure; fetches dropped items to its chest or furnace; picked up with the wand	seen
+Obsidian-topped magic flame	Thaumcraft	099	099/0GesdGFqU2g-1205.png; 099 [20:00]		White hovering flame light on a block top	seen
+Gene pool	Extra Bees	108	108 [16:00-19:30]; 109 [05:30-06:30]		Turns surplus bees into purple DNA fluid, about 3 mB each	said
+Minium stone	Equivalent Exchange 3	112	112 [12:30-14:00]; 093/jmG-qsnowUg-510.png (creative tab)		Red stone used in the crafting grid to swap materials	said
+Inverted lamp	RedPower	111	115/f2_4tDTcH7M-270.png; 111 [07:30]		Coloured lamp cube that is lit with no wiring	seen
+Crystal chest	Iron Chests	093	109/L4bQHypaRQQ-1110.png		Clear cyan-framed chest that shows its contents	seen
+Purple indigo flower	RedPower	093	frames/art/jaffa-093: jmG-qsnowUg-60.png; 106 [06:00]		Tall violet flower, gives dye	seen

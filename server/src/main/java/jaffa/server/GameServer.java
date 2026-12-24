@@ -1,0 +1,538 @@
+package jaffa.server;
+
+import jaffa.core.*;
+import java.io.*;
+import java.nio.file.Path;
+import java.util.*;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
+/** The only place where the world changes. Clients ask; this decides and tells everyone who can see the result. */
+public final class GameServer implements AutoCloseable {
+    private static final long CHUNK_BUDGET_NANOS = 30_000_000;
+    private static final int AUTOSAVE_TICKS = 60 * Rules.TICKS_PER_SECOND, MAX_VIEW = 16, CHAIN_FUSE = 10;
+
+    private static final class Session {
+        final Link<ToServer, ToClient> link; final int id; final Set<Long> known = new HashSet<>();
+        String name; /** the chest this player looked into last */ Long chest; Map<Integer, Integer> bag = new LinkedHashMap<>(); int view; double x, y, z; float yaw, pitch;
+        Session(Link<ToServer, ToClient> link, int id) { this.link = link; this.id = id; }
+    }
+    private static final class LitTnt {
+        final int id; final Body body = new Body(.98, .98); int fuse;
+        LitTnt(int id, int x, int y, int z, int fuse) { this.id = id; body.x = x + .5; body.y = y; body.z = z + .5; this.fuse = fuse; }
+    }
+
+    private static final float[] MOTOR_SPEEDS = {32, 64, 128, 0, -32, -64, -128, 0, 16};
+    private final World world = new World();
+    private final Gears gears = new Gears();
+    private final Fluids fluids = new Fluids(world, this::pour);
+    private final Terrain terrain;
+    private final Storage storage;
+    private final Queue<Session> joining = new ConcurrentLinkedQueue<>();
+    private final List<Session> sessions = new ArrayList<>();
+    private final List<Drop> drops = new ArrayList<>();
+    private final Map<Long, Chest> chests = new HashMap<>();
+    private final List<LitTnt> lit = new ArrayList<>();
+    private final Set<Long> unsaved = new HashSet<>();
+    private final Random random = new Random();
+    private int nextId = 1, ticks;
+    private volatile boolean running;
+    private volatile Throwable failure;
+    private Thread thread;
+
+    public GameServer(Path folder, long seedIfNew) throws IOException {
+        storage = new Storage(folder);
+        terrain = new Terrain(storage.seed(seedIfNew));
+        storage.loadMachines(gears, drops, chests); gears.changed.clear();
+    }
+
+    /** Safe to call from any thread. */
+    public void connect(Link<ToServer, ToClient> link) { synchronized (this) { joining.add(new Session(link, nextId++)); } }
+
+    public void start() { running = true; thread = new Thread(this::loop, "server"); thread.start(); }
+    /** Why the server stopped by itself, or null. */
+    public Throwable failure() { return failure; }
+
+    private void loop() {
+        long step = 1_000_000_000L / Rules.TICKS_PER_SECOND, next = System.nanoTime();
+        try {
+            while (running) {
+                tick();
+                next += step;
+                long wait = next - System.nanoTime();
+                if (wait > 0) Thread.sleep(wait / 1_000_000, (int) (wait % 1_000_000));
+                else if (wait < -10 * step) next = System.nanoTime(); // far behind: skip ahead, don't race to catch up
+            }
+        } catch (Throwable t) { failure = t; t.printStackTrace(); }
+    }
+
+    @Override public void close() throws IOException {
+        running = false;
+        if (thread != null) try { thread.join(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        save();
+    }
+
+    /** One twentieth of a second. Tests call this directly instead of start(). */
+    void tick() throws IOException {
+        for (Session s; (s = joining.poll()) != null; ) sessions.add(s);
+        for (Session s : sessions) for (ToServer m; (m = s.link.poll()) != null; ) handle(s, m);
+        fluids.tick(ticks); tickTnt(); tickDrops(); tickMachines();
+        for (Gears.Part p : gears.changed) tell(p);
+        gears.changed.clear();
+        streamChunks();
+        if (++ticks % AUTOSAVE_TICKS == 0) save();
+    }
+
+    private void handle(Session s, ToServer message) throws IOException {
+        if (s.name == null && !(message instanceof ToServer.Join)) return;
+        switch (message) {
+            case ToServer.Join j -> {
+                if (s.name != null) return;
+                s.name = j.name(); s.view = Math.max(2, Math.min(MAX_VIEW, j.viewRadius()));
+                s.bag = storage.loadBag(s.name);
+                double[] p = storage.loadPlayer(s.name);
+                if (p == null) p = spawn();
+                s.x = p[0]; s.y = p[1]; s.z = p[2]; s.yaw = (float) p[3]; s.pitch = (float) p[4];
+                s.link.send(new ToClient.Welcome(s.id, s.x, s.y, s.z, s.yaw, s.pitch)); showBag(s);
+            }
+            // Movement is trusted for now; check speed and collisions here before allowing strangers to connect.
+            case ToServer.Move m -> {
+                if (Double.isFinite(m.x()) && Double.isFinite(m.y()) && Double.isFinite(m.z())) { s.x = m.x(); s.y = m.y(); s.z = m.z(); s.yaw = m.yaw(); s.pitch = m.pitch(); }
+            }
+            case ToServer.Break b -> {
+                if (inReach(s, b.x(), b.y(), b.z()) && world.get(b.x(), b.y(), b.z()).breakable()) { drop(Items.dugUp(world.get(b.x(), b.y(), b.z())), 1, b.x() + .5, b.y() + .35, b.z() + .5); set(b.x(), b.y(), b.z(), Block.AIR); settle(b.x(), b.y(), b.z()); }
+                else correct(s, b.x(), b.y(), b.z());
+            }
+            case ToServer.Place p -> {
+                Block block = p.block() > 0 && p.block() < Block.values().length ? Block.of(p.block()) : Block.AIR;
+                if (block.placeable() && block.standsOn(world.get(p.x(), p.y() - 1, p.z())) && inReach(s, p.x(), p.y(), p.z()) && world.get(p.x(), p.y(), p.z()).replaceable() && !(block.solid() && occupied(p.x(), p.y(), p.z())) && (!p.bag() || take(s, p.block()))) {
+                    set(p.x(), p.y(), p.z(), block); settle(p.x(), p.y(), p.z());
+                    if (block.machine() && !install(p, block) && p.bag()) drop(p.block(), 1, p.x() + .5, p.y() + .35, p.z() + .5);
+                } else correct(s, p.x(), p.y(), p.z());
+            }
+            case ToServer.Stow w -> {
+                long key = Gears.key(w.x(), w.y(), w.z()); Chest c = chests.get(key);
+                if (c == null || w.count() < 1 || !Items.valid(w.item()) || !inReach(s, w.x(), w.y(), w.z())) return;
+                if (w.in()) { int n = c.put(w.item(), Math.min(w.count(), s.bag.getOrDefault(w.item(), 0))); if (n > 0 && s.bag.merge(w.item(), -n, Integer::sum) <= 0) s.bag.remove(w.item()); else if (n == 0) note(s, "The chest is full."); }
+                else { int n = c.take(w.item(), w.count()); if (n > 0) s.bag.merge(w.item(), n, Integer::sum); }
+                showBag(s); showChest(key);
+            }
+            case ToServer.Use u -> {
+                if (inReach(s, u.x(), u.y(), u.z()) && world.get(u.x(), u.y(), u.z()) == Block.CHEST) { s.chest = Gears.key(u.x(), u.y(), u.z()); chests.computeIfAbsent(s.chest, k -> new Chest()); sendChest(s, true); return; }
+                Gears.Part p = gears.get(u.x(), u.y(), u.z());
+                if (p == null || !inReach(s, u.x(), u.y(), u.z())) return;
+                if (p.kind == Block.CRAFTER && p.work == 0) {
+                    if (p.item != 0) spill(p);
+                    else if (Items.valid(u.item()) && (!u.bag() || take(s, u.item()))) p.item = u.item();
+                    gears.changed.add(p);
+                }
+                if (p.kind == Block.FUNNEL_IN || p.kind == Block.FUNNEL_OUT) { p.item = p.item == u.item() || !Items.valid(u.item()) ? 0 : u.item(); gears.changed.add(p); }
+                if (p.kind == Block.BELT) for (Drop d : List.copyOf(drops)) if (Math.floor(d.body.x) == p.x && Math.floor(d.body.z) == p.z && d.body.y >= p.y + .9 && d.body.y < p.y + 1.6) { s.bag.merge(d.item, d.count, Integer::sum); showBag(s); lose(d); }
+                if (p.kind != Block.MOTOR) return;
+                int at = 0; while (at < MOTOR_SPEEDS.length - 1 && MOTOR_SPEEDS[at] != p.drive) at++;
+                // Skip over speeds that the machine behind it cannot take.
+                for (int i = 1; i <= MOTOR_SPEEDS.length && !gears.drive(p, MOTOR_SPEEDS[(at + i) % MOTOR_SPEEDS.length]); i++) { }
+            }
+            case ToServer.Throw t -> {
+                if (!Items.valid(t.item()) || t.count() < 1 || t.count() > 64) return;
+                int n = 0; while (n < t.count() && (!t.bag() || take(s, t.item()))) n++;
+                if (n == 0) return;
+                double yaw = Math.toRadians(s.yaw), pitch = Math.toRadians(s.pitch);
+                Drop d = drop(t.item(), n, s.x, s.y + Rules.EYE - .3, s.z); d.wait = 30;
+                d.body.vx = Math.sin(yaw) * Math.cos(pitch) * 6; d.body.vy = 2 - Math.sin(pitch) * 6; d.body.vz = -Math.cos(yaw) * Math.cos(pitch) * 6;
+            }
+            case ToServer.Visit v -> visit(s, v.place());
+            case ToServer.Craft c -> craft(s, c);
+            case ToServer.Give g -> give(s, g.item(), g.count());
+            case ToServer.Say t -> say(s, t.text());
+            case ToServer.Ignite i -> { if (inReach(s, i.x(), i.y(), i.z()) && world.get(i.x(), i.y(), i.z()) == Block.TNT) light(i.x(), i.y(), i.z(), Rules.FUSE_TICKS); }
+        }
+    }
+
+    /** False if it would jam, so that it popped off again. */
+    private boolean install(ToServer.Place p, Block block) {
+        int axis = Math.floorMod(p.axis(), 3); if (axis == 1 && (block == Block.WATER_WHEEL || block == Block.PRESS || block == Block.CRUSHING_WHEEL || block == Block.CRAFTER || block == Block.BELT)) axis = 0;
+        Gears.Part part = new Gears.Part(p.x(), p.y(), p.z(), block, axis);
+        part.drive = block == Block.MOTOR ? MOTOR_SPEEDS[0] : block == Block.WATER_WHEEL ? Gears.flow(world, p.x(), p.y(), p.z(), axis) : 0;
+        if (gears.add(part)) return true;
+        set(p.x(), p.y(), p.z(), Block.AIR);
+        return false;
+    }
+    private void tell(Gears.Part p) {
+        long key = Chunk.key(p.x >> 4, p.z >> 4);
+        for (Session s : sessions) if (s.known.contains(key)) s.link.send(new ToClient.Machine(p.x, p.y, p.z, (byte) p.axis, p.speed, p.item));
+    }
+
+    // ---- items ----
+
+    private void note(Session s, String text) { s.link.send(new ToClient.Note(text)); }
+    private void give(Session s, int item, int count) { if (!Items.valid(item) || count < 1 || count > 9999) return; s.bag.merge(item, count, Integer::sum); showBag(s); }
+
+    private void craft(Session s, ToServer.Craft c) {
+        if (c.recipe() < 0 || c.recipe() >= Items.recipes().size()) return;
+        Items.Recipe r = Items.recipes().get(c.recipe()); if (r.method() != Items.Method.CRAFT) return;
+        if (!r.affordable(s.bag)) { note(s, "Not everything for that is in your bag."); return; }
+        if (c.crafters()) {
+            Set<Gears.Part> seen = new HashSet<>();
+            for (Gears.Part p : List.copyOf(gears.all())) {
+                if (p.kind != Block.CRAFTER || sq(p.x - s.x) + sq(p.y - s.y) + sq(p.z - s.z) > 144 || !seen.add(p)) continue;
+                List<Gears.Part> grid = gears.grid(p); seen.addAll(grid);
+                if (grid.stream().anyMatch(q -> q.item != 0 || q.work != 0) || !Gears.lay(grid, r.grid())) continue;
+                for (Gears.Part q : grid) { take(s, q.item); gears.changed.add(q); }
+                note(s, "The crafters are filled."); return;
+            }
+            note(s, "No empty crafters of that shape within 12 blocks."); return;
+        }
+        if (!r.byHand()) { note(s, "Too big to make by hand. Build crafters in that shape."); return; }
+        int n = 0;
+        for (; n < Math.min(64, c.times()) && r.affordable(s.bag); n++) {
+            r.needs().forEach((item, count) -> { if (s.bag.merge(item, -count, Integer::sum) <= 0) s.bag.remove(item); });
+            s.bag.merge(r.out().item(), r.out().count(), Integer::sum);
+        }
+        showBag(s);
+    }
+
+    /** Every command, for /help and for completing them while typing. */
+    public static final List<String> COMMANDS = List.of("/help", "/what (names the structure)", "/give ITEM COUNT", "/tp X Y Z", "/visit PLACE", "/where", "/seed", "/fly", "/recipe ITEM", "/clear");
+    private void say(Session s, String text) throws IOException {
+        if (text.length() > 200) return;
+        if (!text.startsWith("/")) { for (Session o : sessions) if (o.name != null) note(o, s.name + ": " + text); return; }
+        String[] w = text.trim().split("\\s+");
+        try {
+            switch (w[0].toLowerCase(Locale.ROOT)) {
+                case "/help" -> { for (String c : COMMANDS) note(s, c); }
+                case "/give" -> {
+                    boolean counted = w.length > 2 && w[w.length - 1].matches("\\d+"); String name = String.join("_", Arrays.copyOfRange(w, 1, counted ? w.length - 1 : w.length));
+                    int item = Items.named(name), n = counted ? Math.min(9999, Integer.parseInt(w[w.length - 1])) : 1;
+                    if (item == 0) note(s, "There is no " + (name.isEmpty() ? "item without a name" : name) + "."); else { give(s, item, n); note(s, n + " " + Items.name(item).replace('_', ' ') + " put in your bag."); }
+                }
+                case "/tp" -> move(s, "tp", Double.parseDouble(w[1]), Double.parseDouble(w[2]), Double.parseDouble(w[3]));
+                case "/visit" -> { String place = w[1].toUpperCase(Locale.ROOT); if (!visit(s, place)) note(s, "No such place. Try volcano, sea_pagoda, swamp or jungle."); }
+                case "/where" -> note(s, String.format(Locale.ROOT, "%.0f %.0f %.0f, %s", s.x, s.y, s.z, terrain.biome((int) Math.floor(s.x), (int) Math.floor(s.z)).name().toLowerCase(Locale.ROOT).replace('_', ' ')));
+                case "/what", "/wits" -> whatIsThat(s);
+                case "/seed" -> note(s, "Seed " + terrain.seed);
+                case "/clear" -> { s.bag.clear(); showBag(s); note(s, "Your bag is empty now."); }
+                default -> note(s, "Unknown command. /help lists them.");
+            }
+        } catch (ArrayIndexOutOfBoundsException | NumberFormatException e) {
+            note(s, "Use it like this: " + COMMANDS.stream().filter(c -> c.startsWith(w[0].toLowerCase(Locale.ROOT))).findFirst().orElse("/help"));
+        }
+    }
+    /** Names the landmark the player looks at, however far off, or else the one around them, or else the nearest. */
+    private void whatIsThat(Session s) {
+        double yaw = Math.toRadians(s.yaw), pitch = Math.toRadians(s.pitch), dx = Math.sin(yaw) * Math.cos(pitch), dy = -Math.sin(pitch), dz = -Math.cos(yaw) * Math.cos(pitch); Landmark m = null;
+        for (double d = 0; d < 280 && m == null; d += .5) {
+            int x = (int) Math.floor(s.x + dx * d), y = (int) Math.floor(s.y + Rules.EYE + dy * d), z = (int) Math.floor(s.z + dz * d); Block b = world.get(x, y, z);
+            if (b == Block.AIR || b == Block.WATER) continue;
+            m = terrain.at(x, y, z); break;
+        }
+        int px = (int) Math.floor(s.x), pz = (int) Math.floor(s.z);
+        if (m == null) m = terrain.at(px, (int) s.y, pz);
+        if (m != null) { note(s, "That is " + title(m)); return; }
+        Landmark best = null; double near = 1e9;
+        for (Landmark.Kind k : Landmark.Kind.values()) { Landmark q = terrain.find(k.name(), px, pz); if (q != null && Math.hypot(q.x() - px, q.z() - pz) < near) { best = q; near = Math.hypot(q.x() - px, q.z() - pz); } }
+        if (best == null) { note(s, "No structure here."); return; }
+        String[] way = {"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"};
+        note(s, "No structure here. The nearest is " + title(best) + ", " + Math.round(near) + " blocks " + way[Math.floorMod((int) Math.round(Math.atan2(best.x() - px, pz - best.z()) / (Math.PI / 4)), 8)] + ".");
+    }
+    private static String title(Landmark m) { String n = m.kind().name().toLowerCase(Locale.ROOT).replace('_', ' '); return ("aeiou".indexOf(n.charAt(0)) >= 0 ? "an " : "a ") + n; }
+
+    private void move(Session s, String place, double x, double y, double z) {
+        if (!(Math.abs(x) < 1e6 && Math.abs(z) < 1e6 && Math.abs(y) < 1000)) { note(s, "That is too far away."); return; }
+        s.x = x; s.y = y; s.z = z; s.link.send(new ToClient.Teleport(place, x, y, z, s.yaw, s.pitch));
+    }
+
+    private Drop drop(int item, int count, double x, double y, double z) {
+        Drop d = new Drop(nextId(), item, count); d.body.x = x; d.body.y = y; d.body.z = z;
+        d.body.vx = random.nextDouble() - .5; d.body.vy = 1.5; d.body.vz = random.nextDouble() - .5;
+        if (item != 0 && count > 0) drops.add(d);
+        return d;
+    }
+    private void lose(Drop d) { drops.remove(d); broadcast(d.body, new ToClient.DropGone(d.id)); }
+    /** Uses up one of a pile. */
+    private void useOne(Drop d) { if (--d.count <= 0) lose(d); else show(d); }
+    private void show(Drop d) { broadcast(d.body, new ToClient.Drop(d.id, d.item, d.count, d.body.x, d.body.y, d.body.z)); }
+    private void showBag(Session s) { s.link.send(new ToClient.Bag(s.bag.keySet().stream().mapToInt(i -> i).toArray(), s.bag.values().stream().mapToInt(i -> i).toArray())); }
+    private void sendChest(Session s, boolean open) {
+        Chest c = chests.get(s.chest); if (c == null) return; long k = s.chest;
+        s.link.send(new ToClient.Chest((int) (k >> 38), (int) (k << 52 >> 52), (int) (k << 26 >> 38), c.items.keySet().stream().mapToInt(i -> i).toArray(), c.items.values().stream().mapToInt(i -> i).toArray(), open));
+    }
+    private void showChest(long key) { for (Session s : sessions) if (s.chest != null && s.chest == key) sendChest(s, false); }
+    private boolean take(Session s, int item) {
+        int n = s.bag.getOrDefault(item, 0); if (n == 0) return false;
+        if (n == 1) s.bag.remove(item); else s.bag.put(item, n - 1);
+        showBag(s); return true;
+    }
+    /** Pushes a crafter's item out of its front. */
+    private void spill(Gears.Part p) { if (p.item == 0 || p.kind != Block.CRAFTER) return; out(p, p.item, 1); p.item = 0; }
+    private void out(Gears.Part p, int item, int count) {
+        int nx = p.axis == 0 ? 1 : 0, nz = 1 - nx, side = world.get(p.x + nx, p.y, p.z + nz).solid() ? -1 : 1;
+        Drop d = drop(item, count, p.x + .5 + nx * side * .8, p.y + .35, p.z + .5 + nz * side * .8); d.body.vx = nx * side * 1.5; d.body.vz = nz * side * 1.5;
+    }
+
+    private void tickDrops() {
+        double dt = 1.0 / Rules.TICKS_PER_SECOND;
+        for (Drop d : List.copyOf(drops)) {
+            if (d.count <= 0) continue; // merged into another pile earlier in this tick
+            Body b = d.body; int x = (int) Math.floor(b.x), y = (int) Math.floor(b.y + .1), z = (int) Math.floor(b.z);
+            if (world.chunkAt(x, z) == null) continue;
+            if (++d.age > Drop.LIFE || b.y < -20) { lose(d); continue; }
+            Block in = world.get(x, y, z);
+            if (in.fluid() == Block.LAVA) { lose(d); continue; }
+            if (in.liquid()) { double[] c = Fluids.current(world, x, y, z); b.vx += c[0] * .45; b.vz += c[1] * .45; }
+            Gears.Part belt = b.onGround ? gears.get(x, y - 1, z) : null; boolean carried = belt != null && belt.kind == Block.BELT;
+            if (carried && belt.speed != 0) {
+                double v = Rules.beltSpeed(belt.speed), mid = belt.axis == 0 ? z + .5 - b.z : x + .5 - b.x; Gears.Part press = gears.get(x, y + 1, z);
+                // A working press holds what it can stamp until it is done.
+                if (press != null && press.kind == Block.PRESS && press.speed != 0 && Items.press(d.item) != 0 && Math.abs(mid) < .15) v = 0;
+                if (belt.axis == 0) { b.vz = v; b.vx = (x + .5 - b.x) * 4; } else { b.vx = -v; b.vz = (z + .5 - b.z) * 4; }
+            }
+            if (carried) d.age--; // goods in transit do not rot
+            double ox = b.x, oy = b.y, oz = b.z;
+            b.vy = in.liquid() ? Math.min(1.2, b.vy + 6 * dt) : Math.max(-30, b.vy - Rules.GRAVITY * dt);
+            b.move(world, dt);
+            double drag = b.onGround ? .55 : in.liquid() ? .85 : .98; b.vx *= drag; b.vz *= drag;
+            if (Math.abs(b.x - ox) + Math.abs(b.y - oy) + Math.abs(b.z - oz) > .001 || (ticks + d.id) % Rules.TICKS_PER_SECOND == 0 || d.age == 1) show(d);
+            // Lying on a block with lava right under it is as good as a furnace.
+            int hot = Items.smelt(d.item);
+            if (hot != 0 && b.onGround && world.get(x, y - 1, z).opaque() && world.get(x, y - 2, z).fluid() == Block.LAVA) { if (++d.heat >= 5 * Rules.TICKS_PER_SECOND) { d.heat = 0; drop(hot, 1, b.x, b.y + .1, b.z); useOne(d); } }
+            else d.heat = 0;
+            if (d.count > 0 && (ticks + d.id) % 10 == 0) for (Drop o : List.copyOf(drops)) if (o != d && o.item == d.item && o.count > 0 && o.count + d.count <= 64 && near(o.body, b.x, b.y, b.z, .7)) {
+                d.count += o.count; o.count = 0; d.wait = Math.max(d.wait, o.wait); lose(o); show(d);
+            }
+            if (d.count <= 0 || --d.wait > 0 || carried) continue;
+            for (Session s : sessions) if (s.name != null && near(b, s.x, s.y + .7, s.z, 1.3)) { s.bag.merge(d.item, d.count, Integer::sum); showBag(s); lose(d); break; }
+        }
+        while (drops.size() > 800) lose(drops.getFirst());
+    }
+    private static boolean near(Body b, double x, double y, double z, double r) { return sq(b.x - x) + sq(b.y - y) + sq(b.z - z) < r * r; }
+    private Drop lying(int x, int y, int z, java.util.function.Predicate<Drop> which) {
+        for (Drop d : drops) if (Math.floor(d.body.x) == x && Math.floor(d.body.y + .1) == y && Math.floor(d.body.z) == z && which.test(d)) return d;
+        return null;
+    }
+
+    private void tickMachines() {
+        Set<Gears.Part> checked = new HashSet<>();
+        for (Gears.Part p : List.copyOf(gears.all())) switch (p.kind) {
+            case PRESS -> {
+                if (p.work == 0) { if (p.speed == 0 || lying(p.x, p.y - 1, p.z, d -> d.body.onGround && Items.press(d.item) != 0) == null) continue; work(p); }
+                boolean before = p.work < .5f; p.work += Rules.workRate(p.speed);
+                if (before && p.work >= .5f) {
+                    Drop d = lying(p.x, p.y - 1, p.z, q -> Items.press(q.item) != 0);
+                    if (d != null) { Drop made = drop(Items.press(d.item), 1, p.x + .5, d.body.y + .02, p.z + .5); made.body.vx = made.body.vz = 0; useOne(d); }
+                }
+                if (p.work >= 1) p.work = 0;
+            }
+            case CRUSHING_WHEEL -> {
+                Gears.Part q = gears.pairOf(p); if (q == null) continue;
+                int x = (p.x + q.x) / 2, z = (p.z + q.z) / 2; if (world.get(x, p.y, z).solid()) continue;
+                Drop d = lying(x, p.y, z, o -> Items.crush(o.item) != null); if (d == null) continue;
+                d.body.x = x + .5; d.body.z = z + .5; d.body.y = p.y + .4; d.body.vx = d.body.vy = d.body.vz = 0; d.wait = 5;
+                if ((d.ground += Math.min(Math.abs(p.speed), Math.abs(q.speed))) < 32 * 30) continue;
+                d.ground = 0; Items.Result r = Items.crush(d.item); int n = r.count() - (random.nextDouble() < r.chance() ? 0 : 1);
+                Drop made = drop(r.item(), n, x + .5, p.y - .4, z + .5); made.body.vy = -2; useOne(d);
+            }
+            case CRAFTER -> {
+                if (p.work == 0 && ticks % 5 != 0 || !checked.add(p)) continue;
+                List<Gears.Part> grid = gears.grid(p); checked.addAll(grid);
+                Items.Result r = Gears.ready(grid);
+                if (r == null || p.speed == 0) { for (Gears.Part g : grid) g.work = 0; continue; }
+                float next = p.work + Rules.workRate(p.speed);
+                if (p.work == 0) for (Gears.Part g : grid) work(g);
+                for (Gears.Part g : grid) g.work = next;
+                if (next < 1) continue;
+                Gears.Part low = p; for (Gears.Part g : grid) { g.work = 0; g.item = 0; gears.changed.add(g); if (g.y < low.y) low = g; }
+                out(low, r.item(), r.count());
+            }
+            case FUNNEL_IN -> { if ((ticks + p.x + p.z) % 4 == 0) fill(p); }
+            case FUNNEL_OUT -> { if ((ticks + p.x + p.z) % 8 == 0) empty(p); }
+            default -> { }
+        }
+    }
+    /** Puts what lies against the funnel into its chest or crafter. */
+    private void fill(Gears.Part p) {
+        int f = Funnels.faces(world, p.x, p.y, p.z, p.kind); if (f < 0) return; int[] s = Funnels.SIDES[f];
+        for (Drop d : List.copyOf(drops)) {
+            if (d.count <= 0 || p.item != 0 && d.item != p.item || !near(d.body, p.x + .5, p.y + .35, p.z + .5, 1.05)) continue;
+            int n = store(p.x + s[0], p.y + s[1], p.z + s[2], d.item, d.count); if (n == 0) continue;
+            d.count -= n; if (d.count <= 0) lose(d); else show(d);
+            return;
+        }
+    }
+    /** Returns how many the chest or crafter there took. */
+    private int store(int x, int y, int z, int item, int count) {
+        Chest c = chests.get(Gears.key(x, y, z)); if (c != null) { int n = c.put(item, count); if (n > 0) showChest(Gears.key(x, y, z)); return n; }
+        Gears.Part q = gears.get(x, y, z); if (q == null || q.kind != Block.CRAFTER || q.item != 0 || q.work != 0) return 0;
+        q.item = item; gears.changed.add(q); return 1;
+    }
+    /** Takes one thing out of the chest and pushes it out of the other end. */
+    private void empty(Gears.Part p) {
+        int f = Funnels.faces(world, p.x, p.y, p.z, p.kind); if (f < 0) return; int[] s = Funnels.SIDES[f], o = Funnels.SIDES[f ^ 1];
+        long key = Gears.key(p.x + s[0], p.y + s[1], p.z + s[2]); Chest c = chests.get(key); if (c == null || c.items.isEmpty()) return;
+        int item = p.item != 0 ? p.item : c.items.keySet().iterator().next(); if (!c.items.containsKey(item)) return;
+        int x = p.x + o[0], y = p.y + o[1], z = p.z + o[2];
+        if (world.get(x, y, z).solid()) { if (store(x, y, z, item, 1) == 0) return; }
+        else {
+            if (lying(x, y, z, d -> d.count >= 16) != null) return; // it backs up
+            Drop d = drop(item, 1, p.x + .5 + o[0] * .75, p.y + .35 + o[1] * .7, p.z + .5 + o[2] * .75); d.body.vx = o[0]; d.body.vy = 0; d.body.vz = o[2]; d.wait = 20;
+        }
+        c.take(item, 1); showChest(key);
+    }
+    private void work(Gears.Part p) { long key = Chunk.key(p.x >> 4, p.z >> 4); for (Session s : sessions) if (s.known.contains(key)) s.link.send(new ToClient.Work(p.x, p.y, p.z)); }
+
+    /** Puts the player in the air south of the place, looking at it. */
+    private boolean visit(Session s, String place) throws IOException {
+        Landmark m = terrain.find(place, (int) s.x, (int) s.z);
+        if (m == null) return false;
+        int x = m.x(), z = m.z() + (m.kind() == null ? 0 : m.kind().radius + 26), y = Math.max(Math.max(terrain.height(x, z), m.ground()), Terrain.SEA) + 18;
+        load(x >> 4, z >> 4);
+        while (y < Chunk.HEIGHT && (world.get(x, y, z) != Block.AIR || world.get(x, y + 1, z) != Block.AIR)) y++;
+        s.x = x + .5; s.y = y; s.z = z + .5; s.yaw = 0; s.pitch = 12;
+        s.link.send(new ToClient.Teleport(place, s.x, s.y, s.z, s.yaw, s.pitch));
+        return true;
+    }
+
+    /** Tells a client what is really there after refusing its request. */
+    private void correct(Session s, int x, int y, int z) {
+        if (y >= 0 && y < Chunk.HEIGHT && world.chunkAt(x, z) != null) s.link.send(new ToClient.BlockSet(x, y, z, world.get(x, y, z).id()));
+    }
+
+    private boolean inReach(Session s, int x, int y, int z) {
+        double dx = x + .5 - s.x, dy = y + .5 - s.y - Rules.EYE, dz = z + .5 - s.z, r = Rules.REACH + 1.5;
+        return y >= 0 && y < Chunk.HEIGHT && dx * dx + dy * dy + dz * dz <= r * r;
+    }
+
+    private boolean occupied(int x, int y, int z) {
+        Body b = new Body(Rules.PLAYER_WIDTH - .02, Rules.PLAYER_HEIGHT);
+        for (Session s : sessions) if (s.name != null) { b.x = s.x; b.y = s.y + .01; b.z = s.z; if (b.overlaps(x, y, z)) return true; }
+        return false;
+    }
+
+    private void set(int x, int y, int z, Block b) {
+        Block before = world.get(x, y, z);
+        if (!world.set(x, y, z, b)) return;
+        if (b == Block.CHEST) chests.putIfAbsent(Gears.key(x, y, z), new Chest());
+        if (before == Block.CHEST) { Chest c = chests.remove(Gears.key(x, y, z)); if (c != null) c.items.forEach((item, n) -> { for (int left = n; left > 0; left -= 64) drop(item, Math.min(64, left), x + .5, y + .4, z + .5); }); }
+        if (before.machine()) { Gears.Part p = gears.get(x, y, z); if (p != null) spill(p); gears.remove(x, y, z); }
+        if (before.fluid() != b.fluid() && (before.fluid() == Block.WATER || b.fluid() == Block.WATER)) for (int dy = -1; dy <= 1; dy++) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
+            Gears.Part p = gears.get(x + dx, y + dy, z + dz);
+            if (p != null && p.kind == Block.WATER_WHEEL) gears.drive(p, Gears.flow(world, p.x, p.y, p.z, p.axis));
+        }
+        long key = Chunk.key(x >> 4, z >> 4);
+        unsaved.add(key);
+        for (Session s : sessions) if (s.known.contains(key)) s.link.send(new ToClient.BlockSet(x, y, z, b.id()));
+        if (y + 1 < Chunk.HEIGHT && !world.get(x, y + 1, z).standsOn(b)) set(x, y + 1, z, Block.AIR);
+        fluids.touched(x, y, z);
+    }
+    /** A liquid takes a cell; plants in the way float off, sand above comes down. */
+    private void pour(int x, int y, int z, Block b) {
+        Block was = world.get(x, y, z);
+        if (was.target()) drop(Items.dugUp(was), 1, x + .5, y + .3, z + .5);
+        set(x, y, z, b);
+    }
+
+    /** Drops loose blocks in one column, starting from a spot that just changed. */
+    private void settle(int x, int y, int z) {
+        for (int at = Math.max(1, y); at < Chunk.HEIGHT; at++) {
+            Block b = world.get(x, at, z);
+            if (!b.falls()) { if (at > y && !b.replaceable()) return; continue; }
+            int to = at;
+            while (to > 0 && world.get(x, to - 1, z).replaceable()) to--;
+            if (to != at) { set(x, at, z, Block.AIR); set(x, to, z, b); }
+        }
+    }
+
+    private void light(int x, int y, int z, int fuse) { set(x, y, z, Block.AIR); LitTnt t = new LitTnt(nextId(), x, y, z, fuse); lit.add(t); settle(x, y, z); }
+    private synchronized int nextId() { return nextId++; }
+
+    private void tickTnt() {
+        double dt = 1.0 / Rules.TICKS_PER_SECOND;
+        for (LitTnt t : List.copyOf(lit)) {
+            t.body.vy -= Rules.GRAVITY * dt;
+            t.body.move(world, dt);
+            if (t.body.onGround) { t.body.vx *= .6; t.body.vz *= .6; }
+            if (--t.fuse <= 0) { lit.remove(t); explode(t); }
+            else broadcast(t.body, new ToClient.Tnt(t.id, t.body.x, t.body.y, t.body.z, t.fuse));
+        }
+    }
+
+    private void explode(LitTnt t) {
+        double cx = t.body.x, cy = t.body.y + .5, cz = t.body.z;
+        int r = (int) Math.ceil(Rules.TNT_POWER);
+        broadcast(t.body, new ToClient.Explosion(t.id, cx, cy, cz, Rules.TNT_POWER));
+        int bx = (int) Math.floor(cx), by = (int) Math.floor(cy), bz = (int) Math.floor(cz);
+        for (int y = by - r; y <= by + r; y++) for (int z = bz - r; z <= bz + r; z++) for (int x = bx - r; x <= bx + r; x++) {
+            Block b = world.get(x, y, z);
+            if (!b.breakable()) continue;
+            double d = Math.sqrt(sq(x + .5 - cx) + sq(y + .5 - cy) + sq(z + .5 - cz));
+            if (d > Rules.TNT_POWER - b.resistance * .28 - random.nextDouble() * .9) continue;
+            if (b == Block.TNT) light(x, y, z, CHAIN_FUSE + random.nextInt(CHAIN_FUSE)); else set(x, y, z, Block.AIR);
+        }
+        for (int z = bz - r; z <= bz + r; z++) for (int x = bx - r; x <= bx + r; x++) settle(x, by - r, z);
+        for (LitTnt o : lit) {
+            double dx = o.body.x - cx, dy = o.body.y + .5 - cy, dz = o.body.z - cz, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (d < .01 || d > 2 * Rules.TNT_POWER) continue;
+            double push = 9 * (1 - d / (2 * Rules.TNT_POWER)) / d;
+            o.body.vx += dx * push; o.body.vy += dy * push + 3; o.body.vz += dz * push;
+        }
+    }
+
+    private static double sq(double v) { return v * v; }
+
+    private void broadcast(Body at, ToClient m) {
+        long key = Chunk.key((int) Math.floor(at.x) >> 4, (int) Math.floor(at.z) >> 4);
+        for (Session s : sessions) if (s.known.contains(key)) s.link.send(m);
+    }
+
+    /** Sends nearby chunks nearest first, within a time budget, and forgets the ones left behind. */
+    private void streamChunks() throws IOException {
+        long deadline = System.nanoTime() + CHUNK_BUDGET_NANOS;
+        for (Session s : sessions) {
+            if (s.name == null) continue;
+            int px = (int) Math.floor(s.x) >> 4, pz = (int) Math.floor(s.z) >> 4, r = s.view + 1; // one extra ring: the client needs neighbours to draw edges
+            s.known.removeIf(k -> {
+                boolean far = Math.max(Math.abs(Chunk.keyX(k) - px), Math.abs(Chunk.keyZ(k) - pz)) > r + 1;
+                if (far) s.link.send(new ToClient.ChunkGone(Chunk.keyX(k), Chunk.keyZ(k)));
+                return far;
+            });
+            if (s.known.size() >= (2 * r + 3) * (2 * r + 3)) continue;
+            for (int ring = 0; ring <= r; ring++) for (int dz = -ring; dz <= ring; dz++) for (int dx = -ring; dx <= ring; dx += Math.abs(dz) == ring || ring == 0 ? 1 : 2 * ring) {
+                if (s.known.contains(Chunk.key(px + dx, pz + dz))) continue;
+                if (System.nanoTime() > deadline) return;
+                Chunk c = load(px + dx, pz + dz);
+                s.known.add(Chunk.key(c.cx, c.cz));
+                s.link.send(new ToClient.ChunkData(c.cx, c.cz, c.blocks.clone(), c.biomes));
+                for (Gears.Part p : gears.all()) if (p.x >> 4 == c.cx && p.z >> 4 == c.cz) s.link.send(new ToClient.Machine(p.x, p.y, p.z, (byte) p.axis, p.speed, p.item));
+            }
+        }
+        if (ticks % 100 == 0) world.chunks.keySet().removeIf(k -> !unsaved.contains(k) && sessions.stream().noneMatch(s -> s.known.contains(k)));
+    }
+
+    private Chunk load(int cx, int cz) throws IOException {
+        Chunk c = world.chunk(cx, cz);
+        if (c == null) { c = storage.loadChunk(cx, cz); if (c == null) c = terrain.generate(cx, cz); world.put(c); }
+        return c;
+    }
+
+    /** The nearest dry, open, grassy spot to the origin. */
+    private double[] spawn() throws IOException {
+        for (int r = 0; r < 4000; r += 8) for (int i = 0; i < Math.max(1, r / 2); i++) {
+            double a = 2 * Math.PI * i / Math.max(1, r / 2);
+            int x = (int) (r * Math.cos(a)), z = (int) (r * Math.sin(a)), h = terrain.height(x, z);
+            if (h < Terrain.SEA + 3) continue;
+            load(x >> 4, z >> 4);
+            if (world.get(x, h, z) == Block.GRASS && world.get(x, h + 1, z) == Block.AIR && world.get(x, h + 2, z) == Block.AIR) return new double[]{x + .5, h + 1, z + .5, 0, 0};
+        }
+        return new double[]{.5, Chunk.HEIGHT, .5, 0, 0};
+    }
+
+    private void save() throws IOException {
+        for (Iterator<Long> it = unsaved.iterator(); it.hasNext(); ) {
+            long k = it.next(); storage.saveChunk(world.chunk(Chunk.keyX(k), Chunk.keyZ(k))); it.remove();
+        }
+        storage.saveMachines(gears, drops, chests);
+        for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.x, s.y, s.z, s.yaw, s.pitch);
+    }
+
+    World world() { return world; }
+    List<Drop> drops() { return drops; }
+}

@@ -1,0 +1,116 @@
+package jaffa.client;
+
+import jaffa.core.*;
+import java.util.*;
+import java.util.concurrent.*;
+
+/** The client's copy of the world, built only from server messages, plus the queue of chunks that need new triangles. */
+final class ClientWorld implements AutoCloseable {
+    record Built(long key, int version, Mesher.Mesh mesh) {}
+    static final class Machine {
+        final Block kind; final int axis; final float speed; final int item;
+        /** Progress through a press or crafter cycle; 0 when idle. */
+        float work;
+        Machine(Block kind, int axis, float speed, int item) { this.kind = kind; this.axis = axis; this.speed = speed; this.item = item; }
+    }
+    static final class Pile { int item, count; double x, y, z, px, py, pz, age, seen; }
+    static final class Tnt { double x, y, z, px, py, pz; int fuse; double age; }
+
+    final World world = new World();
+    /** Chunks whose look from above may have changed. */
+    final Set<Long> mapDirty = new HashSet<>();
+    final List<ToClient.Chest> chests = new ArrayList<>();
+    final List<String> notes = new ArrayList<>();
+    /** Machines by chunk, then by block index. */
+    final Map<Long, Map<Integer, Machine>> machines = new HashMap<>();
+    final Map<Integer, Pile> piles = new HashMap<>();
+    /** Item numbers and how many, in the order they were first picked up. */
+    int[] bagItems = {}, bagCounts = {}; boolean bagChanged;
+    final Map<Integer, Tnt> tnt = new HashMap<>();
+    final Queue<Built> built = new ConcurrentLinkedQueue<>();
+    final List<Long> gone = new ArrayList<>();
+    final List<ToClient.Explosion> explosions = new ArrayList<>();
+    ToClient.Welcome welcome;
+    /** Set when the server moved us; cleared once done. */
+    ToClient.Teleport teleport;
+    private final Set<Long> dirty = new LinkedHashSet<>();
+    private final Map<Long, Integer> versions = new HashMap<>();
+    private final int workers = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() - 2));
+    private final ThreadPoolExecutor pool = new ThreadPoolExecutor(workers, workers, 0, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), r -> { Thread t = new Thread(r, "mesher"); t.setDaemon(true); return t; });
+    private volatile Throwable failure;
+
+    void receive(Link<ToClient, ToServer> link) {
+        for (ToClient m; (m = link.poll()) != null; ) switch (m) {
+            case ToClient.Welcome w -> welcome = w;
+            case ToClient.ChunkData c -> { world.put(new Chunk(c.cx(), c.cz(), c.blocks(), c.biomes())); machines.remove(Chunk.key(c.cx(), c.cz())); mapDirty.add(Chunk.key(c.cx(), c.cz())); touch(c.cx(), c.cz()); }
+            case ToClient.Teleport t -> teleport = t;
+            case ToClient.ChunkGone g -> { long k = Chunk.key(g.cx(), g.cz()); world.chunks.remove(k); machines.remove(k); dirty.remove(k); versions.merge(k, 1, Integer::sum); gone.add(k); }
+            case ToClient.BlockSet b -> set(b.x(), b.y(), b.z(), Block.of(b.block()));
+            case ToClient.Machine m2 -> { Block b = world.get(m2.x(), m2.y(), m2.z()); if (b.machine()) { Machine was = machine(m2.x(), m2.y(), m2.z()), now = new Machine(b, m2.axis(), m2.speed(), m2.item()); if (was != null && (b != Block.CRAFTER || m2.item() != 0)) now.work = was.work; place(m2.x(), m2.y(), m2.z(), now); } }
+            case ToClient.Work w -> { Machine q = machine(w.x(), w.y(), w.z()); if (q != null) q.work = 1e-4f; }
+            case ToClient.Bag b -> { bagItems = b.items(); bagCounts = b.counts(); bagChanged = true; }
+            case ToClient.Chest c -> chests.add(c);
+            case ToClient.Note n -> notes.add(n.text());
+            case ToClient.DropGone d -> piles.remove(d.id());
+            case ToClient.Drop d -> {
+                Pile p = piles.get(d.id());
+                if (p == null) { p = new Pile(); p.x = d.x(); p.y = d.y(); p.z = d.z(); piles.put(d.id(), p); }
+                p.px = p.x; p.py = p.y; p.pz = p.z; p.x = d.x(); p.y = d.y(); p.z = d.z(); p.item = d.item(); p.count = d.count(); p.age = 0;
+            }
+            case ToClient.Explosion e -> { tnt.remove(e.tntId()); explosions.add(e); }
+            case ToClient.Tnt t -> {
+                Tnt o = tnt.get(t.id());
+                if (o == null) { o = new Tnt(); o.x = t.x(); o.y = t.y(); o.z = t.z(); tnt.put(t.id(), o); }
+                o.px = o.x; o.py = o.y; o.pz = o.z; o.x = t.x(); o.y = t.y(); o.z = t.z(); o.fuse = t.fuse(); o.age = 0;
+            }
+        }
+    }
+
+    /** Also used to show the player's own edits at once; the server corrects us if it disagrees. */
+    void set(int x, int y, int z, Block b) {
+        if (!world.set(x, y, z, b)) return;
+        touch(x >> 4, z >> 4); mapDirty.add(Chunk.key(x >> 4, z >> 4));
+        var here = machines.get(Chunk.key(x >> 4, z >> 4)); if (here != null) here.remove(Chunk.index(x & 15, y, z & 15));
+    }
+    void place(int x, int y, int z, Machine m) { machines.computeIfAbsent(Chunk.key(x >> 4, z >> 4), k -> new HashMap<>()).put(Chunk.index(x & 15, y, z & 15), m); }
+    Machine machine(int x, int y, int z) { var here = machines.get(Chunk.key(x >> 4, z >> 4)); return here == null ? null : here.get(Chunk.index(x & 15, y, z & 15)); }
+
+    /** Light travels up to 15 blocks, so neighbours change too. */
+    private void touch(int cx, int cz) {
+        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) dirty.add(Chunk.key(cx + dx, cz + dz));
+    }
+
+    /** Hands the nearest waiting chunks to the workers. The rest wait, so nearby edits never queue behind far terrain. */
+    void schedule(double x, double z) {
+        if (failure != null) throw new IllegalStateException("meshing failed", failure);
+        int room = workers * 3 - pool.getQueue().size();
+        if (room <= 0 || dirty.isEmpty()) return;
+        int px = (int) Math.floor(x) >> 4, pz = (int) Math.floor(z) >> 4;
+        List<Long> next = new ArrayList<>(dirty);
+        next.sort(Comparator.comparingInt(k -> { int dx = Chunk.keyX(k) - px, dz = Chunk.keyZ(k) - pz; return dx * dx + dz * dz; }));
+        for (long k : next) {
+            byte[][] around = around(k), biomes = new byte[9][];
+            if (around == null) { if (world.chunks.get(k) == null) dirty.remove(k); continue; }
+            for (int i = 0; i < 9; i++) biomes[i] = world.chunk(Chunk.keyX(k) + i % 3 - 1, Chunk.keyZ(k) + i / 3 - 1).biomes;
+            dirty.remove(k);
+            int version = versions.merge(k, 1, Integer::sum);
+            pool.execute(() -> { try { built.add(new Built(k, version, Mesher.build(around, biomes))); } catch (Throwable t) { failure = t; } });
+            if (--room <= 0) return;
+        }
+    }
+
+    private byte[][] around(long key) {
+        byte[][] a = new byte[9][];
+        for (int i = 0; i < 9; i++) {
+            Chunk c = world.chunk(Chunk.keyX(key) + i % 3 - 1, Chunk.keyZ(key) + i / 3 - 1);
+            if (c == null) return null;
+            a[i] = c.blocks;
+        }
+        for (int i = 0; i < 9; i++) a[i] = a[i].clone(); // workers must not see later edits half-done
+        return a;
+    }
+
+    boolean current(Built b) { return versions.getOrDefault(b.key, 0) == b.version; }
+    boolean settled() { return built.isEmpty() && pool.getActiveCount() == 0 && pool.getQueue().isEmpty(); }
+    @Override public void close() { pool.shutdownNow(); }
+}

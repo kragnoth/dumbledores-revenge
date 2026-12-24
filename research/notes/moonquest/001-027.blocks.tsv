@@ -1,0 +1,47 @@
+block	mod	first_seen_ep	evidence	palette_hex	description	confidence
+Red Rock Cobblestone	Biomes O'Plenty	003	frames/moonquest/003/K9WwVZWKfEA-850.png	#914927,#6b2f10,#a1603e	"Baked bean" block: rounded orange lumps in dark brown mortar; redder after ep 9 (009/HiE0e6t8BCE-840.png)	seen
+Red Rock	Biomes O'Plenty	013	frames/moonquest/013/i05CWhDx1tk-285.png	#39110b,#3b130d	Smooth rust-red Mesa rock	seen
+Blue Slimedirt	Tinkers' Construct	018	frames/moonquest/019/LbSL3hzs99s-235.png	#017777,#027e7d,#006e6f	Glossy teal, faint wave shading; label shown on screen	seen
+Slimy grass	Tinkers' Construct	012	frames/moonquest/012/2ZSEDlAcSHQ-870.png	#4cd965,#34ce7d	Lime top with drip edge over teal sides	seen
+Slime tall grass	Tinkers' Construct	012	frames/moonquest/012/2ZSEDlAcSHQ-1010.png	-	Spiky cyan tuft	seen
+Congealed Green Slime	Tinkers' Construct	012	frames/moonquest/012/2ZSEDlAcSHQ-930.png	-	Pale translucent green cube; said to be bouncy and to break into slime balls	seen
+Blue slime pool	Tinkers' Construct	015	frames/moonquest/015/Nj-qvQrr8yk-200.png	#00b7c1,#06c2cd	Bright cyan fluid with soft marbling	seen
+Seared Bricks	Tinkers' Construct	009	frames/moonquest/009/HiE0e6t8BCE-990.png	-	Near-black brown brick, pale bevel, deep mortar; 4 seared brick items make one	seen
+Smeltery Controller, Tank, Drain, Faucet	Tinkers' Construct	007	frames/moonquest/007/quh0urSN84Q-750.png	-	Seared-brick family: controller with face, tank with windows, drain with hole facing out, small spout	seen
+Molten iron	Tinkers' Construct	009	frames/moonquest/009/HiE0e6t8BCE-990.png	#7d1715,#5c0706,#430504	Crimson with bright red and white flecks, animated; hurts to touch. Identity as iron is from dialogue	seen
+Molten aluminium	Tinkers' Construct	024	11:30	-	Pink melt	said
+Part Builder and Pattern Chest	Tinkers' Construct	006	frames/moonquest/006/bve5GjGtvOw-390.png	-	Pattern + material gives tool part; adjoining chest shares its slots	seen
+Tool Forge	Tinkers' Construct	021	frames/moonquest/021/8Wa5ha_MwlM-820.png	-	Riveted grey metal table with thick legs (identified by look and dialogue)	inferred
+Crystal	Mystcraft	022	frames/moonquest/022/0p7lV7DNaHY-800.png	#43617a,#3d576d,#5d7183	Steel-blue with white branching bevel lines; builds fixed portals	seen
+Descriptive / Linking Book	Mystcraft	022	frames/moonquest/027/buOXg4HMOHc-600.png	-	Open cream book, right page holds a preview window; click it to travel	seen
+Ink Mixer, Book Binder	Mystcraft	021	ep21 11:30; ep22 06:00	-	Mixer holds black ink pool that treats paper into link panels; binder joins pages into a book	said
+Hardened Clay (plain, orange, red)	Vanilla	022	frames/moonquest/024/BOQxByrCj1E-120.png	#472d21,#8c4c22,#7c3d2e	Nearly flat matt blocks, faint grain	seen
+Rippled sand	Vanilla (texture pack)	005	frames/moonquest/014/6TVfYqDfwlo-110.png	#e3be89,#eccb9b	Wide S-curve ripples in two creams	seen
+Quicksand	Biomes O'Plenty	005	frames/moonquest/005/S_85lnLAkAI-1060.png	#d5bd7f,#b49661	Pixel-dithered tan, no ripples	seen
+Liquid poison	Biomes O'Plenty	005	frames/moonquest/005/S_85lnLAkAI-570.png	-	Bucket shows purple fluid; name said	seen
+Oil	BuildCraft	014	frames/moonquest/014/6TVfYqDfwlo-415.png	#14181f	Opaque black fluid, blinds inside	seen
+Hardened Ice	Biomes O'Plenty	015	frames/moonquest/015/Nj-qvQrr8yk-60.png	#313f6a,#34416b	Smooth lavender-blue, opaque	seen
+Ice	Vanilla	016	frames/moonquest/016/EDPR6SdVLug-770.png	#698594	Pale blue with dark angular cracks	seen
+Mossy Cobblestone	Vanilla	010	frames/moonquest/010/B2h7-qW5Dsw-480.png	#555346,#4d4b3d	Rounded cobbles, yellow-green moss	seen
+Copper ore	unknown	004	frames/moonquest/004/lwpZ5T2q91E-300.png	-	Orange dashes in blue-grey layered stone	inferred
+Redwood log	Biomes O'Plenty	015	frames/moonquest/015/Nj-qvQrr8yk-790.png	#54291a,#401e12,#693a2a	Deep vertical ridges, red-brown	seen
+Palm log and planks	Biomes O'Plenty	012	frames/moonquest/016/EDPR6SdVLug-830.png; frames/moonquest/012/2ZSEDlAcSHQ-870.png	-	Log in offset ringed segments; planks warm orange-brown with bevelled frame	seen
+Orchard leaves	Biomes O'Plenty	014	frames/moonquest/014/6TVfYqDfwlo-590.png	#29240a,#424437	Large olive-gold leaf shapes, dusk light	seen
+Emerald leaves	Biomes O'Plenty	008	frames/moonquest/008/2_HYCbk8u1Y-250.png	#023c24,#012817	Overlapping big teardrop leaves, deep green	seen
+Tundra leaf mound	Biomes O'Plenty	001	frames/moonquest/001/-R6l_UERq_Q-80.png	#643d2f,#4e291c	Maroon small-leaf block with holes	seen
+Glowing coral	Biomes O'Plenty	014	frames/moonquest/014/6TVfYqDfwlo-30.png	-	Cross-plane plants in violet, pink, orange, pale-cyan loops; appear self-lit	seen
+Giant flower petals and stem	Biomes O'Plenty	015	frames/moonquest/015/Nj-qvQrr8yk-525.png	#840c0e,#68542c	Red or yellow petal blocks on green stem; petals said to need silk touch	seen
+Hard red sand/dirt of Lush Desert	Biomes O'Plenty	026	frames/moonquest/026/_z-EqvBCveU-1350.png	#521c0d,#45180a	Flat deep brick red with faint grain	seen
+Purified dirt / holy grass	Biomes O'Plenty	026	frames/moonquest/026/_z-EqvBCveU-1290.png; ep26 23:00	-	Lavender-grey sides, bright flowery mint-green top	seen
+Obsidian	Vanilla	026	ep26 12:30	-	Pillars minable only with obsidian/alumite class tools	said
+Ash	Biomes O'Plenty	026	ep26 09:00	-	Grey layer and piles; makes coal	said
+Osmium ore	Mekanism	009	ep9 02:30	-	Described as blue ore	said
+Tanzanite	unknown	003	ep3 20:00; frames/moonquest/005/S_85lnLAkAI-570.png	-	Purple gem	seen
+Aluminium ore-berry bush	Tinkers' Construct	016	ep16 00:30	-	Dark-cave bush whose berries smelt to aluminium	said
+Furnace (pack texture)	Vanilla	005	frames/moonquest/005/S_85lnLAkAI-740.png	-	Pale stone arch mouth, wooden top panel, orange fire	seen
+Chest (pack texture)	Vanilla	003	frames/moonquest/003/K9WwVZWKfEA-910.png	-	Dark diagonal planks, grey riveted iron bands, red lining	seen
+Crafting Table (pack texture)	Vanilla	003	frames/moonquest/003/K9WwVZWKfEA-910.png	-	Crate with cream cloth draped over top	seen
+Wind turbine	Mekanism/Galacticraft family	026	ep26 04:30; ep27 06:00	-	Needs height and open sky; hums with wind sound; cable goes in at the front	said
+Circuit Fabricator	Galacticraft	024	ep24 08:30-13:30	-	Powered machine making wafers from diamond, silicon, redstone	said
+Quarry	BuildCraft	022	ep23 15:30-17:00	-	Clears a marked square from top down to bedrock, items leave by pipe	said
+Airship parts (marker, balloon, seat)	Archimedes' Ships	010	frames/moonquest/012/2ZSEDlAcSHQ-1010.png; frames/moonquest/013/i05CWhDx1tk-285.png	-	Log-like marker is the helm, white cloth balloon, red slatted seats; 4 balloons lift 6 blocks; X up, Z down	seen

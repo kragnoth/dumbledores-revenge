@@ -1,0 +1,57 @@
+feature	category	origin	dimension_or_biome	ep	evidence	description	palette_hex	confidence
+Moon sky	sky	natural	Moon	046	046/Ohxa6osV8-A-790.png	Black at all hours with dense white stars, no clouds or haze; ground still sunlit	#000000,#FFFFFF	seen
+Earth from the Moon	sky	natural	Moon	046	046/Ohxa6osV8-A-215.png	Flat pixel square about 8 cells wide, blue sea, green Americas-like land, pale clouds	#1C4FB3,#4BA020,#92B4CB	seen
+Moon plains	terrain	natural	Moon	050	050/JnKlHtZ4FmE-1100.png	Pale grey one-block contour terraces, broad flats y62-66, low domed hills	#A5A59E,#A0A099,#84847E,#5A5A56	seen
+Moon craters	terrain	natural	Moon	049	049/OTdYoXOxLyU-125.png	Overlapping circular bowls of many sizes with stepped rims	#9F9F98,#5A5A56	seen
+Moon one-block holes	terrain	natural	Moon	049	049/OTdYoXOxLyU-125.png	Single dark shafts scattered over the surface; fall hazard	#13110C	seen
+Moon footprints	ambient	natural	Moon	054	054/qEIBoe_jiog-150.png	Dark square prints in staggered pairs left on turf by players	#A5A59E,#84847E	seen
+Low gravity	physics	natural	Moon	046	ep46 04:30; ep53 09:00	High jumps, slow falls, drops float up; no value given		said
+Long moon day and dark night	sky	natural	Moon	049	ep49 12:00; 045/rewvqQaP88M-625.png	Long cycle; night ground goes indigo-grey; flame torches useless	#292735,#252533	seen
+Fallen meteorite	meteor	natural	Moon	048	048/ozmeJTxSykc-215.png	Single rounded rust-brown block shedding brown cubes; hot then cools; gives raw meteoric iron	#3E2312,#351C0C,#2B160A	seen
+Alien village	structure	generated	Moon	048	048/ozmeJTxSykc-262.png;048/ozmeJTxSykc-345.png	Stepped grey domes of two sizes, slit windows, plank lanes, fenced plots, well	#585A5A,#404242,#4D3318	seen
+Alien sapling farm	structure	generated	Moon	048	048/ozmeJTxSykc-320.png	Sunken soil bed with log-end borders, water channels, tree saplings instead of crops	#54402B,#5795A8,#8C8577	seen
+Alien Villager	mob	natural	Moon	048	048/ozmeJTxSykc-300.png	Passive, 20 hp, tall blue double head, red eyes, brown robe; no trades offered	#567391,#50708B,#4D3933	seen
+Evolved Skeleton	mob	natural	Moon	045	045/rewvqQaP88M-690.png (chat)	Hostile archer, named in death message; look not seen		seen
+Evolved Creeper	mob	natural	Moon	049	ep49 00:30	Hostile, explodes; look not seen		said
+Moon zombie	mob	natural	Moon	049	ep49 01:00	Hostile; dropped a carrot		said
+Moon dungeon shaft	structure	generated	Moon	049	049/OTdYoXOxLyU-465.png;049/OTdYoXOxLyU-505.png	Crater narrowing into deep square shaft to dark brick room; webs, spawner; not entered	#4F4F4B,#323230,#242322,#413D3C	seen
+Earth from orbit	sky	natural	Space	052	052/2XVtO4eZOoE-1190.png	Flat square pixel map below rocket at y355	#081B3E,#243414	seen
+Crescent moon from orbit	sky	natural	Space	052	052/2XVtO4eZOoE-1215.png	Large angular pale-blue crescent in dense starfield	#A9C5F3,#B5D1FC	seen
+Home savanna	biome	natural	Overworld	045	045/rewvqQaP88M-405.png	Brown grass, straw tufts, rust-red shrub mounds, ponds with reeds, sea coast	#685035,#624B39,#493525,#40281F	seen
+Savanna village	structure	generated	Overworld	045	045/rewvqQaP88M-405.png	Plank stepped roofs, cobble bases, gravel lanes, wheat and carrot plots, lamp posts	#797574,#554931	seen
+Jade Cliffs	biome	natural	Overworld	045	045/rewvqQaP88M-405.png;040/whzrT3iv3CI-445.png	Steep emerald leaf-covered cliffs, grey rock bands, multiple thin waterfalls	#0F5B3C,#032F19,#525964	seen
+Turquoise slime trees	plant	unclear	Overworld	045	045/rewvqQaP88M-405.png	Cube-canopied cyan trees on a rise near the village	#027575	seen
+Lone tall teal tree	plant	unclear	Overworld	054	054/qEIBoe_jiog-5.png;049/OTdYoXOxLyU-655.png	Extremely thin tall grey trunk, one flat teal canopy, on an island		seen
+Tropical island	biome	natural	Overworld	040	040/whzrT3iv3CI-700.png;041/6eoE48G6UaA-70.png	Lime terraced grass, vines, dense bushes, red flowers, deep blue sea off beach	#5E8224,#56791C,#202509	seen
+Surface oil pools	liquid	natural	Overworld tropical island	043	ep41 01:00; ep43 04:00	Black oil at surface, bucketable, flammable		said
+Desert temple	structure	generated	Overworld x+700 z+230	043	043/LRi4a99-phw-95.png;043/LRi4a99-phw-125.png	Buried sandstone hall, pillars, alcoves, water column; TNT trap below, chests	#A39F75,#98946B,#8C8456	seen
+Hill hut near spawn	structure	unclear	Overworld	038	ep38 04:00-05:00	House with double doors and torches; crew unsure who or what made it		said
+Rain puddles	weather	natural	Overworld	034	ep34 11:00; 034/MbiMcWNpTNY-1130.png	One-block holes stay full of water after rain	#5795A8	seen
+Quicksand	terrain	natural	Overworld	039	ep39 04:00	Slows and traps, with strain noise		said
+Mutant Skeleton	mob	natural	Overworld	038	038/RX_jM_JOx64-690.png	150 hp giant bow skeleton, leaps, poison volleys, bursts into collectable bones		seen
+Jungle spider	mob	natural	Overworld tropical	040	040/whzrT3iv3CI-700.png	Small dark spider with bluish marks, poisonous (said)		seen
+Hatted mobs	mob	natural	all	041	041/6eoE48G6UaA-135.png; ep29 10:30	Mobs may wear hats; killing unlocks; 9-page hat picker		seen
+Pig-sheep hybrid	mob	natural	Overworld	034	ep34 10:00	Sheep with pig ears and nose from cross-breeding		said
+Meteor over Earth	meteor	natural	Overworld	052	ep52 13:30	Streak in sky, seems to land nearby		said
+Mist-void age	biome	natural	Mystcraft age	028	028/U9B60NHU13Q-160.png	No ground, pale cyan fog, white cloud islands, violet trees	#7CA6B6,#79A3B3,#AACAD3	seen
+Floating mineshaft	structure	generated	Mist-void age	028	028/U9B60NHU13Q-160.png	Vast multi-level plank walkways and posts hanging in open sky, chests	#554931,#3C2F1E	seen
+Age library	structure	generated	Mist-void and other ages	028	ep28 00:00-08:30	Small shelved building, lecterns with pages, chest, webs, skeleton		said
+Snow patch and Origin Valley age	biome	natural	Mystcraft age	029	029/NBZjNFQqz3c-720.png;029/NBZjNFQqz3c-830.png	Snowy conifer clearing in vivid green cube-tree plain; extreme night mob density		seen
+Unstable oil age	biome	natural	Mystcraft age	037	037/tFOgApYo0aU-560.png	Olive islet, violet sea, black oil slicks, floating lilac cubes, dark irises, giant lotus	#777E43,#3B4B96,#141829,#895EA3	seen
+Decay	hazard	generated	Unstable oil age	037	037/tFOgApYo0aU-640.png	Swirl-marked white-grey blocks that spread and consume terrain	#939495,#A8A9AB,#C6C6C9	seen
+Scorching daylight	hazard	natural	Unstable oil age	037	ep37 09:00-10:00	Players ignite under open sky; shade is safe		said
+Tall-wood age	biome	natural	Mystcraft age	038	038/RX_jM_JOx64-125.png;038/RX_jM_JOx64-150.png	Very tall straight trunks, canopies only at top, violet undergrowth, horses		seen
+Ring in the sky	sky	natural	Tall-wood age	038	ep38 01:30-02:00	Striped band arching overhead like a ring world		said
+Rift chasm	terrain	unclear	Tall-wood age	038	ep38 03:30	Jumping into deep hole returned player to Overworld spawn		said
+Snow meteor age	biome	natural	Mystcraft age	038	038/RX_jM_JOx64-1060.png;038/RX_jM_JOx64-1110.png	Flat snow, blowing snow, bluebells, white lotus, bare conifers	#95A7C1,#9DAFC9	seen
+Impact crater	meteor	natural	Snow meteor age	038	038/RX_jM_JOx64-1085.png	Wide steep brown pit, ore-studded walls, fires, rim ice	#31271F,#493F35,#AB8B39,#67939B	seen
+Burning oil lake	liquid	natural	Snow meteor age	038	ep38 19:00	Oil surface on fire after meteor hits		said
+Obsidian-pillar sea age	biome	natural	Mystcraft age	046	ep46 14:00-17:00	Shallow sea, tall obsidian pillars, oil near spawn		said
+Olive hills and red rock age	biome	natural	Mystcraft age x-207 z+40	054	054/qEIBoe_jiog-505.png	Olive grass hills with yellow tufts next to exposed red rock, acacia-like tree	#5D602C,#777940,#4D3A1A	seen
+Nether cavern	biome	natural	Nether	031	031/_9l8yT6mI_E-690.png	Dark red mottled rock floors and shelves, mushrooms	#541313,#3D0A08,#240604	seen
+Nether gold pillars	terrain	generated	Nether	031	031/_9l8yT6mI_E-690.png;032/CPZgl5-YCwk-140.png	Self-lit floor-to-roof columns of cracked yellow rock	#9D780E,#785208,#491E02	seen
+Nether spines	structure	generated	Nether	032	032/CPZgl5-YCwk-80.png;031/_9l8yT6mI_E-455.png	Giant vertebra columns, segments break to bone meal	#584C38,#413728	seen
+Burning blossom field	plant	natural	Nether	032	032/CPZgl5-YCwk-140.png	Orange-yellow flowers that emit fire and ignite walkers	#C8852E,#EACA50,#B36C19	seen
+Hellbark tree	plant	natural	Nether	031	ep31 12:30	Nether tree with vines, drops persimmon fruit		said
+Wither wart	plant	natural	Nether	032	ep32 00:00; 03:00	Looks like nether wart, withers on picking		said
+Phantom	mob	natural	Nether	031	031/_9l8yT6mI_E-690.png	Smoky black figure, 20 hp		seen

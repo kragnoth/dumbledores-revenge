@@ -1,0 +1,15 @@
+.gradle/
+build/
+saves/
+__pycache__/
+research/frames/
+# third-party source for reading only; must never be published with the game
+sourcecode repos/
+# captions and transcripts of other people's videos
+research/transcripts/
+research/text/
+# player settings and worlds
+config/
+__pycache__/
+*.zip
+hs_err_pid*

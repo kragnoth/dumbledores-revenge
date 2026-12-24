@@ -1,0 +1,112 @@
+package jaffa.client;
+
+import jaffa.core.Block;
+import java.util.Arrays;
+import org.joml.*;
+import org.joml.Math;
+
+/** Machine shapes, made of a few boxes each. All are drawn round the origin with their shaft along Y; sizes are in sixteenths of a block. */
+final class Models {
+    enum Part { SHAFT, HALF_UP, HALF_DOWN, COG, LARGE_COG, WHEEL, CHAIN_CASE, GEARBOX_CASE, MOTOR_CASE, PRESS_CASE, PRESS_HEAD, CRUSHER, CRAFTER_CASE, CRAFTER_GEAR, BELT, FUNNEL_IN, FUNNEL_OUT }
+
+    private static final int[][] N = {{0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}, {1, 0, 0}, {-1, 0, 0}};
+    private static final int STEEL = Textures.layer(Block.SHAFT, 1), GEAR = Textures.layer(Block.COG, 1), WOOD = Textures.layer(Block.WATER_WHEEL, 1), CASE = Textures.layer(Block.GEARBOX, 1), MOTOR = Textures.layer(Block.MOTOR, 1), CRUSHER = Textures.layer(Block.CRUSHING_WHEEL, 1), WINDOW = Textures.layer(Block.CRAFTER, 1);
+    private static final int FUNNEL = Textures.layer(Block.FUNNEL_IN, 1); /** the fraction makes it slide, see world.vert */ private static final float RUNNING = Textures.layer(Block.BELT, 0) + .15f;
+    private float[] v = new float[1 << 12]; private int n; private Matrix3f base = new Matrix3f();
+
+    /** Turns the Y axis onto the given one. */
+    static Matrix3f towards(int axis) { Matrix3f m = new Matrix3f(); return axis == 0 ? m.rotateZ(-Math.PI_OVER_2_f) : axis == 2 ? m.rotateX(Math.PI_OVER_2_f) : m; }
+
+    /** Turns the Y axis onto one of the {@link jaffa.core.Funnels#SIDES}. */
+    static Matrix3f onto(int side) { float q = Math.PI_OVER_2_f; Matrix3f m = new Matrix3f(); return switch (side) { case 0 -> m.rotateX(2 * q); case 2 -> m.rotateZ(-q); case 3 -> m.rotateZ(q); case 4 -> m.rotateX(q); case 5 -> m.rotateX(-q); default -> m; }; }
+
+    static float[] build(Part p) { Models m = new Models(); m.add(p); return Arrays.copyOf(m.v, m.n); }
+
+    /** The machine as it looks in the hand, shrunk to fit one block. */
+    static float[] icon(Block b) {
+        Models m = new Models(); float size = 1;
+        switch (b) {
+            case SHAFT -> m.add(Part.SHAFT);
+            case COG -> m.add(Part.COG);
+            case LARGE_COG -> { m.add(Part.LARGE_COG); size = .52f; }
+            case WATER_WHEEL -> { m.base = towards(2); m.add(Part.WHEEL); size = .4f; }
+            case GEARBOX -> m.add(Part.GEARBOX_CASE);
+            case CHAIN_DRIVE -> { m.base = towards(2); m.add(Part.CHAIN_CASE); }
+            case PRESS -> { m.base = towards(2); m.add(Part.PRESS_CASE); m.base = new Matrix3f(); m.add(Part.PRESS_HEAD); size = .85f; }
+            case CRUSHING_WHEEL -> { m.base = towards(2); m.add(Part.CRUSHER); size = .55f; }
+            case CRAFTER -> { m.base = towards(2); m.add(Part.CRAFTER_CASE); m.add(Part.CRAFTER_GEAR); size = .92f; }
+            case BELT -> { m.add(Part.BELT); size = .95f; }
+            case FUNNEL_IN, FUNNEL_OUT -> { m.add(b == Block.FUNNEL_IN ? Part.FUNNEL_IN : Part.FUNNEL_OUT); size = .9f; }
+            default -> { m.base = towards(2); m.add(Part.MOTOR_CASE); }
+        }
+        for (int i = 0; i < m.n; i += Mesher.FLOATS) for (int k = 0; k < 3; k++) m.v[i + k] *= size;
+        return Arrays.copyOf(m.v, m.n);
+    }
+
+    /** A material as a thin upright card, one block tall, seen from front and back. */
+    static float[] card(int layer) {
+        Models m = new Models(); float d = .03f;
+        for (int side = 1; side >= -1; side -= 2) for (int c = 0; c < 4; c++) {
+            int rx = c == 1 || c == 2 ? 1 : -1, up = c >= 2 ? 1 : -1;
+            float[] out = {.5f * rx * side, .5f * up, d * side, rx > 0 ? 1 : 0, up > 0 ? 0 : 1, layer, 1, .95f, 0, Mesher.NO_TINT};
+            System.arraycopy(out, 0, m.v, m.n, out.length); m.n += out.length;
+        }
+        return Arrays.copyOf(m.v, m.n);
+    }
+
+    private void add(Part p) {
+        switch (p) {
+            case SHAFT -> box(-2.5f, -8.2f, -2.5f, 2.5f, 8.2f, 2.5f, 0, STEEL, STEEL);
+            case HALF_UP -> box(-2.5f, 0, -2.5f, 2.5f, 8.2f, 2.5f, 0, STEEL, STEEL);
+            case HALF_DOWN -> box(-2.5f, -8.2f, -2.5f, 2.5f, 0, 2.5f, 0, STEEL, STEEL);
+            case COG -> { add(Part.SHAFT); box(-5.5f, -2.5f, -5.5f, 5.5f, 2.5f, 5.5f, 22.5f, GEAR, GEAR); for (int i = 0; i < 4; i++) box(-9, -1.7f - i * .02f, -1.6f, 9, 1.7f + i * .02f, 1.6f, i * 45, GEAR, GEAR); }
+            case LARGE_COG -> {
+                add(Part.SHAFT); box(-4, -3, -4, 4, 3, 4, 0, GEAR, GEAR);
+                for (int i = 0; i < 2; i++) box(-13, -1.2f - i * .02f, -2, 13, 1.2f + i * .02f, 2, i * 90, GEAR, GEAR);
+                for (int i = 0; i < 8; i++) box(10.5f, -2.2f - i % 2 * .03f, -5.6f, 13.5f, 2.2f + i % 2 * .03f, 5.6f, i * 45, GEAR, GEAR);
+                for (int i = 0; i < 16; i++) box(12, -1.7f, -1.5f, 16.8f, 1.7f, 1.5f, i * 22.5f, GEAR, GEAR);
+            }
+            case WHEEL -> {
+                add(Part.SHAFT); box(-4, -7, -4, 4, 7, 4, 22.5f, WOOD, WOOD);
+                for (int i = 0; i < 8; i++) {
+                    box(3, -6, -1, 16, -4.5f, 1, i * 45, WOOD, WOOD); box(3, 4.5f, -1, 16, 6, 1, i * 45, WOOD, WOOD);
+                    box(15, -7, -.8f, 23, 7, .8f, i * 45, WOOD, WOOD);
+                    for (int s = -1; s <= 1; s += 2) box(15, s * 5.6f - .9f - i % 2 * .03f, -7.4f, 17.6f, s * 5.6f + .9f + i % 2 * .03f, 7.4f, i * 45 + 22.5f, WOOD, WOOD);
+                }
+            }
+            case CHAIN_CASE -> box(-8, -8, -8, 8, 8, 8, 0, Textures.CHAIN, Textures.CASING_HOLE);
+            case GEARBOX_CASE -> box(-8, -8, -8, 8, 8, 8, 0, Textures.CASING_HOLE, CASE);
+            case PRESS_CASE -> box(-8, -8, -8, 8, 8, 8, 0, CASE, Textures.CASING_HOLE);
+            // Not on the shaft: always upright.
+            case PRESS_HEAD -> { box(-2, -8, -2, 2, 6, 2, 0, STEEL, STEEL); box(-6.5f, -11, -6.5f, 6.5f, -8, 6.5f, 0, CRUSHER, CRUSHER); }
+            case CRUSHER -> {
+                add(Part.SHAFT); box(-10, -7.8f, -10, 10, 7.8f, 10, 0, CRUSHER, CRUSHER); box(-10, -7.75f, -10, 10, 7.75f, 10, 45, CRUSHER, CRUSHER);
+                for (int i = 0; i < 8; i++) box(9, -7, -2.2f, 15.8f, 7, 2.2f, i * 45 + 22.5f, STEEL, CRUSHER);
+            }
+            case CRAFTER_CASE -> box(-8, -8, -8, 8, 8, 8, 0, CASE, WINDOW);
+            case CRAFTER_GEAR -> { for (int i = 0; i < 4; i++) box(-9.4f, -1.7f - i * .02f, -1.6f, 9.4f, 1.7f + i * .02f, 1.6f, i * 45, GEAR, GEAR); }
+            // Lies flat and runs towards +Z when its shaft (along X) turns forwards.
+            case BELT -> { box(-6.8f, -3, -8, 6.8f, 7.9f, 8, 0, Textures.layer(Block.BELT, 0), RUNNING); for (int s = -1; s <= 1; s += 2) box(s * 7.4f - .6f, -3.6f, -8, s * 7.4f + .6f, 8, 8, 0, GEAR, GEAR); }
+            // The chest is above: things go in at the wide mouth, or come out of the narrow spout.
+            case FUNNEL_IN -> { box(-5, 1, -5, 5, 8, 5, 0, STEEL, STEEL); box(-7.5f, -7.5f, -7.5f, 7.5f, 1, 7.5f, 0, FUNNEL, FUNNEL); }
+            case FUNNEL_OUT -> { box(-7.5f, 0, -7.5f, 7.5f, 8, 7.5f, 0, FUNNEL, FUNNEL); box(-4, -7.5f, -4, 4, 0, 4, 0, STEEL, Textures.CASING_HOLE); }
+            case MOTOR_CASE -> box(-8, -8, -8, 8, 8, 8, 0, MOTOR, Textures.MOTOR_HOLE);
+        }
+    }
+
+    private void box(float x0, float y0, float z0, float x1, float y1, float z1, float turn, float side, float end) {
+        Matrix3f m = new Matrix3f(base).rotateY(Math.toRadians(turn)); float[] lo = {x0 / 16, y0 / 16, z0 / 16}, hi = {x1 / 16, y1 / 16, z1 / 16}; Vector3f p = new Vector3f();
+        for (int f = 0; f < 6; f++) {
+            int nx = N[f][0], ny = N[f][1], nz = N[f][2], ux = 0, uy = ny == 0 ? 1 : 0, uz = -ny, rx = uy * nz - uz * ny, ry = uz * nx - ux * nz, rz = ux * ny - uy * nx;
+            for (int c = 0; c < 4; c++) {
+                int r = c == 1 || c == 2 ? 1 : -1, u = c >= 2 ? 1 : -1, sx = nx + r * rx + u * ux, sy = ny + r * ry + u * uy, sz = nz + r * rz + u * uz;
+                p.set(sx > 0 ? hi[0] : lo[0], sy > 0 ? hi[1] : lo[1], sz > 0 ? hi[2] : lo[2]);
+                float tu = .5f + p.x * rx + p.y * ry + p.z * rz, tv = .5f - (p.x * ux + p.y * uy + p.z * uz);
+                m.transform(p);
+                if (n + Mesher.FLOATS > v.length) v = Arrays.copyOf(v, v.length * 2);
+                float[] out = {p.x, p.y, p.z, tu, tv, f < 2 ? end : side, 1, f == 0 ? 1 : f == 1 ? .5f : f < 4 ? .8f : .64f, 0, Mesher.NO_TINT};
+                System.arraycopy(out, 0, v, n, out.length); n += out.length;
+            }
+        }
+    }
+}

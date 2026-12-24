@@ -1,0 +1,66 @@
+feature	category	origin	dimension_or_biome	ep	evidence	description	palette_hex	confidence
+Moon dust plain	terrain	natural	Moon	60	frames/moonquest/060/1ZQdqcGqyak-205.png; frames/moonquest/056/w1q_2WlVjYg-480.png	Broad low hills in one-block contour terraces; near-white dust with darker square flecks; dark grey rock below	#a0a099,#878781,#60605b,#323333	seen
+Moon craters	terrain	natural	Moon	60	frames/moonquest/060/1ZQdqcGqyak-235.png	Round shallow bowls 5-30 blocks wide, overlapping, ringed on the minimap	#a1a19a,#60605b	seen
+Moon caves	cave	natural	Moon	61	ep61 11:30	Dark caves under most of the surface; osmium found	#323333	said
+Moon day sky	sky	natural	Moon	61	frames/moonquest/061/R7ZzePKyhUs-565.png	Black sky with stars all day; small hard yellow sun; no clouds or fog	#000000,#f5d040	seen
+Moon night	sky	natural	Moon	70	frames/moonquest/070/X9KTX1EBjsI-1175.png	Ground almost black blue-grey; dense white stars; lights reach very short distances	#101018,#ffffff	seen
+Moon long day	weather/time	natural	Moon	76	ep76 03:00	One moon day lasts about 30 Overworld days	-	said
+Moon footprints	ambient	natural	Moon	60	ep60 03:30	Player steps stay printed in dust and can be followed	-	said
+Meteor	event	natural	Moon	61	frames/moonquest/061/R7ZzePKyhUs-672.png; frames/moonquest/076/tCupA3v8TC8-100.png	Single red-brown block falls near players and digs a 1-3 deep pit; hot at first, changes colour as it cools; can break buildings	#4c2b19,#341c12,#523323	seen
+Moon tin/copper/aluminium ore	ore	natural	Moon	55	ep55 03:00-08:00	Tin is almost invisible against the rock	#5e584f,#676862	said
+Moon cheese ore	ore	natural	Moon	55	ep55 06:30; ep67 09:00	Yellow cheese in moon rock, common	-	said
+Ore berry bush	plant	natural	Moon and Overworld	61	ep61 09:00	Leaf-like bush that slowly grows metal berries; essence kind gives XP	-	said
+Moon flowers and trees	plant	unclear	Moon	70	ep70 19:00; frames/moonquest/070/X9KTX1EBjsI-1175.png	Bluebells, trees far from landing area; perhaps a generator leak	#1c2060,#1d330d	said
+Moon village	structure	generated	Moon	61	ep56 08:00; ep61 13:30	Several; domed houses with patterned tin floors, unlit torches, silent villagers	-	said
+Moon dungeon A	structure	generated	Moon x-35 z+920 y25	56	frames/moonquest/056/w1q_2WlVjYg-780.png,-830.png	Shaft to long brick corridors with unlit torches, web-filled rooms, spawners, maze, unbreakable bricks	#151515,#1c1c1c	seen
+Moon dungeon B	structure	generated	Moon x+625 z+1130 y27	62	frames/moonquest/062/LLa4_n22rdM-970.png	Near-black small-brick hall full of cobwebs, open shaft above	#151515,#0f0f0f	seen
+Evolved zombie/creeper/skeleton/spider	mob	natural	Moon	59	frames/moonquest/059/5mINwwp0dL8-510.png; frames/moonquest/062/LLa4_n22rdM-970.png	Normal mobs in glass helmets; zombie 30 HP, creeper 25 HP; skeleton has two bows and fires twice as fast	#4b7729,#ffffff	seen
+Crystal cluster with beam	crystal	natural	Deadlands age	57	frames/moonquest/057/Y5c-jxyMuUs-270.png	Pale blue crystal lumps each sending a translucent blue beam straight up	#4a6568,#7fd0e0	seen
+Ash patches	terrain	natural	Deadlands age	57	frames/moonquest/057/Y5c-jxyMuUs-270.png	Near-black burning ash eating into green grass; drops Pile of Ashes	#10100f,#090a09	seen
+Molten ardite lake	liquid	natural	Deadlands age	57	frames/moonquest/057/Y5c-jxyMuUs-270.png; ep57 18:00	Wide tan-orange molten metal lake with rippled surface	#816142,#886848,#936e48	seen
+Molten electrum lake	liquid	natural	Deadlands age (or linked)	58	ep58 00:00	Looks like gold, is not	-	said
+Clay canyon	biome	natural	Sludge age	65	frames/moonquest/065/cike8ltwj4w-525.png	Terraces of red, orange, tan hardened clay with grey-blue bands	#9a3a28,#b5713f	seen
+Nether lava sea	terrain	natural	Nether	71	frames/moonquest/071/zpyNR8cCRPU-135.png	Orange lake, netherrack causeways, thin lava columns from roof, dark red haze	#521212,#ac7319	seen
+Soul sand slopes	terrain	natural	Nether x+350 z+50	71	frames/moonquest/071/zpyNR8cCRPU-1015.png	Dark brown with skull-like rounded shapes; red mushrooms	#120b07,#2c231b	seen
+Wasp hive	structure	generated	Nether x+365 z+56 y85-95	71	frames/moonquest/071/zpyNR8cCRPU-975.png,-1240.png	Giant knobbly tan egg hung from the roof; hollow honeycomb inside; several	#5b4c27,#6f6239,#2d1e0d,#412c16	seen
+Wasp	mob	natural	Nether hive	71	ep71 18:00	Loud flying insect woken by breaking honeycomb	-	said
+Phantom	mob	natural	Nether	71	ep71 16:00	Startling flying mob near hives	-	said
+Purple dripping liquid	liquid	unclear	Nether	70	frames/moonquest/071/zpyNR8cCRPU-910.png; ep70 13:00	Thin magenta column from the roof, drains away when approached	#3e1d2e,#8a30a0	seen
+Flesh region	biome	natural	Nether x+467 z+48	72	frames/moonquest/072/PvlXiZvnCOM-130.png	Mottled pink-red flesh ground with brown mushrooms	#320e0b,#52241f	seen
+Ash slope	biome	natural	Nether x+514 z+47	72	frames/moonquest/072/PvlXiZvnCOM-215.png	Near-black hills, floating ash flakes, lava falls	#11110e,#0a0a09	seen
+Cobalt ore	ore	natural	Nether	63	ep63 01:30-03:30	Rare blue ore, needs strong pick	-	said
+Zombie pigman	mob	natural	Nether	72	frames/moonquest/072/PvlXiZvnCOM-345.png	20 HP, may wear hats; group anger	#5d4c2f	seen
+Ghast	mob	natural	Nether	71	frames/moonquest/071/zpyNR8cCRPU-870.png; ep71 02:00	Fireballs ignite ground and can be shot back; may wear a hat	-	said
+Nether fortress	structure	generated	Nether x+570..598 z+185..213	72	frames/moonquest/072/PvlXiZvnCOM-425.png,-485.png	Small; dark maroon brick, blaze spawner, quartz near by	#2a181a,#1c1112	seen
+Stone chasm	terrain	natural	Overworld x+4759 z+1435	72	frames/moonquest/072/PvlXiZvnCOM-640.png	Steep grey ravine in redwood forest, rain	-	seen
+Redwood forest	biome	natural	Overworld x+4735	73	frames/moonquest/073/_gDddwpTPe0-45.png	Red-brown trunks several blocks wide, dark undergrowth, rain, sheep	#242f1e,#2a1919	seen
+Dead web forest	biome	natural	Overworld x+4350	73	frames/moonquest/073/_gDddwpTPe0-260.png	Leafless dark trunks, grey ground, dense cobwebs, fallen logs, blue flowers, poison thorns	#1b1b24,#3a3a46	seen
+Mushroom forest	biome	natural	Overworld x+3944	73	frames/moonquest/073/_gDddwpTPe0-475.png	Giant spotted red and flat brown caps among big trees, olive grass, mycelium patches, mooshrooms	#898e45,#93994c,#b01820,#442911	seen
+Shelf-fungus forest	biome	natural	Overworld x+3600	73	frames/moonquest/073/_gDddwpTPe0-630.png	Ringed thick trunks with brown shelf fungi, vines, orange flowers, pigs	#4d6820,#415a1c,#29370e	seen
+Poison pool	liquid	natural	Overworld x+3544	73	frames/moonquest/073/_gDddwpTPe0-655.png	Flat bright green pool, poisons	#1d7a05,#258208	seen
+Cherry grove	biome	natural	Overworld x+3500	73	frames/moonquest/073/_gDddwpTPe0-655.png	Pink and white canopies on dark trunks	#392936,#c08ac0	seen
+Quicksand	hazard	natural	Overworld desert/jungle	74	ep73 09:00; ep74 00:00	Sinks the player; dig down to get out	-	said
+Mesa village	structure	generated	Overworld x+3206 z+1553	74	frames/moonquest/074/ny3uJa-qLko-140.png	Dark-wood houses built into sand and red clay slopes, wheat, church	#937c5c,#7e6a4f	seen
+Mesa	biome	natural	Overworld x+3070 z+1540	74	frames/moonquest/074/ny3uJa-qLko-290.png	Deep red clay terraces with green oaks and grass caps	#5a1a10,#2d351d	seen
+Horse	mob	natural	Overworld plains	74	frames/moonquest/074/ny3uJa-qLko-440.png	28-30 HP; tame by riding; avoids deep water; brown, black, grey, pinto	#4a2d1c,#d8d0c4	seen
+Bayou river	biome	natural	Overworld x+2357 z+1662	74	frames/moonquest/074/ny3uJa-qLko-510.png	Slow river between thin drooping trees, lily pads	#2a4f9a,#4a3428	seen
+Green swamp	biome	natural	Overworld x+3135 z+1257	74	frames/moonquest/074/ny3uJa-qLko-685.png	Flat olive water, vines, dark	#2c3a08	seen
+Volcanic red bay	biome	natural	Overworld x+2745 z+1469	74	frames/moonquest/074/ny3uJa-qLko-750.png	Blood-red water tint, black shore dotted with fires, smoke	#420305,#371113,#436883	seen
+Flower meadow	biome	natural	Overworld x+3084 z+994	74	frames/moonquest/074/ny3uJa-qLko-785.png	Bright green stepped hills, mixed flowers, soft yellow haze	#4b7729,#3c581b,#4d3212	seen
+World-version seam	terrain	background-added	Overworld x+1560	74	frames/moonquest/074/ny3uJa-qLko-955.png	Straight cliff where old and new generator meet; artefact	-	seen
+Mudland village	structure	generated	Overworld	75	ep75 00:00	Village standing in a mud biome	-	said
+Frozen sea with coral	biome	natural	Overworld x+1500 z+1392	75	frames/moonquest/075/XVfdFeJZoLk-40.png	Cracked blue-grey ice, coral colours at the rim	#6b8a98,#73909e,#547382	seen
+Snow ravine	terrain	natural	Overworld x+1210 z+1219	75	frames/moonquest/075/XVfdFeJZoLk-125.png	High grey stone walls, snow floor	#5b5753,#e2f5fa,#332e2b	seen
+Giant-tree valley	biome	natural	Overworld x+2003 z+999	75	frames/moonquest/075/XVfdFeJZoLk-170.png	Teal-green cover, turquoise river, trunks 5+ wide with crown out of view	#0c492e,#05341d,#59a1b9,#352d1e	seen
+White-trunk grove	biome	natural	Overworld x+1955 z+942	75	frames/moonquest/075/XVfdFeJZoLk-545.png	Pale trunks four wide under flat canopy	#363850,#8a8a94	seen
+Pasture	biome	natural	Overworld x+649 z+1050	75	frames/moonquest/075/XVfdFeJZoLk-875.png	Vivid grass, black horses, pigs, palms and spruce	#4b7729	seen
+Palm dune coast	biome	natural	Overworld x+392 z+459	68	frames/moonquest/068/8B6hjhV8KCg-590.png	Cream sand terraces, orange flowers; bare palms are an update fault	#eee2ae,#f4e8b9,#cfc398	seen
+Ice shelf	biome	natural	Overworld x+1100 z-400	78	frames/moonquest/078/5XOAD556NQE-870.png	Snow-topped ice cliffs over turquoise sea; pale diagonal streaks	#84a8b9,#6c8c9c,#3a4b53	seen
+Overworld spawner dungeon	structure	generated	Overworld x+333 z+280 y11	69	frames/moonquest/069/IUrxIgmWSaA-1310.png	Rough stone room, caged fire spawner, chest	#3a2f22	seen
+Giant flower biome	biome	natural	Overworld about 700 north of home	81	frames/moonquest/081/aLraD3_LNDk-415.png; ep81 05:30	Lavender-grey ground, tufts, conifers, pools; giant flowers said	#6a6070,#2a4a28	seen
+Volcano	terrain	natural	Overworld north of home	81	ep81 06:30	Seen in passing on the way to the flower biome	-	said
+Rooster	mob	natural	Overworld	81	ep81 07:00	Second bird mob	-	said
+Mobs in hats	mob	natural	all	71	ep71 02:00; ep73 11:00	Any mob, even ghast, squid or pig, can wear a collectable hat	-	said
+Snowy Nether island	age	generated	Mystcraft age 13	79	frames/moonquest/079/FnpAHEvqDDU-665.png; frames/moonquest/080/ETbGUwAJ5Rs-640.png	Floating netherrack island with snow sheets, dusk-brown sky, void around	#3f0a0a,#e6f0f4,#b5623a	seen
+Mystcraft library	structure	generated	Mystcraft age 13	81	frames/moonquest/081/aLraD3_LNDk-45.png	Stone and bookcases, thick cobweb, pages	#3a3a36,#d8d8d8	seen
+Cavern age	age	generated	Strongholds Mk 2	81	frames/moonquest/081/aLraD3_LNDk-700.png,-875.png	Dense winding caves under a flower forest; grass cave floor, blue underground lake with lava fall. The floating ribbons in -700.png are unloaded chunks, not terrain	#4b7a50,#3f6fae	seen

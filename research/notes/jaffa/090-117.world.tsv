@@ -1,0 +1,59 @@
+feature	category	origin	dimension_or_biome	ep	evidence	description	palette_hex	confidence
+New-chunk terraced plains	terrain	natural	overworld plains/forest border	094-117	098/HigPmc_ldWM-1055.png; 097 [17:00]	Rolling grass in one-block steps with bare brown dirt risers, tufts of grass, small ponds, low flat-topped hills	#446020,#536c32,#22270d,#3e3518	seen
+Snowy conifer forest	biome	natural	overworld snowy taiga	093-094	093/jmG-qsnowUg-1230.png; 094/eiTo4sFwcTo-60.png	Snow on ground and in layers on wide dark spruce canopies; thick dark trunks; bright blue sky	#192517,#131d12,#838f92	seen
+Desert	biome	natural	overworld desert	097	097/7S9rPJwqjvw-360.png; 097 [06:00]	Pale yellow stepped dunes with scattered cacti, dark cliff at the edge; hives present	#d2c08a,#a79662,#695e3c	seen
+Jungle	biome	natural	overworld jungle	096-117	106/XrL5ZBJapTI-650.png; 101/UsPQHDxlPJo-900.png	Tall flat-crowned trees hung with vines, dense bright leaf masses, wraps the volcano	#253a0b,#375616,#4a6a32	seen
+Jungle volcano	structure	generated	overworld jungle	096-116	096/pv82zsK3C7c-290.png; 101/UsPQHDxlPJo-240.png; 100 [10:30-11:30]	Broad black basalt cone with a central lava shaft; trees and vines on its flanks; crew pumped roughly 1,200 buckets out (109 [13:00]). Lava rivers in stills were released by the crew	#1f1f1f,#131313,#3e3f36,#d58a30,#914808	seen
+Obsidian altar ruin	structure	generated	snowy taiga, also hilltop and by the volcano	093-102	094/eiTo4sFwcTo-20.png; 094 [00:00-01:30]; 102 [02:30]	Square dark obsidian pillars about 4 high around an obsidian floor, magenta-violet flecks in the stone; chest inside; guarded by respawning wisps	#241428,#36213c,#2b0b27,#110713	seen
+Altar chest loot	loot	generated	altar	093-094	093 [16:00]; 094 [00:00]	Enchanted books, damaged music disc, thaumium sword		said
+Crew-built totem	structure	background-added	Site B	099-114	099/0GesdGFqU2g-1205.png; 099 [19:30]	Four-block obsidian column topped with a white magic flame, built by Duncan off camera or in passing; do not mistake for worldgen	#241428,#36213c	seen
+Wisp	mob	generated	around altars, day and night	094-099	094/eiTo4sFwcTo-60.png; 099/0GesdGFqU2g-1025.png; 094 [00:30-01:30]	Small hovering ball of pink-white light trailing violet sparks; shoots; flies out of reach; respawns; drops wispy essence	#715165,#60465b	seen
+Silverwood tree	tree	natural	plains, forest	094-117	094/eiTo4sFwcTo-165.png; 098/HigPmc_ldWM-185.png; 094 [02:30], [09:00]	Tall, tiered blue-teal leaf blocks on a thick white-blue trunk; drops saplings rarely; planting makes an aura node	#273841,#254146,#3b5b5e,#a7b6b9	seen
+Shimmering plants under silverwood	plant	natural	base of silverwood	094	094/eiTo4sFwcTo-165.png; 094 [02:30], [03:30]	Small sparkling pale plants that give quicksilver		seen
+Greatwood tree	tree	natural	forest	094	094/eiTo4sFwcTo-330.png; 094 [05:30]	Very wide dark trunk with a broad dark canopy (night still)		seen
+Rubber tree	tree	natural	jungle, forest	094, 101	094 [14:00]; 101 [05:30], [15:00]	Bright flat leaves that the texture pack did not cover		said
+Meadow beehive	hive	natural	plains	094-096	096/pv82zsK3C7c-480.png; 095 [15:30]	Full brown cube on the grass with glowing yellow-orange cracks, very common	#432f1a,#543e24,#847339	seen
+Rocky beehive	hive	natural	in stone near hills	094	094 [08:00]; 094/eiTo4sFwcTo-505.png (drone tooltip)	Hive set in stone; yields Rocky princess and drone		said
+Jungle (tropical) beehive	hive	natural	jungle, near volcano top	096, 098	096 [08:00]; 098 [16:30]	Yields tropical bees, which poison nearby players		said
+Desert (modest) beehive	hive	natural	desert	097, 099	097 [06:00]; 099 [07:00]	Several visible at once in the desert; bees want cactus		said
+Marbled beehive	hive	natural	mountains near Site B	095	095 [09:00-09:30]	Yields marbled princess		said
+Flower meadow	plant	natural	plains	096	096/pv82zsK3C7c-480.png	Red, yellow and purple (indigo) flowers scattered through grass	#d0be23,#8c0d10	seen
+Bee-spread flower carpet	plant	background-added	Site B orchard	112, 116	112/hA_U_U37KlA-1080.png; 116/RlNtXOOLdr0-960.png; 112 [17:30]	Dense red and yellow flowers covering the ground round active apiaries; spread by bees, not planted	#d0be23,#8c0d10,#5d7e24	seen
+Open grassy cave mouth	cave	natural	plains	094-095	094/eiTo4sFwcTo-985.png; 095/Gy05ir5SOqM-470.png	Large sunken opening with grass on ledges, leading by gravel or stone path to water, ravine and deep caves		seen
+Cave interior	cave	natural	overworld y 40-53	095	095/Gy05ir5SOqM-85.png; 095/Gy05ir5SOqM-290.png	Cracked grey stone, brown mushrooms, dirt patches, water curtains, lava far below	#696962,#665b55,#4e4b45	seen
+Air crystal cluster	ore	natural	cave walls y 44-55	095, 099	099/0GesdGFqU2g-630.png; 095 [04:00]	Block of loose yellow-green triangular shards on every face, sparkling, lit in the dark	#868b4c,#2c2f17	seen
+Earth crystal cluster	ore	natural	cave walls y 42-44	095	095/Gy05ir5SOqM-265.png; 095/Gy05ir5SOqM-290.png; 095 [04:00-05:00]	Same shape in green		seen
+Water crystal cluster	ore	natural	cave walls	095	095 [00:00-00:30]	Same shape in blue; pick needed		said
+Fire crystal cluster	ore	natural	cave, near lava	095-096	095 [01:00]; 096 [12:30]	Same shape in red		said
+Amber-bearing stone	ore	natural	cave, about y 51	095, 101	095/Gy05ir5SOqM-36.png; 095 [00:30]; 101 [06:00]	Grey stone holding rounded orange capsules	#d58a30	seen
+Cinnabar ore	ore	natural	cave	095-096	095 [02:00], [03:00]; 096 [11:30]	Red ore, gives quicksilver when processed (use is background knowledge)		said
+Ruby ore	ore	natural	cave	095	095 [01:30]	Red blobs in stone		said
+Apatite	ore	natural	cave	095	095 [00:30]	Guessed at on sight, not confirmed		said
+Lead and silver ore	ore	natural	near bedrock	096	096 [09:00], [13:30-14:00]	One described as banana-like chunks		said
+Oil pool	liquid	natural	cow meadow	094, 100	094 [04:30]; 100 [10:30]	Black surface pool in open grass near Site B		said
+Abandoned mineshaft	structure	generated	y about 43, under plains	095-096	096 [08:30-11:30]; 096/pv82zsK3C7c-775.png (minimap)	Very large maze; one part on fire; chests with ingots, thaumium, rails, melon seeds		said
+Lava lake	liquid	natural	near bedrock	096	096 [12:00]	Large lava lake close to the mineshaft		said
+Cow herds	animal	natural	plains	094-106	102/NM9-veSwDaM-700.png; 095 [15:00]; 106 [14:00]	Cows everywhere, black and brown; almost no sheep	#100b08,#292818	seen
+Wild dogs	animal	natural	plains	098-103	102/NM9-veSwDaM-700.png; 099 [03:30]; 103 [09:30-10:00]	Short brown and cream dog; can be tamed (rotten flesh tried)	#49341c,#644f30,#7f6f4f	seen
+Bats	animal	natural	caves, night	096, 098	096 [14:00]; 098 [21:30]	Fly into lava; crew try to punch them		said
+Slimes	mob	natural	by the factory	093	093/jmG-qsnowUg-100.png; 093 [01:30]	Translucent green cubes; burst into white pentagon particles	#7a9863,#394c2c	seen
+Red-eyed zombie	mob	natural	night, caves	094-095	094 [04:00], [08:00]; 095 [03:00]	Zombie with glowing red eyes that drops a brain		said
+Mixed-part undead	mob	natural	night	101	101 [04:00]	Zombie body with skeleton head and the reverse		said
+Spider jockey	mob	natural	night	097	097 [05:00]	Skeleton riding a spider		said
+Enderman	mob	natural	night, cave edge	095, 097	095 [10:00]; 097 [10:00]	Avoids ranged attacks; odd dying sound		said
+Creepers	mob	natural	plains at night	090-117	114/lkpOUbCoggo-10.png; 110 [00:00]	Roam in groups into lit areas; do not break basalt (101 [06:00])		seen
+Thunderstorm	weather	natural	overworld	092, 103	092 [20:30-23:00]; 103 [15:30], [21:00]	Heavy rain, frequent strikes that kill cows and hit players		said
+Rain	weather	natural	overworld	093, 112	112/hA_U_U37KlA-1080.png; 113 [12:30]	White falling streaks and ground splashes under a dull lilac sky		seen
+Sunset	sky	natural	overworld	099, 113, 116	099/0GesdGFqU2g-1025.png; 116/RlNtXOOLdr0-960.png	Flat coral-red band fading to mauve, low white-yellow sun; after dusk a dark red horizon	#e86f61,#c66152,#3e1b20	seen
+Day sky and clouds	sky	natural	overworld	098, 115	115/f2_4tDTcH7M-270.png; 098/HigPmc_ldWM-1055.png	Pale blue with large soft-edged painted clouds on the horizon	#c5ecfd,#a4cffd,#9fcbfa	seen
+Flux event	weather	unclear	Site B	111	111 [14:30-16:30]	Chat message that the air fills with strange energies after heavy magic use		said
+Hill cherry tree	tree	background-added	Site B orchard, bred	100-117	101/UsPQHDxlPJo-665.png; 103/fRFHs_IxGjQ-940.png	Wide purple-pink canopy on a red trunk with horizontal bands; drops cherries	#5c494f,#7d6477,#9c2b2b,#751f1c	seen
+Larch tree	tree	background-added	Site B orchard, bred	107-117	115/f2_4tDTcH7M-270.png; 107 [01:00]	Rounded blue-black needle canopy; pink wood	#1e2728,#293434,#131c1d	seen
+Teak tree	tree	background-added	Site B orchard, bred	113-117	115/f2_4tDTcH7M-225.png; 113 [08:30-09:00]	Wide dull olive canopy; grey wood	#4f502f,#5b5c3a,#71724a	seen
+Common walnut tree	tree	background-added	Site B orchard, bred	113-117	113/Qx-roHOC-ZA-1025.png; 113 [16:30]	Huge round olive crown on a 2x2 ribbed brown trunk; drops walnuts	#646539,#7e7f49,#3d3630,#48423b	seen
+Bull pine tree	tree	background-added	Site B orchard, bred	114-115	115/f2_4tDTcH7M-270.png; 114 [01:30]	Small grey-green tree, narrow with a knob on top	#5a5c3d,#464829,#38381c	seen
+Sweet chestnut tree	tree	background-added	Site B orchard, bred	115-116	116/RlNtXOOLdr0-325.png; 116 [05:00]	Neat green ball on a short 2x2 trunk	#263d08,#435b25,#403826,#4d452e	seen
+Balsa tree	tree	background-added	Site B orchard, bred	116	116/RlNtXOOLdr0-540.png; 116 [08:30-10:30]	Tall straight grey-tan bare trunk with small tufts at the top	#66625c,#86847b,#263f10	seen
+Kapok tree	tree	background-added	Site B orchard, bred	116	116/RlNtXOOLdr0-720.png; 116 [11:30-12:30]	Very tall greenish trunk, dark flat crown, odd leaf growth at the side	#515b41,#5b6a4a,#232820	seen
+Silver lime and apple oak trees	tree	background-added	Site B orchard, bred	098-116	098 [05:00], [16:00]; 116 [05:30]	Straight even silver lime; apple oak looks like ordinary oak		said
+Strawberry, blueberry, banana	plant	unclear	Site B	112	112/hA_U_U37KlA-60.png (hotbar); 112 [06:30-07:30]	Foods from a newly added mod; banana must be peeled; source not shown		seen

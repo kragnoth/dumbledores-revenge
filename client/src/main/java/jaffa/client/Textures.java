@@ -1,0 +1,56 @@
+package jaffa.client;
+
+import static org.lwjgl.opengl.GL33C.*;
+import jaffa.core.*;
+import java.awt.image.BufferedImage;
+import java.io.*;
+import java.util.*;
+import javax.imageio.ImageIO;
+
+/** All block textures as layers of one array, so a whole chunk draws in a single call. */
+final class Textures {
+    private static final int SIZE = 32;
+    /** Layer per block and face group: 0 top, 1 side, 2 bottom. Fixed after class load, so mesher threads may read it. */
+    private static final int[][] LAYERS = new int[Block.values().length][3];
+    private static final List<String> NAMES = new ArrayList<>();
+    static {
+        for (Block b : Block.values()) if (b != Block.AIR) { LAYERS[b.ordinal()] = new int[]{layer(b.top), layer(b.side), layer(b.bottom)}; }
+    }
+    static final int CASING_HOLE = layer("casing_hole"), CHAIN = layer("chain"), MOTOR_HOLE = layer("motor_hole");
+    static final int[] MATERIALS = java.util.Arrays.stream(Items.Material.values()).mapToInt(m -> layer("item_" + m.name().toLowerCase(Locale.ROOT))).toArray();
+    static final int GRASS_FRINGE = layer("grass_side_overlay");
+    private static int layer(String n) { if (!NAMES.contains(n)) NAMES.add(n); return NAMES.indexOf(n); }
+    private static final int[] AVERAGE = new int[256];
+    /** Mean colour of a block seen from above; known once the textures are loaded. */
+    static int average(Block b) { return AVERAGE[layer(b, 0)]; }
+    static int layer(Block b, int group) { return LAYERS[b.ordinal()][group]; }
+
+    static int load() {
+        int id = glGenTextures();
+        glBindTexture(GL_TEXTURE_2D_ARRAY, id);
+        glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, SIZE, SIZE, NAMES.size(), 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, (int[]) null);
+        for (int i = 0; i < NAMES.size(); i++)
+            glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, i, SIZE, SIZE, 1, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, read(i));
+        glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
+        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, 4);
+        return id;
+    }
+
+    private static int[] read(int layer) {
+        String name = NAMES.get(layer);
+        try (InputStream in = Textures.class.getResourceAsStream("/textures/" + name + ".png")) {
+            if (in == null) throw new FileNotFoundException("texture " + name);
+            BufferedImage img = ImageIO.read(in);
+            if (img.getWidth() != SIZE || img.getHeight() != SIZE) throw new IOException(name + " is not 32x32");
+            int[] px = img.getRGB(0, 0, SIZE, SIZE, null, 0, SIZE);
+            // Holes take the average colour, so distant leaves do not blend towards black.
+            long r = 0, g = 0, b = 0, n = 0;
+            for (int p : px) if (p >>> 24 != 0) { r += p >> 16 & 255; g += p >> 8 & 255; b += p & 255; n++; }
+            AVERAGE[layer] = (int) (r / n << 16 | g / n << 8 | b / n);
+            for (int i = 0; i < px.length; i++) if (px[i] >>> 24 == 0) px[i] = (int) (r / n << 16 | g / n << 8 | b / n);
+            return px;
+        } catch (IOException e) { throw new UncheckedIOException(e); }
+    }
+}

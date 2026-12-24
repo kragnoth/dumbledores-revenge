@@ -1,0 +1,39 @@
+block	mod	first_seen_ep	evidence	palette_hex	description	confidence
+Moon turf	Galacticraft (BK)	045	046/Ohxa6osV8-A-790.png	#A5A59E,#A0A099,#9D9D96	Pale warm grey, faint speckle, no edge lines; takes footprints	seen
+Moon dirt/stone	Galacticraft (BK)	049	049/OTdYoXOxLyU-485.png	#4F4F4B,#434340,#323230	Smooth soft-mottled darker grey, seamless between blocks	seen
+Moon dungeon brick	Galacticraft (BK)	049	049/OTdYoXOxLyU-505.png	#242322,#413D3C,#090808	Small dense charcoal bricks	seen
+Fallen meteor	Galacticraft (BK)	048	048/ozmeJTxSykc-215.png	#3E2312,#351C0C,#2B160A	Rust-brown rounded cube, vertical streaks, brown cube particles; hot when new	seen
+Alien dome block	Galacticraft (BK)	048	048/ozmeJTxSykc-345.png	#585A5A,#404242,#2E3030	Plain cool grey smooth block	seen
+Rocket (tier 1)	Galacticraft (BK)	036	045/rewvqQaP88M-405.png	#7B7A7A,#5B5B5B,#F6F6F6	Grey cylinder, stepped cone, mast with red tip, window, fins; orange flame puffs	seen
+Lander	Galacticraft (BK)	045	052/2XVtO4eZOoE-1255.png	#181818,#242424	Dark box on four splayed legs, violet thruster puffs	seen
+NASA Workbench	Galacticraft (BK)	033	033/pCXaEQdtGKs-600.png	#151510,#1A1A16	Black multi-block console, curved robot arms, tiny red lights	seen
+Oxygen Collector	Galacticraft (BK)	034	034/MbiMcWNpTNY-1130.png	#292927,#403F3C,#605F4F	Dark metal cube, octagonal vent faces with yellow leaf-like marks; 120/s, 4 kW	seen
+Oxygen Compressor	Galacticraft (BK)	034	034/MbiMcWNpTNY-1190.png		GUI: battery slot, tank slot, blue air bar, yellow power bar; fills tanks	seen
+Oxygen Pipe	Galacticraft (BK)	034	047/Fi2CvWOMrU8-335.png	#FFFFFF	Clear thin tube with white squiggle lines	seen
+Oxygen tank	Galacticraft (BK)	034	035/V4rZG4CXrGw-700.png	#FFFFFF,#D01010,#E07020,#20C040	White canister with band: green light, orange medium, red heavy	seen
+Advanced Solar Panel	Galacticraft (BK)	034	048/ozmeJTxSykc-955.png	#0041A9,#0143AB	Royal-blue cells in white frame on a dark pole; unfolds and tracks the sun	seen
+Refinery	Galacticraft (BK)	044	044/Ih6lq3TCN5Q-250.png		Oil tank left, fuel right, Refine button; 8 kW 120 V	seen
+Fuel Loader	Galacticraft (BK)	044	ep44 05:30; ep45 00:00		Powered block that fills a rocket on its pad	said
+Compressor (coal)	Galacticraft (BK)	028	ep28 11:30		Presses ingots into plates, loud bell-like bong per item	said
+Electric Compressor	Galacticraft (BK)	036	ep36 08:30-09:30		Two items at once, quieter	said
+Circuit Fabricator	Galacticraft (BK)	028	ep28 04:30		Diamond + 2 silicon + redstone + torch gives basic wafers; repeater gives advanced	said
+Glowstone Torch	Galacticraft (BK)	035	ep35 11:00		Glowstone on stick, works in vacuum	said
+Raw meteoric iron	Galacticraft (BK)	054	ep54 02:30		Drop from fallen meteor	said
+Industrial Blast Wall	unknown	035	048/ozmeJTxSykc-955.png	#0F0E15,#1E1C23,#4C4D4D	Near-black violet brick with grey steel frame lines	seen
+Crystal block	Mystcraft (BK)	030	047/Fi2CvWOMrU8-335.png	#8AB4DA,#C8E3F8,#1D486F	Sky-blue tile, white crackle bevel, dark blue seams	seen
+Decay	Mystcraft (BK)	037	037/tFOgApYo0aU-640.png	#939495,#A8A9AB,#C6C6C9	White-grey with bright pinwheel swirl centre	seen
+Snow block/ice (pack style)	vanilla	038	038/RX_jM_JOx64-1085.png	#667C88,#546F7D,#798C97	Ice drawn as pale angular shards with darker joints, translucent	seen
+Water (pack style)	vanilla	038	038/RX_jM_JOx64-1085.png	#5795A8,#67939B	Cyan with pale curved ripple cells	seen
+Red rock ("beans")	Biomes O' Plenty (BK)	028	028/U9B60NHU13Q-1320.png	#A05432,#B07053,#7C3B1D	Orange-red mosaic of small angular chips	seen
+Soul sand (pack style)	vanilla	031	031/_9l8yT6mI_E-735.png	#403630,#241A15,#100A06	Dark brown with overlapping round faces	seen
+Netherrack-type floor	vanilla	031	031/_9l8yT6mI_E-690.png	#541313,#3D0A08,#240604	Deep red with lighter oval blotches	seen
+Glowstone-type pillar	unknown	031	031/_9l8yT6mI_E-690.png	#9D780E,#785208,#491E02	Yellow star-shaped plates with dark red-brown cracks, emits light	seen
+Nether ore storage block	Tinkers Construct (BK)	035	035/V4rZG4CXrGw-1345.png	#5E513B,#A2763E,#433323	Brown stone, grey faceted lumps with orange undersides	seen
+Stone Road	Artifice (BK, unsure)	031	031/_9l8yT6mI_E-55.png	#59574B,#646256,#403E33	Grey paving of long staggered slabs	seen
+Sandstone (pack style)	vanilla	043	043/LRi4a99-phw-95.png	#A39F75,#98946B,#8C8456	Pale yellow large cut blocks, chipped joints	seen
+Oil	BuildCraft (BK)	037	037/tFOgApYo0aU-560.png	#141829,#2C304C	Near-black liquid, sits on sea surface as slicks; burns	seen
+Burning blossom	Biomes O' Plenty (BK)	032	032/CPZgl5-YCwk-140.png	#C8852E,#EACA50	Low flame-coloured flower emitting fire particles	seen
+Smeltery	Tinkers Construct (BK)	028	028/U9B60NHU13Q-750.png	#61553C,#574E35,#685A40	Open tank; layered molten metals, click to reorder; mobs give blood	seen
+Assembly Table and Laser	BuildCraft (BK)	047	047/Fi2CvWOMrU8-560.png	#B01818	Red beam charges table; 12 inputs, progress strip, outputs	seen
+Oven	unknown	030	031/_9l8yT6mI_E-265.png	#8A8A8A	9 inputs, 9 outputs, flame row; needs no coal (said)	seen
+Tanzanite block	Biomes O' Plenty (BK)	035	ep35 19:30		Blue-purple gem block	said

@@ -1,0 +1,43 @@
+package jaffa.client;
+
+import jaffa.core.*;
+import java.util.*;
+import java.util.stream.Stream;
+
+/** Lines of text at the lower left, and the line being typed. */
+final class Console {
+    private record Line(String text, double at) {}
+    private final List<Line> lines = new ArrayList<>(); private final List<String> sent = new ArrayList<>();
+    private final List<String> commands; private int back; private double now; String input;
+
+    Console(List<String> commands) { this.commands = commands; }
+    void add(String text) { for (int i = 0; i < Math.max(1, text.length()); i += 62) lines.add(new Line(text.substring(i, Math.min(text.length(), i + 62)), now)); while (lines.size() > 100) lines.removeFirst(); }
+    boolean open() { return input != null; }
+    void open(String start) { input = start; back = sent.size(); }
+    void type(char c) { if (open() && c >= ' ' && input.length() < 120) input += c; }
+    void erase() { if (!input.isEmpty()) input = input.substring(0, input.length() - 1); }
+    void recall(int by) { if (sent.isEmpty()) return; back = Math.max(0, Math.min(sent.size(), back + by)); input = back == sent.size() ? "" : sent.get(back); }
+    /** Closes and returns what was typed; empty if nothing. */
+    String enter() { String s = input.trim(); input = null; if (!s.isEmpty()) sent.add(s); return s; }
+
+    /** Tab: finishes a command, item or place, as far as all matches agree. */
+    void complete() {
+        int cut = input.lastIndexOf(' ') + 1; String word = input.substring(cut).toLowerCase(Locale.ROOT); String first = input.split(" ")[0];
+        Stream<String> all = cut == 0 ? commands.stream().map(c -> c.split(" ")[0]) : first.equals("/give") || first.equals("/recipe") ? Items.all().stream().map(Items::name)
+            : first.equals("/visit") ? Stream.concat(Arrays.stream(Landmark.Kind.values()), Arrays.stream(Biome.values())).map(e -> e.name().toLowerCase(Locale.ROOT)) : Stream.empty();
+        List<String> fit = all.filter(s -> s.startsWith(word)).toList(); if (fit.isEmpty()) return;
+        String same = fit.getFirst(); for (String s : fit) while (!s.startsWith(same)) same = same.substring(0, same.length() - 1);
+        input = input.substring(0, cut) + same + (fit.size() == 1 ? " " : "");
+        if (fit.size() > 1 && same.equals(word)) add(String.join(" ", fit.subList(0, Math.min(8, fit.size()))) + (fit.size() > 8 ? " ..." : ""));
+    }
+
+    void draw(Ui ui, double time) {
+        now = time; float y = ui.height() - 44; int shown = 0;
+        if (open()) { String s = input + ((int) (time * 2.5) % 2 == 0 ? "_" : " "); ui.fill(3, y - 2, ui.width() - 6, 11, 0xD0000000); int fit = (int) ((ui.width() - 14) / Ui.ADVANCE); ui.text(s.substring(Math.max(0, s.length() - fit)), 6, y, 0xFFFFFFFF); }
+        for (int i = lines.size() - 1; i >= 0 && shown < (open() ? 14 : 7); i--) {
+            Line l = lines.get(i); if (!open() && time - l.at > 8) break;
+            y -= Ui.LINE + (shown++ == 0 ? 2 : 0); ui.fill(3, y - 1, Ui.width(l.text) + 5, Ui.LINE, 0x80000000); ui.text(l.text, 6, y, 0xFFE9E2D2);
+        }
+        ui.layer();
+    }
+}

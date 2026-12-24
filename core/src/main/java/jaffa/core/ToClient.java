@@ -1,0 +1,27 @@
+package jaffa.core;
+
+/** Everything the server tells a client. Plain values only, so any message can be sent over a network. */
+public sealed interface ToClient {
+    record Welcome(int playerId, double x, double y, double z, float yaw, float pitch) implements ToClient {}
+    record ChunkData(int cx, int cz, byte[] blocks, byte[] biomes) implements ToClient {}
+    /** The server moved the player, for example on a tour. */
+    record Teleport(String place, double x, double y, double z, float yaw, float pitch) implements ToClient {}
+    record ChunkGone(int cx, int cz) implements ToClient {}
+    record BlockSet(int x, int y, int z, byte block) implements ToClient {}
+    /** A machine's axis and speed, sent after its block and whenever the speed changes. */
+    record Machine(int x, int y, int z, byte axis, float speed, int item) implements ToClient {}
+    /** A press or crafter starts a cycle. */
+    record Work(int x, int y, int z) implements ToClient {}
+    /** Items lying about. Repeated at least once a second while they exist. */
+    record Drop(int id, int item, int count, double x, double y, double z) implements ToClient {}
+    record DropGone(int id) implements ToClient {}
+    /** What is in a chest. Open is set when the player just asked to look inside. */
+    record Chest(int x, int y, int z, int[] items, int[] counts, boolean open) implements ToClient {}
+    /** A line of text for the player. */
+    record Note(String text) implements ToClient {}
+    /** Everything in this player's bag. */
+    record Bag(int[] items, int[] counts) implements ToClient {}
+    /** A lit TNT block, sent every tick while it exists. */
+    record Tnt(int id, double x, double y, double z, int fuse) implements ToClient {}
+    record Explosion(int tntId, double x, double y, double z, float power) implements ToClient {}
+}

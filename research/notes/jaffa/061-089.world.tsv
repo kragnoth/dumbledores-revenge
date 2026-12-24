@@ -1,0 +1,47 @@
+feature	category	origin	dimension_or_biome	ep	evidence	description	palette_hex	confidence
+Temperate terraced plain	biome/terrain	natural	Overworld plains	61-89	068/YgmThcofJQA-595.png; 081/RHFr9Gai14I-870.png; 087/Y_mWlPjmr08-560.png	Wide one-block steps, flat green top, dark brown side; spiky grass tufts, roses, dandelions, purple flowers; y64-70	#415B1B,#3A5217,#27290E	seen
+River with sand bars	liquid/terrain	natural	Overworld river	68	068/YgmThcofJQA-595.png; 081/RHFr9Gai14I-870.png	North-south river just east of x+190; cloudy grey-green shallows with lighter blocky patches, pale yellow bars; opens to a cove	#536A74,#768B8F,#E7CA75	seen
+Terraced headland and cove	terrain	natural	Overworld coast	81	081/RHFr9Gai14I-870.png; 084/W2WAL8Zkf3Y-265.png	Long, nearly treeless grass ridge in many one-block steps curving round a deep blue cove, ocean behind	#415B1B,#2B4FBF	seen (blue estimated)
+Oak and birch forest	biome	natural	Overworld forest	61	061/8cdaYrncrwo-600.png; 061/8cdaYrncrwo-638.png	x+97 z+58 y64; dense dark canopy, brown fluted trunks, a few white birches, small ponds, cows and sheep inside	#1E3A14,#3B2A1C,#B9BCC4	seen (hex estimated)
+Swamp	biome	natural	Overworld swamp	74	074/3aKXS_kuKMs-785.png	From about z+250 south; milky grey-green water, lily pads, squat oak hung with vines	#749782,#698C7A,#3D5747	seen
+Deep ocean	liquid	natural	Overworld ocean	74	074/3aKXS_kuKMs-785.png; 081/RHFr9Gai14I-870.png	Violet-blue to horizon, starts south of the swamp and round the headland	#5E83B4,#567F9C	seen
+Pig Island islet	terrain	natural (fence, torches and pigs added earlier)	Overworld ocean	74	074/3aKXS_kuKMs-815.png; 074/3aKXS_kuKMs-805.png	x+211 z+385 y69; grass islet, two or three large spreading oaks, flowers, about a dozen pigs	#3F5A2A,#E39C93	seen
+Brown mushrooms	plant	natural	Overworld plains, shade	85	085/34F92dof7e0-560.png; 09:00	Tan domed cap, cream stem, grow in groups in shade by the wall	#C08A5E,#E8DCC4	seen (hex estimated)
+Sugar cane	plant	placed crop	Overworld	71-89	089/4p_K-JnLabU-450.png; 71 18:00	Thin pale green stalks with yellow tint; needs sand or dirt beside water, no hoeing	#8FA85A,#C9C27A	seen (hex estimated)
+Surface lava streaks	liquid	unclear	Overworld	89	089/4p_K-JnLabU-450.png	Narrow orange lava in a sandy cut near the river, inside the perimeter wall	#D9601A,#E8D9A0	seen, origin unclear
+Pits near the base	terrain	unclear (probably old quarries)	Overworld	61-74	61 10:30; 73 16:30; 74 16:30	Repeatedly described massive holes, open to the surface, a fall kills	-	said
+Ore on pit walls	ore	natural	Underground	62	62 09:30	Diamond found at once on the exposed edge of a deep quarry	-	said
+Day sky	sky	natural	Overworld	81	081/RHFr9Gai14I-870.png; 087/Y_mWlPjmr08-560.png	Cornflower blue paling to near white at horizon; sparse pixel clouds	#91B7EF,#A7C4ED	seen
+Swamp dusk sky	sky	natural	Overworld swamp	74	074/3aKXS_kuKMs-785.png	Grey-blue above an olive yellow band	#A0B68D,#9CB0AF	seen
+Sunset	sky	natural	Overworld	75	075/KSjSFF4WyI0-1055.png; 086/7DKgV8ZCZ98-915.png; 089/4p_K-JnLabU-1010.png	Burnt orange at horizon, mauve and slate above	#D2693E,#835163,#363850	seen
+Night sky	sky	natural	Overworld	63	063/8fHKYZzW4_M-465.png; 068/YgmThcofJQA-1240.png	Black, scattered small square white and yellow stars, dim new moon disc	#05060C,#D8D2A8	seen
+Rain	weather	natural	Overworld	77	077/Pj2CLxgVwpM-900.png; 078/hCZyBuvAjRE-85.png	Long pale streaks, slate sky; falls through roof openings; solar output stops	#4C5A6E,#A9B4C6	seen
+Thunderstorm	weather	natural	Overworld	69	69 16:00; 69 19:00	Thunder and lightning while roof hatch is open	-	said
+Snow cover over base	weather-like	background-added by players with Zero Rings	Overworld plains	75-88	081/RHFr9Gai14I-870.png; 075/KSjSFF4WyI0-600.png	Patchy rippled snow with grass showing through; gone by ep 89	#E0F3FB,#DEF1F8	seen
+Nether lava sea	liquid	natural	Nether	72-73	072/TBuRJIl0p8M-1130.png; 073/f9XYzEH6sHY-45.png	Surface y32-35, flat to horizon; yellow crack web round dark red-orange plates	#C3844A,#91531B,#652E06	seen
+Lowered lava level	environment change	caused by crew pumping	Nether	72	72 18:30; 73 02:00	Level said to be visibly lower after long pumping	-	said
+Netherrack hills	terrain	natural	Nether	72	072/TBuRJIl0p8M-1240.png; 072/TBuRJIl0p8M-1270.png	Stepped dark red hills from lava level to y80+, small fires burning on open rock	#46130F,#2E0B05,#240804	seen
+Gravel shelves	terrain	natural	Nether	72	072/TBuRJIl0p8M-1110.png; 072/TBuRJIl0p8M-1130.png	Pale grey one-block-thick ledges and fingers over lava; easily mistaken for soul sand from afar	#7A756C,#4B463F	seen (hex estimated)
+Soul sand plateau	terrain	natural	Nether	72	072/TBuRJIl0p8M-1290.png	x+138 z-18 y64; wide flat dark brown top with a wailing face in every block	#1C110A,#2C2217	seen
+Lava falls	liquid	natural	Nether	72-73	073/f9XYzEH6sHY-45.png; 072/TBuRJIl0p8M-1290.png	One-block columns from ceiling to sea, scattered every few dozen blocks	#C3844A,#652E06	seen
+Nether fog	sky	natural	Nether	72	072/TBuRJIl0p8M-1130.png	Flat deep red-black, hides terrain beyond mid distance	#2C0803,#2A0804	seen
+Nether fortress	structure	generated	Nether	73	73 06:30	Only mentioned as a source of nether brick; not visited or seen	-	said
+Nether portal	structure	crew-built	Overworld and Nether	72-73	073/f9XYzEH6sHY-72.png; 086/7DKgV8ZCZ98-150.png	Purple-black obsidian frame, translucent violet swirling film, violet square sparks; return portal did not match the one entered	#4F1D6D,#3D105F,#5F2C83	seen
+Dirt bridge	structure	background-added (earlier visit)	Nether	72	072/TBuRJIl0p8M-1110.png; 72 16:00	One-wide dirt path over lava by the arrival area	#4A3524	seen
+Nether pump room	structure	background-added (serves SipsCo)	Nether	73	073/f9XYzEH6sHY-155.png; 73 02:00	x-1 z-32 y35; cobblestone room with lava tank, redstone engine, pipes and ender chest	#40372C,#342E22	seen
+Quarry frame at sea	structure	background (crew, earlier)	Overworld ocean	74	074/3aKXS_kuKMs-840.png	Tall orange lattice girders round a dig beside Pig Island	#8F4703,#71421B	seen
+Pier and pool scene	structure	unclear	Overworld swamp shore	78	078/hCZyBuvAjRE-810.png; 84 07:30	Wooden pier, coral shapes, parasol and boats in shallow water south of base; not built in this range	-	seen, origin unclear
+Mast with cross top	structure	unclear	Overworld headland	84	084/W2WAL8Zkf3Y-265.png	Thin pole on north-east headland skyline with a red and white cross-shaped head	#C03028,#C8C8C8	seen, origin unclear
+Neighbour compound SipsCo	structure	background-added	Overworld	70-73	70 02:30; 73 03:00	Rival base with dirt factory and lava power beyond the wall	-	said
+Perimeter wall	structure	crew-built earlier	Overworld	61	061/8cdaYrncrwo-880.png; 068/YgmThcofJQA-595.png; 61 11:00	Dark grey brick with iron-bar slots; keeps few mobs out	#2C2C2C,#484848,#1C1C1C	seen
+Cow	mob passive	natural	Overworld forest	61	061/8cdaYrncrwo-600.png; 071/ZW1WG2FRH7Q-1165.png	Shaggy dark brown, bulging uneven white eyes, black muzzle, pink udder; follows wheat, breeds, gives milk	#2B211D,#4D4340,#231916	seen
+Sheep	mob passive	natural	Overworld forest	61	061/8cdaYrncrwo-640.png; 61 10:00	Pale flock among the cows; follow wheat	#A9ACB8	seen (distant)
+Chicken	mob passive	natural/hatched	Overworld	82-83	083/lFYxYHP5_-E-690.png; 082/mxKvdkQCmgs-300.png	White, brown face, orange beak, red comb; crowds corners, seeks grass, hatches from thrown eggs	#E6E2DC,#D98A1E,#B0221C	seen (hex estimated)
+Pig	mob passive	kept	Overworld ocean islet	74	074/3aKXS_kuKMs-815.png	Pink with darker blotches	#E39C93,#BF786E,#A26C62	seen
+Squid	mob passive	natural	Overworld water	64	064/fmAFj5wTAts-240.png; 74 13:30	Slate blue with long tentacles; clusters near spawn and causes lag	#344B57,#566265,#212F36	seen
+Creeper	mob hostile	natural	Overworld	61-86	075/KSjSFF4WyI0-1055.png; 63 00:00; 86 15:00	Spawns on dark roofs and indoors; hurts players in protected rooms without breaking blocks, but outside breaks builds	#2E3A2C	seen (silhouette)
+Skeleton	mob hostile	natural	Overworld	63-88	064/fmAFj5wTAts-285.png; 88 08:00	Spawns in basement; snipes builders	-	seen (caged, partly)
+Enderman	mob hostile	natural	Overworld	70	070/h2xR2GEE8C0-960.png; 70 16:30; 71 00:00	Black, very tall, violet eyes, purple flecks; digs up floor blocks; attacks when looked at	#0B090B,#B04FE0	seen (hex estimated)
+Iron golem	mob utility	built	Overworld	65-79	067/1RpVN1CwPlM-1175.png; 079/LjlL1euQ0rU-870.png; 65 14:30	Slim riveted robot; several skins (grey, and dark stone with glowing red grooves) chosen at random per login; ignores player hits	#2B2B24,#1F1912,#460B07	seen
+Zombie pigman	mob neutral	natural	Nether	72	072/TBuRJIl0p8M-1240.png; 072/TBuRJIl0p8M-1110.png	Groups of five or six on hilltops with gold swords	#7A8060,#D0B040	seen (hex estimated)
+Ghast	mob hostile	natural	Nether	72-73	72 18:30; 73 00:00	Attacks around the soul sand area	-	said

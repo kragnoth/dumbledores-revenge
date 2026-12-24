@@ -1,0 +1,36 @@
+block	mod	first_seen_ep	evidence	palette_hex	description	confidence
+Moon Turf	Galacticraft	56	frames/moonquest/056/w1q_2WlVjYg-480.png; frames/moonquest/066/oEa0ujagMK0-20.png	#a0a099,#979790,#5d5652	Pale warm-grey dust with a few darker square flecks	seen
+Moon rock	Galacticraft	64	frames/moonquest/064/v2OLvjdToDY-590.png	#323333,#2c2d2d,#565755	Flat smooth dark grey stone, soft mottling	seen
+Moon tin ore	Galacticraft	55	ep55 03:00	-	Almost the same as moon rock	said
+Cheese ore / cheese block	Galacticraft	55	ep55 06:30-09:00	-	Drops curd; curd + milk = block	said
+Moon dungeon brick	Galacticraft	56	frames/moonquest/056/w1q_2WlVjYg-780.png	#151515,#1c1c1c	Very dark small bricks; unbreakable	seen
+Fallen meteor	Galacticraft	61	frames/moonquest/061/R7ZzePKyhUs-672.png; frames/moonquest/076/tCupA3v8TC8-100.png	#4c2b19,#341c12,#523323	Rough red-brown lump; hot then cools; diamond pick; raw meteoric iron	seen
+Unlit torch	Galacticraft	56	frames/moonquest/056/w1q_2WlVjYg-780.png	#6a4a24	Plain stick, no flame, no light	seen
+Glowstone torch	Galacticraft	62	frames/moonquest/062/LLa4_n22rdM-970.png	#c8b030	Yellow head on stick; works in vacuum; weak	seen
+Airlock controller and frame	Galacticraft	65	frames/moonquest/065/cike8ltwj4w-1040.png	#1a1a1a,#40e060,#7a7a78	Black frames with green lamps, grey force panel when shut	seen
+Oxygen collector / compressor / sealer / bubble	Galacticraft	64	ep64 07:00; ep60 10:00	-	Collector takes oxygen from leaves; compressor fills tanks; sealer fills a closed room; bubble covers open ground	said
+Decorative tin block	Galacticraft	61	ep61 13:30-17:30	-	Floor of moon villages, criss-cross pattern	said
+Electric fence	unknown mod	76	frames/moonquest/079/FnpAHEvqDDU-262.png; ep76 12:00	#303236	Dark grey picket fence; harms on touch without power	seen
+Laser turret	Mechatronic mod (unknown name)	55	frames/moonquest/055/RHYeVCQbHEM-690.png	#181818,#40e010	Dark blocky gun, bright green lights; 130/130 plate	seen
+Tool charger	same as turret	56	ep56 11:30	-	Charges nail gun and armour	said
+Electric pump	Mekanism (inferred)	57	frames/moonquest/057/Y5c-jxyMuUs-1110.png; ep57 04:30	#707070,#30d040	Grey machine with green ports; lifts fluid below to a pipe	seen
+Casting basin	Tinkers' Construct	57	frames/moonquest/057/Y5c-jxyMuUs-1110.png	#1a1612,#c07a30	Open black basin; metal rises then sets to a block	seen
+Block of ardite	Tinkers' Construct	57	frames/moonquest/076/tCupA3v8TC8-780.png	#5a0c08,#b03010	Deep red with orange veins	seen
+Heat generator	Mekanism (inferred)	62	ep62 13:30; ep63 03:00	-	Power from lava touching it, lava stays	said
+Pink clear stained glass	Tinkers' Construct	62	frames/moonquest/062/LLa4_n22rdM-1190.png	#c98a90,#4a3a2c	One frame around joined panes, faint pink	seen
+Crystal block	unknown	60	frames/moonquest/060/1ZQdqcGqyak-430.png	#4a7fb0,#a8d8f0	Blue square with pale raised rim; weak glow; doors and beds cannot attach	seen
+Solid Ender block	unknown	78	frames/moonquest/078/5XOAD556NQE-145.png	#2a3a80,#30a0b8	Dark blue cube, cyan edging, inset panel	seen
+Ham bone block	unknown	80	frames/moonquest/080/ETbGUwAJ5Rs-460.png	#e08870,#f0c0a8,#f4ead0	Salmon end face, pale rim, cream bone centre; edible	seen
+Flesh block	Biomes O'Plenty (inferred)	72	frames/moonquest/080/ETbGUwAJ5Rs-460.png; frames/moonquest/072/PvlXiZvnCOM-130.png	#7a2028,#b04048	Mottled red; made from 9 chunks of flesh	seen
+Hive block	Biomes O'Plenty (inferred)	71	frames/moonquest/071/zpyNR8cCRPU-1050.png	#5b4c27,#6f6239	Rough straw-coloured blocks; burns as fuel	seen
+Honeycomb block	Biomes O'Plenty (inferred)	71	frames/moonquest/071/zpyNR8cCRPU-1240.png	#2d1e0d,#412c16	Brown with dark irregular cells; filled and empty kinds	seen
+Ash block	Biomes O'Plenty (inferred)	57	frames/moonquest/057/Y5c-jxyMuUs-270.png; frames/moonquest/072/PvlXiZvnCOM-215.png	#10100f,#11110e	Near black, fires burn on it, floating flakes	seen
+Green ember block	unknown, Nether	63	frames/moonquest/063/-T9yLqTtwXI-240.png	#212314,#1c2313,#e85a18	Moss-green top with glowing orange specks, brown sides	seen
+Netherrack	vanilla	63	frames/moonquest/063/-T9yLqTtwXI-240.png	#591717,#420909	Rounded lighter pebbles in dark red (crew's texture pack)	seen
+Soul sand	vanilla	71	frames/moonquest/071/zpyNR8cCRPU-1015.png	#120b07,#2c231b	Dark, rounded skull-like shapes	seen
+Nether brick	vanilla	72	frames/moonquest/072/PvlXiZvnCOM-425.png	#2a181a,#1c1112	Large dark maroon bricks	seen
+Lava	vanilla	70	frames/moonquest/070/X9KTX1EBjsI-815.png	#5a2408,#e0a010	Dark orange-brown plates split by bright yellow cracks	seen
+Hardened / stained clay	vanilla	65	frames/moonquest/065/cike8ltwj4w-525.png	#9a3a28,#b5713f	Smooth flat colour, soft mottling	seen
+Mob spawner	vanilla	69	frames/moonquest/069/IUrxIgmWSaA-1310.png	#4a3a28,#f0a020	Riveted cage, fire inside; drops soul essence	seen
+Descriptive / linking book on stand	Mystcraft	57	frames/moonquest/057/Y5c-jxyMuUs-45.png	#1f2a48,#d8cfae,#e0c050	Open book, navy cover, gold corners, dark panel on right page	seen
+Flag	Galacticraft	67	frames/moonquest/067/-rxaPqRezas-750.png	#3a9a30,#9a9a9a	Metal pole, coloured cloth with player's face; can lean	seen

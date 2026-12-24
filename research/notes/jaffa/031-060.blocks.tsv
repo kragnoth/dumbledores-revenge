@@ -1,0 +1,46 @@
+block	mod	first_seen_ep	evidence	palette_hex	description	confidence
+Nikolite ore	RedPower	48	048/GkY0uomnVZ8-840.png	#134154,#1d475d,#2b2c33	Grey stone with clustered bright teal teardrops, larger ones in the middle; layer 14; mined for blue alloy	seen
+Redstone ore	Minecraft	48	048/GkY0uomnVZ8-840.png	#5b0c07,#5b0f0c,#302f34	Grey stone with round red pebbles in loose groups; layer 14	seen
+Diamond ore	Minecraft	37	037/yK2SSXac1fw-365.png	#395d5c,#5a7274,#3d3e3a	Grey stone with pale aqua shards; layer 11 by lava	seen
+Copper ore (by look)	IndustrialCraft or RedPower	53	053/b_113AAFbO8-642.png	#693804,#6c390a,#4b4841	Stone with rounded orange patches; layer 45	inferred
+Iron ore (by look)	Minecraft	53	053/b_113AAFbO8-642.png	#6d5f43,#5b482d,#3b3329	Stone with tan-gold angular chips and tiny pale dots	inferred
+White-fleck ore (silver or tin)	RedPower or IndustrialCraft	36	036/ruh74kOGkII-700.png	#adaeb0,#6f6b67,#5f5d59	Grey-brown stone with large white pentagon flakes	inferred
+Coal ore	Minecraft	36	036/ruh74kOGkII-990.png; 039/OeWfVVxcCaU-60.png		Stone with black angular holes, medium clusters	seen
+Uranium ore	IndustrialCraft	31	31 [11:00]; 37 [11:00]; 58 [06:30]		Named many times as high value; ore block not seen	said
+Stone	Minecraft	37	037/yK2SSXac1fw-365.png	#514f4b,#413f3a,#403e3a	Smooth grey with thick curved cracks like dried mud	seen
+Lava	Minecraft	37	037/yK2SSXac1fw-365.png	#db8a00,#e39a00,#722a02,#551d03	Dark red-brown plates divided by a glowing yellow-orange net; strong light	seen
+Basalt brick	RedPower	31	031/zS0P_8oyuKU-60.png	#2e2e2e,#272727,#393b36	Near-black large bricks with lighter grey joints; blast resistant (41 [12:30])	seen
+Marble	RedPower	58	058/rLGuf7UTns0-700.png	#a6a3a1,#a09c9b,#aaa7a5	Off-white smooth slab, faint chips, bevelled edge	seen
+Stone brick	Minecraft	31	031/zS0P_8oyuKU-790.png	#666867,#5f6160,#595a5a	Large uneven grey bricks with dark seams	seen
+Grass and tufts	Minecraft	31	031/zS0P_8oyuKU-60.png	#3c5519,#40591c,#445e1e	Painted bright green top with ragged fringe on dirt; spiky dark tufts	seen
+Oak leaves and trunk	Minecraft	32	032/iJhHoPUQyAg-815.png; 055/q54kaSZGegQ-490.png	#535b3f,#292e1d,#322615,#3f311f	Leaves as overlapping rounded scales; trunk with deep vertical grooves	seen
+Purple flower	RedPower	33	033/ZLmqIW8lTiA-535.png	#532463,#673076,#814688	Low clump of small purple blooms (indigo flower by background knowledge)	seen
+Yellow and red flowers	Minecraft	45	045/JoPp92Rgvhc-330.png	#cac46d,#5d6423	Clumps of several blooms per block rather than one stem	seen
+Glowstone	Minecraft	31	031/zS0P_8oyuKU-505.png	#947833,#774a07,#402002	Honeycomb of amber and dark brown cells	seen
+Orange lamp	RedPower	32	032/iJhHoPUQyAg-455.png	#ffae00,#ffc500,#f7aa0f	Glowing amber pane in a pale metal frame with corner studs; dull amber when off; needs red alloy wire	seen
+Red alloy wire	RedPower	32	032/iJhHoPUQyAg-455.png		Flat bright red strip on any face; lights lamps, can switch machines off	seen
+Reinforced iron scaffold	IndustrialCraft	32	032/iJhHoPUQyAg-455.png		Riveted grey-green metal frame with brown X braces, solid plate on top; climbable; collapses from the base	seen
+Nova explosive	Equivalent Exchange	41	041/nrRI7eJM0YM-1000.png	#7c3014,#5e240d,#7c4028	TNT-like red-brown sides, top of tan ovals with dark slits; silent blast, drops arrive as one bundle	seen
+Quarry and frame	BuildCraft	38	038/VfLM8jo9SG8-195.png; 060/ZT7uxJkLlEU-965.png	#b45c06,#7a3f0a,#5e2f03	Orange lattice beams outline the area; a vertical arm with a drill moves over it and digs to bedrock; outputs to pipe	seen
+Combustion engine	BuildCraft	37	037/yK2SSXac1fw-30.png	#807f72,#8b8b7e,#121e50	White metal base, dark blue banded cap that pumps; fuel plus water; explodes on overheat	seen
+Steam engine	BuildCraft	47	47 [03:30]; 48 [14:30]		Coal-fired, safe, slow	said
+Conductive gold pipe	BuildCraft	38	038/VfLM8jo9SG8-195.png	#92751e,#792606	Yellow window frame edged in red; energy shows as a line that thickens with load	seen
+Waterproof stone pipe	BuildCraft	37	037/yK2SSXac1fw-30.png		Grey frame with dark green inner edge; liquid visible as flat colour inside	seen
+Pump	BuildCraft	35	035/qIxtJsojseQ-590.png		Pale box over water with green dial top; hangs a hose down	seen
+Tank	BuildCraft	35	35 [10:00]-[11:00]		Holds water or fuel, stacks	said
+Landmark	BuildCraft	39	39 [12:30]-[13:30]		Three in an L mark a rectangle; made with lapis	said
+Template and builder	BuildCraft	45	045/JoPp92Rgvhc-205.png; 47 [05:30]		Black and yellow striped tape box, then drill frame records shape and rebuilds it	said
+Macerator	IndustrialCraft	33	033/ZLmqIW8lTiA-655.png	#46443b,#3c372c	Riveted olive-grey box, pale front panel with a blue pick symbol; doubles ore	seen
+Rotary macerator	IndustrialCraft addon	50	050/v-YPZexOCP8-850.png		Two in, two out; shows RPM; spins up to 7500	seen
+Compressor	IndustrialCraft	47	47 [10:00]-[11:30]		Makes advanced alloy and carbon plate	said
+Extractor	IndustrialCraft	54	54 [05:00]		One resin gives three rubber	said
+Low voltage solar array	Compact Solars	33	33 [12:00]; 55 [01:00]		Eight panels in one block; day only, weak or none in rain	said
+MFE and MFSU	IndustrialCraft	33	33 [12:30]; 55 [10:00]		Stores power for night; needs a transformer below or machines explode	said
+Energy link	Tekkit power converter	49	49 [01:30]-[04:30]		Turns industrial power into BuildCraft power	said
+Sorting machine	RedPower	40	040/KDximwJbt8M-395.png	#242429,#172127	Black face with red and teal swirl, metal and wood body; runs on blue alloy power; coloured columns match painted tubes	seen
+Pneumatic tube	RedPower	44	044/GjIi4-1kxNc-480.png		Open dark metal lattice, items visible inside; holds items back when target is full	seen
+Mining turtle	ComputerCraft	34	034/Py11cgh_r0M-100.png; 034/Py11cgh_r0M-215.png	#282924,#30322d,#60615b	Dark metal box, lighter lip on top; TurtleOS 1.3 prompt; tunnel, excavate, dance	seen
+Energy condenser	Equivalent Exchange	31	31 [07:00],[11:00]		Chest that turns items into a chosen target by value; full means stop; refuses ores and most machine parts	said
+Swift Wolf's Rending Gale	Equivalent Exchange	41	41 [00:00]; 47 [17:30]		Silver ring with stone in hand; flight; quietly burns coal, redstone or glowstone	said
+Booze barrel	IndustrialCraft	60	60 [05:00]-[13:00]		Hangs on wooden scaffolding; water cells plus hops, then wait	said
+Nano armour	IndustrialCraft	50	50 [11:00]; 053/b_113AAFbO8-247.png		Black bulky suit with green crystal lights; near immune while charged	seen

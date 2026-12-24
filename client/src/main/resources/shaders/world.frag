@@ -1,0 +1,35 @@
+#version 330 core
+in vec3 vUv; in vec3 vLight; in vec3 vTint; in vec3 vRel;
+uniform sampler2DArray uTex;
+uniform bool uThreePoint;   // the N64's odd triangular texture smoothing
+uniform vec3 uFogColour;
+uniform vec2 uFog;          // start, end
+uniform float uAlpha, uFlash, uEyeY;
+uniform bool uModel;        // shade by the way the face points now, because the part turns
+out vec4 colour;
+
+vec4 texel(ivec2 p) { return texelFetch(uTex, ivec3(p & 31, int(vUv.z + .5)), 0); }
+vec4 threePoint(vec2 uv) {
+    vec2 p = uv * 32. - .5, f = fract(p); ivec2 i = ivec2(floor(p));
+    vec4 a = texel(i + ivec2(1, 0)), b = texel(i + ivec2(0, 1));
+    if (f.x + f.y < 1.) { vec4 c = texel(i); return c + f.x * (a - c) + f.y * (b - c); }
+    vec4 c = texel(i + ivec2(1)); return c + (1. - f.x) * (b - c) + (1. - f.y) * (a - c);
+}
+void main() {
+    vec2 px = max(abs(dFdx(vUv.xy)), abs(dFdy(vUv.xy))) * 32.;
+    vec4 t = uThreePoint && max(px.x, px.y) < 1. ? threePoint(vUv.xy) : texture(uTex, vUv);
+    if (t.a < .5) discard;
+    float dist = length(vRel);
+    float sky = pow(.82, 15. * (1. - vLight.x));
+    float lantern = .62 * pow(max(0., 1. - dist / 11.), 1.6);   // small glow round the player, so caves are playable
+    float open = smoothstep(56., 74., vRel.y + uEyeY);   // high up, shade is never as dark as a cave
+    vec3 light = max(vec3(max(sky, .3 * open)), vec3(1., .82, .58) * lantern + vec3(.035, .035, .05));
+    if (vLight.z > 0.) light = max(light, vec3(1., .84, .62) * pow(.82, 15. * (1. - vLight.z)));
+    float shade = vLight.y;
+    if (uModel) { vec3 n = normalize(cross(dFdx(vRel), dFdy(vRel))); shade = dot(n * n, vec3(.64, n.y > 0. ? 1. : .5, .8)); }
+    vec3 c = t.rgb * vTint * light * shade;
+    c = mix(c, vec3(1), uFlash);
+    float fog = clamp((dist - uFog.x) / (uFog.y - uFog.x), 0., 1.);
+    vec3 far = uFogColour * mix(.03, 1., max(open, smoothstep(.0, .55, vLight.x)));   // unlit caves fade to dark, not to daylight
+    colour = vec4(mix(c, far, fog), uAlpha);
+}

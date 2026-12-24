@@ -1,0 +1,34 @@
+feature	category	origin	dimension_or_biome	ep	evidence	description	palette_hex	confidence
+Terraced plains	terrain	natural	overworld plains	31,33,55,60	031/zS0P_8oyuKU-60.png; 055/q54kaSZGegQ-110.png; 060/ZT7uxJkLlEU-625.png	Flat bright grass rising in one-block dirt steps like contour lines; dense tufts; scattered oaks	#3c5519,#40591c,#445e1e,#334914	seen
+Winding river	water	natural	overworld plains	35,55,58	035/qIxtJsojseQ-590.png; 058/rLGuf7UTns0-700.png	Clear stepped water over rippled pale sand; sand bars and banks one to three blocks wide	#98adaa,#76919d,#5b6f84,#a7bbb3	seen
+Warm shallows and low islands	terrain	natural	overworld ocean	38,39,45,49	045/JoPp92Rgvhc-205.png; 049/knSmtrNAmB4-740.png	Low grass islands with sand rims in mint-coloured shallows; deep navy further out; lily pads close in	#eddaac,#86a78e,#b2ceae,#44626b	seen
+Pig island	island	unclear	overworld ocean	38,39,45,50,59	039/OeWfVVxcCaU-1060.png; 059/1AXlz2ekj2k-355.png	Small natural island around (215,390), widened with dirt by the crew; red and yellow flowers; tall oaks; no pigs until crew bring them	#414e2a,#4a5531	seen
+Swamp	biome	natural	overworld swamp	41,49	041/nrRI7eJM0YM-640.png; 049/knSmtrNAmB4-740.png	Shallow water, olive grass, trees hung with vines; beside sand hills	#3e4724,#403e20,#434e2c,#30351c	seen
+Sand hill over sandstone	terrain	natural	overworld desert edge	41	041/nrRI7eJM0YM-800.png	Pale sand cap over sandstone, dirt and grey stone, coal showing in the cliff	#eddaac,#56535d	seen
+Sand cliff and lake	terrain	natural	overworld	59	059/1AXlz2ekj2k-60.png	Tall stepped sand cliff over a blue lake at (17,207)	#595048,#494039	seen
+Flowered hill	terrain	natural	overworld	42	042/uBSAWyafWrY-930.png	Wide one-block-step hill at (-129,126) dotted with purple flowers	#673076,#814688	seen
+Cave system with lava river	cave	natural	overworld underground	59	059/1AXlz2ekj2k-60.png	Branching tunnels seen through an unloaded chunk; narrow long lava stream	#db8a00,#e3ab07	seen
+Deep lava lake	cave	natural	overworld layer 11	37	037/yK2SSXac1fw-365.png	Flat lava lake level with cave floor, diamond ore at the rim	#db8a00,#c7890a,#722a02,#403e3a	seen
+Underground river chasm	cave	natural	overworld underground	37	37 [07:30]-[08:30]	Deep long chasm with water used as a route and safe landing		said
+Lava fall cavern	cave	natural	overworld layer 53	38	038/VfLM8jo9SG8-635.png	Tall falling lava column into a pool in a stepped stone cavern; rails there are crew-built	#7b511a,#54310c,#db8a00	seen
+Drained pond	water	unclear	overworld plains	38,42,55	042/uBSAWyafWrY-125.png; 38 [03:30]	Natural pond breached by a quarry; water sheets over ledges and squid fall in	#233643,#4e5559	seen
+Oil field, pumped dry	liquid	natural	overworld island	39	39 [15:30]-[16:30]	Large oil field on pig island, already used up; look not shown		said
+Volcano	structure	generated	overworld near Sipsco	31	31 [03:00]	Source of basalt; not visited		said
+Testificate village	structure	generated	overworld desert	41	41 [10:00]	Small village by a desert; not visited		said
+Pagoda	structure	unclear	overworld near pig island	41	41 [07:30]-[08:30]	"Weird Japanese house" seen from the island; builder unknown		said
+Lit hatch with numbers	structure	background-added	pig island	39	39 [17:30]	Light set in the ground with numbers beside it, a TV reference		said
+Green and purple shore figure	structure	unclear	overworld shore	45	045/JoPp92Rgvhc-150.png	Stepped green blocks with purple inner parts at (147,239), roughly 5 blocks tall	#144413,#4a1a78	seen
+Giant stone head	structure	background-added	overworld cave layer 43	48,52,53	053/b_113AAFbO8-741.png; 52 [07:30]-[12:00]	Pale stone face with wood moustache and burning eyes in a natural cave; Sjin's piston prank	#a6a3a1,#514f4b,#cf7c11	seen
+Rain	weather	natural	overworld	33,34,39,47,58	034/Py11cgh_r0M-315.png; 047/lnGCSY_GwM4-360.png	Long pale streaks with white splash dots on ground; cuts solar power	#07080e,#000105	seen
+Sunset and stars	sky	natural	overworld	45,57	045/JoPp92Rgvhc-205.png; 057/6rAs7ecAncY-95.png	Orange fading to grey-purple; nights near black with square grey stars	#a36e45,#7f6c56,#040606	seen
+Day sky	sky	natural	overworld	33,56	033/ZLmqIW8lTiA-35.png	Clean blue with soft streaky cloud	#79a9ee,#7caaec,#80aeed	seen
+Zombie	mob	natural	overworld swamp	31,41,60	041/nrRI7eJM0YM-640.png; 60 [07:30]	Walks with arms out, beats on doors; spawns on dark floors		seen
+Skeleton	mob	natural	overworld	54,58	058/rLGuf7UTns0-700.png; 54 [19:00]	Spawns on unlit ledges and roofs and at bedrock level; arrows push players into lava		seen
+Spider	mob	natural	overworld	31,37	31 [12:30]; 37 [09:30]	Chases at night and comes out of cave side tunnels		said
+Creeper	mob	natural	overworld	40,53	053/b_113AAFbO8-938.png; 40 [09:30]	Red flash when hit; small round crater		seen
+Enderman	mob	natural	overworld	37,39,45	045/JoPp92Rgvhc-205.png; 39 [10:00]	Tall and black, moves blocks, teleports when provoked; pearl drop is rare	#040606	seen
+Slime	mob	natural	overworld deep	37,60	37 [04:30]; 60 [16:00]	Found in deep caves and quarry floors; drops slimeballs		said
+Squid	mob	natural	overworld water	40,42	042/uBSAWyafWrY-125.png	Dark blue-grey with trailing arms; washes into drained areas	#233643,#1a2c38,#4e5559	seen
+Pig	animal	background-added	pig island	47,50,51,59	051/0Y2Nfezm8uk-45.png; 059/1AXlz2ekj2k-355.png	Brought by crew from wild herds west; wheat to breed and lead; big-headed babies; about 100 by ep 59	#e79a8d,#db9890,#a9746c	seen
+Chicken	animal	unclear	overworld	41,44,46,55	44 [14:00]; 46 [05:30]	Raised from eggs; wander, climb ladders, nest in machinery, lay eggs		said
+Tree fire	event	unclear	overworld	55	055/q54kaSZGegQ-490.png	Flames cling to leaves and logs, black smoke bits, spreads to other trees	#cf7c11,#f5cb35,#7b3f0c	seen

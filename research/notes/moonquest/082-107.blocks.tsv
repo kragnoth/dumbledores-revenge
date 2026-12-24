@@ -1,0 +1,38 @@
+block	mod	first_seen_ep	evidence	palette_hex	description	confidence
+Snow layer	Minecraft	082	083/tHAthu9h2xI-335.png	#9fb1c2,#7f8c98	Pale blue-white with faint wavy ripples; ragged drip edge over grass sides	seen
+Ice	Minecraft	083	083/tHAthu9h2xI-335.png	#4f687e,#486178,#516b81	Blue slabs split by paler irregular crack lines	seen
+Ripe wheat (field)	Minecraft / Biomes O' Plenty	084	084/CAb_-Gbl4BM-335.png	#d8b034,#bd963c,#927b48	Dense golden spikes with brown seed heads, covers full block	seen
+Sunflower	Biomes O' Plenty (INFER)	084	084/CAb_-Gbl4BM-335.png	#e1cb26,#5d5e21,#39380e	Two-block cluster of large yellow heads with near-black centres	seen
+Manganese ore	Metallurgy 3	084	084/CAb_-Gbl4BM-300.png	#463f3c,#2b2624	Dark grey stone with salmon-pink angular pebbles	seen
+Sapphire ore	Emasher Resource	084	084/CAb_-Gbl4BM-405.png	#02051f,#424040	Grey stone with large rounded navy ovals ringed by a pale rim	seen
+Stalagmite	Biomes O' Plenty	084	084/CAb_-Gbl4BM-600.png		Cluster of thin pale grey spikes on the cave floor	seen
+Dungeon brick	Galacticraft	086	086/VGGUi4wQ12o-530.png	#1d1d17,#161510,#403e2d	Near-black grey bricks with soft edges, cannot be mined	seen
+Treasure chest	Galacticraft	086	086/VGGUi4wQ12o-570.png		Locked chest opened by the boss key; 27 slots	seen
+Air Lock Seal and frame	Galacticraft Core	092	092/IGUIVAH_qJ8-125.png	#3a3e40,#434749,#4e5254	Flat dull grey sheet in a black frame dotted with glowing green domes; vanishes with a hiss to let players through	seen
+Oxygen Sealer	Galacticraft Core	089	089/J9_zIp96XE8-460.png	#242627,#3d3f40	Charcoal steel cube, brass grille under a four-blade fan on top, port for black pipe on the side; seals a closed room	seen
+Electric Fence	MrCrayfish's Furniture	087	089/J9_zIp96XE8-540.png	#262827,#252425	Black flat-pointed picket fence, repeatedly shocks anything touching it; charges creepers	seen
+Mars surface rock	Galacticraft Mars	093	104/-oKopikPKRw-10.png	#592610,#5b2812,#5c311e	Smooth rust brown, almost no block edge, faint mottling	seen
+Blue Slimeling Egg	Galacticraft Mars	104	104/-oKopikPKRw-30.png	#030716,#12182a	Rounded stepped lump, dark navy with paler dashes; breaks into a pet slime	seen
+Statue	Statues	093	093/vly80JT9N9o-400.png		Grey-stone player model two blocks high, poseable, can hold an item	seen
+Autumn leaves	Biomes O' Plenty (INFER)	096	096/nvSzwyYHLrs-235.png	#543013,#4a200b,#3d1806	Overlapping five-point maple leaves in orange, red and gold	seen
+Basalt	ProjectRed Exploration	096	096/nvSzwyYHLrs-430.png	#121212,#181718,#212120	Near-black cracked stone	seen
+Limestone	Emasher Resource	096	096/nvSzwyYHLrs-205.png		Pale yellow-grey smooth stone band in a forest cliff	seen
+Glint Weed	Witchery	096	096/nvSzwyYHLrs-915.png		Yellow glowing bud on curling dark green stem; gives light, can grow on any side	seen
+Ember Moss / fire plant	Witchery (INFER)	096	096/nvSzwyYHLrs-915.png; 096 [13:30]		Low green plant topped with flames; sets anyone touching it alight	seen
+Chalk ritual glyphs	Witchery	096	097/7PCp_HbfXvI-90.png		White hand-drawn zodiac-like signs flat on the floor, one per block; a golden centre glyph	seen
+Barrier	Witchery	096	097/7PCp_HbfXvI-90.png	#590654	Transparent wall of thin horizontal violet bars at uneven heights	seen
+Witch altar	Witchery	096	096/nvSzwyYHLrs-915.png		White cloth-covered table with red patterned drape, skull, candelabra and goblet on top; stores power from nearby plants	seen
+Spinning wheel	Witchery	097	097/7PCp_HbfXvI-90.png		Small pale wood stand with wheel; turns string into cobweb	seen
+Smoker	Railcraft	097	097/7PCp_HbfXvI-520.png		Black cube with a carved rune-like mark; tall smoke plume, blocked by a block on top	seen
+Taint crust	Thaumcraft	098	098/nLldpz7oPeE-505.png	#2d1737,#311c3c,#1f0f2b	Purple-black cracked plates with lighter violet seams; drains and infects on contact	seen
+Bayou mud grass	Biomes O' Plenty (INFER)	098	098/nLldpz7oPeE-345.png	#7f593b,#775134,#614028	Tan-brown turf with short scratches, dark ragged fringe over brown dirt	seen
+Red Rock	Biomes O' Plenty	100	100/ZblvLlIPZ2M-785.png	#31130c	Flat dark rust red; mined form is orange-red rubble ("baked beans")	seen
+Flesh-like nether ground	Biomes O' Plenty (INFER)	100	100/ZblvLlIPZ2M-440.png	#7d1a25,#642226,#7d4366	Smooth crimson with raised lobed blotches and thin pale veins	seen
+Giant bone	Biomes O' Plenty (INFER)	100	100/ZblvLlIPZ2M-525.png		Pale cream ribs, several blocks long, standing out of the netherrack	seen
+Blackout curtain	unknown	099	103/cp2BPWQRHf8-330.png	#000000	Thin pane, fully black; 6 wool makes 12	seen
+Hardened Dirt	Biomes O' Plenty	107	107/rf7G1kruqns-95.png	#5e4430,#4c3629,#6c4f38,#816652	Warm brown rubble plates with deep dark cracks	seen
+Cloud	Natura	107	107/rf7G1kruqns-600.png	#a09899,#9a979c,#9e9ea5	Translucent off-white with wide wavy bands; entities sink slowly	seen
+Cardboard Box	Mekanism	107	107/rf7G1kruqns-560.png		Brown carton, tape line, black arrow mark, FRAGILE lettering; picks up a block with its contents	seen
+Atomic Disassembler	Mekanism	106	106/-EvBxfvBuVI-125.png		Orange and black tool with glowing cyan blade; 400000 RF, kills or breaks almost anything in one hit	seen
+Gas tank	unknown	082	082 [06:00]-[07:00]		Tank block with a no-smoking sign on right click; former marble blocks turned into it by ID shift	said
+Crafting station	Tinkers' Construct	082	082 [03:00]		Keeps items on the grid and shows the inventory of the chest next to it	said

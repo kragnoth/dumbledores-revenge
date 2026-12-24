@@ -1,0 +1,59 @@
+package jaffa.client;
+
+import static org.junit.jupiter.api.Assertions.*;
+import jaffa.core.*;
+import java.util.*;
+import org.junit.jupiter.api.*;
+
+class ScreenTest {
+    /** Remembers where things were drawn, and that nothing left the screen. */
+    private static final class Paper implements Ui {
+        final Map<String, float[]> words = new LinkedHashMap<>(); final Map<Integer, List<float[]>> icons = new HashMap<>(); final float w, h;
+        Paper(float w, float h) { this.w = w; this.h = h; }
+        public float width() { return w; } public float height() { return h; } public void layer() { }
+        public void fill(float x, float y, float fw, float fh, int c) { assertTrue(x >= 0 && y >= 0 && x + fw <= w && y + fh <= h, "box outside: " + x + "," + y + " " + fw + "x" + fh); }
+        public void text(String s, float x, float y, int c) { words.put(s, new float[]{x, y}); assertTrue(x >= 0 && x + Ui.width(s) <= w && y + 7 <= h, "text outside: " + s); }
+        public void icon(int i, float x, float y, float s, float a) { icons.computeIfAbsent(i, k -> new ArrayList<>()).add(new float[]{x, y}); }
+    }
+    private static final int PLANKS = Items.of(Block.PLANKS), LOG = Items.of(Block.LOG), PRESS = Items.of(Block.PRESS), PLATE = Items.of(Items.Material.IRON_PLATE);
+    private final List<ToServer> sent = new ArrayList<>(); private final Screen s = new Screen(new int[4][9], sent::add); private Paper p;
+    private void draw() { p = new Paper(398, 224); s.draw(p); }
+    private void word(String w, boolean shift) { draw(); float[] at = p.words.get(w); assertNotNull(at, w + " not in " + p.words.keySet()); s.mouse(at[0] + 2, at[1] + 2); s.click(0, shift); draw(); }
+    /** The n-th drawing of this thing, left to right by drawing order. */
+    private void thing(int item, int n, int button, boolean shift) { draw(); float[] at = p.icons.get(item).get(n); s.mouse(at[0], at[1]); s.click(button, shift); draw(); }
+
+    @Test void searchShowsARecipeAndHandCraftingAsksTheServer() {
+        s.bag(new int[]{LOG}, new int[]{5}); word("SEARCH", false); assertTrue(s.typing()); for (char c : "plan".toCharArray()) s.type(c);
+        assertEquals(List.of(PLANKS), s.listed()); draw(); assertFalse(s.key(Screen.Key.CLOSE, false)); assertFalse(s.typing());
+        thing(PLANKS, 0, 0, false); word("MAKE ONE", false); ToServer.Craft c = (ToServer.Craft) sent.getLast();
+        assertEquals(PLANKS, Items.recipes().get(c.recipe()).out().item()); assertFalse(c.crafters()); word("FILL CRAFTERS", false); assertTrue(((ToServer.Craft) sent.getLast()).crafters());
+    }
+    @Test void canMakeListsOnlyWhatTheBagAllows() {
+        word("CAN MAKE", false); assertEquals(List.of(), s.listed());
+        s.bag(new int[]{LOG, Items.of(Items.Material.IRON_INGOT)}, new int[]{1, 2}); assertEquals(Set.of(PLANKS, Items.of(Block.SHAFT)), new HashSet<>(s.listed()));
+    }
+    @Test void thingsMoveFromTheBagToTheHotbars() {
+        s.bag(new int[]{LOG, PLATE}, new int[]{5, 1200}); thing(LOG, 0, 0, false); s.mouse(6 + 18 * 3 + 5, 121 + 18 + 5); s.click(0, false); assertEquals(LOG, s.hotbars[1][3]);
+        thing(PLATE, 0, 0, true); assertEquals(PLATE, s.hotbars[0][0]); draw(); float[] at = p.icons.get(LOG).get(0); s.mouse(at[0], at[1]); s.number(6); assertEquals(LOG, s.hotbars[0][6]);
+        assertTrue(p.words.containsKey("1K")); s.key(Screen.Key.THROW, true); assertEquals(new ToServer.Throw(LOG, 5, true), sent.getLast());
+    }
+    @Test void ingredientsLeadOnAndBackspaceReturns() {
+        s.show(PRESS, false); draw(); assertTrue(p.words.containsKey("press")); thing(PLATE, 0, 0, false); assertTrue(p.words.containsKey("iron plate")); assertTrue(p.words.containsKey("IN A PRESS"));
+        s.key(Screen.Key.BACK, false); draw(); assertTrue(p.words.containsKey("press")); s.show(Items.of(Block.GRASS), false); draw();
+    }
+    @Test void everythingFitsOnEveryLookAndEveryRecipeOpens() {
+        int[] all = Items.all().stream().mapToInt(i -> i).toArray(); int[] many = new int[all.length]; Arrays.fill(many, 77777); s.bag(all, many);
+        for (float[] size : new float[][]{{398, 224}, {427, 240}, {380, 285}, {560, 240}}) for (int item : all) for (boolean uses : new boolean[]{false, true}) { s.show(item, uses); s.scroll(-1); s.draw(new Paper(size[0], size[1])); s.chest(new ToClient.Chest(0, 0, 0, all, many, true)); s.draw(new Paper(size[0], size[1])); }
+        assertTrue(s.key(Screen.Key.CLOSE, false));
+    }
+    @Test void aChestTakesAndGives() {
+        s.bag(new int[]{LOG, PLATE}, new int[]{5, 3}); s.open(); s.chest(new ToClient.Chest(1, 2, 3, new int[]{PRESS}, new int[]{200}, true)); draw();
+        thing(PRESS, 1, 0, false); assertEquals(new ToServer.Stow(1, 2, 3, PRESS, 64, false), sent.getLast()); thing(LOG, 0, 0, true); assertEquals(new ToServer.Stow(1, 2, 3, LOG, 5, true), sent.getLast());
+        word("PUT ALL", false); assertEquals(new ToServer.Stow(1, 2, 3, PLATE, 3, true), sent.getLast()); word("TAKE ALL", false); assertEquals(new ToServer.Stow(1, 2, 3, PRESS, 200, false), sent.getLast());
+        s.show(LOG, false); word("CHEST", false); assertTrue(p.words.containsKey("TAKE ALL")); s.chest(new ToClient.Chest(9, 9, 9, new int[0], new int[0], false)); draw(); assertTrue(p.words.containsKey("200"));
+    }
+    @Test void consoleCompletesCommandsItemsAndPlaces() {
+        Console c = new Console(List.of("/give ITEM COUNT", "/visit PLACE")); c.open("/g"); c.complete(); assertEquals("/give ", c.input); c.type('i'); for (char k : "ron_p".toCharArray()) c.type(k); c.complete(); assertEquals("/give iron_plate ", c.input);
+        assertEquals("/give iron_plate", c.enter()); assertFalse(c.open()); c.open(""); c.recall(-1); assertEquals("/give iron_plate", c.input); c.input = "/visit volc"; c.complete(); assertEquals("/visit volcano ", c.input);
+    }
+}

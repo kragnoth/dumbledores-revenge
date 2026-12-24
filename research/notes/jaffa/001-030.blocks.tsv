@@ -1,0 +1,74 @@
+block	mod	first_seen_ep	evidence	palette_hex	description	confidence
+Grass block	Minecraft	1	001/rtMim1O_2SQ-262.png; 001/rtMim1O_2SQ-225.png	#39541a,#3e581e,#445a19	Top: flat mid-green, faint short diagonal strokes, no noise. Side: ragged grass fringe hanging about a third of the way down over dirt. Swamp tint is olive.	seen
+Dirt	Minecraft	1	001/rtMim1O_2SQ-262.png; 028/6HDX86S1_jE-575.png	#362618,#45331f,#2c1e10	Warm brown packed angular clods, each with a dark crease and one lighter facet; 5-7 clods per face	seen
+Stone	Minecraft	1	001/rtMim1O_2SQ-960.png; 012/jTbm0CynGaQ-490.png	#57554e,#64615a,#322f24	Warm grey, broad shallow crack lines forming large irregular plates; low contrast	seen
+Cobblestone	Minecraft	1	015/Twf9zjRDwzQ-950.png; 003/JZwxgUODh8g-38.png	#64615a,#57554e,#322f24	Irregular polygons (5-6 sides) in light grey with thin dark outline, cell-like; about 5 across	seen
+Marble	RedPower	1	001/rtMim1O_2SQ-262.png; 001/rtMim1O_2SQ-935.png; 027/ovu_Ck40NtI-585.png	#b9b7b2,#aaa7a2,#cdccc4	Near-white, slightly bevelled slab with hairline seams splitting the face into large rectangles; brightest natural block	seen
+Sand	Minecraft	5	021/xqdBKdLfdA0-535.png	#d7b96e,#d2b467	Pale yellow with thin wavy horizontal ripple lines, very low contrast	seen
+Gravel	Minecraft	1	029/XLshmPokKts-500.png		Seen in a dark cave among cobble; pattern not clear enough to describe	seen
+Coal ore	Minecraft	1	001/rtMim1O_2SQ-262.png; 002/u7q1UeiMX2E-350.png	#0e0c06,#403d35,#5c594e	Stone with 6-9 black faceted pentagon nuggets of mixed size	seen
+Copper ore	IndustrialCraft2/RedPower	2	002/u7q1UeiMX2E-870.png	#4a0c07,#331702	Stone with orange pentagon nuggets; about y 30-54	seen
+Tin ore	IndustrialCraft2/RedPower	3	003/JZwxgUODh8g-95.png	#9e8f6a	Stone with cream-tan pentagon nuggets; y 9. Name inferred from colour	inferred
+Pale ore (iron or silver)	unclear	3	003/JZwxgUODh8g-120.png	#605542,#3c3428	Stone with large near-white pentagon nuggets, whiter than tin; y 14	inferred
+Lapis ore	Minecraft	3	003/JZwxgUODh8g-38.png	#141f28	Stone with oval deep-blue pebbles; y 23	seen
+Nikolite ore	RedPower	3	003/JZwxgUODh8g-340.png	#186167,#4d4b43	Stone with rounded teal pebbles; confused with diamond, which is angular [06:00]; y 12	seen
+Diamond ore	Minecraft	3	003/JZwxgUODh8g-340.png	#7a9c8a,#567566,#554f43	Stone with angular pale cyan hexagon-like gems; y 12, near lava	seen
+Gold ore	Minecraft	3	003/JZwxgUODh8g-340.png	#947d0a,#565349	Stone with yellow pentagon nuggets; y 12	seen
+Redstone ore	Minecraft	3	027/ovu_Ck40NtI-585.png	#5b200a	Stone with red pebbles; next to marble at y 42, and by lava near the ravine floor	seen
+Uranium ore	IndustrialCraft2	3	003 [04:00]; 018 [01:30]; 029 [08:00]		Not identified in a still. Found in the ravine and tunnel caves	said
+Emerald ore	RedPower	6	029/XLshmPokKts-492.png; 029 [09:00]		Dark stone with bright green gems; y 30. First taken for uranium	seen
+Ruby and sapphire ore	RedPower	6	006 [09:00]; 003 [02:30]		Found in the ravine; ore face not identified in a still	said
+Tungsten and silver ore	RedPower	7	007 [01:00]; 017 [05:00]		Named as mined metals; ore face not identified	said
+Obsidian	Minecraft	3	010/d6yAdYeA8oU-15.png; 003 [01:30]		Near-black block; portal frame, and a natural patch by lava in the ravine	seen
+Nether portal	Minecraft	9	009 [06:00]		Obsidian ring lit with flint and steel; constant wobbling hum	said
+Netherrack	Minecraft	10	010/d6yAdYeA8oU-15.png; 010/d6yAdYeA8oU-95.png	#492819,#34160e,#210703,#5d3a30	Dark maroon overlapping rounded scales or cobbles	seen
+Glowstone	Minecraft	10	010/d6yAdYeA8oU-290.png; 010/d6yAdYeA8oU-330.png	#78582a,#5c3c0e	Yellow crystal cluster; hangs under the Nether ceiling in ragged clumps	seen
+Nether ore A	NetherOres	10	010/d6yAdYeA8oU-65.png; 010 [02:30]	#411f16,#603726,#855548	Not covered by the texture pack: coarse default-style red, grey and orange speckle. May explode when mined	seen
+Nether ore B	NetherOres	10	010/d6yAdYeA8oU-330.png	#794e48,#9b7d75	Not covered by the pack: white, blue and red speckle on netherrack	seen
+Lava	Minecraft	3	003/JZwxgUODh8g-340.png; 010/d6yAdYeA8oU-195.png	#e7a916,#a75c05,#7c2b04	Dark orange-brown polygon crust plates with bright yellow glowing cracks between them	seen
+Water	Minecraft	1	026/0aTxU1lsWps-480.png; 027/ovu_Ck40NtI-300.png	#4b6a86,#8bab95,#aacaab	Translucent, with thin parallel wavy lines; blue in ocean, grey-green in river, mint in swamp	seen
+Oil	BuildCraft	21	021/xqdBKdLfdA0-505.png; 021/xqdBKdLfdA0-520.png	#0c0c0c,#121211	Almost pure black, faint streaks; flows and spreads like water	seen
+Oak log	Minecraft	1	016/PIbWR5PT0ec-395.png; 028/6HDX86S1_jE-600.png	#564428,#41331b,#a48759	Brown bark with deep vertical furrows; top is tan rings	seen
+Birch log	Minecraft	11	016/PIbWR5PT0ec-395.png	#a6aba8,#999d99,#898d88	Pale grey-white with thin horizontal grey bands	seen
+Rubber log	IndustrialCraft2	2	021/xqdBKdLfdA0-485.png; 002 [05:00]	#454432,#2f2e21,#615f47	Dark olive-grey bark with branching veins; some trunks carry a resin spot. Tree species in the still is inferred	inferred
+Oak leaves	Minecraft	1	016/PIbWR5PT0ec-395.png	#121f09,#1e2e12,#091403,#304521	Dark green overlapping leaf shapes, opaque look	seen
+Tall grass	Minecraft	1	001/rtMim1O_2SQ-15.png; 001/rtMim1O_2SQ-262.png	#445a19	Dense fans of long spiky blades with lighter tips	seen
+Flax	RedPower	1	001/rtMim1O_2SQ-15.png; 001 [08:30]	#b153b7,#7b3f78	Green stalk clump with purple flowers; gives string	seen
+Dandelion	Minecraft	1	005/zrgEEhY9DrA-480.png	#d4af16	Several small yellow flowers in a clump per block	seen
+Rose	Minecraft	5	006/ahTCkaAO1cY-360.png	#8e2218	Several small red flowers in a clump per block	seen
+Sugar cane	Minecraft	1	001/rtMim1O_2SQ-15.png	#8f8a60,#746b37	Tall tan-green jointed stalks, 3 blocks high, at river edge	seen
+Cactus	Minecraft	21	021/xqdBKdLfdA0-535.png	#406037,#2f4c28	Dark green ribbed block with rows of light spines, 1-3 high	seen
+Dead bush	Minecraft	21	021/xqdBKdLfdA0-535.png	#593c0d	Bare orange-brown branching twigs	seen
+Vines	Minecraft	1	023/C0wZZW1QDQI-60.png; 025/tezp4qAD03o-340.png	#243622	Thin dark green strands with small leaves, hanging as curtains from swamp trees	seen
+Lily pad	Minecraft	22	028/6HDX86S1_jE-575.png	#0d3917,#062e0f	Flat dark green polygon pad with a wedge notch	seen
+Wheat	Minecraft	13	013/jDiXr4eHpN4-190.png	#c49a3a,#916d2d,#d7b567	Ripe: dense gold stalks	seen
+Farmland	Minecraft	13	013/jDiXr4eHpN4-190.png	#3e1f06,#412209	Wet: dark red-brown furrows	seen
+Oak planks	Minecraft	1	006/ahTCkaAO1cY-360.png	#b5853e,#9b6f31	Light honey-brown boards with thin dark seams	seen
+Iron door	Minecraft	6	006/ahTCkaAO1cY-405.png		Grey metal with cross-braced lower panel and a red gem; needs a redstone signal	seen
+Crafting table GUI	Minecraft	25	025/tezp4qAD03o-340.png		Wood panel with rivets, 3x3 pentagon-marked slots inside a pale diamond arrow shape	seen
+Macerator	IndustrialCraft2	3	003 [12:00]; 004 [01:00]		3 flint, 2 cobble, machine block, circuit. 1 ore gives 2 dust; loud. Overclock slots trade power for speed	said
+Generator	IndustrialCraft2	4	004 [08:00]		Battery, machine block, furnace. Burns coal and stores some charge	said
+Iron furnace	IndustrialCraft2	4	004 [01:30]		Upgrade of a stone furnace with iron; smelts faster	said
+Insulated copper cable	IndustrialCraft2	2	002 [09:00]		3 copper in a row, rubber above and below, gives 6	said
+Solar panel and battery box	IndustrialCraft2	20	020 [04:00]; 020 [22:00]		Power by day only; battery box carries machines through the night; 8 panels upgrade to an array	said
+Wooden transport pipe	BuildCraft	4	004/BZSpBQVY2EI-560.png; 004 [05:30]		Open cage tube with the item visible gliding inside; extracts only with a pulsing engine attached	seen
+Redstone engine	BuildCraft	4	004 [05:30]; 012 [11:30]		Piston, 2 wooden gears, glass, wood; slow, warms up to full speed	said
+Combustion engine	BuildCraft	24	028/6HDX86S1_jE-530.png; 024 [05:00]; 029 [12:00]		Burns oil or fuel, needs water; overheats and explodes, leaving a crater	seen
+Tank	BuildCraft	22	025/tezp4qAD03o-1130.png	#9e8f02,#731503	Glass column with red frame and graduation marks; contents drawn as a solid black (oil) or yellow (fuel) core; stacks	seen
+Refinery	BuildCraft	21	023 [00:30]; 021 [18:00]		Three-tank machine: oil in the two-tank side, fuel out of the single one (speaker unsure)	said
+Pump	BuildCraft	22	029/XLshmPokKts-630.png; 029 [10:00]		Lowers a black tube through the liquid column to the reservoir; takes seawater if the shaft is not lined	seen
+Waterproof pipe	BuildCraft	21	023/C0wZZW1QDQI-440.png; 021 [05:00]		Transport pipe plus cactus green sealant; carries liquid	seen
+Quarry	BuildCraft	13	014/lDbEkhps9Gw-330.png; 013 [11:30]; 013 [15:30]		Striped marker lines, then an orange lattice frame with a grey arm that digs downward and ejects blocks; speed follows engine power	seen
+Landmark	BuildCraft	13	013 [15:30]		Lapis plus redstone torch; blue torch-like marker; three set the quarry rectangle	said
+Scaffold (wood and iron)	IndustrialCraft2	22	022/PcBdkoju9wk-712.png; 022/PcBdkoju9wk-780.png; 022 [11:00]		Cube frame with cross-braces, riveted grey plates on the iron one; climbable; wooden one collapses from the base	seen
+Chest tiers (iron, silver, gold, diamond, crystal)	IronChests	20	020/8dF0h7ASNdw-1090.png; 020 [14:30]		Each tier wraps the last in better metal; crystal shows its contents through glass	seen
+Alchemical chest	Equivalent Exchange 2	7	007 [13:00]		Large chest: green, cyan, blue dust on top, diamond, stone, iron, chest. A Talisman of Repair inside mends tools [021 12:00]	said
+Energy condenser	Equivalent Exchange 2	7	014/lDbEkhps9Gw-615.png; 007 [14:30]; 007 [15:00]		Dark box, riveted grey corners, blue-green circuit lines. Alchemical chest, 4 diamonds, 4 obsidian. Target slot sets what everything inside becomes	seen
+Destruction catalyst	Equivalent Exchange 2	11	011 [09:00]; 011 [11:00]; 027 [12:30]		Item: clears a 3x3 tunnel, V charges it, burns glowstone; drops collapse into one black orb	said
+Interdiction torch	Equivalent Exchange 2	21	021 [22:30]		3 diamonds plus glowstone for 2; keeps mobs away	said
+Project table (Crafting Table III)	CraftingTable III	18	024/KblpUbmxPsM-300.png; 018 [15:00]		Shows a list of everything the inventory can make; click to craft	seen
+Marble panel	RedPower	16	016 [14:00]; 016 [16:30]		Thin cover cut with a gem saw; preview shows which face it will sit on	said
+Construction foam	IndustrialCraft2	28	028 [05:30]		Clay dust, redstone, coal dust, water; sprayed, hardens, resists blasts	said
+Red alloy wire	RedPower	28	014/lDbEkhps9Gw-235.png; 028 [00:30]		Flat red line on the ground; 3 ingots give 12	seen
+Torch	Minecraft	1	028/6HDX86S1_jE-530.png; 030/yRVAsvIGn5g-450.png		Orange-brown handle with a metal cage or cup holding the flame	seen
+Fence	Minecraft	6	025/tezp4qAD03o-1560.png		Chunky tan wooden posts with double rails	seen

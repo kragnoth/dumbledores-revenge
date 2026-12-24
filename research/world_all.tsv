@@ -1,0 +1,431 @@
+series	ep	feature	category	origin	dimension_or_biome	evidence	description	palette_hex	confidence
+jaffa	1,5	Starting plain	terrain	natural	overworld plains	001/rtMim1O_2SQ-15.png; 001/rtMim1O_2SQ-225.png	About x 110-190, z 150-225, y 64-67. Nearly flat, 1-block dirt steps, dense tall grass, clumps of yellow, purple and red flowers, sheep	#39541a,#3e581e,#445a19	seen
+jaffa	5,21	Winding river	water	natural	overworld river	005/zrgEEhY9DrA-640.png; 021/xqdBKdLfdA0-410.png	East of the plain, 5-20 wide, sand banks and bars, pale translucent water; runs roughly north-south	#8bab95,#4e6a5b	seen
+jaffa	1,16	Oak and birch forest edge	vegetation	natural	overworld forest	001/rtMim1O_2SQ-215.png; 016/PIbWR5PT0ec-395.png	Mixed small oaks and birches bordering the plain	#142a0d,#0b2004,#21371c	seen
+jaffa	2	Wooded hills	terrain	natural	overworld forest	002/u7q1UeiMX2E-320.png; 002/u7q1UeiMX2E-395.png	West at x about 40, y 79-82; steep dirt and grass steps, pond nearby	#362618,#39541a	seen
+jaffa	2,11,21	Rubber trees	vegetation	generated	overworld swamp/forest	002 [05:00]; 011 [08:30]; 021 [08:00]	Extra spire of leaves on top; trunk may hold a resin spot, tapped with a treetap and refilled over time		said
+jaffa	19,22,24	Swamp	biome	natural	overworld swamp	019/sfMtOhUN2Nw-480.png; 022/PcBdkoju9wk-555.png; 028/6HDX86S1_jE-575.png	From z about 230 south. Low islets one block above water, olive grass, wide oaks with vine curtains, lily pads, mint water over sand shelves, mushrooms	#424f2b,#597364,#aacaab,#111807	seen
+jaffa	22	Ocean	biome	natural	overworld ocean	022/PcBdkoju9wk-566.png; 022/PcBdkoju9wk-610.png	South of z about 400, sea level y 62-63; open blue to the horizon	#4b6a86,#41607c	seen
+jaffa	21	Desert	biome	natural	overworld desert	021/xqdBKdLfdA0-535.png	From x about 390 east, y 64-76 and up. Stepped dunes, cactus, dead bush; hard border with swamp-green grass	#d7b96e,#d2b467	seen
+jaffa	2,3,5,6	Ravine under the plain	cave	generated	overworld underground	002/u7q1UeiMX2E-855.png; 002 [14:00]; 005 [15:00]; 006 [00:00]	Long, tall and dark; floor at y 9-13 with lava pools and rich ore	#322f24	seen
+jaffa	1	Shallow cave with marble	cave	natural	overworld underground	001/rtMim1O_2SQ-935.png; 001/rtMim1O_2SQ-960.png	y 52-54 straight under the plain; marble body against stone, coal, copper, gravel	#b9b7b2,#57554e	seen
+jaffa	1	Surface marble and coal	ore	natural	overworld plains and riverbank	001/rtMim1O_2SQ-262.png; 001 [02:30]; 001 [15:30]	Marble and coal exposed 1-3 blocks below turf at (146,245,y63); marble said to be everywhere	#cdccc4,#0e0c06	seen
+jaffa	27	Marble body with redstone	ore	natural	overworld underground	027/ovu_Ck40NtI-585.png	(214,155,y42), large white mass in a cave with redstone ore	#b9b7b2,#5b200a	seen
+jaffa	3	Deep ore cluster by lava	ore	natural	overworld underground	003/JZwxgUODh8g-340.png	(159,203,y12): nikolite, diamond, gold and copper visible together above lava	#186167,#7a9c8a,#947d0a	seen
+jaffa	1,2,3,29	Observed ore heights	ore	natural	overworld underground	002/u7q1UeiMX2E-870.png; 002/u7q1UeiMX2E-350.png; 003/JZwxgUODh8g-95.png; 003/JZwxgUODh8g-38.png; 029/XLshmPokKts-492.png	Coal y 53 and at surface; copper y 30 and 53; emerald y 30; lapis y 23; tin(?) y 9; diamond, gold, nikolite y 12. Single sightings, not full ranges		seen
+jaffa	18	Quarry-opened chasm	cave	generated	overworld underground	018/LacKR6pnHM4-235.png; 018 [01:30]	(158,157,y45) black void with falling water, about five creepers and uranium on the walls	#010101	seen
+jaffa	27	Repeated chasms on the tunnel route	cave	generated	overworld underground	027 [03:30]; 027 [04:30]; 027 [09:30]	Several chasms between swamp and factory, one stretch passing under a river		said
+jaffa	29	Side cave with emerald	cave	natural	overworld underground	029/XLshmPokKts-445.png; 029/XLshmPokKts-492.png; 029/XLshmPokKts-500.png; 029 [08:00]	(224-245,390-410,y25-30) dark cobble and gravel cave; emerald seen; uranium and possible lava said	#322f24	seen
+jaffa	3	Monster dungeon with chest	structure	generated	overworld underground	003/JZwxgUODh8g-250.png; 003 [03:30]; 003 [04:00]	Dungeon off the ravine. Chest: 3 cocoa beans (2 slots), iron ingots 4 and 2, wheat 2, 2 and 4. Room itself not captured		seen
+jaffa	21	Desert oil seep	structure	generated	overworld desert	021/xqdBKdLfdA0-505.png; 021/xqdBKdLfdA0-520.png; 021 [08:00]	(404,178,y75) small star or cross of oil one block below the sand, about 6 across, no spout; player sinks in it	#0c0c0c,#121211,#d7b96e	seen
+jaffa	22	Ocean oil geyser	structure	generated	overworld ocean	022/PcBdkoju9wk-610.png; 022/PcBdkoju9wk-566.png; 022/PcBdkoju9wk-780.png; 022 [07:30]	(227,447) black column, wide base narrowing to a thin top, visible from 50-70 blocks; oil arms 1 block wide spread over the sea	#0c0c0c,#121211,#4b6a86	seen
+jaffa	29	Oil reservoir	structure	generated	overworld underground	029/XLshmPokKts-630.png; 029/XLshmPokKts-645.png; 029 [10:00]	(226,448,y23) stone chamber under the geyser, joined by a vertical shaft; seen empty after pumping. Judged a small one	#322f24	seen
+jaffa	28	Leftover surface slick	liquid	generated	overworld ocean	028/6HDX86S1_jE-640.png	Oil sheet stays on the water after the well is dry	#0c0c0c	seen
+jaffa	21	Possible NPC village	structure	unclear	overworld desert	021/xqdBKdLfdA0-535.png; 021 [08:30]	Players call it an NPC village; still shows only one dark block-shaped building on the dune skyline		said
+jaffa	21	Glowing sand at dusk	anomaly	unclear	overworld desert edge	021/xqdBKdLfdA0-590.png; 021 [09:30]	(365,208) ground brightly lit with no visible source, then it goes out; a light or lighting glitch		seen
+jaffa	21	Floating leaf blobs and trimmed trees	vegetation	unclear	overworld swamp east	021 [07:30]; 021 [10:00]	Leaves hanging in the air over cut rubber trunks near x 363. Players think someone harvested them		said
+jaffa	22,23,30	Sea pagoda	structure	unclear	overworld ocean	022/PcBdkoju9wk-700.png; 022/PcBdkoju9wk-705.png; 023/C0wZZW1QDQI-960.png; 030/yRVAsvIGn5g-60.png; 022 [11:30]	Three tiers, each smaller; swept brown roofs with fringe, dark upright finials at every corner, pale screen walls between dark posts, railed galleries; stands on the sea. Players surprised by it, so not built on camera; likely background-added	#201815,#291f1a,#252532	seen
+jaffa	22,30	Cone island with giant tree	structure	unclear	overworld ocean	022/PcBdkoju9wk-705.png; 030/yRVAsvIGn5g-60.png	Stepped brown cone with sand foot, very thick yellow-brown trunk, tall ragged dark canopy; on the skyline left of the pagoda	#282213,#413825	seen
+jaffa	22,30	Small brown peaks	terrain	unclear	overworld ocean	022/PcBdkoju9wk-705.png; 030/yRVAsvIGn5g-60.png	Two or three stepped brown pyramid-like mounds between the cone island and the pagoda	#282213	seen
+jaffa	28,30	Brown dome and orange building	structure	unclear	overworld swamp	028/6HDX86S1_jE-530.png; 030/yRVAsvIGn5g-140.png	North across the water from the oil islet: huge rounded brown dome on a sandy rise, smaller dome, orange-tan block building with pale flat roof, red patches. Likely other players' builds		seen
+jaffa	18,19	Dirt giant and dirt stall	structure	background-added	overworld swamp	019/sfMtOhUN2Nw-35.png; 018 [03:00]	(143,253) dirt human figure and marble stall built off camera by Sjin; first noticed on the horizon	#362618,#b9b7b2	seen
+jaffa	22	Sjin's pool	structure	background-added	overworld swamp	022/PcBdkoju9wk-65.png; 022/PcBdkoju9wk-200.png	(140-148,241-262) pool, slides and statue built off camera by Sjin		seen
+jaffa	6,8	Neighbour's fenced hill	structure	background-added	overworld hill	006/ahTCkaAO1cY-360.png; 008/kUPw9eamo94-45.png	West hill near (108,198,y69) with fence, shed and alarm, built off camera by Sips and Sjin		seen
+jaffa	23	Oil islet	terrain	natural	overworld swamp	023/C0wZZW1QDQI-60.png; 023/C0wZZW1QDQI-440.png	(225,392,y63) small grass islet with sand spits and trees; home of one pig	#c1b58b,#454c2c	seen
+jaffa	29	Refinery crater	anomaly	background-added	overworld swamp	029/XLshmPokKts-730.png; 029 [12:00]	Engines exploded off camera overnight, leaving a bowl of dirt, stone and sand with one tank standing		seen
+jaffa	10	Nether cavern	biome	natural	Nether	010/d6yAdYeA8oU-15.png; 010/d6yAdYeA8oU-195.png; 010/d6yAdYeA8oU-290.png	Portal at (0,42,y35). Vast dark maroon cavern, lava sea near y 31-36, thin lava falls from the ceiling, small fires, glowstone clumps overhead	#492819,#210703,#e7a916	seen
+jaffa	10	Exploding nether ores	ore	generated	Nether	010/d6yAdYeA8oU-65.png; 010/d6yAdYeA8oU-330.png; 010 [00:30]; 010 [02:30]	Speckled ores in netherrack may blow up when mined and anger pigmen	#855548,#9b7d75	seen
+jaffa	1,21	Sheep	animal	natural	overworld plains	001/rtMim1O_2SQ-225.png; 021/xqdBKdLfdA0-535.png; 001 [03:00]; 006 [07:30]	Flocks of white, some dark, one pink-purple; wool regrows		seen
+jaffa	22,23	Pig on a lily pad	animal	natural	overworld swamp	023/C0wZZW1QDQI-60.png; 022 [09:00]	Lone pig stranded on a pad; becomes a running joke		seen
+jaffa	22	Squid	animal	natural	overworld ocean	022 [10:00]	Seen around the geyser		said
+jaffa	1,10,19,23	Creeper colour variants	mob	natural	overworld	010/d6yAdYeA8oU-840.png; 019/sfMtOhUN2Nw-480.png; 023/C0wZZW1QDQI-1110.png; 001 [09:00]	Random skins: red-pink, orange with dark face, pale blue-white. Follow in groups, active by day	#714036,#62411a	seen
+jaffa	23,27	Zombie variants	mob	natural	overworld	027/ovu_Ck40NtI-210.png; 023/C0wZZW1QDQI-1110.png	Grey-green face with brown clothes by day at the river; night ones with other faces	#323727,#262a1c	seen
+jaffa	1,17	Skeleton	mob	natural	overworld	017/-rAkOMWBZyA-720.png; 001 [14:30]	Large rounded pale skull, dark sockets, bow; two shot each other	#615e55,#4c4740,#706e64	seen
+jaffa	2,15	Spider	mob	natural	overworld	002 [00:30]; 015 [06:30]	Climbs ladders and shafts into buildings		said
+jaffa	3,5,20	Enderman	mob	natural	overworld	005 [01:30]; 020 [22:00]; 028 [12:00]	Carries grass blocks, teleports indoors, will not enter water		said
+jaffa	3	Slime	mob	natural	overworld underground	003 [00:30]	At the ravine bottom		said
+jaffa	10	Ghast	mob	natural	Nether	010/d6yAdYeA8oU-330.png; 010 [01:00]	Pale floating cube; shoots fireballs, which players try to hit back		seen
+jaffa	10	Zombie pigman	mob	natural	Nether	010/d6yAdYeA8oU-330.png; 010 [00:00]; 010 [04:30]	Neutral groups; turn hostile together; drop gold nuggets		seen
+jaffa	10	Magma cube	mob	natural	Nether	010 [01:30]	Brief mention of a magma creature		said
+jaffa	1	Day sky	sky	natural	overworld	001/rtMim1O_2SQ-15.png	Clear blue, paler at the horizon	#76a8f1,#92b8f0	seen
+jaffa	19,28,30	Swamp day sky	sky	natural	overworld swamp	019/sfMtOhUN2Nw-480.png; 030/yRVAsvIGn5g-60.png	Pale grey-green haze, yellower at the horizon	#9eb1a2,#9fb293	seen
+jaffa	22,25	Sun	sky	natural	overworld	025/tezp4qAD03o-1560.png	Irregular pentagon, white-yellow, soft glow	#fefefa,#fdfad3,#fce167	seen
+jaffa	22,25	Sea sunset	sky	natural	overworld ocean	025/tezp4qAD03o-1560.png; 022/PcBdkoju9wk-712.png	Orange band under slate cloud, then dark red band under navy	#736965,#a26d4d,#c1703d,#562928	seen
+jaffa	6,14,22	Moon	sky	natural	overworld	006/ahTCkaAO1cY-1000.png; 014/lDbEkhps9Gw-995.png; 022/PcBdkoju9wk-705.png	Faceted pale-blue polygon; at new moon only a glowing blue ring shows	#d1e4fe,#afc2df	seen
+jaffa	5,30	Night stars	sky	natural	overworld	005/zrgEEhY9DrA-830.png; 030/yRVAsvIGn5g-450.png	Black sky, sparse small grey squares	#010101,#3e3f3f	seen
+jaffa	16,17,25	Rain	weather	natural	overworld	025/tezp4qAD03o-1130.png; 017 [05:30]	Brown-grey sky, slanted white streaks, white splash dots on surfaces	#796e5d,#6c6656	seen
+jaffa	31,33,55,60	Terraced plains	terrain	natural	overworld plains	031/zS0P_8oyuKU-60.png; 055/q54kaSZGegQ-110.png; 060/ZT7uxJkLlEU-625.png	Flat bright grass rising in one-block dirt steps like contour lines; dense tufts; scattered oaks	#3c5519,#40591c,#445e1e,#334914	seen
+jaffa	35,55,58	Winding river	water	natural	overworld plains	035/qIxtJsojseQ-590.png; 058/rLGuf7UTns0-700.png	Clear stepped water over rippled pale sand; sand bars and banks one to three blocks wide	#98adaa,#76919d,#5b6f84,#a7bbb3	seen
+jaffa	38,39,45,49	Warm shallows and low islands	terrain	natural	overworld ocean	045/JoPp92Rgvhc-205.png; 049/knSmtrNAmB4-740.png	Low grass islands with sand rims in mint-coloured shallows; deep navy further out; lily pads close in	#eddaac,#86a78e,#b2ceae,#44626b	seen
+jaffa	38,39,45,50,59	Pig island	island	unclear	overworld ocean	039/OeWfVVxcCaU-1060.png; 059/1AXlz2ekj2k-355.png	Small natural island around (215,390), widened with dirt by the crew; red and yellow flowers; tall oaks; no pigs until crew bring them	#414e2a,#4a5531	seen
+jaffa	41,49	Swamp	biome	natural	overworld swamp	041/nrRI7eJM0YM-640.png; 049/knSmtrNAmB4-740.png	Shallow water, olive grass, trees hung with vines; beside sand hills	#3e4724,#403e20,#434e2c,#30351c	seen
+jaffa	41	Sand hill over sandstone	terrain	natural	overworld desert edge	041/nrRI7eJM0YM-800.png	Pale sand cap over sandstone, dirt and grey stone, coal showing in the cliff	#eddaac,#56535d	seen
+jaffa	59	Sand cliff and lake	terrain	natural	overworld	059/1AXlz2ekj2k-60.png	Tall stepped sand cliff over a blue lake at (17,207)	#595048,#494039	seen
+jaffa	42	Flowered hill	terrain	natural	overworld	042/uBSAWyafWrY-930.png	Wide one-block-step hill at (-129,126) dotted with purple flowers	#673076,#814688	seen
+jaffa	59	Cave system with lava river	cave	natural	overworld underground	059/1AXlz2ekj2k-60.png	Branching tunnels seen through an unloaded chunk; narrow long lava stream	#db8a00,#e3ab07	seen
+jaffa	37	Deep lava lake	cave	natural	overworld layer 11	037/yK2SSXac1fw-365.png	Flat lava lake level with cave floor, diamond ore at the rim	#db8a00,#c7890a,#722a02,#403e3a	seen
+jaffa	37	Underground river chasm	cave	natural	overworld underground	37 [07:30]-[08:30]	Deep long chasm with water used as a route and safe landing		said
+jaffa	38	Lava fall cavern	cave	natural	overworld layer 53	038/VfLM8jo9SG8-635.png	Tall falling lava column into a pool in a stepped stone cavern; rails there are crew-built	#7b511a,#54310c,#db8a00	seen
+jaffa	38,42,55	Drained pond	water	unclear	overworld plains	042/uBSAWyafWrY-125.png; 38 [03:30]	Natural pond breached by a quarry; water sheets over ledges and squid fall in	#233643,#4e5559	seen
+jaffa	39	Oil field, pumped dry	liquid	natural	overworld island	39 [15:30]-[16:30]	Large oil field on pig island, already used up; look not shown		said
+jaffa	31	Volcano	structure	generated	overworld near Sipsco	31 [03:00]	Source of basalt; not visited		said
+jaffa	41	Testificate village	structure	generated	overworld desert	41 [10:00]	Small village by a desert; not visited		said
+jaffa	41	Pagoda	structure	unclear	overworld near pig island	41 [07:30]-[08:30]	"Weird Japanese house" seen from the island; builder unknown		said
+jaffa	39	Lit hatch with numbers	structure	background-added	pig island	39 [17:30]	Light set in the ground with numbers beside it, a TV reference		said
+jaffa	45	Green and purple shore figure	structure	unclear	overworld shore	045/JoPp92Rgvhc-150.png	Stepped green blocks with purple inner parts at (147,239), roughly 5 blocks tall	#144413,#4a1a78	seen
+jaffa	48,52,53	Giant stone head	structure	background-added	overworld cave layer 43	053/b_113AAFbO8-741.png; 52 [07:30]-[12:00]	Pale stone face with wood moustache and burning eyes in a natural cave; Sjin's piston prank	#a6a3a1,#514f4b,#cf7c11	seen
+jaffa	33,34,39,47,58	Rain	weather	natural	overworld	034/Py11cgh_r0M-315.png; 047/lnGCSY_GwM4-360.png	Long pale streaks with white splash dots on ground; cuts solar power	#07080e,#000105	seen
+jaffa	45,57	Sunset and stars	sky	natural	overworld	045/JoPp92Rgvhc-205.png; 057/6rAs7ecAncY-95.png	Orange fading to grey-purple; nights near black with square grey stars	#a36e45,#7f6c56,#040606	seen
+jaffa	33,56	Day sky	sky	natural	overworld	033/ZLmqIW8lTiA-35.png	Clean blue with soft streaky cloud	#79a9ee,#7caaec,#80aeed	seen
+jaffa	31,41,60	Zombie	mob	natural	overworld swamp	041/nrRI7eJM0YM-640.png; 60 [07:30]	Walks with arms out, beats on doors; spawns on dark floors		seen
+jaffa	54,58	Skeleton	mob	natural	overworld	058/rLGuf7UTns0-700.png; 54 [19:00]	Spawns on unlit ledges and roofs and at bedrock level; arrows push players into lava		seen
+jaffa	31,37	Spider	mob	natural	overworld	31 [12:30]; 37 [09:30]	Chases at night and comes out of cave side tunnels		said
+jaffa	40,53	Creeper	mob	natural	overworld	053/b_113AAFbO8-938.png; 40 [09:30]	Red flash when hit; small round crater		seen
+jaffa	37,39,45	Enderman	mob	natural	overworld	045/JoPp92Rgvhc-205.png; 39 [10:00]	Tall and black, moves blocks, teleports when provoked; pearl drop is rare	#040606	seen
+jaffa	37,60	Slime	mob	natural	overworld deep	37 [04:30]; 60 [16:00]	Found in deep caves and quarry floors; drops slimeballs		said
+jaffa	40,42	Squid	mob	natural	overworld water	042/uBSAWyafWrY-125.png	Dark blue-grey with trailing arms; washes into drained areas	#233643,#1a2c38,#4e5559	seen
+jaffa	47,50,51,59	Pig	animal	background-added	pig island	051/0Y2Nfezm8uk-45.png; 059/1AXlz2ekj2k-355.png	Brought by crew from wild herds west; wheat to breed and lead; big-headed babies; about 100 by ep 59	#e79a8d,#db9890,#a9746c	seen
+jaffa	41,44,46,55	Chicken	animal	unclear	overworld	44 [14:00]; 46 [05:30]	Raised from eggs; wander, climb ladders, nest in machinery, lay eggs		said
+jaffa	55	Tree fire	event	unclear	overworld	055/q54kaSZGegQ-490.png	Flames cling to leaves and logs, black smoke bits, spreads to other trees	#cf7c11,#f5cb35,#7b3f0c	seen
+jaffa	61-89	Temperate terraced plain	biome/terrain	natural	Overworld plains	068/YgmThcofJQA-595.png; 081/RHFr9Gai14I-870.png; 087/Y_mWlPjmr08-560.png	Wide one-block steps, flat green top, dark brown side; spiky grass tufts, roses, dandelions, purple flowers; y64-70	#415B1B,#3A5217,#27290E	seen
+jaffa	68	River with sand bars	liquid/terrain	natural	Overworld river	068/YgmThcofJQA-595.png; 081/RHFr9Gai14I-870.png	North-south river just east of x+190; cloudy grey-green shallows with lighter blocky patches, pale yellow bars; opens to a cove	#536A74,#768B8F,#E7CA75	seen
+jaffa	81	Terraced headland and cove	terrain	natural	Overworld coast	081/RHFr9Gai14I-870.png; 084/W2WAL8Zkf3Y-265.png	Long, nearly treeless grass ridge in many one-block steps curving round a deep blue cove, ocean behind	#415B1B,#2B4FBF	seen (blue estimated)
+jaffa	61	Oak and birch forest	biome	natural	Overworld forest	061/8cdaYrncrwo-600.png; 061/8cdaYrncrwo-638.png	x+97 z+58 y64; dense dark canopy, brown fluted trunks, a few white birches, small ponds, cows and sheep inside	#1E3A14,#3B2A1C,#B9BCC4	seen (hex estimated)
+jaffa	74	Swamp	biome	natural	Overworld swamp	074/3aKXS_kuKMs-785.png	From about z+250 south; milky grey-green water, lily pads, squat oak hung with vines	#749782,#698C7A,#3D5747	seen
+jaffa	74	Deep ocean	liquid	natural	Overworld ocean	074/3aKXS_kuKMs-785.png; 081/RHFr9Gai14I-870.png	Violet-blue to horizon, starts south of the swamp and round the headland	#5E83B4,#567F9C	seen
+jaffa	74	Pig Island islet	terrain	natural (fence, torches and pigs added earlier)	Overworld ocean	074/3aKXS_kuKMs-815.png; 074/3aKXS_kuKMs-805.png	x+211 z+385 y69; grass islet, two or three large spreading oaks, flowers, about a dozen pigs	#3F5A2A,#E39C93	seen
+jaffa	85	Brown mushrooms	plant	natural	Overworld plains, shade	085/34F92dof7e0-560.png; 09:00	Tan domed cap, cream stem, grow in groups in shade by the wall	#C08A5E,#E8DCC4	seen (hex estimated)
+jaffa	71-89	Sugar cane	plant	placed crop	Overworld	089/4p_K-JnLabU-450.png; 71 18:00	Thin pale green stalks with yellow tint; needs sand or dirt beside water, no hoeing	#8FA85A,#C9C27A	seen (hex estimated)
+jaffa	89	Surface lava streaks	liquid	unclear	Overworld	089/4p_K-JnLabU-450.png	Narrow orange lava in a sandy cut near the river, inside the perimeter wall	#D9601A,#E8D9A0	seen, origin unclear
+jaffa	61-74	Pits near the base	terrain	unclear (probably old quarries)	Overworld	61 10:30; 73 16:30; 74 16:30	Repeatedly described massive holes, open to the surface, a fall kills	-	said
+jaffa	62	Ore on pit walls	ore	natural	Underground	62 09:30	Diamond found at once on the exposed edge of a deep quarry	-	said
+jaffa	81	Day sky	sky	natural	Overworld	081/RHFr9Gai14I-870.png; 087/Y_mWlPjmr08-560.png	Cornflower blue paling to near white at horizon; sparse pixel clouds	#91B7EF,#A7C4ED	seen
+jaffa	74	Swamp dusk sky	sky	natural	Overworld swamp	074/3aKXS_kuKMs-785.png	Grey-blue above an olive yellow band	#A0B68D,#9CB0AF	seen
+jaffa	75	Sunset	sky	natural	Overworld	075/KSjSFF4WyI0-1055.png; 086/7DKgV8ZCZ98-915.png; 089/4p_K-JnLabU-1010.png	Burnt orange at horizon, mauve and slate above	#D2693E,#835163,#363850	seen
+jaffa	63	Night sky	sky	natural	Overworld	063/8fHKYZzW4_M-465.png; 068/YgmThcofJQA-1240.png	Black, scattered small square white and yellow stars, dim new moon disc	#05060C,#D8D2A8	seen
+jaffa	77	Rain	weather	natural	Overworld	077/Pj2CLxgVwpM-900.png; 078/hCZyBuvAjRE-85.png	Long pale streaks, slate sky; falls through roof openings; solar output stops	#4C5A6E,#A9B4C6	seen
+jaffa	69	Thunderstorm	weather	natural	Overworld	69 16:00; 69 19:00	Thunder and lightning while roof hatch is open	-	said
+jaffa	75-88	Snow cover over base	weather-like	background-added by players with Zero Rings	Overworld plains	081/RHFr9Gai14I-870.png; 075/KSjSFF4WyI0-600.png	Patchy rippled snow with grass showing through; gone by ep 89	#E0F3FB,#DEF1F8	seen
+jaffa	72-73	Nether lava sea	liquid	natural	Nether	072/TBuRJIl0p8M-1130.png; 073/f9XYzEH6sHY-45.png	Surface y32-35, flat to horizon; yellow crack web round dark red-orange plates	#C3844A,#91531B,#652E06	seen
+jaffa	72	Lowered lava level	environment change	caused by crew pumping	Nether	72 18:30; 73 02:00	Level said to be visibly lower after long pumping	-	said
+jaffa	72	Netherrack hills	terrain	natural	Nether	072/TBuRJIl0p8M-1240.png; 072/TBuRJIl0p8M-1270.png	Stepped dark red hills from lava level to y80+, small fires burning on open rock	#46130F,#2E0B05,#240804	seen
+jaffa	72	Gravel shelves	terrain	natural	Nether	072/TBuRJIl0p8M-1110.png; 072/TBuRJIl0p8M-1130.png	Pale grey one-block-thick ledges and fingers over lava; easily mistaken for soul sand from afar	#7A756C,#4B463F	seen (hex estimated)
+jaffa	72	Soul sand plateau	terrain	natural	Nether	072/TBuRJIl0p8M-1290.png	x+138 z-18 y64; wide flat dark brown top with a wailing face in every block	#1C110A,#2C2217	seen
+jaffa	72-73	Lava falls	liquid	natural	Nether	073/f9XYzEH6sHY-45.png; 072/TBuRJIl0p8M-1290.png	One-block columns from ceiling to sea, scattered every few dozen blocks	#C3844A,#652E06	seen
+jaffa	72	Nether fog	sky	natural	Nether	072/TBuRJIl0p8M-1130.png	Flat deep red-black, hides terrain beyond mid distance	#2C0803,#2A0804	seen
+jaffa	73	Nether fortress	structure	generated	Nether	73 06:30	Only mentioned as a source of nether brick; not visited or seen	-	said
+jaffa	72-73	Nether portal	structure	crew-built	Overworld and Nether	073/f9XYzEH6sHY-72.png; 086/7DKgV8ZCZ98-150.png	Purple-black obsidian frame, translucent violet swirling film, violet square sparks; return portal did not match the one entered	#4F1D6D,#3D105F,#5F2C83	seen
+jaffa	72	Dirt bridge	structure	background-added (earlier visit)	Nether	072/TBuRJIl0p8M-1110.png; 72 16:00	One-wide dirt path over lava by the arrival area	#4A3524	seen
+jaffa	73	Nether pump room	structure	background-added (serves SipsCo)	Nether	073/f9XYzEH6sHY-155.png; 73 02:00	x-1 z-32 y35; cobblestone room with lava tank, redstone engine, pipes and ender chest	#40372C,#342E22	seen
+jaffa	74	Quarry frame at sea	structure	background (crew, earlier)	Overworld ocean	074/3aKXS_kuKMs-840.png	Tall orange lattice girders round a dig beside Pig Island	#8F4703,#71421B	seen
+jaffa	78	Pier and pool scene	structure	unclear	Overworld swamp shore	078/hCZyBuvAjRE-810.png; 84 07:30	Wooden pier, coral shapes, parasol and boats in shallow water south of base; not built in this range	-	seen, origin unclear
+jaffa	84	Mast with cross top	structure	unclear	Overworld headland	084/W2WAL8Zkf3Y-265.png	Thin pole on north-east headland skyline with a red and white cross-shaped head	#C03028,#C8C8C8	seen, origin unclear
+jaffa	70-73	Neighbour compound SipsCo	structure	background-added	Overworld	70 02:30; 73 03:00	Rival base with dirt factory and lava power beyond the wall	-	said
+jaffa	61	Perimeter wall	structure	crew-built earlier	Overworld	061/8cdaYrncrwo-880.png; 068/YgmThcofJQA-595.png; 61 11:00	Dark grey brick with iron-bar slots; keeps few mobs out	#2C2C2C,#484848,#1C1C1C	seen
+jaffa	61	Cow	mob passive	natural	Overworld forest	061/8cdaYrncrwo-600.png; 071/ZW1WG2FRH7Q-1165.png	Shaggy dark brown, bulging uneven white eyes, black muzzle, pink udder; follows wheat, breeds, gives milk	#2B211D,#4D4340,#231916	seen
+jaffa	61	Sheep	mob passive	natural	Overworld forest	061/8cdaYrncrwo-640.png; 61 10:00	Pale flock among the cows; follow wheat	#A9ACB8	seen (distant)
+jaffa	82-83	Chicken	mob passive	natural/hatched	Overworld	083/lFYxYHP5_-E-690.png; 082/mxKvdkQCmgs-300.png	White, brown face, orange beak, red comb; crowds corners, seeks grass, hatches from thrown eggs	#E6E2DC,#D98A1E,#B0221C	seen (hex estimated)
+jaffa	74	Pig	mob passive	kept	Overworld ocean islet	074/3aKXS_kuKMs-815.png	Pink with darker blotches	#E39C93,#BF786E,#A26C62	seen
+jaffa	64	Squid	mob passive	natural	Overworld water	064/fmAFj5wTAts-240.png; 74 13:30	Slate blue with long tentacles; clusters near spawn and causes lag	#344B57,#566265,#212F36	seen
+jaffa	61-86	Creeper	mob hostile	natural	Overworld	075/KSjSFF4WyI0-1055.png; 63 00:00; 86 15:00	Spawns on dark roofs and indoors; hurts players in protected rooms without breaking blocks, but outside breaks builds	#2E3A2C	seen (silhouette)
+jaffa	63-88	Skeleton	mob hostile	natural	Overworld	064/fmAFj5wTAts-285.png; 88 08:00	Spawns in basement; snipes builders	-	seen (caged, partly)
+jaffa	70	Enderman	mob hostile	natural	Overworld	070/h2xR2GEE8C0-960.png; 70 16:30; 71 00:00	Black, very tall, violet eyes, purple flecks; digs up floor blocks; attacks when looked at	#0B090B,#B04FE0	seen (hex estimated)
+jaffa	65-79	Iron golem	mob utility	built	Overworld	067/1RpVN1CwPlM-1175.png; 079/LjlL1euQ0rU-870.png; 65 14:30	Slim riveted robot; several skins (grey, and dark stone with glowing red grooves) chosen at random per login; ignores player hits	#2B2B24,#1F1912,#460B07	seen
+jaffa	72	Zombie pigman	mob neutral	natural	Nether	072/TBuRJIl0p8M-1240.png; 072/TBuRJIl0p8M-1110.png	Groups of five or six on hilltops with gold swords	#7A8060,#D0B040	seen (hex estimated)
+jaffa	72-73	Ghast	mob hostile	natural	Nether	72 18:30; 73 00:00	Attacks around the soul sand area	-	said
+jaffa	094-117	New-chunk terraced plains	terrain	natural	overworld plains/forest border	098/HigPmc_ldWM-1055.png; 097 [17:00]	Rolling grass in one-block steps with bare brown dirt risers, tufts of grass, small ponds, low flat-topped hills	#446020,#536c32,#22270d,#3e3518	seen
+jaffa	093-094	Snowy conifer forest	biome	natural	overworld snowy taiga	093/jmG-qsnowUg-1230.png; 094/eiTo4sFwcTo-60.png	Snow on ground and in layers on wide dark spruce canopies; thick dark trunks; bright blue sky	#192517,#131d12,#838f92	seen
+jaffa	097	Desert	biome	natural	overworld desert	097/7S9rPJwqjvw-360.png; 097 [06:00]	Pale yellow stepped dunes with scattered cacti, dark cliff at the edge; hives present	#d2c08a,#a79662,#695e3c	seen
+jaffa	096-117	Jungle	biome	natural	overworld jungle	106/XrL5ZBJapTI-650.png; 101/UsPQHDxlPJo-900.png	Tall flat-crowned trees hung with vines, dense bright leaf masses, wraps the volcano	#253a0b,#375616,#4a6a32	seen
+jaffa	096-116	Jungle volcano	structure	generated	overworld jungle	096/pv82zsK3C7c-290.png; 101/UsPQHDxlPJo-240.png; 100 [10:30-11:30]	Broad black basalt cone with a central lava shaft; trees and vines on its flanks; crew pumped roughly 1,200 buckets out (109 [13:00]). Lava rivers in stills were released by the crew	#1f1f1f,#131313,#3e3f36,#d58a30,#914808	seen
+jaffa	093-102	Obsidian altar ruin	structure	generated	snowy taiga, also hilltop and by the volcano	094/eiTo4sFwcTo-20.png; 094 [00:00-01:30]; 102 [02:30]	Square dark obsidian pillars about 4 high around an obsidian floor, magenta-violet flecks in the stone; chest inside; guarded by respawning wisps	#241428,#36213c,#2b0b27,#110713	seen
+jaffa	093-094	Altar chest loot	loot	generated	altar	093 [16:00]; 094 [00:00]	Enchanted books, damaged music disc, thaumium sword		said
+jaffa	099-114	Crew-built totem	structure	background-added	Site B	099/0GesdGFqU2g-1205.png; 099 [19:30]	Four-block obsidian column topped with a white magic flame, built by Duncan off camera or in passing; do not mistake for worldgen	#241428,#36213c	seen
+jaffa	094-099	Wisp	mob	generated	around altars, day and night	094/eiTo4sFwcTo-60.png; 099/0GesdGFqU2g-1025.png; 094 [00:30-01:30]	Small hovering ball of pink-white light trailing violet sparks; shoots; flies out of reach; respawns; drops wispy essence	#715165,#60465b	seen
+jaffa	094-117	Silverwood tree	tree	natural	plains, forest	094/eiTo4sFwcTo-165.png; 098/HigPmc_ldWM-185.png; 094 [02:30], [09:00]	Tall, tiered blue-teal leaf blocks on a thick white-blue trunk; drops saplings rarely; planting makes an aura node	#273841,#254146,#3b5b5e,#a7b6b9	seen
+jaffa	094	Shimmering plants under silverwood	plant	natural	base of silverwood	094/eiTo4sFwcTo-165.png; 094 [02:30], [03:30]	Small sparkling pale plants that give quicksilver		seen
+jaffa	094	Greatwood tree	tree	natural	forest	094/eiTo4sFwcTo-330.png; 094 [05:30]	Very wide dark trunk with a broad dark canopy (night still)		seen
+jaffa	094, 101	Rubber tree	tree	natural	jungle, forest	094 [14:00]; 101 [05:30], [15:00]	Bright flat leaves that the texture pack did not cover		said
+jaffa	094-096	Meadow beehive	hive	natural	plains	096/pv82zsK3C7c-480.png; 095 [15:30]	Full brown cube on the grass with glowing yellow-orange cracks, very common	#432f1a,#543e24,#847339	seen
+jaffa	094	Rocky beehive	hive	natural	in stone near hills	094 [08:00]; 094/eiTo4sFwcTo-505.png (drone tooltip)	Hive set in stone; yields Rocky princess and drone		said
+jaffa	096, 098	Jungle (tropical) beehive	hive	natural	jungle, near volcano top	096 [08:00]; 098 [16:30]	Yields tropical bees, which poison nearby players		said
+jaffa	097, 099	Desert (modest) beehive	hive	natural	desert	097 [06:00]; 099 [07:00]	Several visible at once in the desert; bees want cactus		said
+jaffa	095	Marbled beehive	hive	natural	mountains near Site B	095 [09:00-09:30]	Yields marbled princess		said
+jaffa	096	Flower meadow	plant	natural	plains	096/pv82zsK3C7c-480.png	Red, yellow and purple (indigo) flowers scattered through grass	#d0be23,#8c0d10	seen
+jaffa	112, 116	Bee-spread flower carpet	plant	background-added	Site B orchard	112/hA_U_U37KlA-1080.png; 116/RlNtXOOLdr0-960.png; 112 [17:30]	Dense red and yellow flowers covering the ground round active apiaries; spread by bees, not planted	#d0be23,#8c0d10,#5d7e24	seen
+jaffa	094-095	Open grassy cave mouth	cave	natural	plains	094/eiTo4sFwcTo-985.png; 095/Gy05ir5SOqM-470.png	Large sunken opening with grass on ledges, leading by gravel or stone path to water, ravine and deep caves		seen
+jaffa	095	Cave interior	cave	natural	overworld y 40-53	095/Gy05ir5SOqM-85.png; 095/Gy05ir5SOqM-290.png	Cracked grey stone, brown mushrooms, dirt patches, water curtains, lava far below	#696962,#665b55,#4e4b45	seen
+jaffa	095, 099	Air crystal cluster	ore	natural	cave walls y 44-55	099/0GesdGFqU2g-630.png; 095 [04:00]	Block of loose yellow-green triangular shards on every face, sparkling, lit in the dark	#868b4c,#2c2f17	seen
+jaffa	095	Earth crystal cluster	ore	natural	cave walls y 42-44	095/Gy05ir5SOqM-265.png; 095/Gy05ir5SOqM-290.png; 095 [04:00-05:00]	Same shape in green		seen
+jaffa	095	Water crystal cluster	ore	natural	cave walls	095 [00:00-00:30]	Same shape in blue; pick needed		said
+jaffa	095-096	Fire crystal cluster	ore	natural	cave, near lava	095 [01:00]; 096 [12:30]	Same shape in red		said
+jaffa	095, 101	Amber-bearing stone	ore	natural	cave, about y 51	095/Gy05ir5SOqM-36.png; 095 [00:30]; 101 [06:00]	Grey stone holding rounded orange capsules	#d58a30	seen
+jaffa	095-096	Cinnabar ore	ore	natural	cave	095 [02:00], [03:00]; 096 [11:30]	Red ore, gives quicksilver when processed (use is background knowledge)		said
+jaffa	095	Ruby ore	ore	natural	cave	095 [01:30]	Red blobs in stone		said
+jaffa	095	Apatite	ore	natural	cave	095 [00:30]	Guessed at on sight, not confirmed		said
+jaffa	096	Lead and silver ore	ore	natural	near bedrock	096 [09:00], [13:30-14:00]	One described as banana-like chunks		said
+jaffa	094, 100	Oil pool	liquid	natural	cow meadow	094 [04:30]; 100 [10:30]	Black surface pool in open grass near Site B		said
+jaffa	095-096	Abandoned mineshaft	structure	generated	y about 43, under plains	096 [08:30-11:30]; 096/pv82zsK3C7c-775.png (minimap)	Very large maze; one part on fire; chests with ingots, thaumium, rails, melon seeds		said
+jaffa	096	Lava lake	liquid	natural	near bedrock	096 [12:00]	Large lava lake close to the mineshaft		said
+jaffa	094-106	Cow herds	animal	natural	plains	102/NM9-veSwDaM-700.png; 095 [15:00]; 106 [14:00]	Cows everywhere, black and brown; almost no sheep	#100b08,#292818	seen
+jaffa	098-103	Wild dogs	animal	natural	plains	102/NM9-veSwDaM-700.png; 099 [03:30]; 103 [09:30-10:00]	Short brown and cream dog; can be tamed (rotten flesh tried)	#49341c,#644f30,#7f6f4f	seen
+jaffa	096, 098	Bats	animal	natural	caves, night	096 [14:00]; 098 [21:30]	Fly into lava; crew try to punch them		said
+jaffa	093	Slimes	mob	natural	by the factory	093/jmG-qsnowUg-100.png; 093 [01:30]	Translucent green cubes; burst into white pentagon particles	#7a9863,#394c2c	seen
+jaffa	094-095	Red-eyed zombie	mob	natural	night, caves	094 [04:00], [08:00]; 095 [03:00]	Zombie with glowing red eyes that drops a brain		said
+jaffa	101	Mixed-part undead	mob	natural	night	101 [04:00]	Zombie body with skeleton head and the reverse		said
+jaffa	097	Spider jockey	mob	natural	night	097 [05:00]	Skeleton riding a spider		said
+jaffa	095, 097	Enderman	mob	natural	night, cave edge	095 [10:00]; 097 [10:00]	Avoids ranged attacks; odd dying sound		said
+jaffa	090-117	Creepers	mob	natural	plains at night	114/lkpOUbCoggo-10.png; 110 [00:00]	Roam in groups into lit areas; do not break basalt (101 [06:00])		seen
+jaffa	092, 103	Thunderstorm	weather	natural	overworld	092 [20:30-23:00]; 103 [15:30], [21:00]	Heavy rain, frequent strikes that kill cows and hit players		said
+jaffa	093, 112	Rain	weather	natural	overworld	112/hA_U_U37KlA-1080.png; 113 [12:30]	White falling streaks and ground splashes under a dull lilac sky		seen
+jaffa	099, 113, 116	Sunset	sky	natural	overworld	099/0GesdGFqU2g-1025.png; 116/RlNtXOOLdr0-960.png	Flat coral-red band fading to mauve, low white-yellow sun; after dusk a dark red horizon	#e86f61,#c66152,#3e1b20	seen
+jaffa	098, 115	Day sky and clouds	sky	natural	overworld	115/f2_4tDTcH7M-270.png; 098/HigPmc_ldWM-1055.png	Pale blue with large soft-edged painted clouds on the horizon	#c5ecfd,#a4cffd,#9fcbfa	seen
+jaffa	111	Flux event	weather	unclear	Site B	111 [14:30-16:30]	Chat message that the air fills with strange energies after heavy magic use		said
+jaffa	100-117	Hill cherry tree	tree	background-added	Site B orchard, bred	101/UsPQHDxlPJo-665.png; 103/fRFHs_IxGjQ-940.png	Wide purple-pink canopy on a red trunk with horizontal bands; drops cherries	#5c494f,#7d6477,#9c2b2b,#751f1c	seen
+jaffa	107-117	Larch tree	tree	background-added	Site B orchard, bred	115/f2_4tDTcH7M-270.png; 107 [01:00]	Rounded blue-black needle canopy; pink wood	#1e2728,#293434,#131c1d	seen
+jaffa	113-117	Teak tree	tree	background-added	Site B orchard, bred	115/f2_4tDTcH7M-225.png; 113 [08:30-09:00]	Wide dull olive canopy; grey wood	#4f502f,#5b5c3a,#71724a	seen
+jaffa	113-117	Common walnut tree	tree	background-added	Site B orchard, bred	113/Qx-roHOC-ZA-1025.png; 113 [16:30]	Huge round olive crown on a 2x2 ribbed brown trunk; drops walnuts	#646539,#7e7f49,#3d3630,#48423b	seen
+jaffa	114-115	Bull pine tree	tree	background-added	Site B orchard, bred	115/f2_4tDTcH7M-270.png; 114 [01:30]	Small grey-green tree, narrow with a knob on top	#5a5c3d,#464829,#38381c	seen
+jaffa	115-116	Sweet chestnut tree	tree	background-added	Site B orchard, bred	116/RlNtXOOLdr0-325.png; 116 [05:00]	Neat green ball on a short 2x2 trunk	#263d08,#435b25,#403826,#4d452e	seen
+jaffa	116	Balsa tree	tree	background-added	Site B orchard, bred	116/RlNtXOOLdr0-540.png; 116 [08:30-10:30]	Tall straight grey-tan bare trunk with small tufts at the top	#66625c,#86847b,#263f10	seen
+jaffa	116	Kapok tree	tree	background-added	Site B orchard, bred	116/RlNtXOOLdr0-720.png; 116 [11:30-12:30]	Very tall greenish trunk, dark flat crown, odd leaf growth at the side	#515b41,#5b6a4a,#232820	seen
+jaffa	098-116	Silver lime and apple oak trees	tree	background-added	Site B orchard, bred	098 [05:00], [16:00]; 116 [05:30]	Straight even silver lime; apple oak looks like ordinary oak		said
+jaffa	112	Strawberry, blueberry, banana	plant	unclear	Site B	112/hA_U_U37KlA-60.png (hotbar); 112 [06:30-07:30]	Foods from a newly added mod; banana must be peeled; source not shown		seen
+moonquest	001	Tundra home region	biome	natural	Overworld	frames/moonquest/001/-R6l_UERq_Q-80.png; frames/moonquest/027/buOXg4HMOHc-395.png	Low brown dirt terraces, straw grass, maroon leaf mounds 1-3 high, pale stone boulders, violet flowers, many sand-rimmed ponds, thin disc-stacked conifers	#664e32,#4e291c,#512d22,#87cfda	seen
+moonquest	001	Bog	biome	natural	Overworld	01:30	Deep-water bog beside spawn	-	said
+moonquest	002	Village 1	structure	generated	Overworld tundra	frames/moonquest/002/V5QduTmOx5k-285.png; frames/moonquest/010/B2h7-qW5Dsw-945.png; frames/moonquest/019/LbSL3hzs99s-235.png	Cobble lower walls, oak upper walls and roofs, log-framed wheat/potato/carrot plots, black cloth lamp posts with torches, church, library, lectern with Mystcraft page	-	seen
+moonquest	002	Emerald cliffs (Sacred Springs / Jade Cliffs)	biome	natural	Overworld	frames/moonquest/008/2_HYCbk8u1Y-250.png; frames/moonquest/019/LbSL3hzs99s-235.png	Steep hills covered in emerald leaves, grey stone pillars with soil caps, long thin waterfalls, livestock on treetops	#023c24,#012817,#57534f	seen
+moonquest	020	Waterfall ravine	terrain	natural	Overworld emerald cliffs	frames/moonquest/020/E8WAW3OcBoU-45.png	Narrow deep stone cut, turquoise stream, cream stone banks, cavern behind a waterfall (said)	#76b7b7,#47433e	seen
+moonquest	009	Hot Springs	biome/liquid	natural	Overworld	ep9 02:30; ep19 11:00	Warm pools that give regeneration, on the surface and in caves	-	said
+moonquest	002	Oasis / Lush desert	biome	natural	Overworld	frames/moonquest/002/V5QduTmOx5k-480.png; frames/moonquest/016/EDPR6SdVLug-830.png; frames/moonquest/005/S_85lnLAkAI-1060.png	Stepped sand, pockets of vivid grass and ponds, segmented palms, flowering cactus	#f0e5b3,#eccb9b	seen
+moonquest	005	Quicksand	hazard block	natural	Overworld oasis, islands; ages	frames/moonquest/005/S_85lnLAkAI-1060.png	Tan dithered block level with ground; players and animals sink and suffocate; can be dug	#d5bd7f,#b49661	seen
+moonquest	002	Mesa	biome	natural	Overworld	frames/moonquest/013/i05CWhDx1tk-285.png; frames/moonquest/016/EDPR6SdVLug-770.png	Coastal domes and shelves of rust-red rock with grey stone faces and falls	#39110b,#614f56	seen
+moonquest	008	Slime island	floating structure	generated	Overworld and Mystcraft ages, any biome	frames/moonquest/012/2ZSEDlAcSHQ-870.png; frames/moonquest/015/Nj-qvQrr8yk-200.png	Oval island at about y130, lime grass on stepped teal dirt, cyan tufts, drooping cyan trees, slime pools, blue slimes, no loot	#4cd965,#017777,#00b7c1	seen
+moonquest	013	Volcano	biome/structure	natural	Overworld	frames/moonquest/013/i05CWhDx1tk-385.png; frames/moonquest/013/i05CWhDx1tk-415.png; frames/moonquest/013/i05CWhDx1tk-750.png	Broad smooth grey-brown cone rising from sea, dozens of separate lava streams, wide top; a second one borders the redwoods	#393332,#d18828	seen
+moonquest	013	Crag	biome	natural	Overworld	frames/moonquest/013/i05CWhDx1tk-440.png; frames/moonquest/013/i05CWhDx1tk-500.png	Sheer striped cliffs to y200, floating chunks, wide pale plateau	-	seen
+moonquest	013	Coral reef	biome	natural	Overworld sea	frames/moonquest/014/6TVfYqDfwlo-30.png; frames/moonquest/013/i05CWhDx1tk-830.png	Shallow sand floor thick with violet, pink, orange and pale-cyan coral, self-lit at night, kelp and reeds	#443d42,#180b36	seen
+moonquest	014	Tropical Rainforest island	biome	natural	Overworld	frames/moonquest/014/6TVfYqDfwlo-395.png; frames/moonquest/014/6TVfYqDfwlo-110.png	Terraced green hills, leaning palms, vines, orange flowers, green water and sky tint, cats, pigs, cows	#4b681c,#e3be89	seen
+moonquest	014	Oil gushers	structure/liquid	generated	Overworld sea and island	frames/moonquest/014/6TVfYqDfwlo-415.png	Eight or more black columns in open water, each on a ragged star-shaped slick	#14181f,#1e222a	seen
+moonquest	015	Oil flow in dunes	liquid	generated	Overworld Dunes	frames/moonquest/015/Nj-qvQrr8yk-525.png	Jet-black flow running down cream dunes	-	seen
+moonquest	004	Oil pocket in caves	liquid	generated	Overworld underground	ep4 19:30; ep10 09:30	Black pools that blind anyone inside	-	said
+moonquest	014	Marsh	biome	natural	Overworld	07:30	Reedy flat wetland	-	said
+moonquest	014	Orchard	biome	natural	Overworld	frames/moonquest/014/6TVfYqDfwlo-590.png; frames/moonquest/014/6TVfYqDfwlo-620.png	Broad flat olive-gold canopies with apples, tall white-flowered grass, roses, sunflowers, horses, sandy inlets	-	seen
+moonquest	014	Steppe	biome	natural	Overworld	11:30	Flat dry grass at the edge of the cold region	-	said
+moonquest	014	Arctic	biome	natural	Overworld	frames/moonquest/014/6TVfYqDfwlo-760.png	Treeless snow terraces with russet shrubs	#6c73b0,#5d5987	seen
+moonquest	014	Quagmire / dead forest	biome	natural	Overworld	frames/moonquest/014/6TVfYqDfwlo-815.png	Grey-violet mud flats, bare dead trunks, fog	-	seen
+moonquest	014	Fen	biome	natural	Overworld	14:00	Wet woodland	-	said
+moonquest	015	Glacier	biome	natural	Overworld	frames/moonquest/015/Nj-qvQrr8yk-60.png	Stepped walls of smooth lavender-blue hardened ice falling to water; raw silicon ore	#313f6a	seen
+moonquest	015	Temperate forest	biome	natural	Overworld	frames/moonquest/015/Nj-qvQrr8yk-60.png	Dark dense conifers with shrubs	-	seen
+moonquest	015	Highland with overhangs	biome	natural	Overworld	frames/moonquest/015/Nj-qvQrr8yk-150.png	Grassy overhanging mountains and flat floating slabs	-	seen
+moonquest	015	Temple	structure	generated	Overworld hills	frames/moonquest/015/Nj-qvQrr8yk-425.png; ep15 07:00-08:00	Mossy cobble roof half sunk in a hill; loot said: saddle, flippers, 3 diamonds	-	seen
+moonquest	015	Garden	biome	natural	Overworld	frames/moonquest/015/Nj-qvQrr8yk-525.png	Dense green bushes with giant red and yellow flowers several blocks tall	#840c0e,#44703e	seen
+moonquest	015	Dunes	biome	natural	Overworld	frames/moonquest/015/Nj-qvQrr8yk-525.png	Tall cream sand cliffs beside the Garden	#a39c7d	seen
+moonquest	015	Village 2	structure	generated	Overworld near Garden	11:00-12:30	Chest held Tinkers' tool parts including an obsidian pickaxe head	-	said
+moonquest	015	Redwood Forest	biome	natural	Overworld	frames/moonquest/015/Nj-qvQrr8yk-790.png; frames/moonquest/016/EDPR6SdVLug-90.png	Trunks several blocks thick, ribbed red-brown, branchless until high canopy, light grass below; can burn	#54291a,#693a2a	seen
+moonquest	016	Woodland / Deciduous Forest	biome	natural	Overworld	frames/moonquest/016/EDPR6SdVLug-560.png	Bright grass cut by pale streams, black-violet flowers, many sheep	-	seen
+moonquest	016	Surface gravel ores	ore	natural	Overworld woodland	09:00-10:00	Iron and copper gravel patches near reeds, dug with a shovel	-	said
+moonquest	016	Frozen sea / polar patch	biome	natural	Overworld	frames/moonquest/016/EDPR6SdVLug-770.png	Flat pale-blue ice with dark crack lines beside Mesa and oasis	#698594,#567281	seen
+moonquest	004	Zombie dungeon	structure	generated	Overworld y34	frames/moonquest/004/lwpZ5T2q91E-300.png; ep4 11:00	Cobble room near bean fort; loot said: flippers, waders, music discs	-	seen
+moonquest	010	Dungeon with mossy floor	structure	generated	Overworld y11	frames/moonquest/010/B2h7-qW5Dsw-480.png	Cobble walls, yellow-green moss cobble floor	#555346,#40402e	seen
+moonquest	004	Spider dungeon	structure	generated	Overworld, deep	ep4 09:30; ep11 12:30	Beside a large lava pool; source of string	-	said
+moonquest	003	Basalt layer	terrain	natural	Overworld near bedrock	ep3 11:00	Dark stone around deep lava	-	said
+moonquest	005	Poison pool	liquid	natural	Overworld caves	ep5 08:00; ep20 15:30	Purple water that poisons; floods tunnels when breached; can be bucketed	-	said
+moonquest	010	Sulphur by lava	ore	natural	Overworld caves	10:30	Ore always clustered round lava pools	-	said
+moonquest	018	Slime tree	plant	natural	Slime islands; plantable	frames/moonquest/012/2ZSEDlAcSHQ-870.png; ep21 13:30	Weeping cyan canopy on a green trunk	-	seen
+moonquest	022	Sludgeland	age	generated	Mystcraft age 1	frames/moonquest/022/0p7lV7DNaHY-885.png; frames/moonquest/024/BOQxByrCj1E-120.png	Terraces patched with plain, orange and red hardened clay and sand, olive jungle and grass rims, grey sky	#80523c,#8c4c22,#7c3d2e,#6d6f7e	seen
+moonquest	022	Crystal formation	structure	generated	Mystcraft age 1 and Deadlands	frames/moonquest/022/0p7lV7DNaHY-800.png; frames/moonquest/023/WBjxZ2oN788-215.png	Steel-blue glossy blocks in leaning shards and hanging diagonal strands	#43617a,#5d7183	seen
+moonquest	022	Liquid gold pool	liquid	generated	Mystcraft age 1	frames/moonquest/022/0p7lV7DNaHY-950.png (minimap); ep22 15:30	Yellow pools said to be one block deep, burn players, do not flow, bucket fails	-	said
+moonquest	022	Mystcraft library	structure	generated	All stable ages visited	frames/moonquest/023/WBjxZ2oN788-15.png; frames/moonquest/022/0p7lV7DNaHY-1040.png	Square grey building with stepped cap; bookshelf walls, cobwebs, lectern pages, hidden chest of pages, mobs inside	-	seen
+moonquest	026	Deadlands	age	generated	Mystcraft age 2	frames/moonquest/026/_z-EqvBCveU-560.png	Vast roofed cavern, brown gravel dunes, grey hanging rock with green shelves, thin falls, ash, fire, black liquid	#7e5c3a,#3c3a36	seen
+moonquest	026	Ball world	age	generated	Mystcraft age 3	frames/moonquest/026/_z-EqvBCveU-700.png; frames/moonquest/026/_z-EqvBCveU-810.png	Endless knee-deep turquoise sea, solid stone spheres floating at all heights, obsidian pillars, two suns (said)	#8fd5df,#71b6cf,#76a0db	seen
+moonquest	026	Obsidian pillar	structure	generated	Mystcraft age 3	frames/moonquest/026/_z-EqvBCveU-1075.png; ep26 12:30	Tall dark column from sea; over a stack of obsidian each	-	seen
+moonquest	026	Sky islands	age	generated	Mystcraft age 4	frames/moonquest/026/_z-EqvBCveU-1400.png; frames/moonquest/027/buOXg4HMOHc-25.png	Void world: deep-red hard sand and cream sand beside teal-leaved forest on purified dirt, violet sky, cloud blocks, green stars (said)	#4c190a,#388c6b,#7e709f	seen
+moonquest	026	Floating mineshaft	structure	generated	Mystcraft age 4	ep26 22:00	Abandoned mine hanging in the sky	-	said
+moonquest	016	King Slime	mob/boss	natural	Overworld, frozen sea	frames/moonquest/016/EDPR6SdVLug-770.png; frames/moonquest/016/EDPR6SdVLug-800.png	Large translucent teal cube, magenta boss bar, 20 HP plate, drops slime balls and slime shovel, did not split	#437c7d,#56848b	seen
+moonquest	008	Sheep	mob	natural	Overworld	frames/moonquest/008/2_HYCbk8u1Y-250.png	Flat goat-like dark face, yellow eyes, ragged fleece; white or black; needs grass to regrow wool	-	seen
+moonquest	002	Mobs wearing hats	mob behaviour	background-added	All	ep2 00:30	Hats mod: any mob may wear a hat, first killer unlocks it	-	said
+moonquest	004	Zombie	mob	natural	Overworld	frames/moonquest/004/lwpZ5T2q91E-300.png	Grinning green-faced, tinted red when hit, damage number floats up; hordes at night; baby and gold-armoured variants said	-	seen
+moonquest	022	Glob (small slime)	mob	natural	Mystcraft age 1	14:00	Green blob that splits into little ones	-	said
+moonquest	012	Creeper-spider jockey	mob	natural	Overworld	08:30	Creeper riding a spider	-	said
+moonquest	017	Moon and night sky	sky	natural	Overworld	frames/moonquest/017/_VhxMizLjZI-480.png	Pentagon moon, pale blue, cratered, glowing; sparse stars	-	seen
+moonquest	009	Rainstorm	weather	natural	Overworld	frames/moonquest/009/HiE0e6t8BCE-840.png; frames/moonquest/025/CESM_IH2LzY-685.png	Dense white streaks, splash particles, puddle patches on the ground	-	seen
+moonquest	010	World reformat and new textures	background change	background-added	Overworld	ep10 07:30, 16:30	Fresh start between recordings; red rock turned from orange to tomato red	-	said
+moonquest	046	Moon sky	sky	natural	Moon	046/Ohxa6osV8-A-790.png	Black at all hours with dense white stars, no clouds or haze; ground still sunlit	#000000,#FFFFFF	seen
+moonquest	046	Earth from the Moon	sky	natural	Moon	046/Ohxa6osV8-A-215.png	Flat pixel square about 8 cells wide, blue sea, green Americas-like land, pale clouds	#1C4FB3,#4BA020,#92B4CB	seen
+moonquest	050	Moon plains	terrain	natural	Moon	050/JnKlHtZ4FmE-1100.png	Pale grey one-block contour terraces, broad flats y62-66, low domed hills	#A5A59E,#A0A099,#84847E,#5A5A56	seen
+moonquest	049	Moon craters	terrain	natural	Moon	049/OTdYoXOxLyU-125.png	Overlapping circular bowls of many sizes with stepped rims	#9F9F98,#5A5A56	seen
+moonquest	049	Moon one-block holes	terrain	natural	Moon	049/OTdYoXOxLyU-125.png	Single dark shafts scattered over the surface; fall hazard	#13110C	seen
+moonquest	054	Moon footprints	ambient	natural	Moon	054/qEIBoe_jiog-150.png	Dark square prints in staggered pairs left on turf by players	#A5A59E,#84847E	seen
+moonquest	046	Low gravity	physics	natural	Moon	ep46 04:30; ep53 09:00	High jumps, slow falls, drops float up; no value given		said
+moonquest	049	Long moon day and dark night	sky	natural	Moon	ep49 12:00; 045/rewvqQaP88M-625.png	Long cycle; night ground goes indigo-grey; flame torches useless	#292735,#252533	seen
+moonquest	048	Fallen meteorite	meteor	natural	Moon	048/ozmeJTxSykc-215.png	Single rounded rust-brown block shedding brown cubes; hot then cools; gives raw meteoric iron	#3E2312,#351C0C,#2B160A	seen
+moonquest	048	Alien village	structure	generated	Moon	048/ozmeJTxSykc-262.png;048/ozmeJTxSykc-345.png	Stepped grey domes of two sizes, slit windows, plank lanes, fenced plots, well	#585A5A,#404242,#4D3318	seen
+moonquest	048	Alien sapling farm	structure	generated	Moon	048/ozmeJTxSykc-320.png	Sunken soil bed with log-end borders, water channels, tree saplings instead of crops	#54402B,#5795A8,#8C8577	seen
+moonquest	048	Alien Villager	mob	natural	Moon	048/ozmeJTxSykc-300.png	Passive, 20 hp, tall blue double head, red eyes, brown robe; no trades offered	#567391,#50708B,#4D3933	seen
+moonquest	045	Evolved Skeleton	mob	natural	Moon	045/rewvqQaP88M-690.png (chat)	Hostile archer, named in death message; look not seen		seen
+moonquest	049	Evolved Creeper	mob	natural	Moon	ep49 00:30	Hostile, explodes; look not seen		said
+moonquest	049	Moon zombie	mob	natural	Moon	ep49 01:00	Hostile; dropped a carrot		said
+moonquest	049	Moon dungeon shaft	structure	generated	Moon	049/OTdYoXOxLyU-465.png;049/OTdYoXOxLyU-505.png	Crater narrowing into deep square shaft to dark brick room; webs, spawner; not entered	#4F4F4B,#323230,#242322,#413D3C	seen
+moonquest	052	Earth from orbit	sky	natural	Space	052/2XVtO4eZOoE-1190.png	Flat square pixel map below rocket at y355	#081B3E,#243414	seen
+moonquest	052	Crescent moon from orbit	sky	natural	Space	052/2XVtO4eZOoE-1215.png	Large angular pale-blue crescent in dense starfield	#A9C5F3,#B5D1FC	seen
+moonquest	045	Home savanna	biome	natural	Overworld	045/rewvqQaP88M-405.png	Brown grass, straw tufts, rust-red shrub mounds, ponds with reeds, sea coast	#685035,#624B39,#493525,#40281F	seen
+moonquest	045	Savanna village	structure	generated	Overworld	045/rewvqQaP88M-405.png	Plank stepped roofs, cobble bases, gravel lanes, wheat and carrot plots, lamp posts	#797574,#554931	seen
+moonquest	045	Jade Cliffs	biome	natural	Overworld	045/rewvqQaP88M-405.png;040/whzrT3iv3CI-445.png	Steep emerald leaf-covered cliffs, grey rock bands, multiple thin waterfalls	#0F5B3C,#032F19,#525964	seen
+moonquest	045	Turquoise slime trees	plant	unclear	Overworld	045/rewvqQaP88M-405.png	Cube-canopied cyan trees on a rise near the village	#027575	seen
+moonquest	054	Lone tall teal tree	plant	unclear	Overworld	054/qEIBoe_jiog-5.png;049/OTdYoXOxLyU-655.png	Extremely thin tall grey trunk, one flat teal canopy, on an island		seen
+moonquest	040	Tropical island	biome	natural	Overworld	040/whzrT3iv3CI-700.png;041/6eoE48G6UaA-70.png	Lime terraced grass, vines, dense bushes, red flowers, deep blue sea off beach	#5E8224,#56791C,#202509	seen
+moonquest	043	Surface oil pools	liquid	natural	Overworld tropical island	ep41 01:00; ep43 04:00	Black oil at surface, bucketable, flammable		said
+moonquest	043	Desert temple	structure	generated	Overworld x+700 z+230	043/LRi4a99-phw-95.png;043/LRi4a99-phw-125.png	Buried sandstone hall, pillars, alcoves, water column; TNT trap below, chests	#A39F75,#98946B,#8C8456	seen
+moonquest	038	Hill hut near spawn	structure	unclear	Overworld	ep38 04:00-05:00	House with double doors and torches; crew unsure who or what made it		said
+moonquest	034	Rain puddles	weather	natural	Overworld	ep34 11:00; 034/MbiMcWNpTNY-1130.png	One-block holes stay full of water after rain	#5795A8	seen
+moonquest	039	Quicksand	terrain	natural	Overworld	ep39 04:00	Slows and traps, with strain noise		said
+moonquest	038	Mutant Skeleton	mob	natural	Overworld	038/RX_jM_JOx64-690.png	150 hp giant bow skeleton, leaps, poison volleys, bursts into collectable bones		seen
+moonquest	040	Jungle spider	mob	natural	Overworld tropical	040/whzrT3iv3CI-700.png	Small dark spider with bluish marks, poisonous (said)		seen
+moonquest	041	Hatted mobs	mob	natural	all	041/6eoE48G6UaA-135.png; ep29 10:30	Mobs may wear hats; killing unlocks; 9-page hat picker		seen
+moonquest	034	Pig-sheep hybrid	mob	natural	Overworld	ep34 10:00	Sheep with pig ears and nose from cross-breeding		said
+moonquest	052	Meteor over Earth	meteor	natural	Overworld	ep52 13:30	Streak in sky, seems to land nearby		said
+moonquest	028	Mist-void age	biome	natural	Mystcraft age	028/U9B60NHU13Q-160.png	No ground, pale cyan fog, white cloud islands, violet trees	#7CA6B6,#79A3B3,#AACAD3	seen
+moonquest	028	Floating mineshaft	structure	generated	Mist-void age	028/U9B60NHU13Q-160.png	Vast multi-level plank walkways and posts hanging in open sky, chests	#554931,#3C2F1E	seen
+moonquest	028	Age library	structure	generated	Mist-void and other ages	ep28 00:00-08:30	Small shelved building, lecterns with pages, chest, webs, skeleton		said
+moonquest	029	Snow patch and Origin Valley age	biome	natural	Mystcraft age	029/NBZjNFQqz3c-720.png;029/NBZjNFQqz3c-830.png	Snowy conifer clearing in vivid green cube-tree plain; extreme night mob density		seen
+moonquest	037	Unstable oil age	biome	natural	Mystcraft age	037/tFOgApYo0aU-560.png	Olive islet, violet sea, black oil slicks, floating lilac cubes, dark irises, giant lotus	#777E43,#3B4B96,#141829,#895EA3	seen
+moonquest	037	Decay	hazard	generated	Unstable oil age	037/tFOgApYo0aU-640.png	Swirl-marked white-grey blocks that spread and consume terrain	#939495,#A8A9AB,#C6C6C9	seen
+moonquest	037	Scorching daylight	hazard	natural	Unstable oil age	ep37 09:00-10:00	Players ignite under open sky; shade is safe		said
+moonquest	038	Tall-wood age	biome	natural	Mystcraft age	038/RX_jM_JOx64-125.png;038/RX_jM_JOx64-150.png	Very tall straight trunks, canopies only at top, violet undergrowth, horses		seen
+moonquest	038	Ring in the sky	sky	natural	Tall-wood age	ep38 01:30-02:00	Striped band arching overhead like a ring world		said
+moonquest	038	Rift chasm	terrain	unclear	Tall-wood age	ep38 03:30	Jumping into deep hole returned player to Overworld spawn		said
+moonquest	038	Snow meteor age	biome	natural	Mystcraft age	038/RX_jM_JOx64-1060.png;038/RX_jM_JOx64-1110.png	Flat snow, blowing snow, bluebells, white lotus, bare conifers	#95A7C1,#9DAFC9	seen
+moonquest	038	Impact crater	meteor	natural	Snow meteor age	038/RX_jM_JOx64-1085.png	Wide steep brown pit, ore-studded walls, fires, rim ice	#31271F,#493F35,#AB8B39,#67939B	seen
+moonquest	038	Burning oil lake	liquid	natural	Snow meteor age	ep38 19:00	Oil surface on fire after meteor hits		said
+moonquest	046	Obsidian-pillar sea age	biome	natural	Mystcraft age	ep46 14:00-17:00	Shallow sea, tall obsidian pillars, oil near spawn		said
+moonquest	054	Olive hills and red rock age	biome	natural	Mystcraft age x-207 z+40	054/qEIBoe_jiog-505.png	Olive grass hills with yellow tufts next to exposed red rock, acacia-like tree	#5D602C,#777940,#4D3A1A	seen
+moonquest	031	Nether cavern	biome	natural	Nether	031/_9l8yT6mI_E-690.png	Dark red mottled rock floors and shelves, mushrooms	#541313,#3D0A08,#240604	seen
+moonquest	031	Nether gold pillars	terrain	generated	Nether	031/_9l8yT6mI_E-690.png;032/CPZgl5-YCwk-140.png	Self-lit floor-to-roof columns of cracked yellow rock	#9D780E,#785208,#491E02	seen
+moonquest	032	Nether spines	structure	generated	Nether	032/CPZgl5-YCwk-80.png;031/_9l8yT6mI_E-455.png	Giant vertebra columns, segments break to bone meal	#584C38,#413728	seen
+moonquest	032	Burning blossom field	plant	natural	Nether	032/CPZgl5-YCwk-140.png	Orange-yellow flowers that emit fire and ignite walkers	#C8852E,#EACA50,#B36C19	seen
+moonquest	031	Hellbark tree	plant	natural	Nether	ep31 12:30	Nether tree with vines, drops persimmon fruit		said
+moonquest	032	Wither wart	plant	natural	Nether	ep32 00:00; 03:00	Looks like nether wart, withers on picking		said
+moonquest	031	Phantom	mob	natural	Nether	031/_9l8yT6mI_E-690.png	Smoky black figure, 20 hp		seen
+moonquest	60	Moon dust plain	terrain	natural	Moon	frames/moonquest/060/1ZQdqcGqyak-205.png; frames/moonquest/056/w1q_2WlVjYg-480.png	Broad low hills in one-block contour terraces; near-white dust with darker square flecks; dark grey rock below	#a0a099,#878781,#60605b,#323333	seen
+moonquest	60	Moon craters	terrain	natural	Moon	frames/moonquest/060/1ZQdqcGqyak-235.png	Round shallow bowls 5-30 blocks wide, overlapping, ringed on the minimap	#a1a19a,#60605b	seen
+moonquest	61	Moon caves	cave	natural	Moon	ep61 11:30	Dark caves under most of the surface; osmium found	#323333	said
+moonquest	61	Moon day sky	sky	natural	Moon	frames/moonquest/061/R7ZzePKyhUs-565.png	Black sky with stars all day; small hard yellow sun; no clouds or fog	#000000,#f5d040	seen
+moonquest	70	Moon night	sky	natural	Moon	frames/moonquest/070/X9KTX1EBjsI-1175.png	Ground almost black blue-grey; dense white stars; lights reach very short distances	#101018,#ffffff	seen
+moonquest	76	Moon long day	weather/time	natural	Moon	ep76 03:00	One moon day lasts about 30 Overworld days	-	said
+moonquest	60	Moon footprints	ambient	natural	Moon	ep60 03:30	Player steps stay printed in dust and can be followed	-	said
+moonquest	61	Meteor	event	natural	Moon	frames/moonquest/061/R7ZzePKyhUs-672.png; frames/moonquest/076/tCupA3v8TC8-100.png	Single red-brown block falls near players and digs a 1-3 deep pit; hot at first, changes colour as it cools; can break buildings	#4c2b19,#341c12,#523323	seen
+moonquest	55	Moon tin/copper/aluminium ore	ore	natural	Moon	ep55 03:00-08:00	Tin is almost invisible against the rock	#5e584f,#676862	said
+moonquest	55	Moon cheese ore	ore	natural	Moon	ep55 06:30; ep67 09:00	Yellow cheese in moon rock, common	-	said
+moonquest	61	Ore berry bush	plant	natural	Moon and Overworld	ep61 09:00	Leaf-like bush that slowly grows metal berries; essence kind gives XP	-	said
+moonquest	70	Moon flowers and trees	plant	unclear	Moon	ep70 19:00; frames/moonquest/070/X9KTX1EBjsI-1175.png	Bluebells, trees far from landing area; perhaps a generator leak	#1c2060,#1d330d	said
+moonquest	61	Moon village	structure	generated	Moon	ep56 08:00; ep61 13:30	Several; domed houses with patterned tin floors, unlit torches, silent villagers	-	said
+moonquest	56	Moon dungeon A	structure	generated	Moon x-35 z+920 y25	frames/moonquest/056/w1q_2WlVjYg-780.png,-830.png	Shaft to long brick corridors with unlit torches, web-filled rooms, spawners, maze, unbreakable bricks	#151515,#1c1c1c	seen
+moonquest	62	Moon dungeon B	structure	generated	Moon x+625 z+1130 y27	frames/moonquest/062/LLa4_n22rdM-970.png	Near-black small-brick hall full of cobwebs, open shaft above	#151515,#0f0f0f	seen
+moonquest	59	Evolved zombie/creeper/skeleton/spider	mob	natural	Moon	frames/moonquest/059/5mINwwp0dL8-510.png; frames/moonquest/062/LLa4_n22rdM-970.png	Normal mobs in glass helmets; zombie 30 HP, creeper 25 HP; skeleton has two bows and fires twice as fast	#4b7729,#ffffff	seen
+moonquest	57	Crystal cluster with beam	crystal	natural	Deadlands age	frames/moonquest/057/Y5c-jxyMuUs-270.png	Pale blue crystal lumps each sending a translucent blue beam straight up	#4a6568,#7fd0e0	seen
+moonquest	57	Ash patches	terrain	natural	Deadlands age	frames/moonquest/057/Y5c-jxyMuUs-270.png	Near-black burning ash eating into green grass; drops Pile of Ashes	#10100f,#090a09	seen
+moonquest	57	Molten ardite lake	liquid	natural	Deadlands age	frames/moonquest/057/Y5c-jxyMuUs-270.png; ep57 18:00	Wide tan-orange molten metal lake with rippled surface	#816142,#886848,#936e48	seen
+moonquest	58	Molten electrum lake	liquid	natural	Deadlands age (or linked)	ep58 00:00	Looks like gold, is not	-	said
+moonquest	65	Clay canyon	biome	natural	Sludge age	frames/moonquest/065/cike8ltwj4w-525.png	Terraces of red, orange, tan hardened clay with grey-blue bands	#9a3a28,#b5713f	seen
+moonquest	71	Nether lava sea	terrain	natural	Nether	frames/moonquest/071/zpyNR8cCRPU-135.png	Orange lake, netherrack causeways, thin lava columns from roof, dark red haze	#521212,#ac7319	seen
+moonquest	71	Soul sand slopes	terrain	natural	Nether x+350 z+50	frames/moonquest/071/zpyNR8cCRPU-1015.png	Dark brown with skull-like rounded shapes; red mushrooms	#120b07,#2c231b	seen
+moonquest	71	Wasp hive	structure	generated	Nether x+365 z+56 y85-95	frames/moonquest/071/zpyNR8cCRPU-975.png,-1240.png	Giant knobbly tan egg hung from the roof; hollow honeycomb inside; several	#5b4c27,#6f6239,#2d1e0d,#412c16	seen
+moonquest	71	Wasp	mob	natural	Nether hive	ep71 18:00	Loud flying insect woken by breaking honeycomb	-	said
+moonquest	71	Phantom	mob	natural	Nether	ep71 16:00	Startling flying mob near hives	-	said
+moonquest	70	Purple dripping liquid	liquid	unclear	Nether	frames/moonquest/071/zpyNR8cCRPU-910.png; ep70 13:00	Thin magenta column from the roof, drains away when approached	#3e1d2e,#8a30a0	seen
+moonquest	72	Flesh region	biome	natural	Nether x+467 z+48	frames/moonquest/072/PvlXiZvnCOM-130.png	Mottled pink-red flesh ground with brown mushrooms	#320e0b,#52241f	seen
+moonquest	72	Ash slope	biome	natural	Nether x+514 z+47	frames/moonquest/072/PvlXiZvnCOM-215.png	Near-black hills, floating ash flakes, lava falls	#11110e,#0a0a09	seen
+moonquest	63	Cobalt ore	ore	natural	Nether	ep63 01:30-03:30	Rare blue ore, needs strong pick	-	said
+moonquest	72	Zombie pigman	mob	natural	Nether	frames/moonquest/072/PvlXiZvnCOM-345.png	20 HP, may wear hats; group anger	#5d4c2f	seen
+moonquest	71	Ghast	mob	natural	Nether	frames/moonquest/071/zpyNR8cCRPU-870.png; ep71 02:00	Fireballs ignite ground and can be shot back; may wear a hat	-	said
+moonquest	72	Nether fortress	structure	generated	Nether x+570..598 z+185..213	frames/moonquest/072/PvlXiZvnCOM-425.png,-485.png	Small; dark maroon brick, blaze spawner, quartz near by	#2a181a,#1c1112	seen
+moonquest	72	Stone chasm	terrain	natural	Overworld x+4759 z+1435	frames/moonquest/072/PvlXiZvnCOM-640.png	Steep grey ravine in redwood forest, rain	-	seen
+moonquest	73	Redwood forest	biome	natural	Overworld x+4735	frames/moonquest/073/_gDddwpTPe0-45.png	Red-brown trunks several blocks wide, dark undergrowth, rain, sheep	#242f1e,#2a1919	seen
+moonquest	73	Dead web forest	biome	natural	Overworld x+4350	frames/moonquest/073/_gDddwpTPe0-260.png	Leafless dark trunks, grey ground, dense cobwebs, fallen logs, blue flowers, poison thorns	#1b1b24,#3a3a46	seen
+moonquest	73	Mushroom forest	biome	natural	Overworld x+3944	frames/moonquest/073/_gDddwpTPe0-475.png	Giant spotted red and flat brown caps among big trees, olive grass, mycelium patches, mooshrooms	#898e45,#93994c,#b01820,#442911	seen
+moonquest	73	Shelf-fungus forest	biome	natural	Overworld x+3600	frames/moonquest/073/_gDddwpTPe0-630.png	Ringed thick trunks with brown shelf fungi, vines, orange flowers, pigs	#4d6820,#415a1c,#29370e	seen
+moonquest	73	Poison pool	liquid	natural	Overworld x+3544	frames/moonquest/073/_gDddwpTPe0-655.png	Flat bright green pool, poisons	#1d7a05,#258208	seen
+moonquest	73	Cherry grove	biome	natural	Overworld x+3500	frames/moonquest/073/_gDddwpTPe0-655.png	Pink and white canopies on dark trunks	#392936,#c08ac0	seen
+moonquest	74	Quicksand	hazard	natural	Overworld desert/jungle	ep73 09:00; ep74 00:00	Sinks the player; dig down to get out	-	said
+moonquest	74	Mesa village	structure	generated	Overworld x+3206 z+1553	frames/moonquest/074/ny3uJa-qLko-140.png	Dark-wood houses built into sand and red clay slopes, wheat, church	#937c5c,#7e6a4f	seen
+moonquest	74	Mesa	biome	natural	Overworld x+3070 z+1540	frames/moonquest/074/ny3uJa-qLko-290.png	Deep red clay terraces with green oaks and grass caps	#5a1a10,#2d351d	seen
+moonquest	74	Horse	mob	natural	Overworld plains	frames/moonquest/074/ny3uJa-qLko-440.png	28-30 HP; tame by riding; avoids deep water; brown, black, grey, pinto	#4a2d1c,#d8d0c4	seen
+moonquest	74	Bayou river	biome	natural	Overworld x+2357 z+1662	frames/moonquest/074/ny3uJa-qLko-510.png	Slow river between thin drooping trees, lily pads	#2a4f9a,#4a3428	seen
+moonquest	74	Green swamp	biome	natural	Overworld x+3135 z+1257	frames/moonquest/074/ny3uJa-qLko-685.png	Flat olive water, vines, dark	#2c3a08	seen
+moonquest	74	Volcanic red bay	biome	natural	Overworld x+2745 z+1469	frames/moonquest/074/ny3uJa-qLko-750.png	Blood-red water tint, black shore dotted with fires, smoke	#420305,#371113,#436883	seen
+moonquest	74	Flower meadow	biome	natural	Overworld x+3084 z+994	frames/moonquest/074/ny3uJa-qLko-785.png	Bright green stepped hills, mixed flowers, soft yellow haze	#4b7729,#3c581b,#4d3212	seen
+moonquest	74	World-version seam	terrain	background-added	Overworld x+1560	frames/moonquest/074/ny3uJa-qLko-955.png	Straight cliff where old and new generator meet; artefact	-	seen
+moonquest	75	Mudland village	structure	generated	Overworld	ep75 00:00	Village standing in a mud biome	-	said
+moonquest	75	Frozen sea with coral	biome	natural	Overworld x+1500 z+1392	frames/moonquest/075/XVfdFeJZoLk-40.png	Cracked blue-grey ice, coral colours at the rim	#6b8a98,#73909e,#547382	seen
+moonquest	75	Snow ravine	terrain	natural	Overworld x+1210 z+1219	frames/moonquest/075/XVfdFeJZoLk-125.png	High grey stone walls, snow floor	#5b5753,#e2f5fa,#332e2b	seen
+moonquest	75	Giant-tree valley	biome	natural	Overworld x+2003 z+999	frames/moonquest/075/XVfdFeJZoLk-170.png	Teal-green cover, turquoise river, trunks 5+ wide with crown out of view	#0c492e,#05341d,#59a1b9,#352d1e	seen
+moonquest	75	White-trunk grove	biome	natural	Overworld x+1955 z+942	frames/moonquest/075/XVfdFeJZoLk-545.png	Pale trunks four wide under flat canopy	#363850,#8a8a94	seen
+moonquest	75	Pasture	biome	natural	Overworld x+649 z+1050	frames/moonquest/075/XVfdFeJZoLk-875.png	Vivid grass, black horses, pigs, palms and spruce	#4b7729	seen
+moonquest	68	Palm dune coast	biome	natural	Overworld x+392 z+459	frames/moonquest/068/8B6hjhV8KCg-590.png	Cream sand terraces, orange flowers; bare palms are an update fault	#eee2ae,#f4e8b9,#cfc398	seen
+moonquest	78	Ice shelf	biome	natural	Overworld x+1100 z-400	frames/moonquest/078/5XOAD556NQE-870.png	Snow-topped ice cliffs over turquoise sea; pale diagonal streaks	#84a8b9,#6c8c9c,#3a4b53	seen
+moonquest	69	Overworld spawner dungeon	structure	generated	Overworld x+333 z+280 y11	frames/moonquest/069/IUrxIgmWSaA-1310.png	Rough stone room, caged fire spawner, chest	#3a2f22	seen
+moonquest	81	Giant flower biome	biome	natural	Overworld about 700 north of home	frames/moonquest/081/aLraD3_LNDk-415.png; ep81 05:30	Lavender-grey ground, tufts, conifers, pools; giant flowers said	#6a6070,#2a4a28	seen
+moonquest	81	Volcano	terrain	natural	Overworld north of home	ep81 06:30	Seen in passing on the way to the flower biome	-	said
+moonquest	81	Rooster	mob	natural	Overworld	ep81 07:00	Second bird mob	-	said
+moonquest	71	Mobs in hats	mob	natural	all	ep71 02:00; ep73 11:00	Any mob, even ghast, squid or pig, can wear a collectable hat	-	said
+moonquest	79	Snowy Nether island	age	generated	Mystcraft age 13	frames/moonquest/079/FnpAHEvqDDU-665.png; frames/moonquest/080/ETbGUwAJ5Rs-640.png	Floating netherrack island with snow sheets, dusk-brown sky, void around	#3f0a0a,#e6f0f4,#b5623a	seen
+moonquest	81	Mystcraft library	structure	generated	Mystcraft age 13	frames/moonquest/081/aLraD3_LNDk-45.png	Stone and bookcases, thick cobweb, pages	#3a3a36,#d8d8d8	seen
+moonquest	81	Cavern age	age	generated	Strongholds Mk 2	frames/moonquest/081/aLraD3_LNDk-700.png,-875.png	Dense winding caves under a flower forest; grass cave floor, blue underground lake with lava fall. The floating ribbons in -700.png are unloaded chunks, not terrain	#4b7a50,#3f6fae	seen
+moonquest	82,83,88,94,103	Permanent snow overworld	weather	background-added (pack update)	home overworld	082/mGhM5XSnI54-945.png; 094/ad48g_XbBtM-500.png; 082 [09:30]	Snow falls non-stop after the mod update; layers on terraces, tan dead grass between, water freezes	#9fb1c2,#4f687e,#343437	seen
+moonquest	82,83,94	Snow village	structure	generated	home overworld	082/mGhM5XSnI54-945.png; 083/tHAthu9h2xI-335.png; 094/ad48g_XbBtM-500.png	Plank/log houses, packed cobble paths, lit windows, crop plots; villagers vanish, later cheated back in		seen
+moonquest	83	Frozen farm channel	ambient	natural	home overworld	083/tHAthu9h2xI-335.png; 083 [05:30]	Irrigation water turns to pale cracked ice, crops die; a slab over the water prevents it	#4e6a6f,#486178	seen
+moonquest	84,85	Golden wheat fields	biome	natural	new world (via Nether portal)	084/CAb_-Gbl4BM-335.png; 084/CAb_-Gbl4BM-1060.png	Terraces wholly covered in ripe waist-high wheat, clumps of giant sunflowers, few round trees; hides ravines	#d8b034,#bd963c,#927b48,#483517	seen
+moonquest	84,96	Violet-leaved tree	flora	natural	new world wheat fields	084/CAb_-Gbl4BM-335.png; 096/nvSzwyYHLrs-405.png	White trunk with stacked deep violet leaf blocks; single specimens stand out against gold grass	#330069,#200047,#443287	seen
+moonquest	84,85,95	Pine and olive lake country	biome	natural	new world	084/CAb_-Gbl4BM-15.png; 085/c5C63ijGJAs-10.png; 095/88-ratF_3EI-905.png	Cyan lakes, pale sand rims, dark stacked-disc pines, broad olive trees, yellow autumn trees, purple water flowers	#4990a8,#6ab0c2,#5f5c35,#606b43	seen
+moonquest	84	Great ravine	cave	natural	new world wheat fields	084/CAb_-Gbl4BM-375.png; 084/CAb_-Gbl4BM-600.png	Long deep fissure, grey walls with dirt bands, wheat on ledges, dense ore, stalagmites; seen to y 27	#736d6a,#797471,#8e8986	seen
+moonquest	84	Oak and bookshelf underground complex	structure	generated (INFER)	new world, x 460 z 510 y 32	084/CAb_-Gbl4BM-660.png; 084/CAb_-Gbl4BM-770.png; 084 [12:00]	Plank passages, torches, ladders, purple-bound bookshelves, webs, gravel; opens onto the ravine		seen
+moonquest	84	Wild beehive	structure	natural	new world ravine	084/CAb_-Gbl4BM-375.png; 084 [05:00],[10:00]	Bright green glowing hive on a ledge; rock hive deeper; needs a scoop		seen
+moonquest	85	Lava pocket under the base	liquid	natural	home overworld y 8	085/c5C63ijGJAs-560.png	Lava lake with gold ore and orange-brown ore in the walls	#816a38,#40210d,#2c251d	seen
+moonquest	85,89,90	Moon surface	terrain	natural	Moon	085/c5C63ijGJAs-1115.png; 089/J9_zIp96XE8-370.png; 090/ZQ64QCbPY5M-935.png	Pale grey plain, wide craters ringed by one-block terraces up to hill height, dark single-block pits	#9f9e96,#707078,#434349	seen
+moonquest	91	Moon night	sky	natural	Moon	091/uRkf-RKrcWI-220.png; 091/uRkf-RKrcWI-805.png	Ground nearly black-blue, dense stars, sun sets as a yellow sliver; bed does not work	#191a23,#0d0e16	seen
+moonquest	90	Moon liquid pools	liquid	natural	Moon	090/ZQ64QCbPY5M-562.png; 090 [09:00],[15:00]	Small pits of olive-brown sludge, also a green one; poisonous	#464223,#3f3b1d,#534832	seen
+moonquest	90	Bluebells on the Moon	flora	unclear	Moon	090 [10:00]; 090/ZQ64QCbPY5M-628.png (item)	Blue flowers found growing on moon turf far from the base		said
+moonquest	90,91	Aura node	magic	generated (INFER)	Moon, x 918 y 65 z 72	090 [11:30],[15:30]-[17:00]	Sucks in air and players, flings them to a fatal height; one hit bursts it into pretty dust. Not visible in stills		said
+moonquest	90	Stray blood fence gates	ambient	background-added (ID accident)	Moon	090/ZQ64QCbPY5M-490.png; 090 [08:00]	Dark red gates and gate fragments scattered on moon turf, left from a block-ID mix-up		seen
+moonquest	91	Moon village	structure	generated	Moon	091 [12:00]-[12:30]	Alien villagers with nothing to trade, tin decoration block floors; creepers can wreck it		said
+moonquest	92	Fresh meteor	ambient	natural	Moon	092 [04:00]	Meteor lands near the base, players worry about it hitting the rocket		said
+moonquest	86	Moon dungeon corridors	structure	generated	Moon, y 25-28	085/c5C63ijGJAs-1115.png (surface); 086/VGGUi4wQ12o-160.png	Surface pit down to pitch-dark charcoal brick halls; spawner rooms with webs; walls and floor cannot be dug	#1d1d17,#161510,#403e2d	seen
+moonquest	86	Moon dungeon boss room	structure	generated	Moon, x -274 z 506 y 25	086/VGGUi4wQ12o-490.png; 086/VGGUi4wQ12o-530.png; 086/VGGUi4wQ12o-570.png	Square brick hall, pale ladder bands round the walls, lava column in a corner, locked treasure chest beyond	#1d1d17,#6a6952	seen
+moonquest	86	Evolved Skeleton Boss	mob	generated	Moon dungeon	086/VGGUi4wQ12o-490.png	150 health, purple boss bar, picks up and carries players; drops dungeon key		seen
+moonquest	93,94,104	Mars surface	terrain	natural	Mars	093/vly80JT9N9o-480.png; 104/-oKopikPKRw-10.png	Rust-brown dunes and ridges in very fine one-block contour steps, orange-red cliffs, wide shallow bowls	#5c311e,#442315,#592610,#280a00	seen
+moonquest	93,94	Mars sky	sky	natural	Mars	093/vly80JT9N9o-510.png; 093/vly80JT9N9o-630.png; 093/vly80JT9N9o-400.png	Black with dense white stars day and night; grey haze band at the horizon in one still	#000000,#ffffff	seen
+moonquest	94,104	Mars bacterial sludge	liquid	natural	Mars	094 [04:30]-[05:30]; 104 [00:00]	Common pools; contact gives dizziness, nausea and withering; can be bucketed		said
+moonquest	104	Slimeling egg and pet	mob	generated	Mars	104/-oKopikPKRw-30.png; 104/-oKopikPKRw-60.png	Navy lumpy egg block; broken gives an explosion and a nameable pet that grows when fed a changing favourite food	#030716,#12182a	seen
+moonquest	93,94	Statue of Sips on Mars	structure	background-added	Mars arrival point	093/vly80JT9N9o-400.png; 094/ad48g_XbBtM-60.png	Stone-grey player statue, arms open, holding a plea-for-help book; story prop		seen
+moonquest	95	Mars dungeon boss	mob	generated	Mars	095 [00:00]	Three-headed creeper that throws TNT to be hit back; never fought		said
+moonquest	83,100	Nether, plain zone	biome	natural	Nether	083/tHAthu9h2xI-840.png; 100/ZblvLlIPZ2M-440.png	Dark red cobble-like rock, thin glowing falling columns, scattered fires, smooth flesh-red patches with lobed blotches	#3f0907,#491210,#501011,#7d1a25	seen
+moonquest	100	Nether, bone zone	biome	natural	Nether	100/ZblvLlIPZ2M-525.png	Giant pale rib bones, brown mushrooms, bare tree, many ore glints in the far wall	#200908,#260808,#906536	seen
+moonquest	83,99,100,102	Nether ore defences	ore	generated	Nether	083 [14:00]; 099 [14:00]; 102 [11:30]	Ores explode when mined; hellfish hidden in netherrack burst out and swarm		said
+moonquest	96	Autumn maple forest	biome	natural	new world, north of portal	096/nvSzwyYHLrs-235.png; 096/nvSzwyYHLrs-260.png	Broad trees with orange-red maple-leaf canopies, blue-green turf, violet daisies with yellow eyes, black gullies	#543013,#4a200b,#3d1806,#41553b	seen
+moonquest	96	Obsidian ruin with chest	structure	generated	new world forest	096/nvSzwyYHLrs-125.png; 096 [02:00]	Roofless cage of purple-black obsidian round a chest: infinity orb, nightstone, bucket of force, force claws	#14121c,#0f0d17	seen
+moonquest	96	Coven witch hut	structure	generated (INFER)	new world forest	096/nvSzwyYHLrs-155.png	Small dark plank hut on a cobble floor with a Coven Witch (30 health) inside	#36332f,#46423e	seen
+moonquest	96	Unowned wind-powered quarry	structure	background-added	new world	096 [03:30]-[04:00]	Quarry with four wind turbines; Duncan denies owning it		said
+moonquest	96	Village in the water	structure	generated	new world	096 [04:00]-[05:30]	Village standing in water north of the forest; beekeeper villagers, tool-part loot		said
+moonquest	96	Ancient totems	structure	generated	new world	096 [05:30]-[06:00]	Thaumcraft pillars that may hold nodes; a stray crafting table stood beside them		said
+moonquest	96-106	Savanna	biome	natural	new world, x 200-290 z -500	096/nvSzwyYHLrs-345.png; 096/nvSzwyYHLrs-405.png; 100/ZblvLlIPZ2M-640.png	Long olive-gold grass, one-block hummocks, tall grey trunks with flat wide canopies, chickens and sheep	#797631,#66642a,#4b481a	seen
+moonquest	96,101	Lava-streaked crag	terrain	natural	new world, NE of Factory	101/jXFg4f2fe3M-470.png; 096/nvSzwyYHLrs-430.png	Very tall blue-grey stone peak with orange lava runs and water, visible through haze		seen
+moonquest	96-106	Jaffa Factory ruin	structure	background-added	new world savanna	096/nvSzwyYHLrs-405.png; 096/nvSzwyYHLrs-990.png; compare jaffa/087/Y_mWlPjmr08-560.png	Copy of the original factory, egg, hot dog and coaster in a new world; vines, missing blocks, soil inside, mushrooms, webs		seen
+moonquest	96	Sipsco ruin and dirt tower	structure	background-added	new world savanna	096 [08:00]-[09:30]	Neighbour compound moved with the Factory; its tower looks as if it is falling		said
+moonquest	96,97	Teleporting witch barrier	magic	background-added	Factory	096/nvSzwyYHLrs-1095.png; 097/7PCp_HbfXvI-90.png; 096 [08:30]-[12:00]	Horizontal violet neon lines on a chalk circle; touching one throws players and items far away; walk-in only, has a ceiling	#590654,#3a2c16	seen
+moonquest	98	Bayou	biome	natural	new world, north of Factory	098/nLldpz7oPeE-345.png; 098/nLldpz7oPeE-545.png	Bare tan-brown turf terraces, many small blue pools, pole-like mossy trees, white trunks with silver canopies, big mushrooms	#7f593b,#775134,#4a3420	seen
+moonquest	98	Tainted land	magic	background-added start, spreads naturally	new world bayou	098/nLldpz7oPeE-505.png; 098/nLldpz7oPeE-610.png	Purple-black cracked crust, squat pillars, violet pools, tufts and drifting magenta motes, sharp edge with brown soil	#2d1737,#311c3c,#1f0f2b	seen
+moonquest	98	Tainted castle	structure	background-added	new world bayou	098/nLldpz7oPeE-505.png	Two round cobble towers streaked purple, magenta bulbs, teal liquid falling between them, broken glass sphere behind	#3a3142,#2b2134,#56516d	seen
+moonquest	98	Taint mobs	mob	generated	tainted land	098/nLldpz7oPeE-410.png; 098 [06:30]-[09:30]	Taint swarm (30 health, cloud of bees), tainted creeper, zombie and villager; contact infects		seen
+moonquest	99	Bramble patches	flora	background-added (INFER)	Factory	099 [10:30],[13:00]	Ender bramble that hurts or teleports on touch and wild bramble with berries		said
+moonquest	99,103	Hidden beer cellar	structure	background-added	under the Factory	099 [12:00]-[12:30]	Aging room behind blackout curtains, casks of hopped ale		said
+moonquest	100	Red mesa	biome	natural	home overworld near the base	100/ZblvLlIPZ2M-785.png	Dark rust Red Rock cliffs beside sea and snow; breaks into orange rubble used as "baked beans"	#31130c,#9ed8e4	seen
+moonquest	101	Ent	mob	natural	new world, witch trees	101/jXFg4f2fe3M-455.png; 101/jXFg4f2fe3M-510.png	200 health walking tree, twisted brown trunk and square leaf canopy; wakes when witch trees are felled; drops twig	#6e422d,#502410	seen
+moonquest	100	Nitro creeper	mob	natural	new world or overworld surface	100 [13:00]-[14:00]	Red creeper, explodes almost at once, even as it dies		said
+moonquest	106	Mob dungeon under the Factory	structure	generated	new world savanna	106/-EvBxfvBuVI-50.png	Mossy cobble room with cage spawner, exposed by the rocket crater		seen
+moonquest	106	Hat Films deed shop	structure	background-added	new world forest edge	106/-EvBxfvBuVI-520.png; 106/-EvBxfvBuVI-790.png	Shack with cellar showroom selling plots by linking book; story set run by other players		seen
+moonquest	107	Craggy Island	terrain	natural	ocean, x 3299 z -2901	107/rf7G1kruqns-95.png; 107 [00:00]-[01:30]	Two small brown islands of cracked hardened dirt, sparse pale grass, yellow trunks, ochre poison pools	#5e4430,#4c3629,#816652	seen
+moonquest	107	Offshore oil	liquid	natural	ocean near Craggy Island	107 [00:30]	Oil source under the water		said
+moonquest	107	Sea stack jungle island	terrain	natural	ocean near Craggy Island	107/rf7G1kruqns-125.png; 107/rf7G1kruqns-410.png	Tall sheer grey stone block of an island with arch, green cap and hanging foliage in a pale blue sea	#676c7b,#5f6471,#777c8e	seen
+moonquest	107	Pirate ship	structure	unclear	ocean near Craggy Island	107 [01:30]	Ship seen from the island		said
+moonquest	107	Glass-roofed sea rooms	structure	unclear	shallows by the jungle island	107/rf7G1kruqns-500.png; 107 [07:30]-[08:30]	Group of stone rooms with glass lattice roofs, shelves, chests and many hostile humanoids		seen
+moonquest	107	Solid clouds	sky	natural	above ocean	107/rf7G1kruqns-600.png	Low block clouds; walk on briefly, sink slowly, can be mined and placed to break a fall	#a09899,#9a979c,#9e9ea5	seen

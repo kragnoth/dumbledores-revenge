@@ -1,0 +1,2 @@
+description = 'Owns the world. Must never depend on the client.'
+dependencies { api project(':core') }

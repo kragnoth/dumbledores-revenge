@@ -1,0 +1,60 @@
+feature	category	origin	dimension_or_biome	ep	evidence	description	palette_hex	confidence
+Tundra home region	biome	natural	Overworld	001	frames/moonquest/001/-R6l_UERq_Q-80.png; frames/moonquest/027/buOXg4HMOHc-395.png	Low brown dirt terraces, straw grass, maroon leaf mounds 1-3 high, pale stone boulders, violet flowers, many sand-rimmed ponds, thin disc-stacked conifers	#664e32,#4e291c,#512d22,#87cfda	seen
+Bog	biome	natural	Overworld	001	01:30	Deep-water bog beside spawn	-	said
+Village 1	structure	generated	Overworld tundra	002	frames/moonquest/002/V5QduTmOx5k-285.png; frames/moonquest/010/B2h7-qW5Dsw-945.png; frames/moonquest/019/LbSL3hzs99s-235.png	Cobble lower walls, oak upper walls and roofs, log-framed wheat/potato/carrot plots, black cloth lamp posts with torches, church, library, lectern with Mystcraft page	-	seen
+Emerald cliffs (Sacred Springs / Jade Cliffs)	biome	natural	Overworld	002	frames/moonquest/008/2_HYCbk8u1Y-250.png; frames/moonquest/019/LbSL3hzs99s-235.png	Steep hills covered in emerald leaves, grey stone pillars with soil caps, long thin waterfalls, livestock on treetops	#023c24,#012817,#57534f	seen
+Waterfall ravine	terrain	natural	Overworld emerald cliffs	020	frames/moonquest/020/E8WAW3OcBoU-45.png	Narrow deep stone cut, turquoise stream, cream stone banks, cavern behind a waterfall (said)	#76b7b7,#47433e	seen
+Hot Springs	biome/liquid	natural	Overworld	009	ep9 02:30; ep19 11:00	Warm pools that give regeneration, on the surface and in caves	-	said
+Oasis / Lush desert	biome	natural	Overworld	002	frames/moonquest/002/V5QduTmOx5k-480.png; frames/moonquest/016/EDPR6SdVLug-830.png; frames/moonquest/005/S_85lnLAkAI-1060.png	Stepped sand, pockets of vivid grass and ponds, segmented palms, flowering cactus	#f0e5b3,#eccb9b	seen
+Quicksand	hazard block	natural	Overworld oasis, islands; ages	005	frames/moonquest/005/S_85lnLAkAI-1060.png	Tan dithered block level with ground; players and animals sink and suffocate; can be dug	#d5bd7f,#b49661	seen
+Mesa	biome	natural	Overworld	002	frames/moonquest/013/i05CWhDx1tk-285.png; frames/moonquest/016/EDPR6SdVLug-770.png	Coastal domes and shelves of rust-red rock with grey stone faces and falls	#39110b,#614f56	seen
+Slime island	floating structure	generated	Overworld and Mystcraft ages, any biome	008	frames/moonquest/012/2ZSEDlAcSHQ-870.png; frames/moonquest/015/Nj-qvQrr8yk-200.png	Oval island at about y130, lime grass on stepped teal dirt, cyan tufts, drooping cyan trees, slime pools, blue slimes, no loot	#4cd965,#017777,#00b7c1	seen
+Volcano	biome/structure	natural	Overworld	013	frames/moonquest/013/i05CWhDx1tk-385.png; frames/moonquest/013/i05CWhDx1tk-415.png; frames/moonquest/013/i05CWhDx1tk-750.png	Broad smooth grey-brown cone rising from sea, dozens of separate lava streams, wide top; a second one borders the redwoods	#393332,#d18828	seen
+Crag	biome	natural	Overworld	013	frames/moonquest/013/i05CWhDx1tk-440.png; frames/moonquest/013/i05CWhDx1tk-500.png	Sheer striped cliffs to y200, floating chunks, wide pale plateau	-	seen
+Coral reef	biome	natural	Overworld sea	013	frames/moonquest/014/6TVfYqDfwlo-30.png; frames/moonquest/013/i05CWhDx1tk-830.png	Shallow sand floor thick with violet, pink, orange and pale-cyan coral, self-lit at night, kelp and reeds	#443d42,#180b36	seen
+Tropical Rainforest island	biome	natural	Overworld	014	frames/moonquest/014/6TVfYqDfwlo-395.png; frames/moonquest/014/6TVfYqDfwlo-110.png	Terraced green hills, leaning palms, vines, orange flowers, green water and sky tint, cats, pigs, cows	#4b681c,#e3be89	seen
+Oil gushers	structure/liquid	generated	Overworld sea and island	014	frames/moonquest/014/6TVfYqDfwlo-415.png	Eight or more black columns in open water, each on a ragged star-shaped slick	#14181f,#1e222a	seen
+Oil flow in dunes	liquid	generated	Overworld Dunes	015	frames/moonquest/015/Nj-qvQrr8yk-525.png	Jet-black flow running down cream dunes	-	seen
+Oil pocket in caves	liquid	generated	Overworld underground	004	ep4 19:30; ep10 09:30	Black pools that blind anyone inside	-	said
+Marsh	biome	natural	Overworld	014	07:30	Reedy flat wetland	-	said
+Orchard	biome	natural	Overworld	014	frames/moonquest/014/6TVfYqDfwlo-590.png; frames/moonquest/014/6TVfYqDfwlo-620.png	Broad flat olive-gold canopies with apples, tall white-flowered grass, roses, sunflowers, horses, sandy inlets	-	seen
+Steppe	biome	natural	Overworld	014	11:30	Flat dry grass at the edge of the cold region	-	said
+Arctic	biome	natural	Overworld	014	frames/moonquest/014/6TVfYqDfwlo-760.png	Treeless snow terraces with russet shrubs	#6c73b0,#5d5987	seen
+Quagmire / dead forest	biome	natural	Overworld	014	frames/moonquest/014/6TVfYqDfwlo-815.png	Grey-violet mud flats, bare dead trunks, fog	-	seen
+Fen	biome	natural	Overworld	014	14:00	Wet woodland	-	said
+Glacier	biome	natural	Overworld	015	frames/moonquest/015/Nj-qvQrr8yk-60.png	Stepped walls of smooth lavender-blue hardened ice falling to water; raw silicon ore	#313f6a	seen
+Temperate forest	biome	natural	Overworld	015	frames/moonquest/015/Nj-qvQrr8yk-60.png	Dark dense conifers with shrubs	-	seen
+Highland with overhangs	biome	natural	Overworld	015	frames/moonquest/015/Nj-qvQrr8yk-150.png	Grassy overhanging mountains and flat floating slabs	-	seen
+Temple	structure	generated	Overworld hills	015	frames/moonquest/015/Nj-qvQrr8yk-425.png; ep15 07:00-08:00	Mossy cobble roof half sunk in a hill; loot said: saddle, flippers, 3 diamonds	-	seen
+Garden	biome	natural	Overworld	015	frames/moonquest/015/Nj-qvQrr8yk-525.png	Dense green bushes with giant red and yellow flowers several blocks tall	#840c0e,#44703e	seen
+Dunes	biome	natural	Overworld	015	frames/moonquest/015/Nj-qvQrr8yk-525.png	Tall cream sand cliffs beside the Garden	#a39c7d	seen
+Village 2	structure	generated	Overworld near Garden	015	11:00-12:30	Chest held Tinkers' tool parts including an obsidian pickaxe head	-	said
+Redwood Forest	biome	natural	Overworld	015	frames/moonquest/015/Nj-qvQrr8yk-790.png; frames/moonquest/016/EDPR6SdVLug-90.png	Trunks several blocks thick, ribbed red-brown, branchless until high canopy, light grass below; can burn	#54291a,#693a2a	seen
+Woodland / Deciduous Forest	biome	natural	Overworld	016	frames/moonquest/016/EDPR6SdVLug-560.png	Bright grass cut by pale streams, black-violet flowers, many sheep	-	seen
+Surface gravel ores	ore	natural	Overworld woodland	016	09:00-10:00	Iron and copper gravel patches near reeds, dug with a shovel	-	said
+Frozen sea / polar patch	biome	natural	Overworld	016	frames/moonquest/016/EDPR6SdVLug-770.png	Flat pale-blue ice with dark crack lines beside Mesa and oasis	#698594,#567281	seen
+Zombie dungeon	structure	generated	Overworld y34	004	frames/moonquest/004/lwpZ5T2q91E-300.png; ep4 11:00	Cobble room near bean fort; loot said: flippers, waders, music discs	-	seen
+Dungeon with mossy floor	structure	generated	Overworld y11	010	frames/moonquest/010/B2h7-qW5Dsw-480.png	Cobble walls, yellow-green moss cobble floor	#555346,#40402e	seen
+Spider dungeon	structure	generated	Overworld, deep	004	ep4 09:30; ep11 12:30	Beside a large lava pool; source of string	-	said
+Basalt layer	terrain	natural	Overworld near bedrock	003	ep3 11:00	Dark stone around deep lava	-	said
+Poison pool	liquid	natural	Overworld caves	005	ep5 08:00; ep20 15:30	Purple water that poisons; floods tunnels when breached; can be bucketed	-	said
+Sulphur by lava	ore	natural	Overworld caves	010	10:30	Ore always clustered round lava pools	-	said
+Slime tree	plant	natural	Slime islands; plantable	018	frames/moonquest/012/2ZSEDlAcSHQ-870.png; ep21 13:30	Weeping cyan canopy on a green trunk	-	seen
+Sludgeland	age	generated	Mystcraft age 1	022	frames/moonquest/022/0p7lV7DNaHY-885.png; frames/moonquest/024/BOQxByrCj1E-120.png	Terraces patched with plain, orange and red hardened clay and sand, olive jungle and grass rims, grey sky	#80523c,#8c4c22,#7c3d2e,#6d6f7e	seen
+Crystal formation	structure	generated	Mystcraft age 1 and Deadlands	022	frames/moonquest/022/0p7lV7DNaHY-800.png; frames/moonquest/023/WBjxZ2oN788-215.png	Steel-blue glossy blocks in leaning shards and hanging diagonal strands	#43617a,#5d7183	seen
+Liquid gold pool	liquid	generated	Mystcraft age 1	022	frames/moonquest/022/0p7lV7DNaHY-950.png (minimap); ep22 15:30	Yellow pools said to be one block deep, burn players, do not flow, bucket fails	-	said
+Mystcraft library	structure	generated	All stable ages visited	022	frames/moonquest/023/WBjxZ2oN788-15.png; frames/moonquest/022/0p7lV7DNaHY-1040.png	Square grey building with stepped cap; bookshelf walls, cobwebs, lectern pages, hidden chest of pages, mobs inside	-	seen
+Deadlands	age	generated	Mystcraft age 2	026	frames/moonquest/026/_z-EqvBCveU-560.png	Vast roofed cavern, brown gravel dunes, grey hanging rock with green shelves, thin falls, ash, fire, black liquid	#7e5c3a,#3c3a36	seen
+Ball world	age	generated	Mystcraft age 3	026	frames/moonquest/026/_z-EqvBCveU-700.png; frames/moonquest/026/_z-EqvBCveU-810.png	Endless knee-deep turquoise sea, solid stone spheres floating at all heights, obsidian pillars, two suns (said)	#8fd5df,#71b6cf,#76a0db	seen
+Obsidian pillar	structure	generated	Mystcraft age 3	026	frames/moonquest/026/_z-EqvBCveU-1075.png; ep26 12:30	Tall dark column from sea; over a stack of obsidian each	-	seen
+Sky islands	age	generated	Mystcraft age 4	026	frames/moonquest/026/_z-EqvBCveU-1400.png; frames/moonquest/027/buOXg4HMOHc-25.png	Void world: deep-red hard sand and cream sand beside teal-leaved forest on purified dirt, violet sky, cloud blocks, green stars (said)	#4c190a,#388c6b,#7e709f	seen
+Floating mineshaft	structure	generated	Mystcraft age 4	026	ep26 22:00	Abandoned mine hanging in the sky	-	said
+King Slime	mob/boss	natural	Overworld, frozen sea	016	frames/moonquest/016/EDPR6SdVLug-770.png; frames/moonquest/016/EDPR6SdVLug-800.png	Large translucent teal cube, magenta boss bar, 20 HP plate, drops slime balls and slime shovel, did not split	#437c7d,#56848b	seen
+Sheep	mob	natural	Overworld	008	frames/moonquest/008/2_HYCbk8u1Y-250.png	Flat goat-like dark face, yellow eyes, ragged fleece; white or black; needs grass to regrow wool	-	seen
+Mobs wearing hats	mob behaviour	background-added	All	002	ep2 00:30	Hats mod: any mob may wear a hat, first killer unlocks it	-	said
+Zombie	mob	natural	Overworld	004	frames/moonquest/004/lwpZ5T2q91E-300.png	Grinning green-faced, tinted red when hit, damage number floats up; hordes at night; baby and gold-armoured variants said	-	seen
+Glob (small slime)	mob	natural	Mystcraft age 1	022	14:00	Green blob that splits into little ones	-	said
+Creeper-spider jockey	mob	natural	Overworld	012	08:30	Creeper riding a spider	-	said
+Moon and night sky	sky	natural	Overworld	017	frames/moonquest/017/_VhxMizLjZI-480.png	Pentagon moon, pale blue, cratered, glowing; sparse stars	-	seen
+Rainstorm	weather	natural	Overworld	009	frames/moonquest/009/HiE0e6t8BCE-840.png; frames/moonquest/025/CESM_IH2LzY-685.png	Dense white streaks, splash particles, puddle patches on the ground	-	seen
+World reformat and new textures	background change	background-added	Overworld	010	ep10 07:30, 16:30	Fresh start between recordings; red rock turned from orange to tomato red	-	said

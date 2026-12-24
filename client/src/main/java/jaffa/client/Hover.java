@@ -1,0 +1,64 @@
+package jaffa.client;
+
+import jaffa.core.*;
+import java.util.*;
+
+/** Says what the player is looking at. */
+final class Hover {
+    /** @param item for the picture; 0 for none. The first line is the name. */
+    record Info(int item, List<String> lines) {}
+    private Hover() {}
+
+    /** The nearest block or liquid surface in view, or null. */
+    static World.Hit look(World w, Player p, World.Hit solid) {
+        if (p.eyesIn(w).liquid()) return solid;
+        double far = solid == null ? Rules.REACH : Math.sqrt(sq(solid.x() + .5 - p.body.x) + sq(solid.y() + .5 - p.eyeY()) + sq(solid.z() + .5 - p.body.z));
+        for (double d = .2; d < far; d += .1) {
+            int x = (int) Math.floor(p.body.x + p.lookX() * d), z = (int) Math.floor(p.body.z + p.lookZ() * d); double ey = p.eyeY() + p.lookY() * d; int y = (int) Math.floor(ey); Block b = w.get(x, y, z);
+            if (b.liquid() && (ey - y < b.surface() || w.get(x, y + 1, z).liquid())) return new World.Hit(x, y, z, 0, 1, 0);
+        }
+        return solid;
+    }
+    private static double sq(double v) { return v * v; }
+
+    static Info about(ClientWorld cw, World.Hit t) {
+        if (t == null) return null;
+        Block b = cw.world.get(t.x(), t.y(), t.z()), kind = b.liquid() ? b.fluid() : b; if (b == Block.AIR) return null;
+        List<String> out = new ArrayList<>(); out.add(Ui.nice(kind.name()));
+        if (b.liquid()) out.add(b.source() ? "still" : b == Block.WATER_FALL || b == Block.LAVA_FALL ? "falling" : "running, " + b.level() + (kind == Block.LAVA ? " of 4" : " of 8"));
+        ClientWorld.Machine m = cw.machine(t.x(), t.y(), t.z());
+        if (kind == Block.CHEST) out.add("right click to open");
+        if (m != null && (m.kind == Block.FUNNEL_IN || m.kind == Block.FUNNEL_OUT)) {
+            int side = Funnels.faces(cw.world, t.x(), t.y(), t.z(), m.kind); int[] f = side < 0 ? null : Funnels.SIDES[side];
+            out.add(f == null ? "put it against a chest" : (m.kind == Block.FUNNEL_IN ? "fills the " : "empties the ") + Ui.nice(cw.world.get(t.x() + f[0], t.y() + f[1], t.z() + f[2]).name()));
+            out.add(m.item == 0 ? "lets everything through" : "only " + Ui.nice(Items.name(m.item)));
+        } else if (m != null) {
+            if (m.kind == Block.BELT && m.speed != 0) out.add("runs " + (m.axis == 0 ? m.speed > 0 ? "south" : "north" : m.speed > 0 ? "west" : "east"));
+            out.add(m.speed == 0 ? "not turning" : Math.round(Math.abs(m.speed)) + " rpm");
+            if (m.kind == Block.CRAFTER) out.add(m.item == 0 ? "empty" : "holds " + Ui.nice(Items.name(m.item)));
+            if (m.kind == Block.CRUSHING_WHEEL && !paired(cw, t, m)) out.add("needs a partner turning inwards");
+            if (m.kind == Block.WATER_WHEEL && m.speed == 0) out.add("needs water below or on one side");
+            if (m.kind == Block.MOTOR) out.add("right click for speed");
+            if (m.work > 0) out.add("working " + Math.round(m.work * 100) + "%");
+        }
+        if (kind == Block.TNT) out.add("right click to light");
+        return new Info(Items.of(kind), out);
+    }
+    private static boolean paired(ClientWorld cw, World.Hit t, ClientWorld.Machine m) {
+        int dx = m.axis == 2 ? 2 : 0, dz = 2 - dx;
+        for (int s = -1; s <= 1; s += 2) {
+            ClientWorld.Machine o = cw.machine(t.x() + s * dx, t.y(), t.z() + s * dz); if (o == null || o.kind != m.kind || o.axis != m.axis || o.speed * m.speed >= 0) continue;
+            if (m.axis == 2 == (s > 0 ? m.speed : o.speed) < 0) return true;
+        }
+        return false;
+    }
+
+    static void draw(Ui ui, Info i) {
+        if (i == null) return;
+        float w = 0; for (String s : i.lines()) w = Math.max(w, Ui.width(s));
+        w += 26; float h = Math.max(18, 5 + i.lines().size() * Ui.LINE), x = (ui.width() - w) / 2;
+        ui.panel(x, 4, w, h); ui.icon(i.item(), x + 10, 4 + h / 2, 14, 1);
+        for (int k = 0; k < i.lines().size(); k++) ui.text(i.lines().get(k), x + 21, 7 + k * Ui.LINE + (i.lines().size() == 1 ? 3 : 0), k == 0 ? 0xFFE9E2D2 : 0xFFB5A98F);
+        ui.layer();
+    }
+}

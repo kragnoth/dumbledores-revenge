@@ -1,0 +1,56 @@
+feature	category	origin	dimension_or_biome	ep	evidence	description	palette_hex	confidence
+Starting plain	terrain	natural	overworld plains	1,5	001/rtMim1O_2SQ-15.png; 001/rtMim1O_2SQ-225.png	About x 110-190, z 150-225, y 64-67. Nearly flat, 1-block dirt steps, dense tall grass, clumps of yellow, purple and red flowers, sheep	#39541a,#3e581e,#445a19	seen
+Winding river	water	natural	overworld river	5,21	005/zrgEEhY9DrA-640.png; 021/xqdBKdLfdA0-410.png	East of the plain, 5-20 wide, sand banks and bars, pale translucent water; runs roughly north-south	#8bab95,#4e6a5b	seen
+Oak and birch forest edge	vegetation	natural	overworld forest	1,16	001/rtMim1O_2SQ-215.png; 016/PIbWR5PT0ec-395.png	Mixed small oaks and birches bordering the plain	#142a0d,#0b2004,#21371c	seen
+Wooded hills	terrain	natural	overworld forest	2	002/u7q1UeiMX2E-320.png; 002/u7q1UeiMX2E-395.png	West at x about 40, y 79-82; steep dirt and grass steps, pond nearby	#362618,#39541a	seen
+Rubber trees	vegetation	generated	overworld swamp/forest	2,11,21	002 [05:00]; 011 [08:30]; 021 [08:00]	Extra spire of leaves on top; trunk may hold a resin spot, tapped with a treetap and refilled over time		said
+Swamp	biome	natural	overworld swamp	19,22,24	019/sfMtOhUN2Nw-480.png; 022/PcBdkoju9wk-555.png; 028/6HDX86S1_jE-575.png	From z about 230 south. Low islets one block above water, olive grass, wide oaks with vine curtains, lily pads, mint water over sand shelves, mushrooms	#424f2b,#597364,#aacaab,#111807	seen
+Ocean	biome	natural	overworld ocean	22	022/PcBdkoju9wk-566.png; 022/PcBdkoju9wk-610.png	South of z about 400, sea level y 62-63; open blue to the horizon	#4b6a86,#41607c	seen
+Desert	biome	natural	overworld desert	21	021/xqdBKdLfdA0-535.png	From x about 390 east, y 64-76 and up. Stepped dunes, cactus, dead bush; hard border with swamp-green grass	#d7b96e,#d2b467	seen
+Ravine under the plain	cave	generated	overworld underground	2,3,5,6	002/u7q1UeiMX2E-855.png; 002 [14:00]; 005 [15:00]; 006 [00:00]	Long, tall and dark; floor at y 9-13 with lava pools and rich ore	#322f24	seen
+Shallow cave with marble	cave	natural	overworld underground	1	001/rtMim1O_2SQ-935.png; 001/rtMim1O_2SQ-960.png	y 52-54 straight under the plain; marble body against stone, coal, copper, gravel	#b9b7b2,#57554e	seen
+Surface marble and coal	ore	natural	overworld plains and riverbank	1	001/rtMim1O_2SQ-262.png; 001 [02:30]; 001 [15:30]	Marble and coal exposed 1-3 blocks below turf at (146,245,y63); marble said to be everywhere	#cdccc4,#0e0c06	seen
+Marble body with redstone	ore	natural	overworld underground	27	027/ovu_Ck40NtI-585.png	(214,155,y42), large white mass in a cave with redstone ore	#b9b7b2,#5b200a	seen
+Deep ore cluster by lava	ore	natural	overworld underground	3	003/JZwxgUODh8g-340.png	(159,203,y12): nikolite, diamond, gold and copper visible together above lava	#186167,#7a9c8a,#947d0a	seen
+Observed ore heights	ore	natural	overworld underground	1,2,3,29	002/u7q1UeiMX2E-870.png; 002/u7q1UeiMX2E-350.png; 003/JZwxgUODh8g-95.png; 003/JZwxgUODh8g-38.png; 029/XLshmPokKts-492.png	Coal y 53 and at surface; copper y 30 and 53; emerald y 30; lapis y 23; tin(?) y 9; diamond, gold, nikolite y 12. Single sightings, not full ranges		seen
+Quarry-opened chasm	cave	generated	overworld underground	18	018/LacKR6pnHM4-235.png; 018 [01:30]	(158,157,y45) black void with falling water, about five creepers and uranium on the walls	#010101	seen
+Repeated chasms on the tunnel route	cave	generated	overworld underground	27	027 [03:30]; 027 [04:30]; 027 [09:30]	Several chasms between swamp and factory, one stretch passing under a river		said
+Side cave with emerald	cave	natural	overworld underground	29	029/XLshmPokKts-445.png; 029/XLshmPokKts-492.png; 029/XLshmPokKts-500.png; 029 [08:00]	(224-245,390-410,y25-30) dark cobble and gravel cave; emerald seen; uranium and possible lava said	#322f24	seen
+Monster dungeon with chest	structure	generated	overworld underground	3	003/JZwxgUODh8g-250.png; 003 [03:30]; 003 [04:00]	Dungeon off the ravine. Chest: 3 cocoa beans (2 slots), iron ingots 4 and 2, wheat 2, 2 and 4. Room itself not captured		seen
+Desert oil seep	structure	generated	overworld desert	21	021/xqdBKdLfdA0-505.png; 021/xqdBKdLfdA0-520.png; 021 [08:00]	(404,178,y75) small star or cross of oil one block below the sand, about 6 across, no spout; player sinks in it	#0c0c0c,#121211,#d7b96e	seen
+Ocean oil geyser	structure	generated	overworld ocean	22	022/PcBdkoju9wk-610.png; 022/PcBdkoju9wk-566.png; 022/PcBdkoju9wk-780.png; 022 [07:30]	(227,447) black column, wide base narrowing to a thin top, visible from 50-70 blocks; oil arms 1 block wide spread over the sea	#0c0c0c,#121211,#4b6a86	seen
+Oil reservoir	structure	generated	overworld underground	29	029/XLshmPokKts-630.png; 029/XLshmPokKts-645.png; 029 [10:00]	(226,448,y23) stone chamber under the geyser, joined by a vertical shaft; seen empty after pumping. Judged a small one	#322f24	seen
+Leftover surface slick	liquid	generated	overworld ocean	28	028/6HDX86S1_jE-640.png	Oil sheet stays on the water after the well is dry	#0c0c0c	seen
+Possible NPC village	structure	unclear	overworld desert	21	021/xqdBKdLfdA0-535.png; 021 [08:30]	Players call it an NPC village; still shows only one dark block-shaped building on the dune skyline		said
+Glowing sand at dusk	anomaly	unclear	overworld desert edge	21	021/xqdBKdLfdA0-590.png; 021 [09:30]	(365,208) ground brightly lit with no visible source, then it goes out; a light or lighting glitch		seen
+Floating leaf blobs and trimmed trees	vegetation	unclear	overworld swamp east	21	021 [07:30]; 021 [10:00]	Leaves hanging in the air over cut rubber trunks near x 363. Players think someone harvested them		said
+Sea pagoda	structure	unclear	overworld ocean	22,23,30	022/PcBdkoju9wk-700.png; 022/PcBdkoju9wk-705.png; 023/C0wZZW1QDQI-960.png; 030/yRVAsvIGn5g-60.png; 022 [11:30]	Three tiers, each smaller; swept brown roofs with fringe, dark upright finials at every corner, pale screen walls between dark posts, railed galleries; stands on the sea. Players surprised by it, so not built on camera; likely background-added	#201815,#291f1a,#252532	seen
+Cone island with giant tree	structure	unclear	overworld ocean	22,30	022/PcBdkoju9wk-705.png; 030/yRVAsvIGn5g-60.png	Stepped brown cone with sand foot, very thick yellow-brown trunk, tall ragged dark canopy; on the skyline left of the pagoda	#282213,#413825	seen
+Small brown peaks	terrain	unclear	overworld ocean	22,30	022/PcBdkoju9wk-705.png; 030/yRVAsvIGn5g-60.png	Two or three stepped brown pyramid-like mounds between the cone island and the pagoda	#282213	seen
+Brown dome and orange building	structure	unclear	overworld swamp	28,30	028/6HDX86S1_jE-530.png; 030/yRVAsvIGn5g-140.png	North across the water from the oil islet: huge rounded brown dome on a sandy rise, smaller dome, orange-tan block building with pale flat roof, red patches. Likely other players' builds		seen
+Dirt giant and dirt stall	structure	background-added	overworld swamp	18,19	019/sfMtOhUN2Nw-35.png; 018 [03:00]	(143,253) dirt human figure and marble stall built off camera by Sjin; first noticed on the horizon	#362618,#b9b7b2	seen
+Sjin's pool	structure	background-added	overworld swamp	22	022/PcBdkoju9wk-65.png; 022/PcBdkoju9wk-200.png	(140-148,241-262) pool, slides and statue built off camera by Sjin		seen
+Neighbour's fenced hill	structure	background-added	overworld hill	6,8	006/ahTCkaAO1cY-360.png; 008/kUPw9eamo94-45.png	West hill near (108,198,y69) with fence, shed and alarm, built off camera by Sips and Sjin		seen
+Oil islet	terrain	natural	overworld swamp	23	023/C0wZZW1QDQI-60.png; 023/C0wZZW1QDQI-440.png	(225,392,y63) small grass islet with sand spits and trees; home of one pig	#c1b58b,#454c2c	seen
+Refinery crater	anomaly	background-added	overworld swamp	29	029/XLshmPokKts-730.png; 029 [12:00]	Engines exploded off camera overnight, leaving a bowl of dirt, stone and sand with one tank standing		seen
+Nether cavern	biome	natural	Nether	10	010/d6yAdYeA8oU-15.png; 010/d6yAdYeA8oU-195.png; 010/d6yAdYeA8oU-290.png	Portal at (0,42,y35). Vast dark maroon cavern, lava sea near y 31-36, thin lava falls from the ceiling, small fires, glowstone clumps overhead	#492819,#210703,#e7a916	seen
+Exploding nether ores	ore	generated	Nether	10	010/d6yAdYeA8oU-65.png; 010/d6yAdYeA8oU-330.png; 010 [00:30]; 010 [02:30]	Speckled ores in netherrack may blow up when mined and anger pigmen	#855548,#9b7d75	seen
+Sheep	animal	natural	overworld plains	1,21	001/rtMim1O_2SQ-225.png; 021/xqdBKdLfdA0-535.png; 001 [03:00]; 006 [07:30]	Flocks of white, some dark, one pink-purple; wool regrows		seen
+Pig on a lily pad	animal	natural	overworld swamp	22,23	023/C0wZZW1QDQI-60.png; 022 [09:00]	Lone pig stranded on a pad; becomes a running joke		seen
+Squid	animal	natural	overworld ocean	22	022 [10:00]	Seen around the geyser		said
+Creeper colour variants	mob	natural	overworld	1,10,19,23	010/d6yAdYeA8oU-840.png; 019/sfMtOhUN2Nw-480.png; 023/C0wZZW1QDQI-1110.png; 001 [09:00]	Random skins: red-pink, orange with dark face, pale blue-white. Follow in groups, active by day	#714036,#62411a	seen
+Zombie variants	mob	natural	overworld	23,27	027/ovu_Ck40NtI-210.png; 023/C0wZZW1QDQI-1110.png	Grey-green face with brown clothes by day at the river; night ones with other faces	#323727,#262a1c	seen
+Skeleton	mob	natural	overworld	1,17	017/-rAkOMWBZyA-720.png; 001 [14:30]	Large rounded pale skull, dark sockets, bow; two shot each other	#615e55,#4c4740,#706e64	seen
+Spider	mob	natural	overworld	2,15	002 [00:30]; 015 [06:30]	Climbs ladders and shafts into buildings		said
+Enderman	mob	natural	overworld	3,5,20	005 [01:30]; 020 [22:00]; 028 [12:00]	Carries grass blocks, teleports indoors, will not enter water		said
+Slime	mob	natural	overworld underground	3	003 [00:30]	At the ravine bottom		said
+Ghast	mob	natural	Nether	10	010/d6yAdYeA8oU-330.png; 010 [01:00]	Pale floating cube; shoots fireballs, which players try to hit back		seen
+Zombie pigman	mob	natural	Nether	10	010/d6yAdYeA8oU-330.png; 010 [00:00]; 010 [04:30]	Neutral groups; turn hostile together; drop gold nuggets		seen
+Magma cube	mob	natural	Nether	10	010 [01:30]	Brief mention of a magma creature		said
+Day sky	sky	natural	overworld	1	001/rtMim1O_2SQ-15.png	Clear blue, paler at the horizon	#76a8f1,#92b8f0	seen
+Swamp day sky	sky	natural	overworld swamp	19,28,30	019/sfMtOhUN2Nw-480.png; 030/yRVAsvIGn5g-60.png	Pale grey-green haze, yellower at the horizon	#9eb1a2,#9fb293	seen
+Sun	sky	natural	overworld	22,25	025/tezp4qAD03o-1560.png	Irregular pentagon, white-yellow, soft glow	#fefefa,#fdfad3,#fce167	seen
+Sea sunset	sky	natural	overworld ocean	22,25	025/tezp4qAD03o-1560.png; 022/PcBdkoju9wk-712.png	Orange band under slate cloud, then dark red band under navy	#736965,#a26d4d,#c1703d,#562928	seen
+Moon	sky	natural	overworld	6,14,22	006/ahTCkaAO1cY-1000.png; 014/lDbEkhps9Gw-995.png; 022/PcBdkoju9wk-705.png	Faceted pale-blue polygon; at new moon only a glowing blue ring shows	#d1e4fe,#afc2df	seen
+Night stars	sky	natural	overworld	5,30	005/zrgEEhY9DrA-830.png; 030/yRVAsvIGn5g-450.png	Black sky, sparse small grey squares	#010101,#3e3f3f	seen
+Rain	weather	natural	overworld	16,17,25	025/tezp4qAD03o-1130.png; 017 [05:30]	Brown-grey sky, slanted white streaks, white splash dots on surfaces	#796e5d,#6c6656	seen

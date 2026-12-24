@@ -1,0 +1,20 @@
+plugins { id 'application' }
+description = 'Window, input, drawing. Talks to the server only through messages.'
+def os = org.gradle.internal.os.OperatingSystem.current()
+def arm = System.getProperty('os.arch') in ['aarch64', 'arm64']
+def natives = 'natives-' + (os.isWindows() ? 'windows' : os.isMacOsX() ? 'macos' : 'linux') + (arm ? '-arm64' : '')
+dependencies {
+    implementation project(':server')
+    implementation platform('org.lwjgl:lwjgl-bom:3.4.3')
+    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl'].each {
+        implementation "org.lwjgl:$it"
+        runtimeOnly "org.lwjgl:$it::$natives"
+    }
+    implementation 'org.joml:joml:1.10.9'
+}
+processResources { from(rootProject.file('art/textures/blocks')) { into 'textures' } }
+application {
+    mainClass = 'jaffa.client.Main'
+    applicationDefaultJvmArgs = ['-Djava.awt.headless=true'] + (os.isMacOsX() ? ['-XstartOnFirstThread'] : [])
+}
+run { workingDir = rootProject.projectDir }

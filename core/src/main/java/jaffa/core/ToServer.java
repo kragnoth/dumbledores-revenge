@@ -1,0 +1,27 @@
+package jaffa.core;
+
+/** Everything a client may ask of the server. Plain values only, so any message can be sent over a network. */
+public sealed interface ToServer {
+    record Join(String name, int viewRadius) implements ToServer {}
+    record Move(double x, double y, double z, float yaw, float pitch) implements ToServer {}
+    record Break(int x, int y, int z) implements ToServer {}
+    /** With bag set, the thing is taken from the player's bag; otherwise it is free, as this is a sandbox. Axis (0 x, 1 y, 2 z) only matters for machines. */
+    record Place(int x, int y, int z, byte block, byte axis, boolean bag) implements ToServer {
+        public Place(int x, int y, int z, byte block, byte axis) { this(x, y, z, block, axis, false); }
+        public Place(int x, int y, int z, byte block) { this(x, y, z, block, (byte) 1); }
+    }
+    /** Right click on a machine, holding an item (0 for nothing). */
+    record Use(int x, int y, int z, int item, boolean bag) implements ToServer {}
+    /** Makes a recipe from the bag by hand, or lays its ingredients out in empty crafters of the right shape nearby. */
+    record Craft(int recipe, int times, boolean crafters) implements ToServer {}
+    /** Moves things between the bag and a chest. */
+    record Stow(int x, int y, int z, int item, int count, boolean in) implements ToServer {}
+    /** Sandbox: things for the bag from nowhere. */
+    record Give(int item, int count) implements ToServer {}
+    /** A line typed by the player; commands start with a slash. */
+    record Say(String text) implements ToServer {}
+    record Throw(int item, int count, boolean bag) implements ToServer {}
+    /** Sandbox tour: go to the nearest place of this kind (a {@link Landmark.Kind} or {@link Biome} name). */
+    record Visit(String place) implements ToServer {}
+    record Ignite(int x, int y, int z) implements ToServer {}
+}

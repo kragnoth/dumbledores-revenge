@@ -1,0 +1,261 @@
+package jaffa.server;
+
+import static org.junit.jupiter.api.Assertions.*;
+import jaffa.core.*;
+import java.nio.file.Path;
+import java.util.*;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.io.TempDir;
+
+class GameServerTest {
+    @TempDir Path dir;
+
+    /** A client without graphics: keeps its own copy of the world, built only from messages. */
+    static final class Fake {
+        final Link<ToClient, ToServer> link; final World world = new World(); final List<ToClient.Explosion> bangs = new ArrayList<>(); ToClient.Welcome me; ToClient.Teleport moved; final Map<Long, Float> speeds = new HashMap<>(); final Map<Integer, Integer> bag = new HashMap<>(); final Map<Integer, ToClient.Drop> drops = new HashMap<>(); int cycles; Map<Integer, Integer> chest; final List<String> notes = new ArrayList<>();
+        Fake(GameServer s, String name) { var p = Link.pair(); link = p.client(); s.connect(p.server()); link.send(new ToServer.Join(name, 2)); }
+        void read() {
+            for (ToClient m; (m = link.poll()) != null; ) switch (m) {
+                case ToClient.Welcome w -> me = w;
+                case ToClient.ChunkData c -> world.put(new Chunk(c.cx(), c.cz(), c.blocks(), c.biomes()));
+                case ToClient.ChunkGone g -> world.chunks.remove(Chunk.key(g.cx(), g.cz()));
+                case ToClient.BlockSet b -> world.set(b.x(), b.y(), b.z(), Block.of(b.block()));
+                case ToClient.Explosion e -> bangs.add(e);
+                case ToClient.Tnt t -> { }
+                case ToClient.Teleport t -> moved = t;
+                case ToClient.Machine q -> speeds.put(Gears.key(q.x(), q.y(), q.z()), q.speed());
+                case ToClient.Bag g -> { bag.clear(); for (int i = 0; i < g.items().length; i++) bag.put(g.items()[i], g.counts()[i]); }
+                case ToClient.Drop d -> drops.put(d.id(), d);
+                case ToClient.DropGone d -> drops.remove(d.id());
+                case ToClient.Work k -> cycles++;
+                case ToClient.Note n -> notes.add(n.text());
+                case ToClient.Chest c -> { chest = new HashMap<>(); for (int i = 0; i < c.items().length; i++) chest.put(c.items()[i], c.counts()[i]); }
+            }
+        }
+        int x() { return (int) Math.floor(me.x()); } int y() { return (int) me.y(); } int z() { return (int) Math.floor(me.z()); }
+    }
+
+    private static void run(GameServer s, int ticks, Fake... fakes) throws Exception { for (int i = 0; i < ticks; i++) { s.tick(); for (Fake f : fakes) f.read(); } }
+    private static void ready(GameServer s, Fake... fakes) throws Exception {
+        for (int i = 0; i < 400; i++) { run(s, 1, fakes); if (Arrays.stream(fakes).allMatch(f -> f.world.chunks.size() == 49)) return; }
+        fail("chunks never arrived");
+    }
+
+    @Test void bothPlayersSeeAChangeAndItSurvivesARestart() throws Exception {
+        int x, y, z;
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"), b = new Fake(s, "b"); ready(s, a, b);
+            x = a.x() + 2; y = a.y() + 3; z = a.z();
+            a.link.send(new ToServer.Place(x, y, z, Block.PLANKS.id())); a.link.send(new ToServer.Break(a.x(), a.y() - 1, a.z()));
+            run(s, 1, a, b);
+            assertEquals(Block.PLANKS, b.world.get(x, y, z)); assertEquals(Block.AIR, b.world.get(a.x(), a.y() - 1, a.z()));
+            a.link.send(new ToServer.Move(a.me.x() + 1, a.me.y(), a.me.z(), 30, 5)); run(s, 1, a, b);
+        }
+        try (GameServer s = new GameServer(dir, 7)) { // the stored seed must win over this one
+            Fake a = new Fake(s, "a"); ready(s, a);
+            assertEquals(Block.PLANKS, a.world.get(x, y, z)); assertEquals(30, a.me.yaw());
+            assertArrayEquals(new Terrain(42).generate((a.x() >> 4) + 2, a.z() >> 4).blocks, a.world.chunk((a.x() >> 4) + 2, a.z() >> 4).blocks);
+        }
+    }
+
+    @Test void refusesCheatsAndCorrectsTheClient() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a);
+            int x = a.x(), y = a.y(), z = a.z();
+            a.world.set(x + 12, y + 1, z, Block.STONE); a.link.send(new ToServer.Place(x + 12, y + 1, z, Block.STONE.id())); // too far
+            a.link.send(new ToServer.Place(x, y, z, Block.STONE.id())); // inside the player
+            a.link.send(new ToServer.Place(x + 2, y + 3, z, (byte) 99)); // no such block
+            a.link.send(new ToServer.Place(x + 2, y + 3, z, Block.BEDROCK.id()));
+            Block far = s.world().get(x + 12, y + 1, z);
+            run(s, 1, a);
+            assertEquals(far, s.world().get(x + 12, y + 1, z)); assertEquals(far, a.world.get(x + 12, y + 1, z));
+            assertEquals(Block.AIR, s.world().get(x, y, z)); assertEquals(Block.AIR, s.world().get(x + 2, y + 3, z));
+        }
+    }
+
+    @Test void tntMakesACraterChainsAndSparesBedrock() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a);
+            int x = a.x() + 3, y = a.y(), z = a.z(); World w = s.world();
+            for (int i = -6; i <= 6; i++) for (int j = -6; j <= 6; j++) for (int k = y - 8; k < y; k++) w.set(x + i, k, z + j, k == y - 3 ? Block.BEDROCK : Block.DIRT);
+            for (int i = 0; i < 3; i++) for (int k = 0; k < 4; k++) w.set(x + i, y + k, z, k == 0 ? Block.TNT : Block.AIR);
+            a.link.send(new ToServer.Ignite(x, y, z));
+            run(s, Rules.FUSE_TICKS + 60, a);
+            assertEquals(3, a.bangs.size(), "all three should go off");
+            assertEquals(Block.AIR, w.get(x, y - 1, z)); assertEquals(Block.BEDROCK, w.get(x, y - 3, z));
+            assertEquals(Block.AIR, a.world.get(x, y - 1, z), "the client must see the crater");
+        }
+    }
+
+    @Test void sandFallsWhenUndermined() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a);
+            int x = a.x() + 2, y = a.y(), z = a.z(); World w = s.world();
+            for (int k = 0; k < 6; k++) w.set(x, y + k, z, k == 0 ? Block.DIRT : k < 3 ? Block.SAND : Block.AIR);
+            a.link.send(new ToServer.Break(x, y, z)); run(s, 1, a);
+            assertEquals(List.of(Block.SAND, Block.SAND, Block.AIR), List.of(w.get(x, y, z), w.get(x, y + 1, z), w.get(x, y + 2, z)));
+        }
+    }
+
+    @Test void tourTakesThePlayerThereAndPlantsNeedTheirGround() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); World w = s.world();
+            int x = a.x() + 2, y = a.y() + 1, z = a.z(); w.set(x, y, z, Block.DIRT); w.set(x, y + 1, z, Block.AIR); w.set(x, y + 2, z, Block.AIR);
+            a.link.send(new ToServer.Place(x, y + 1, z, Block.ROSE.id())); a.link.send(new ToServer.Place(x, y + 2, z, Block.ROSE.id())); run(s, 1, a);
+            assertEquals(Block.ROSE, a.world.get(x, y + 1, z)); assertEquals(Block.AIR, a.world.get(x, y + 2, z), "a rose cannot stand on a rose");
+            a.link.send(new ToServer.Break(x, y, z)); run(s, 1, a);
+            assertEquals(Block.AIR, a.world.get(x, y + 1, z));
+            a.link.send(new ToServer.Visit("no such place")); run(s, 1, a); assertNull(a.moved);
+            a.link.send(new ToServer.Visit("OIL_GEYSER")); run(s, 60, a);
+            assertEquals("OIL_GEYSER", a.moved.place()); assertNotNull(a.world.chunkAt((int) a.moved.x(), (int) a.moved.z()));
+        }
+    }
+
+    @Test void machinesRunAreSharedAndSurviveARestart() throws Exception {
+        int x, y, z;
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); x = a.x() + 1; y = a.y() + 3; z = a.z();
+            for (int i = 0; i < 3; i++) s.world().set(x + i, y, z, Block.AIR);
+            a.link.send(new ToServer.Place(x, y, z, Block.MOTOR.id(), (byte) 0)); a.link.send(new ToServer.Place(x + 1, y, z, Block.SHAFT.id(), (byte) 0)); run(s, 1, a);
+            assertEquals(32f, a.speeds.get(Gears.key(x + 1, y, z)));
+            a.link.send(new ToServer.Use(x, y, z, 0, false)); run(s, 1, a); assertEquals(64f, a.speeds.get(Gears.key(x + 1, y, z)));
+        }
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); assertEquals(64f, a.speeds.get(Gears.key(x + 1, y, z)));
+            a.link.send(new ToServer.Break(x, y, z)); run(s, 1, a); assertEquals(0f, a.speeds.get(Gears.key(x + 1, y, z)));
+        }
+    }
+
+    private static final int INGOT = Items.of(Items.Material.IRON_INGOT), PLATE = Items.of(Items.Material.IRON_PLATE), CRUSHED = Items.of(Items.Material.CRUSHED_IRON);
+    /** An empty stone room high in the air, with the player in a corner; returns its floor position. */
+    private static int[] room(GameServer s, Fake a) throws Exception {
+        int x = a.x() & ~15, z = a.z() & ~15, y = 100;
+        for (int i = 0; i < 16; i++) for (int j = 0; j < 16; j++) for (int k = -4; k < 12; k++) s.world().set(x + i, y + k, z + j, k < 0 ? Block.STONE : Block.AIR);
+        a.link.send(new ToServer.Move(x + 4.5, y, z + 4.5, 0, 0)); run(s, 1, a);
+        return new int[]{x, y, z};
+    }
+    private static void put(Fake a, int x, int y, int z, Block b, int axis) { a.link.send(new ToServer.Place(x, y, z, b.id(), (byte) axis)); }
+    private static int lying(Fake a, int item) { return a.drops.values().stream().filter(d -> d.item() == item).mapToInt(ToClient.Drop::count).sum(); }
+
+    @Test void diggingFillsTheBagAndTheBagEmptiesAndIsSaved() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 5, y = o[1], z = o[2] + 4;
+            a.link.send(new ToServer.Break(x, y - 1, z)); a.link.send(new ToServer.Break(x, y - 1, z + 1)); run(s, 1, a); assertEquals(2, lying(a, Items.of(Block.COBBLESTONE)));
+            a.link.send(new ToServer.Move(x + .5, y - 1, z + 1, 0, 0)); run(s, 40, a);
+            assertEquals(Map.of(Items.of(Block.COBBLESTONE), 2), a.bag); assertEquals(0, a.drops.size());
+            a.link.send(new ToServer.Place(x + 2, y, z, Block.COBBLESTONE.id(), (byte) 1, true)); run(s, 1, a); assertEquals(1, a.bag.get(Items.of(Block.COBBLESTONE)));
+            a.link.send(new ToServer.Place(x + 2, y + 1, z, Block.PLANKS.id(), (byte) 1, true)); run(s, 1, a); assertEquals(Block.AIR, s.world().get(x + 2, y + 1, z), "cannot place what is not in the bag");
+            a.link.send(new ToServer.Throw(Items.of(Block.COBBLESTONE), 5, true)); run(s, 5, a); assertEquals(1, lying(a, Items.of(Block.COBBLESTONE))); assertTrue(a.bag.isEmpty());
+            a.link.send(new ToServer.Move(x + .5, y - 1, z + 3, 0, 0)); a.link.send(new ToServer.Throw(9999, 1, false)); run(s, 1, a);
+            a.link.send(new ToServer.Throw(INGOT, 3, false)); run(s, 100, a);
+        }
+        try (GameServer s = new GameServer(dir, 42)) { Fake a = new Fake(s, "a"); ready(s, a); run(s, 60, a); assertEquals(3, a.bag.getOrDefault(INGOT, 0) + lying(a, INGOT)); }
+    }
+
+    @Test void pressStampsOneIngotPerCycle() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 4, y = o[1], z = o[2] + 1;
+            put(a, x, y + 1, z, Block.PRESS, 0); a.link.send(new ToServer.Throw(INGOT, 2, false)); run(s, 1, a);
+            Drop d = drop(s, INGOT); d.body.x = x + .5; d.body.y = y; d.body.z = z + .5; d.body.vx = d.body.vy = d.body.vz = 0;
+            run(s, 80, a); assertEquals(0, a.cycles, "no power, no work"); assertEquals(2, lying(a, INGOT));
+            put(a, x + 1, y + 1, z, Block.MOTOR, 0); run(s, 45, a); assertEquals(1, lying(a, PLATE)); assertEquals(1, lying(a, INGOT));
+            run(s, 100, a); assertEquals(2, lying(a, PLATE)); assertEquals(0, lying(a, INGOT)); assertEquals(2, a.cycles);
+        }
+    }
+    private static Drop drop(GameServer s, int item) { return s.drops().stream().filter(d -> d.item == item).findFirst().orElseThrow(); }
+
+    @Test void crushingWheelsGrindOnlyWhenTurningInwards() throws Exception {
+        for (int way : new int[]{1, -1}) try (GameServer s = new GameServer(dir.resolve("w" + way), 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 3, y = o[1] + 1, z = o[2] + 2; int ore = Items.of(Block.IRON_ORE);
+            put(a, x, y, z, Block.CRUSHING_WHEEL, 2); put(a, x + 2, y, z, Block.CRUSHING_WHEEL, 2); put(a, x, y, z + 1, Block.MOTOR, 2); put(a, x + 2, y, z + 1, Block.MOTOR, 2); run(s, 1, a);
+            // 32 after placing; five clicks on give -64 (32, 64, 128, 0 are the steps before the reverse ones)
+            int back = way == 1 ? x : x + 2; while (a.speeds.get(Gears.key(back, y, z)) != -32) { a.link.send(new ToServer.Use(back, y, z + 1, 0, false)); run(s, 1, a); }
+            a.link.send(new ToServer.Throw(ore, 1, false)); run(s, 1, a); Drop d = drop(s, ore); d.body.x = x + 1.5; d.body.y = y + 1.5; d.body.z = z + .5; d.body.vx = d.body.vy = d.body.vz = 0; d.wait = 9999;
+            run(s, 70, a);
+            assertEquals(way == 1, lying(a, CRUSHED) > 0); assertEquals(way == 1 ? 0 : 1, lying(a, ore));
+        }
+    }
+
+    @Test void crafterGridMakesTheShapeItIsBuiltIn() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 3, y = o[1], z = o[2] + 2; int log = Items.of(Block.PLANKS), shaft = Items.of(Block.SHAFT);
+            for (int i = 0; i < 3; i++) for (int k = 0; k < 3; k++) put(a, x + i, y + k, z, Block.CRAFTER, 2);
+            put(a, x + 3, y, z, Block.COG, 2); put(a, x + 3, y, z + 1, Block.MOTOR, 2); run(s, 1, a); assertEquals(32, Math.abs(a.speeds.get(Gears.key(x, y, z))));
+            for (int i = 0; i < 9; i++) { if (i == 8) { run(s, 80, a); assertEquals(0, a.cycles, "one slot is still empty"); } a.link.send(new ToServer.Use(x + i % 3, y + i / 3, z, i == 4 ? shaft : log, false)); }
+            run(s, 90, a);
+            assertEquals(1, lying(a, Items.of(Block.WATER_WHEEL)) + a.bag.getOrDefault(Items.of(Block.WATER_WHEEL), 0)); assertEquals(9, a.cycles);
+            a.link.send(new ToServer.Use(x, y, z, log, false)); run(s, 1, a); a.link.send(new ToServer.Break(x, y, z)); run(s, 2, a);
+            assertEquals(1, lying(a, log), "a broken crafter gives its item back"); assertEquals(1, lying(a, Items.of(Block.CRAFTER)));
+        }
+    }
+
+    @Test void handCraftingFillingCraftersAndCommands() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int log = Items.of(Block.LOG), plank = Items.of(Block.PLANKS), shaft = Items.of(Block.SHAFT);
+            java.util.function.IntUnaryOperator make = item -> { for (int i = 0; i < Items.recipes().size(); i++) { var r = Items.recipes().get(i); if (r.method() == Items.Method.CRAFT && r.out().item() == item) return i; } return -1; };
+            a.link.send(new ToServer.Say("/give log 3")); a.link.send(new ToServer.Craft(make.applyAsInt(plank), 2, false)); run(s, 1, a); assertEquals(Map.of(log, 1, plank, 8), a.bag);
+            a.link.send(new ToServer.Craft(make.applyAsInt(Items.of(Block.WATER_WHEEL)), 1, false)); run(s, 1, a); assertEquals(8, a.bag.get(plank), "no shaft yet"); assertTrue(a.notes.getLast().contains("Not everything"));
+            a.link.send(new ToServer.Say("/give shaft")); for (int i = 0; i < 9; i++) put(a, o[0] + 3 + i % 3, o[1] + i / 3, o[2] + 2, Block.CRAFTER, 2);
+            a.link.send(new ToServer.Craft(make.applyAsInt(Items.of(Block.WATER_WHEEL)), 1, true)); run(s, 1, a); assertEquals(Map.of(log, 1), a.bag);
+            put(a, o[0] + 6, o[1], o[2] + 2, Block.COG, 2); put(a, o[0] + 6, o[1], o[2] + 3, Block.MOTOR, 2); run(s, 80, a); assertEquals(9, a.cycles);
+            a.link.send(new ToServer.Say("/give iron_ingot 40")); a.link.send(new ToServer.Craft(9999, 1, false)); a.link.send(new ToServer.Say("/tp 1 two 3")); run(s, 1, a); assertTrue(a.notes.getLast().contains("/tp X Y Z"));
+            a.link.send(new ToServer.Say("/tp 10 90 -20")); run(s, 1, a); assertEquals(90, a.moved.y()); a.link.send(new ToServer.Say("hello")); run(s, 1, a); assertEquals("a: hello", a.notes.getLast());
+        }
+    }
+
+    @Test void waterRunsDrainsAndCarriesThings() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); World w = s.world(); int x = o[0] + 1, y = o[1], z = o[2] + 4;
+            // A gutter one block wide, so that everything goes one way.
+            for (int i = 0; i < 12; i++) { w.set(x + i, y, z - 1, Block.STONE); w.set(x + i, y, z + 1, Block.STONE); } w.set(x - 1, y, z, Block.STONE);
+            a.link.send(new ToServer.Move(x + 2.5, y + 2, z + .5, 0, 0)); put(a, x, y, z, Block.WATER, 1); run(s, 60, a);
+            assertEquals(Block.WATER_7, w.get(x + 1, y, z)); assertEquals(Block.WATER_1, w.get(x + 7, y, z)); assertEquals(Block.AIR, w.get(x + 8, y, z));
+            a.link.send(new ToServer.Throw(PLATE, 1, false)); run(s, 1, a); Drop d = drop(s, PLATE); d.wait = 9999; d.body.x = x + 1.5; d.body.y = y + .3; d.body.z = z + .5; d.body.vx = d.body.vz = 0; run(s, 100, a);
+            assertTrue(d.body.x > x + 6, "carried only to " + (d.body.x - x));
+            put(a, x, y, z, Block.STONE, 1); run(s, 80, a); for (int i = 1; i < 9; i++) assertEquals(Block.AIR, w.get(x + i, y, z), "left over at " + i);
+        }
+    }
+
+    /** Chest, funnel out, belt under a press, funnel in, second chest. */
+    @Test void aLineRunsByItselfFromChestToChest() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 1, y = o[1], z = o[2] + 2;
+            put(a, x, y + 1, z, Block.CHEST, 1); put(a, x + 1, y + 1, z, Block.FUNNEL_OUT, 1); for (int i = 2; i < 6; i++) put(a, x + i, y, z, Block.BELT, 2); put(a, x + 6, y + 1, z, Block.FUNNEL_IN, 1); put(a, x + 7, y + 1, z, Block.CHEST, 1);
+            put(a, x + 4, y + 2, z, Block.PRESS, 2); put(a, x + 4, y + 2, z + 1, Block.MOTOR, 2); put(a, x + 3, y, z + 1, Block.MOTOR, 2); run(s, 1, a);
+            while (a.speeds.get(Gears.key(x + 3, y, z)) != -64) { a.link.send(new ToServer.Use(x + 3, y, z + 1, 0, false)); run(s, 1, a); }
+            a.link.send(new ToServer.Give(INGOT, 6)); a.link.send(new ToServer.Give(Items.of(Block.SAND), 2)); a.link.send(new ToServer.Use(x + 1, y + 1, z, INGOT, false)); a.link.send(new ToServer.Move(x + 2.5, y + 4, z + 2.5, 0, 0));
+            a.link.send(new ToServer.Stow(x, y + 1, z, INGOT, 99, true)); a.link.send(new ToServer.Stow(x, y + 1, z, Items.of(Block.SAND), 99, true)); run(s, 500, a); assertTrue(a.bag.isEmpty(), "" + a.bag);
+            a.link.send(new ToServer.Move(x + 5.5, y + 4, z + 2.5, 0, 0)); a.link.send(new ToServer.Use(x + 7, y + 1, z, 0, false)); run(s, 1, a); assertEquals(Map.of(PLATE, 6), a.chest);
+            a.link.send(new ToServer.Stow(x + 7, y + 1, z, PLATE, 2, false)); run(s, 1, a); assertEquals(Map.of(PLATE, 2), a.bag); assertEquals(Map.of(PLATE, 4), a.chest);
+        }
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int x = (a.x() & ~15) + 1, y = 100, z = (a.z() & ~15) + 2; a.link.send(new ToServer.Move(x + 5.5, y + 4, z + 2.5, 0, 0));
+            a.link.send(new ToServer.Use(x + 7, y + 1, z, 0, false)); run(s, 1, a); assertEquals(Map.of(PLATE, 4), a.chest);
+            a.link.send(new ToServer.Break(x + 7, y + 1, z)); run(s, 1, a); assertEquals(4, lying(a, PLATE));
+        }
+    }
+
+    @Test void whatIsThatNamesTheStructure() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); a.link.send(new ToServer.Say("/what")); run(s, 1, a); assertTrue(a.notes.getLast().startsWith("No structure here. The nearest is a"), a.notes.getLast());
+            a.link.send(new ToServer.Visit("SEA_PAGODA")); run(s, 80, a); a.link.send(new ToServer.Say("/wits")); run(s, 1, a); assertEquals("That is a sea pagoda", a.notes.getLast());
+        }
+    }
+
+    @Test void lavaUnderABlockSmeltsAndLavaItselfBurns() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 9, y = o[1], z = o[2] + 9; s.world().set(x, y - 2, z, Block.LAVA); s.world().set(x + 3, y - 1, z, Block.LAVA);
+            for (int i = 0; i < 2; i++) { a.link.send(new ToServer.Throw(i == 0 ? CRUSHED : PLATE, 1, false)); run(s, 1, a); Drop d = drop(s, i == 0 ? CRUSHED : PLATE); d.body.x = x + i * 3 + .5; d.body.y = y + .2; d.body.z = z + .5; d.body.vx = d.body.vy = d.body.vz = 0; }
+            run(s, 130, a); assertEquals(1, lying(a, INGOT)); assertEquals(0, lying(a, CRUSHED)); assertEquals(0, lying(a, PLATE));
+        }
+    }
+
+    @Test void worldFromAnOlderVersionIsKeptAsideNotLost() throws Exception {
+        Path world = dir.resolve("w"); java.nio.file.Files.createDirectories(world.resolve("chunks"));
+        java.nio.file.Files.writeString(world.resolve("level.properties"), "seed=5\n"); java.nio.file.Files.writeString(world.resolve("chunks/0.0.bin"), "old");
+        try (GameServer s = new GameServer(world, 42)) { Fake a = new Fake(s, "a"); ready(s, a); }
+        assertEquals("old", java.nio.file.Files.readString(dir.resolve("w-old1/chunks/0.0.bin")));
+        try (GameServer s = new GameServer(world, 9)) { Fake a = new Fake(s, "a"); ready(s, a); }
+        assertFalse(java.nio.file.Files.exists(dir.resolve("w-old2")), "a current world must be left alone");
+    }
+}

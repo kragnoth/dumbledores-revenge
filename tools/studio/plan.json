@@ -1,0 +1,11 @@
+{"agents": {
+  "a21b3d70f84ae6bfc": {"name": "Playtester, base game", "job": "Plays base Minecraft off screen and measures movement, swings, mining and falling blocks", "makes": "research/feel/BASE_GAME_FEEL.md"},
+  "a46982436db2d4bdd": {"name": "Shape designer", "job": "Designs slabs, vertical slabs, stairs, slopes, fence posts, tree branches and tool shaping", "makes": "research/design/SHAPES_AND_TREES.md"},
+  "a961cb208109eb987": {"name": "Episode watcher", "job": "Transcribed and watched the linked video", "makes": "research/notes/devlogs/01.md"}},
+ "queue": [
+  {"title": "Playtester, modded packs", "detail": "Plays a slimmed clone of your packs for weight and feel", "after": ["a21b3d70f84ae6bfc"]},
+  {"title": "Shaped blocks, falling blocks, falling trees", "detail": "Main session builds this", "after": ["a46982436db2d4bdd", "you"]},
+  {"title": "Tools, missing items and recipes", "detail": "Ores, furnace, bronze to diamond tools", "after": ["Shaped blocks, falling blocks, falling trees"]},
+  {"title": "Weight, swing and sound", "detail": "Uses the playtester's numbers", "after": ["a21b3d70f84ae6bfc", "Tools, missing items and recipes"]},
+  {"title": "Loot and generated dungeons", "detail": "Hallmarked-style grades and affixes", "after": ["Weight, swing and sound"]}],
+ "done": []}

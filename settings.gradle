@@ -1,0 +1,2 @@
+rootProject.name = 'jaffa'
+include 'core', 'server', 'client'
