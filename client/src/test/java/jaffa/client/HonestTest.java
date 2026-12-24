@@ -15,7 +15,7 @@ class HonestTest {
     /** Digs a row of blocks with the button held; returns the longest that any break had to wait. */
     private static double dig(int fps, long seed, double uneven, double hitch, boolean clicks) {
         Random r = new Random(seed); Line line = new Line(seed, uneven, hitch); Swing swing = new Swing(); Mining mining = new Mining(); Toil toil = new Toil(); double now = 0, longest = 0, dt; int cell = 0, broken = 0;
-        Block[] all = Arrays.stream(Block.values()).filter(Block::breakable).toArray(Block[]::new); int[] tools = {0, Items.of(Items.Material.WOODEN_PICKAXE), Items.of(Items.Material.STONE_AXE), Items.of(Items.Material.IRON_PICKAXE), Items.of(Items.Material.IRON_SHOVEL), Items.of(Items.Material.IRON_AXE)};
+        Block[] all = Arrays.stream(Block.values()).filter(Block::breakable).toArray(Block[]::new); int[] tools = {0, Items.of(Items.Material.WOODEN_PICKAXE), Items.of(Items.Material.STONE_AXE), Items.of(Items.Material.IRON_PICKAXE), Items.of(Items.Material.IRON_SHOVEL), Items.of(Items.Material.IRON_AXE), Items.of(Items.Material.DIAMOND_PICKAXE)};
         Block b = Block.DIRT; int tool = 0; swing.press();
         for (int frame = 0; now < 90; frame++) {
             double real = 1.0 / fps * (.6 + .8 * r.nextDouble()) + (r.nextInt(300) == 0 ? .4 : 0); now += real; dt = Math.min(.1, real); // as in Main
@@ -60,6 +60,21 @@ class HonestTest {
     @Test void walkersAndJumpersAreNeverSentBack() { for (int fps : RATES) for (int seed = 0; seed < 8; seed++) roam(fps, seed, .02, 0, false); }
     @Test void norOnABadLine() { for (int fps : RATES) for (int seed = 0; seed < 8; seed++) roam(fps, seed, .25, .8, false); }
     @Test void norWhenABlastThrowsThem() { for (int fps : RATES) for (int seed = 0; seed < 8; seed++) roam(fps, seed, .1, .5, true); }
+
+    /** Up a high ladder, holding on for long in the middle, sliding down, jumping off. */
+    @Test void ladderClimbersAreNeverSentBack() {
+        for (int fps : RATES) for (int seed = 0; seed < 4; seed++) {
+            World w = new World(); for (int cx = -1; cx < 1; cx++) for (int cz = -1; cz < 1; cz++) w.put(new Chunk(cx, cz)); for (int x = -16; x < 16; x++) for (int z = -16; z < 16; z++) w.set(x, 9, z, Block.STONE);
+            for (int y = 10; y < 50; y++) { w.set(0, y, -1, Block.STONE); w.set(0, y, 0, Block.LADDER, Fittings.of(Block.LADDER, 5)); }
+            Random r = new Random(seed); Line line = new Line(seed, .25, .8); Player p = new Player(); p.body.x = p.body.z = .5; p.body.y = 10; Footing f = new Footing(); f.reset(.5, 10, .5, 0); double now = 0, high = 0;
+            while (now < 40) {
+                double real = 1.0 / fps * (.6 + .8 * r.nextDouble()); now += real; Player.Wish wish = now < 8 ? new Player.Wish(1, 0, false, false, false) : now < 18 ? new Player.Wish(0, 0, false, false, true) : now < 21 ? new Player.Wish(0, 0, false, false, false) : now < 25 ? new Player.Wish(0, 0, true, false, false) : new Player.Wish(-1, 0, false, false, false);
+                for (double left = Math.min(.1, real); left > 0; left -= 1 / 60.0) p.update(w, wish, Math.min(left, 1 / 60.0)); high = Math.max(high, p.body.y);
+                assertTrue(f.allows(w, p.body.x, p.body.y, p.body.z, line.arrives(now), true, cell -> false), fps + " fps, sent back at " + p.body.y + " after " + now + " s");
+            }
+            assertTrue(high > 25, "only climbed to " + high); assertTrue(p.body.y < 11, "still up at " + p.body.y);
+        }
+    }
 
     @Test void aGhostGoesThroughWallsAndNothingMovesIt() {
         World w = land(1); Player p = new Player(); p.ghost = p.fly = true; p.body.x = p.body.z = .5; p.body.y = 10; p.yaw = 90; Player.Wish go = new Player.Wish(1, 0, false, false, false); boolean inside = false;

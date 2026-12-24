@@ -101,6 +101,40 @@ class ModeTest {
             say(s, a, "/tp " + (x + 2) + " " + (y + 40) + " " + z); assertNotNull(a.moved); a.moved = null; double fy = y + 40; v = 0; while (fy > y) { v = Math.min(55, v + 1.3); fy = Math.max(y, fy - v * .05); a.link.send(new ToServer.Move(x + 2, fy, z, 0, 0)); run(s, 1, a); } assertNull(a.moved, "a long fall is no flight");
         }
     }
+    @Test void laddersCarryAndNothingElseDoes() throws Exception {
+        for (boolean ladder : new boolean[]{true, false}) try (GameServer s = new GameServer(dir.resolve("l" + ladder), 42)) {
+            var a = on(s, "a"); for (int dy = 0; dy < 20; dy++) { block(s, a, 0, dy, -1, Block.STONE); if (ladder) { s.world().set(x, y + dy, z, Block.LADDER, Fittings.of(Block.LADDER, 5)); a.world.set(x, y + dy, z, Block.LADDER, Fittings.of(Block.LADDER, 5)); } } say(s, a, "/survival"); run(s, 3, a); a.moved = null;
+            for (int i = 0; i < 260; i++) { a.link.send(new ToServer.Move(x + .5, y + Math.min(10, i * .15), z + .5, 0, 0)); run(s, 1, a); } assertEquals(ladder, a.moved == null, "ten seconds in the middle of a wall");
+        }
+    }
+    /** Buckets, doors, furnaces, beds, ladders and trellises. The client always says that things are free and that it holds them. */
+    @Test void everydayThingsKeepToTheMode() throws Exception {
+        int bucket = Items.of(Items.Material.BUCKET), water = Items.of(Items.Material.BUCKET_WATER), coal = Items.of(Items.Material.COAL), door = Items.of(Block.DOOR), trellis = Items.of(Block.TRELLIS), shape = Fittings.of(Block.DOOR, 3), cold = Fittings.of(Block.FURNACE, 3);
+        for (Mode mode : Mode.values()) for (boolean owns : new boolean[]{false, true}) try (GameServer s = new GameServer(dir.resolve(mode.name() + owns), 42)) {
+            String at = mode + (owns ? ", has it all" : ", has nothing"); var a = on(s, "a"); boolean touches = mode != Mode.SPECTATOR, builds = mode == Mode.CREATIVE || touches && owns, pays = mode == Mode.SURVIVAL && owns;
+            for (int dy = 0; dy < 2; dy++) { s.world().set(x + 2, y + dy, z - 2, Block.DOOR, shape | (dy == 1 ? Fittings.FAR : 0)); } s.world().set(x + 2, y, z - 3, Block.FURNACE, cold); block(s, a, -2, 0, -2, Block.WATER); block(s, a, -2, -1, 3, Block.FARMLAND);
+            for (int[] d : new int[][]{{-3, -2}, {-1, -2}, {-2, -3}, {-2, -1}}) block(s, a, d[0], 0, d[1], Block.STONE);
+            if (owns) say(s, a, "/give bucket", "/give door", "/give trellis", "/give coal 3"); say(s, a, "/" + mode.name().toLowerCase(Locale.ROOT)); run(s, 5, a); Map<Integer, Integer> had = new HashMap<>(a.bag);
+            a.link.send(new ToServer.Place(x + 2, y, z + 2, Block.DOOR.id(), (byte) 1, false, shape)); a.link.send(new ToServer.Place(x - 2, y, z + 3, Block.TRELLIS.id(), (byte) 0, false)); run(s, 2, a);
+            assertEquals(builds ? Block.DOOR : Block.AIR, at(s, 2, 0, 2), at); assertEquals(builds ? Block.DOOR : Block.AIR, at(s, 2, 1, 2), at); assertEquals(builds ? Block.TRELLIS : Block.AIR, at(s, -2, 0, 3), at); assertEquals(at(s, 2, 1, 2), a.world.get(x + 2, y + 1, z + 2), at + ": the client sees the same");
+            a.link.send(new ToServer.Use(x - 2, y, z - 2, bucket, false)); run(s, 1, a); assertEquals(builds, at(s, -2, 0, -2) != Block.WATER, at + ": fills a bucket");
+            Map<Integer, Integer> now = new HashMap<>(had); if (pays) { now.remove(door); now.remove(trellis); now.remove(bucket); now.put(water, 1); } assertEquals(now, a.bag, at);
+            a.link.send(new ToServer.Use(x - 2, y, z - 2, water, false)); run(s, 1, a); assertEquals(builds || !touches || !owns, at(s, -2, 0, -2) == Block.WATER, at + ": empties a bucket"); if (pays) { now.remove(water); now.put(bucket, 1); } assertEquals(now, a.bag, at);
+            // Opening things costs nothing, but a spectator cannot.
+            a.link.send(new ToServer.Use(x + 2, y, z - 2, 0, false)); run(s, 1, a); assertEquals(touches, (s.world().shape(x + 2, y + 1, z - 2) & Fittings.OPEN) != 0, at + ": opens a door");
+            a.link.send(new ToServer.Use(x + 2, y, z - 3, 0, false)); a.link.send(new ToServer.Stow(x + 2, y, z - 3, coal, 64, true)); run(s, 1, a); assertEquals(touches, a.furnace != null && a.furnace.open(), at); if (touches) { assertEquals(owns ? 3 : 0, a.furnace.counts()[1], at + ": no more coal than there is"); now.remove(coal); } assertEquals(now, a.bag, at);
+            a.link.send(new ToServer.Stow(x + 2, y, z - 3, coal, 64, false)); run(s, 1, a); if (touches && owns) now.put(coal, 3); assertEquals(now, a.bag, at);
+            // Dug again at once: both halves of the door are gone, and one door comes back at most.
+            a.link.send(new ToServer.Break(x + 2, y + 1, z + 2)); run(s, 30, a); assertEquals(Block.AIR, at(s, 2, 0, 2), at); int doors = a.bag.getOrDefault(door, 0) + s.drops().stream().filter(d -> d.item == door).mapToInt(d -> d.count).sum(); if (mode != Mode.CREATIVE) assertEquals(owns ? 1 : 0, doors, at);
+        }
+    }
+    @Test void onlyLivingWoodFallsAtTheSecondWarnedBlow() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            var a = on(s, "a"); int trunk = Shapes.NATURAL | Shapes.POST | 1; block(s, a, 1, 0, 0, Block.LOG); s.world().set(x + 1, y, z, Block.LOG, trunk); if (!Shapes.grown(s.world().shape(x + 1, y, z))) fail("not living wood"); for (int i = 1; i <= 4; i++) block(s, a, 1, i, 0, Block.PLANKS); say(s, a, "/survival"); run(s, 100, a);
+            a.link.send(new ToServer.Break(x + 1, y, z)); int t = 0; while (a.notes.stream().noneMatch(n -> n.startsWith("This holds up")) && t++ < 400) run(s, 1, a); assertTrue(t < 400, "no warning"); run(s, 30, a);
+            block(s, a, 1, 0, 0, Block.STONE); a.link.send(new ToServer.Break(x + 1, y, z)); assertTrue(ticksUntilGone(s, a, 1, 0, 0) > 40, "stone put in its place takes its time");
+        }
+    }
     @Test void aSpectatorTouchesNothing() throws Exception {
         try (GameServer s = new GameServer(dir, 42)) {
             var a = on(s, "a"); say(s, a, "/give stone 10", "/give log 10", "/give chisel"); block(s, a, 1, 0, 0, Block.STONE); a.link.send(new ToServer.Place(x + 2, y, z, Block.CHEST.id())); a.link.send(new ToServer.Place(x + 3, y, z, Block.TNT.id())); a.link.send(new ToServer.Place(x + 2, y, z + 1, Block.MOTOR.id(), (byte) 0)); run(s, 2, a); float speed = a.speeds.get(Gears.key(x + 2, y, z + 1));

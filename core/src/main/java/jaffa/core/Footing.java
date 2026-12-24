@@ -32,10 +32,10 @@ public final class Footing {
         if (y < mark - LOWER) { mark = y; hung = Math.min(0, hung); }
         hung += Math.min(LONGEST_STEP, gap); return hung <= LONG;
     }
-    /** Something solid close under the feet, or a liquid to swim in. A ledge counts from a step away, because one may touch it and be off again within a frame; a wall beside them holds nobody. */
+    /** Something solid close under the feet, a ladder, or a liquid to swim in. A ledge counts from a step away, because one may touch it and be off again within a frame; a wall beside them holds nobody. */
     static boolean held(World w, double x, double y, double z) {
         Body feet = new Body(Rules.PLAYER_WIDTH - 1e-4, UNDERFOOT); feet.x = x; feet.y = y - UNDERFOOT; feet.z = z; if (feet.collides(w)) return true;
-        int bx = (int) Math.floor(x), bz = (int) Math.floor(z); for (double up : new double[]{-.7, 0, .7}) if (w.get(bx, (int) Math.floor(y + up), bz).liquid()) return true;
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z); for (double up : new double[]{-.7, 0, .7}) { Block b = w.get(bx, (int) Math.floor(y + up), bz); if (b.liquid() || b == Block.LADDER) return true; }
         double r = Rules.PLAYER_WIDTH / 2 + ASIDE;
         for (int cz = (int) Math.floor(z - r); cz <= (int) Math.floor(z + r); cz++) for (int cx = (int) Math.floor(x - r); cx <= (int) Math.floor(x + r); cx++) for (int cy = (int) Math.ceil(y - 1.9); cy <= (int) Math.floor(y); cy++)
             if (w.get(cx, cy, cz).solid() && !w.get(cx, cy + 1, cz).solid() && (cy + 1 <= y + .1 || w.shape(cx, cy, cz) != 0)) return true;
