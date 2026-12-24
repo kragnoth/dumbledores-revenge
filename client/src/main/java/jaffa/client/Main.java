@@ -143,6 +143,8 @@ public final class Main {
         cw.explosions.clear();
         for (ToClient.Chest c : cw.chests) { cues.opened(c); if (c.open() && !screenOpen && !console.open()) openScreen(true); if (screenOpen) screen.chest(c); }
         cw.chests.clear();
+        for (ToClient.Furnace f : cw.furnaces) { if (f.open() && !screenOpen && !console.open()) openScreen(true); if (screenOpen) screen.furnace(f); }
+        cw.furnaces.clear();
         for (ClientWorld.Fall f : cw.landings) { renderer.burst(f.block, f.x, f.y + .3, f.z, (int) Math.min(14, 3 + f.landed), .8); cues.landed(f); }
         for (ToClient.Work w : cw.works) cues.worked(cw, w);
         cues.picked(cw, player, dt); cw.works.clear(); cw.taken.clear();
@@ -215,9 +217,37 @@ public final class Main {
         laying.laid(glfwGetTime(), x, y, z); mining.laid(x, y, z, glfwGetTime()); renderer.poke = 0; return true;
     }
     private boolean robot;
+    private static final int BUCKET = Items.of(Items.Material.BUCKET), WATER_BUCKET = Items.of(Items.Material.BUCKET_WATER), LAVA_BUCKET = Items.of(Items.Material.BUCKET_LAVA);
+    /** Fills or empties the bucket in hand, once for each click. False if there is nothing for it to do here. */
+    private boolean bucket(World.Hit t) {
+        int item = held(), becomes; if (item != BUCKET && item != WATER_BUCKET && item != LAVA_BUCKET || bag && screen.count(item) == 0) return false;
+        int x, y, z;
+        if (item == BUCKET) {
+            World.Hit l = Hover.look(cw.world, player, t); Block b = l == null ? Block.AIR : cw.world.get(l.x(), l.y(), l.z()); if (b != Block.WATER && b != Block.LAVA) return false;
+            x = l.x(); y = l.y(); z = l.z(); becomes = b == Block.WATER ? WATER_BUCKET : LAVA_BUCKET;
+        } else {
+            if (t == null) return false;
+            boolean onto = cw.world.get(t.x(), t.y(), t.z()).replaceable(); x = t.x() + (onto ? 0 : t.nx()); y = t.y() + (onto ? 0 : t.ny()); z = t.z() + (onto ? 0 : t.nz()); becomes = BUCKET;
+            if (!cw.world.get(x, y, z).replaceable() || cw.world.get(x, y, z).source()) return false;
+        }
+        link.send(new ToServer.Use(x, y, z, item, bag)); nextPlace = Double.MAX_VALUE;
+        // The next one of the pile stays in hand.
+        if (!bag || screen.count(item) == 1) screen.hotbars[screen.row][screen.slot] = becomes;
+        return true;
+    }
+    private void fit(World.Hit t, Block b) {
+        if (bag && screen.count(held()) == 0) return;
+        Placing.Plan p = Fittings.plan(cw.world, t, player.lookX(), player.lookZ(), b); if (p == null) return;
+        int[] d = Fittings.partner(p.shape()); if (b.solid() && (player.body.overlaps(p.x(), p.y(), p.z(), p.shape()) || d != null && player.body.overlaps(p.x() + d[0], p.y() + d[1], p.z() + d[2], p.shape()))) return;
+        if (!lays(t, p.x(), p.y(), p.z())) return;
+        cw.set(p.x(), p.y(), p.z(), b, p.shape()); if (d != null) cw.set(p.x() + d[0], p.y() + d[1], p.z() + d[2], b, p.shape() | Fittings.FAR);
+        link.send(new ToServer.Place(p.x(), p.y(), p.z(), b.id(), (byte) 1, bag, p.shape()));
+    }
     private void use() {
-        World.Hit t = target(); if (t == null) return;
-        boolean sneak = glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS;
+        World.Hit t = target(); boolean sneak = glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS; Block over = t == null ? Block.AIR : cw.world.get(t.x(), t.y(), t.z());
+        if ((sneak || over != Block.CHEST && !Laying.opens(over, Block.AIR)) && bucket(t)) return;
+        if (t == null) return;
+        if (!sneak && Laying.opens(over, Items.block(held()))) { if (!laying.touches()) return; link.send(new ToServer.Use(t.x(), t.y(), t.z(), held(), bag)); nextPlace = Double.MAX_VALUE; return; }
         if (cw.world.get(t.x(), t.y(), t.z()) == Block.TNT && !sneak) { if (!laying.touches()) return; link.send(new ToServer.Ignite(t.x(), t.y(), t.z())); nextPlace += .3; return; }
         if (cw.world.get(t.x(), t.y(), t.z()) == Block.MOTOR && !sneak) { if (!laying.touches()) return; link.send(new ToServer.Use(t.x(), t.y(), t.z(), 0, false)); nextPlace += .2; return; }
         if (cw.world.get(t.x(), t.y(), t.z()) == Block.CRAFTER && sneak == (held() == Items.of(Block.CRAFTER))) { if (!laying.touches()) return; link.send(new ToServer.Use(t.x(), t.y(), t.z(), held(), bag)); nextPlace += .1; return; }
@@ -225,7 +255,7 @@ public final class Main {
         // Funnels go onto chests, so only they need no sneaking there.
         if (!sneak && (at == Block.CHEST && !funnel || (at == Block.FUNNEL_IN || at == Block.FUNNEL_OUT) && !mine.machine() && mine != Block.CHEST || at == Block.BELT && mine == Block.AIR)) { if (!laying.touches()) return; link.send(new ToServer.Use(t.x(), t.y(), t.z(), held(), bag)); nextPlace += .2; return; }
         // Pointing at a plant builds in its place, not beside it.
-        Block b = Items.block(held()); if (b.shapeable()) { build(t, b); return; }
+        Block b = Items.block(held()); if (b.shapeable()) { build(t, b); return; } if (Fittings.is(b)) { fit(t, b); return; }
         boolean onto = cw.world.get(t.x(), t.y(), t.z()).replaceable(); if (bag && screen.count(held()) == 0) return; if (b == Block.AIR) return;
         int x = t.x() + (onto ? 0 : t.nx()), y = t.y() + (onto ? 0 : t.ny()), z = t.z() + (onto ? 0 : t.nz());
         int axis = t.nx() != 0 ? 0 : t.ny() != 0 ? 1 : 2, look = Math.abs(player.lookX()) > Math.abs(player.lookZ()) ? 0 : 2;
@@ -324,7 +354,7 @@ public final class Main {
     private void preview() {
         World.Hit t = screenOpen ? null : target(); if (t == null || !spawned) return;
         Block b = Items.block(held());
-        if (b.shapeable()) { if (!laying.outline() && family() == Placing.Family.BLOCK && cw.world.shape(t.x(), t.y(), t.z()) == 0) return; Placing.Plan p = plan(t, b); if (p != null) renderer.marks.add(new Renderer.Mark(p.x(), p.y(), p.z(), p.shape(), 0xD0FFFFFF)); return; }
+        if (b.shapeable()) { int on = cw.world.shape(t.x(), t.y(), t.z()); if (!laying.outline() && family() == Placing.Family.BLOCK && (on == 0 || Shapes.fitting(on))) return; Placing.Plan p = plan(t, b); if (p != null) renderer.marks.add(new Renderer.Mark(p.x(), p.y(), p.z(), p.shape(), 0xD0FFFFFF)); return; }
         if (held() != CHISEL || !cw.world.get(t.x(), t.y(), t.z()).shapeable()) return;
         for (int i = 0; i < 2; i++) {
             int[] c = carved(t, i == 0); if (c == null) continue; int s = cw.world.shape(c[0], c[1], c[2]);

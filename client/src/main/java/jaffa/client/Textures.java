@@ -16,7 +16,7 @@ final class Textures {
     static {
         for (Block b : Block.values()) if (b != Block.AIR) { LAYERS[b.ordinal()] = new int[]{layer(b.top), layer(b.side), layer(b.bottom)}; }
     }
-    static final int CASING_HOLE = layer("casing_hole"), CHAIN = layer("chain"), MOTOR_HOLE = layer("motor_hole");
+    static final int CASING_HOLE = layer("casing_hole"), CHAIN = layer("chain"), MOTOR_HOLE = layer("motor_hole"), FURNACE = layer("furnace_front"), FURNACE_LIT = layer("furnace_front_lit");
     static final int[] MATERIALS = java.util.Arrays.stream(Items.Material.values()).mapToInt(m -> layer("item_" + m.name().toLowerCase(Locale.ROOT))).toArray();
     static final int GLOVE = layer("glove"), SLEEVE = layer("sleeve"), CRACKS = layer("cracks_1"); static { for (int i = 2; i <= Mining.STAGES; i++) layer("cracks_" + i); }
     /** Which dots of a picture are filled, for things held in the hand. */

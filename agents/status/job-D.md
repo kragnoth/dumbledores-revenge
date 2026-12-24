@@ -1,3 +1,3 @@
-state: done
-now: the loot and dungeon design and 17 text rooms are finished and in a pull request
-waiting: review by the main session
+state: working
+now: merged the newest agent/ground, torches stay on a lit furnace; next the skyline, spyglass and travel book
+waiting: nothing

@@ -27,7 +27,8 @@ final class Hover {
         List<String> out = new ArrayList<>(); int shape = cw.world.shape(t.x(), t.y(), t.z()); out.add(Ui.nice(kind.name()) + (shape == 0 ? "" : " " + Shapes.name(shape)));
         if (b.liquid()) out.add(b.source() ? "still" : b == Block.WATER_FALL || b == Block.LAVA_FALL ? "falling" : "running, " + b.level() + (kind == Block.LAVA ? " of 4" : " of 8"));
         ClientWorld.Machine m = cw.machine(t.x(), t.y(), t.z());
-        if (kind == Block.CHEST) out.add("right click to open");
+        if (kind == Block.CHEST || kind == Block.FURNACE || kind == Block.DOOR) out.add("right click to open");
+        if (kind == Block.BED) out.add("right click to come back here");
         if (m != null && (m.kind == Block.FUNNEL_IN || m.kind == Block.FUNNEL_OUT)) {
             int side = Funnels.faces(cw.world, t.x(), t.y(), t.z(), m.kind); int[] f = side < 0 ? null : Funnels.SIDES[side];
             out.add(f == null ? "put it against a chest" : (m.kind == Block.FUNNEL_IN ? "fills the " : "empties the ") + Ui.nice(cw.world.get(t.x() + f[0], t.y() + f[1], t.z() + f[2]).name()));

@@ -51,7 +51,7 @@ final class Renderer implements Ui {
         glBindVertexArray(flatVao); glBindBuffer(GL_ARRAY_BUFFER, flatVbo);
         glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, false, 28, 0);
         glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_FLOAT, false, 28, 12);
-        for (Block b : Block.values()) if (b != Block.AIR) cubes.put(b, upload(b.machine() ? Models.icon(b) : Mesher.cube(b)));
+        for (Block b : Block.values()) if (b != Block.AIR) cubes.put(b, upload(b.machine() ? Models.icon(b) : b.shape == Block.Shape.FITTING ? Models.card(Textures.layer(b, 1)) : Mesher.cube(b)));
         for (Models.Part p : Models.Part.values()) models.put(p, upload(Models.build(p)));
         for (int layer : Textures.MATERIALS) materials.add(upload(Models.card(layer)));
         glEnable(GL_CULL_FACE); glDepthFunc(GL_LEQUAL); // the grass fringe is drawn exactly on top of its block
@@ -322,7 +322,7 @@ final class Renderer implements Ui {
     }
     private Drawable block(Block b, int shape) { return shape == 0 ? cubes.get(b) : shaped.computeIfAbsent(b.ordinal() << 16 | shape, k -> upload(Mesher.cube(b, shape))); }
     /** Shown as a flat picture. */
-    private static boolean card(int item) { return item >= Items.FIRST_MATERIAL && item < Items.PIECES; }
+    private static boolean card(int item) { return item >= Items.FIRST_MATERIAL && item < Items.PIECES || Items.block(item).shape == Block.Shape.FITTING; }
     private Drawable item(int id) { return id >= Items.PIECES ? shaped.computeIfAbsent(-id, k -> upload(Mesher.piece(Block.of(id - Items.PIECES)))) : id < Items.FIRST_MATERIAL ? cubes.get(Block.of(id)) : materials.get(id - Items.FIRST_MATERIAL); }
 
     /** Items on the ground turn and bob; a pile shows up to three. */
