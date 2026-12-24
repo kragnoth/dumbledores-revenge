@@ -1,8 +1,9 @@
 # Rooms of the old works under an oil seep. Our own layouts, read by RoomSet; size, doors, turning and most letters as in rooms.txt.
-# No traps here. What is new:
+# No traps here. It is dark: at most one lamp or fire in a room, and some have none, so that it matters to bring a light. What is new:
 #   L  lantern under the ceiling, the floor below is free          = !  pipe under the ceiling, along the row or along the column
-#   F  boiler: a burning furnace, a copper drum and its pipe       I    pump shaft from floor to ceiling     W  the same with a large wheel on it
-#   M  flywheel on its axle, two blocks over the floor             Q    peg drum
+#   F  boiler with its fire: a furnace, a copper drum and its pipe G    the same, cold        f    small stove, cold
+#   I  pump shaft from floor to ceiling   W  with a large wheel    M    flywheel on its axle, two blocks over the floor
+#   b  barrel   h  barrel and crate   t  table   [] bunk, its head at the right             Q    peg drum
 # B is a lantern on a stone. Beside a door, third and eighth of a side, one place has to stay free for what turns the gate.
 
 room steps  roles=landing  base=0  min=1  weight=10
@@ -10,18 +11,18 @@ room steps  roles=landing  base=0  min=1  weight=10
 .1234567..
 ..........
 ..........
-.....L..B.
+........B.
 ..........
 ==========
 .#......#.
 ..........
-...B......
+..........
 
 room well  roles=stair  base=0  min=1  weight=10
 ..........
 ....OOOO..
 ..........
-.B......B.
+.B........
 ..........
 ..........
 ..I....I..
@@ -31,14 +32,14 @@ room well  roles=stair  base=0  min=1  weight=10
 
 room boilers  roles=room,branch  base=0  min=1  weight=12
 !........!
-!FF....FF!
-!........!
-!...L....!
+!GG....GG!
 !........!
 !........!
-!....L...!
 !........!
-!FF....FF!
+!........!
+!........!
+!........!
+!GG....FG!
 !........!
 
 room pump_pit  roles=room,branch  base=1  min=1  weight=9
@@ -50,19 +51,19 @@ room pump_pit  roles=room,branch  base=1  min=1  weight=9
 ..~....~..
 ..~W..W~..
 ..~~~~~~..
-.....L....
+..........
 ....,,....
 
-room pipe_gallery  roles=room  base=0  min=1  weight=9
+room pipe_gallery  roles=room  base=0  min=1  weight=8
 .!......!.
-.!#.L..#!.
-.!......!.
-.!......!.
-.!..BI..!.
+.!#....#!.
 .!......!.
 .!......!.
+.!...I..!.
 .!......!.
-.!#..L.#!.
+.!......!.
+.!......!.
+.!#....#!.
 .!......!.
 
 room flywheels  roles=room  base=0  min=1  weight=8
@@ -73,90 +74,114 @@ room flywheels  roles=room  base=0  min=1  weight=8
 ..M....M..
 ..........
 ..........
-.....L....
+..........
 .#......#.
 ..........
 
-room fallen_in  roles=room,branch  base=0  min=1  weight=7
+room fallen_in  roles=room,branch  base=0  min=1  weight=6
 .....1....
 .21....1..
 ..1...12..
 !!!!...1..
-...B......
+..........
 ......#...
 .1......!!
-.211...B..
+.211......
 ..1....1..
 ....1.....
 
+room bunks  roles=room,branch  base=0  min=1  weight=9
+..........
+.[]....[].
+..........
+.[]....[].
+..........
+..........
+.[]..tt...
+.....tt.b.
+.f......b.
+..........
+
+room barrels  roles=room,branch  base=0  min=1  weight=8
+..........
+.hb....hh.
+.b......b.
+..........
+....bh....
+....hb....
+.....L....
+.b......h.
+.hh....bb.
+..........
+
 room valve_room  roles=key  base=0  min=1  weight=10
 #........#
-.B......B.
+..........
 ..........
 ...111....
 ===1K1====
 ...111....
 ..........
-.F......F.
+.F......G.
 ..........
 #........#
 
+room office  roles=treasure,altar  base=0  min=1  weight=9
+..........
+.f......h.
+........b.
+...ttt....
+..Btttt...
+..........
+..........
+.C....1...
+.....1R1..
+..........
+
 room store  roles=treasure,branch  base=0  min=1  weight=7
 22......22
-2..C...L22
+2..C....22
 ...11.....
-...11...1.
+...11..b1.
 ..........
 ..........
-.1.....11.
+.h.....11.
 ..L....11.
 22.......2
 22......22
 
-room strongroom  roles=treasure  base=0  min=1  weight=7
+room strongroom  roles=treasure  base=0  min=1  weight=6
 ##......##
-#..L.....#
+#........#
 ..111.....
 ..1C1..I..
 ..........
 ..........
 ..I..11...
 .....1C1..
-#.....L..#
+#........#
 ##......##
 
 room tank_walk  roles=room  base=2  min=1  weight=7
 ...1,,1...
-.L.,..,...
+...,..,...
 .~~~..~~~.
 ,,~~..~~,,
 1........1
-1........1
+1.......L1
 ,,~~..~~,,
 .~~~..~~~.
-...,..,.L.
+...,..,...
 ...1,,1...
-
-room workshop  roles=altar  base=0  min=1  weight=5
-..........
-.B......B.
-..1....1..
-!..1111..!
-!..1RR1..!
-!........!
-!........!
-..1....1..
-.FF....FF.
-..........
 
 room great_boiler  roles=heart  base=0  min=1  weight=10
 #........#
-.F......F.
+.G......G.
 ...1111...
 ..122221..
 ..12HH21..
 ..12CQ21..
 ..111111..
 ..........
-.F..L...F.
+.G......F.
 #........#

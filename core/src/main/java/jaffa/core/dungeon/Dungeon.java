@@ -231,10 +231,13 @@ public final class Dungeon {
                 case 'B' -> { put(x, top + 1, z, t.inside); if (t.light == Block.LANTERN) put(x, top + 2, z, t.light, Fittings.of(t.light, 0)); else put(x, top + 2, z, t.light); }
                 case 'L' -> put(x, y + RoomSet.HIGH, z, Block.LANTERN, Fittings.of(Block.LANTERN, 1));
                 case '=', '!' -> put(x, y + RoomSet.HIGH, z, PIPE, Shapes.pillar(RoomSet.turned(c == '=' ? 1 : 0, c == '=' ? 0 : 1, r.turn)[0] != 0 ? 0 : 2, 8));
-                case 'F' -> { // a boiler with its fire to the middle of the room
-                    double a = i - 4.5, b = k - 4.5; put(x, top + 1, z, Block.FURNACE, Fittings.of(Block.FURNACE, Math.abs(a) > Math.abs(b) ? a < 0 ? 2 : 3 : b < 0 ? 4 : 5) | Fittings.LIT);
-                    put(x, top + 2, z, PIPE); for (int up = top + 3; up <= y + RoomSet.HIGH; up++) put(x, up, z, PIPE, Shapes.pillar(1, 8));
+                case 'F', 'G', 'f' -> { // a boiler, burning or cold, or a stove; its door looks to the middle of the room
+                    double a = i - 4.5, b = k - 4.5; put(x, top + 1, z, Block.FURNACE, Fittings.of(Block.FURNACE, Math.abs(a) > Math.abs(b) ? a < 0 ? 2 : 3 : b < 0 ? 4 : 5) | (c == 'F' ? Fittings.LIT : 0));
+                    for (int up = top + 2; up <= y + RoomSet.HIGH; up++) put(x, up, z, PIPE, c != 'f' && up == top + 2 ? 0 : Shapes.pillar(1, c == 'f' ? 4 : 8));
                 }
+                case 'b', 'h' -> { for (int up = 1; up <= (c == 'h' ? 2 : 1); up++) put(x, top + up, z, up == 1 ? Block.REDWOOD_LOG : Block.PLANKS, Shapes.pillar(1, 14)); }
+                case 't' -> put(x, top + 1, z, Block.PLANKS, 0xF0);
+                case '[', ']' -> { int[] v = RoomSet.turned(1, 0, r.turn); put(x, top + 1, z, Block.BED, Fittings.of(Block.BED, v[0] > 0 ? 2 : v[0] < 0 ? 3 : v[1] > 0 ? 4 : 5) | (c == ']' ? Fittings.FAR : 0)); }
                 case 'I', 'W' -> { for (int up = top + 1; up <= y + RoomSet.HIGH; up++) turning(x, up, z, c == 'W' && up == y + 5 ? Block.LARGE_COG : Block.SHAFT, 1); }
                 case 'M' -> turning(x, top + 2, z, Block.WATER_WHEEL, RoomSet.turned(1, 0, r.turn)[0] != 0 ? 0 : 2);
                 case 'Q' -> { turning(x, top + 1, z, Block.PEG_DRUM, 0); mark(What.DRUM, x, top + 1, z, r); }

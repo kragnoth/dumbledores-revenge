@@ -15,7 +15,7 @@ import org.junit.jupiter.api.io.TempDir;
 class ArmouryTest {
     @TempDir Path dir;
     private static void run(GameServer s, int ticks, GameServerTest.Fake... all) throws Exception { for (int i = 0; i < ticks; i++) { s.tick(); for (GameServerTest.Fake f : all) f.read(); } }
-    private static int pickaxe(GameServer s, long seed) { return s.armoury().found(Base.IRON_PICKAXE, seed, 2, Grade.JOURNEYMAN, HistoryBook.origin(272, -7)); }
+    private static int pickaxe(GameServer s, long seed) { return s.armoury().found(Base.IRON_PICKAXE, seed, 2, Grade.JOURNEYMAN, HistoryBook.origin(272, -7), false); }
 
     @Test void aPieceGoesThroughBagChestGroundAndSavingAsOneAndTheSame() throws Exception {
         int pick, x, y, z; Piece was;

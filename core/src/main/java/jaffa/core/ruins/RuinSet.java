@@ -108,7 +108,7 @@ public final class RuinSet {
             return r;
         } catch (IllegalArgumentException | ArrayIndexOutOfBoundsException e) { throw new IllegalArgumentException(name + ": " + e.getMessage(), e); }
     }
-    private static Hold hold(String s) {
+    public static Hold hold(String s) {
         var m = java.util.regex.Pattern.compile("([A-Z_0-9]+):(\\d+)-(\\d+)@(\\d+)").matcher(s); if (!m.matches()) throw new IllegalArgumentException("not a thing to hold: " + s);
         int item = Items.named(m.group(1)), least = Integer.parseInt(m.group(2)), most = Integer.parseInt(m.group(3)), percent = Integer.parseInt(m.group(4));
         if (item == 0) throw new IllegalArgumentException("there is no " + m.group(1)); if (least < 1 || most < least || percent < 1 || percent > 100) throw new IllegalArgumentException("numbers in " + s);

@@ -21,8 +21,14 @@ final class Hover {
     }
     private static double sq(double v) { return v * v; }
 
+    /** What a hand can do with a marked part of the old works, or null. */
+    static String wheel(ClientWorld cw, World.Hit t) {
+        ClientWorld.Machine m = cw.machine(t.x(), t.y(), t.z()); if (m == null || m.item == 0 || m.kind != Block.COG && m.kind != Block.SHAFT) return null;
+        return m.item == OldWorks.HATCH ? "right click to open the lid" : m.item == OldWorks.SPINDLE ? "right click to turn the gate" : "right click to take it";
+    }
     static Info about(ClientWorld cw, World.Hit t) {
         if (t == null) return null;
+        if (wheel(cw, t) != null) return new Info(Items.of(cw.world.get(t.x(), t.y(), t.z())), List.of(cw.world.get(t.x(), t.y(), t.z()) == Block.SHAFT ? "gate shaft" : "hand wheel", wheel(cw, t)));
         Block b = cw.world.get(t.x(), t.y(), t.z()), kind = b.liquid() ? b.fluid() : b; if (b == Block.AIR) return null;
         List<String> out = new ArrayList<>(); int shape = cw.world.shape(t.x(), t.y(), t.z()); out.add(Ui.nice(kind.name()) + (shape == 0 ? "" : " " + Shapes.name(shape)));
         if (b.liquid()) out.add(b.source() ? "still" : b == Block.WATER_FALL || b == Block.LAVA_FALL ? "falling" : "running, " + b.level() + (kind == Block.LAVA ? " of 4" : " of 8"));

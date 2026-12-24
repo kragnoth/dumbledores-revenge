@@ -10,13 +10,14 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class Terrain {
     /** Change this whenever the same seed gives different land. What is new must keep clear of chunks saved by an older version, see {@link #made}. */
-    public static final int VERSION = 4;
+    public static final int VERSION = 5;
     /** Worlds since this version stay open: their saved chunks still fit beside new ones. Raise it only when they no longer do. */
     public static final int OLDEST = 3;
     public static boolean fits(int version) { return version >= OLDEST && version <= VERSION; }
     /** The version that a chunk was first saved by, {@link #VERSION} if it never was. */
     final java.util.function.LongToIntFunction made;
     public final Ruins ruins;
+    public final OldWorks works;
     /** Trees by the chunk they are rooted in. */
     final java.util.concurrent.ConcurrentHashMap<Long, List<Tree>> trees = new java.util.concurrent.ConcurrentHashMap<>();
     public static final int SEA = 48;
@@ -37,7 +38,7 @@ public final class Terrain {
         this.seed = seed; this.made = made; ruins = new Ruins(this);
         land = new Noise(seed); hills = new Noise(seed + 1); rough = new Noise(seed + 2); caveA = new Noise(seed + 3); caveB = new Noise(seed + 4); forest = new Noise(seed + 5);
         cavern = new Noise(seed + 6); heat = new Noise(seed + 7); wet = new Noise(seed + 8); river = new Noise(seed + 9); strange = new Noise(seed + 10); marble = new Noise(seed + 11);
-        home(Landmark.Kind.OIL_GEYSER, 77, 285); home(Landmark.Kind.SEA_PAGODA, -30, 335); home(Landmark.Kind.GIANT_TREE_ISLAND, -112, 325); home(Landmark.Kind.OIL_SEEP, 272, -7);
+        home(Landmark.Kind.OIL_GEYSER, 77, 285); home(Landmark.Kind.SEA_PAGODA, -30, 335); home(Landmark.Kind.GIANT_TREE_ISLAND, -112, 325); home(Landmark.Kind.OIL_SEEP, 272, -7); works = new OldWorks(this, home.getLast());
     }
     private void home(Landmark.Kind k, int x, int z) { home.add(new Landmark(k, x, z, base(x, z).height, mix(x, 5, z))); }
 
@@ -226,7 +227,7 @@ public final class Terrain {
         for (int i : new int[]{0, 15, 240, 255, 136}) if (cols[i].mark != null) marks.add(cols[i].mark);
         for (Column col : cols) if (col.mark != null) marks.add(col.mark);
         for (Landmark m : marks) Structures.build(this, canvas, m);
-        ruins.draw(canvas, cols);
+        ruins.draw(canvas, cols); works.draw(canvas, cols);
         Flora.trees(this, canvas, cx, cz);
         Flora.ground(this, canvas, cols);
         for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
