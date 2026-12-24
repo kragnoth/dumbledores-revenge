@@ -1,3 +1,3 @@
-state: working
-now: Day and night, then weather, on agent/sky. Pull requests #5, #6 and #7 wait for review.
-waiting: nothing
+state: done
+now: The sky (#18) is open for review; #6 is merged with the newest agent/shapes and all tests pass.
+waiting: review; the description of the falling star
