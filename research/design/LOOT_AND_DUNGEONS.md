@@ -76,11 +76,13 @@ Rejected: an item object everywhere (touches every message, machine, recipe, scr
 Affix counts, both bands, durability and scrap are Hallmarked's [R GRADES, WORKMANSHIP, LOOT_LOOP, README]; weights and growth are new. Resulting chances in percent [M, calculated]:
 | D | Shoddy | Common | Journeyman | Masterwork | Gearwrought | Scrap per piece |
 |---|---|---|---|---|---|---|
-| 0 | 20.0 | 45.0 | 27.0 | 7.6 | 0.4 | 1.5 |
-| 2 | 12.0 | 37.3 | 34.9 | 14.8 | 1.0 | 1.9 |
-| 4 | 6.3 | 27.0 | 39.5 | 25.2 | 2.0 | 2.3 |
-| 6 | 2.9 | 17.0 | 38.9 | 37.4 | 3.7 | 2.8 |
-| 8 | 1.2 | 9.5 | 34.0 | 49.3 | 6.0 | 3.2 |
+| 0 | 20.0 | 45.0 | 27.0 | 7.6 | 0.4 | 1.7 |
+| 2 | 12.0 | 37.3 | 34.9 | 14.8 | 1.0 | 2.2 |
+| 4 | 6.3 | 27.0 | 39.5 | 25.2 | 2.0 | 2.7 |
+| 6 | 2.9 | 17.0 | 38.9 | 37.4 | 3.7 | 3.3 |
+| 8 | 1.2 | 9.5 | 34.0 | 49.3 | 6.0 | 3.8 |
+
+Scrap per piece was corrected after the loot core was built: 600,000 finds each, iron gear, with the bonus for workmanship from section 5. [M] The first version left the bonus out, so the scrap in the dungeon table of section 6 is about a sixth too low.
 
 Crafted gear always uses D 0, with Masterwork and Gearwrought at half weight, so finding stays exciting and crafting stays useful. Material caps: wood at most Journeyman with rolls up to 40 %, stone up to 60 % [R LOOT_LOOP]; iron has no cap.
 

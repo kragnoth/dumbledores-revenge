@@ -28,7 +28,7 @@ public final class GearBook {
     public Collection<Piece> pieces() { return Collections.unmodifiableCollection(all.values()); }
 
     public void write(OutputStream to) throws IOException {
-        var out = new DataOutputStream(to); out.writeInt(VERSION); out.writeInt(next); out.writeInt(all.size());
+        var out = new DataOutputStream(new BufferedOutputStream(to)); out.writeInt(VERSION); out.writeInt(next); out.writeInt(all.size());
         for (Piece p : all.values()) {
             out.writeInt(p.id()); out.writeShort(p.base().ordinal()); out.writeByte(p.grade().ordinal()); out.writeByte(p.flags()); out.writeShort(p.wear()); out.writeByte(p.rerolls());
             out.writeShort(p.special()); out.writeInt(p.title()); out.writeLong(p.seed());
@@ -37,7 +37,7 @@ public final class GearBook {
         }
         out.flush();
     }
-    /** Refuses what it does not understand, so that a newer world is not quietly emptied. */
+    /** Refuses what it does not understand, so that a newer world is not quietly emptied. Do not save over the file after that. */
     public static GearBook read(InputStream from) throws IOException {
         var in = new DataInputStream(from); int v = in.readInt(); if (v != VERSION) throw new IOException("gear book has unknown version " + v);
         GearBook b = new GearBook(); b.next = in.readInt(); int count = in.readInt();

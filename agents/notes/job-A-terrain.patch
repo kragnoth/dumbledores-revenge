@@ -1,0 +1,83 @@
+diff --git a/core/src/main/java/jaffa/core/Terrain.java b/core/src/main/java/jaffa/core/Terrain.java
+index 598b543..2aadcae 100644
+--- a/core/src/main/java/jaffa/core/Terrain.java
++++ b/core/src/main/java/jaffa/core/Terrain.java
+@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
+  */
+ public final class Terrain {
+     /** Change this whenever the same seed gives different land. */
+-    public static final int VERSION = 2;
++    public static final int VERSION = 3;
+     public static final int SEA = 48;
+     static final int LAVA_LEVEL = 10;
+     private static final int CELL = 320, MARGIN = 90, HOME_X = 60, HOME_Z = 110, HOME_KEEP = 540;
+@@ -186,7 +186,7 @@ public final class Terrain {
+                 Block b;
+                 if (y == 0 || y < 3 && (mix(wx, y, wz) & 1) == 0) b = Block.BEDROCK;
+                 else if (y > h) b = col.dry ? Block.AIR : Block.WATER;
+-                else if (cave(wx, y, wz, col)) b = y <= LAVA_LEVEL ? Block.LAVA : Block.AIR;
++                else if (cave(wx, y, wz, col) && !(y <= SEA && lowest(wide, i) < y)) b = y <= LAVA_LEVEL ? Block.LAVA : Block.AIR;
+                 else if (y == h) b = col.top;
+                 else if (steep && y >= SEA) b = rock(wx, y, wz, col.biome); // a bare face
+                 else if (y > h - 4) b = col.under;
+@@ -196,6 +196,7 @@ public final class Terrain {
+                 c.set(x, y, z, b);
+             }
+         }
++        for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) for (int y = 1; y < Chunk.HEIGHT; y++) if (c.get(x, y, z) == Block.SAND && c.get(x, y - 1, z) == Block.AIR) c.set(x, y, z, Block.SANDSTONE);
+         Random r = new Random(mix(cx, 7, cz));
+         veins(c, r, Block.COAL_ORE, 14, 12, 90); veins(c, r, Block.IRON_ORE, 10, 7, 56); veins(c, r, Block.AMBER_STONE, 3, 4, 70);
+         crystals(c, r);
+@@ -226,6 +227,10 @@ public final class Terrain {
+         }
+     }
+ 
++    /** The lowest land beside a column of the wide grid; the sea stands on whatever lies below it. */
++    private static int lowest(Column[] wide, int i) { return Math.min(Math.min(wide[i - 1].height, wide[i + 1].height), Math.min(wide[i - 18].height, wide[i + 18].height)); }
++    private static boolean openSky(Chunk c, int x, int y, int z) { while (y < Chunk.HEIGHT) if (c.get(x, y++, z) != Block.AIR) return false; return true; }
++
+     private static boolean layered(Block b) { return b == Block.STONE || b == Block.SHALE || b == Block.LIMESTONE || b == Block.CLAYSTONE; }
+ 
+     /** Clusters of one element on cave floors; fire keeps to the hot depths. */
+@@ -236,7 +241,7 @@ public final class Terrain {
+             Block b = y < 18 ? Block.FIRE_CRYSTAL : kind == 0 ? Block.AIR_CRYSTAL : kind == 1 ? Block.WATER_CRYSTAL : Block.EARTH_CRYSTAL;
+             for (int j = 0; j < 7; j++) {
+                 int px = Math.max(0, Math.min(15, x + r.nextInt(4) - 1)), pz = Math.max(0, Math.min(15, z + r.nextInt(4) - 1));
+-                for (int py = y + 1; py >= y - 1; py--) if (c.get(px, py, pz) == Block.AIR && c.get(px, py - 1, pz).opaque()) { c.set(px, py, pz, b); break; }
++                for (int py = y + 1; py >= y - 1; py--) if (c.get(px, py, pz) == Block.AIR && c.get(px, py - 1, pz).opaque() && !openSky(c, px, py, pz)) { c.set(px, py, pz, b); break; }
+             }
+         }
+     }
+diff --git a/core/src/test/java/jaffa/core/TerrainTodoTest.java b/core/src/test/java/jaffa/core/TerrainTodoTest.java
+new file mode 100644
+index 0000000..1311a36
+--- /dev/null
++++ b/core/src/test/java/jaffa/core/TerrainTodoTest.java
+@@ -0,0 +1,27 @@
++package jaffa.core;
++
++import static org.junit.jupiter.api.Assertions.*;
++import java.util.*;
++import org.junit.jupiter.api.Test;
++
++class TerrainTodoTest {
++    private static World around(long seed, int x, int z) {
++        Terrain t = new Terrain(seed); World w = new World(); for (int cx = -2; cx <= 2; cx++) for (int cz = -2; cz <= 2; cz++) w.put(t.generate((x >> 4) + cx, (z >> 4) + cz)); return w;
++    }
++    @Test void crystalsGrowInCavesOnly() {
++        World w = around(42, -88, 202); List<String> open = new ArrayList<>();
++        for (int x = -108; x < -68; x++) for (int z = 182; z < 222; z++) for (int y = 127; y > 0 && w.get(x, y, z) == Block.AIR; y--) if (w.get(x, y - 1, z).name().endsWith("CRYSTAL")) open.add(x + "," + (y - 1) + "," + z);
++        assertEquals(List.of(), open);
++    }
++    @Test void noSandHangsOverAir() {
++        World w = around(2, 358, 61); int n = 0;
++        for (int x = 338; x < 378; x++) for (int z = 41; z < 81; z++) for (int y = 1; y < 128; y++) if (w.get(x, y, z) == Block.SAND && w.get(x, y - 1, z) == Block.AIR) n++;
++        assertEquals(0, n);
++    }
++    @Test void cavesDoNotOpenIntoTheSea() {
++        World w = around(6, -823, -176); int n = 0;
++        for (int x = -843; x < -803; x++) for (int z = -196; z < -156; z++) for (int y = 30; y <= Terrain.SEA; y++) if (w.get(x, y, z) == Block.WATER)
++            for (int[] s : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) if (w.get(x + s[0], y, z + s[1]) == Block.AIR) n++;
++        assertEquals(0, n);
++    }
++}
