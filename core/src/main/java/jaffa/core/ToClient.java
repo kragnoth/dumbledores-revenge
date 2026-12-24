@@ -12,6 +12,8 @@ public sealed interface ToClient {
     record Machine(int x, int y, int z, byte axis, float speed, int item) implements ToClient {}
     /** A press or crafter starts a cycle. */
     record Work(int x, int y, int z) implements ToClient {}
+    /** The time and the storm, sent now and then; see {@link jaffa.core.Sky}. Length 0 means no storm. */
+    record Sky(double time, boolean runs, double dx, double dz, double lead, double length) implements ToClient {}
     /** Items lying about. Repeated at least once a second while they exist. */
     record Drop(int id, int item, int count, double x, double y, double z) implements ToClient {}
     record DropGone(int id) implements ToClient {}
