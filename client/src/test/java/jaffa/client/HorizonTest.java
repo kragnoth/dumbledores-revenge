@@ -1,14 +1,17 @@
 package jaffa.client;
 
 import static org.junit.jupiter.api.Assertions.*;
-import jaffa.core.Skyline;
+import jaffa.core.*;
 import org.junit.jupiter.api.Test;
 
 class HorizonTest {
-    @Test void onlyWhatIsAboveTheHillIsLeft() {
-        Skyline.Band b = new Skyline.Band(50, 70, 10, 0);
-        assertEquals(java.util.List.of(b), Horizon.above(b, 20)); assertTrue(Horizon.above(b, 70).isEmpty()); assertTrue(Horizon.above(b, 95).isEmpty());
-        for (double cut = 30; cut < 70; cut += .5) { double at = Math.max(50, cut); for (Skyline.Band p : Horizon.above(b, cut)) { assertEquals(at, p.y0(), 1e-9); assertTrue(p.y1() > p.y0()); assertEquals((70 - p.y0()) / 2, p.low(), 1e-9); assertEquals((70 - p.y1()) / 2, p.high(), 1e-9); at = p.y1(); } assertEquals(70, at, 1e-9); }
+    /** The buffer holds the outline of the core, which is compared with the real blocks there. */
+    @Test void theCornersAreTheOutline() {
+        for (Landmark.Kind k : Landmark.Kind.values()) {
+            if (!Skyline.tall(k)) continue; Skyline.Tall t = new Skyline.Tall(k, 10, -20, 60, 12 | 14 << 8); var bands = Skyline.outline(t); float[] c = Horizon.corners(t, 3), foot = Horizon.foot(t); assertEquals(bands.size() * 24, c.length);
+            for (int i = 0; i < c.length; i += 4) { Skyline.Band b = bands.get(i / 24); assertTrue(c[i + 1] == (float) b.y0() && c[i + 2] == (float) b.low() || c[i + 1] == (float) b.y1() && c[i + 2] == (float) b.high(), k + " " + i); assertEquals(c[i + 2], Math.abs(c[i])); assertEquals(3, c[i + 3]); }
+            double low = bands.getFirst().y0(), high = bands.getLast().y1(); if (Skyline.floats(k)) assertTrue(foot[1] < low, "an island in the air is whole"); else assertTrue(foot[0] <= low + 1e-3 && foot[1] > low + 5 && foot[1] < low + (high - low) / 2, "a soft foot, but most of it stands clear: " + k);
+        }
     }
     @Test void aShapeComesAndGoesWithoutAJump() {
         float was = 0; for (double d = 0; d <= Skyline.RANGE + 50; d++) { float a = Horizon.strength(d, 80, 140); assertTrue(a >= 0 && a <= .8f); assertTrue(Math.abs(a - was) < .03, "at " + d); was = a; }

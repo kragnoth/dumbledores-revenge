@@ -556,7 +556,7 @@ public final class GameServer implements AutoCloseable {
     /** Tells what stands on the horizon after a longer way, and stamps the book where the player is. */
     private void travel(Session s) {
         if (s.tall == null || Math.hypot(s.x - s.tallX, s.z - s.tallZ) > Skyline.MOVED || Math.abs(s.y - s.tallY) > Skyline.CLIMBED) {
-            s.tall = Skyline.around(terrain, s.x, s.y + Rules.EYE, s.z, s.view * 16); s.tallX = s.x; s.tallY = s.y; s.tallZ = s.z;
+            s.tall = Skyline.around(terrain, s.x, s.y + Rules.EYE, s.z, s.view * 14); s.tallX = s.x; s.tallY = s.y; s.tallZ = s.z;
             s.link.send(new ToClient.Horizon(s.tall.stream().flatMapToInt(t -> java.util.stream.IntStream.of(t.kind().ordinal(), t.x(), t.z(), t.ground(), t.size(), t.hill(), t.before())).toArray()));
         }
         if (!s.mode.touches()) return; // who flies through walls has not been there
