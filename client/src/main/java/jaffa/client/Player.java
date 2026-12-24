@@ -29,6 +29,17 @@ final class Player {
     final Decks decks = new Decks();
     /** Jump was let go since getting on, so that it means getting off. */
     private boolean mayHop;
+    /** Goes through everything. */
+    boolean ghost;
+    /** Tells what the spring pads are set to. */
+    Springs.Pads pads = (x, y, z) -> 0;
+    private Springs.Flight flight, last;
+    private static double len(Wish wish) { return Math.abs(wish.forward) + Math.abs(wish.right); }
+    /** The pad that threw the player since this was last cleared, or null. */
+    Springs.Flight sprung;
+    boolean thrown() { return flight != null; }
+    /** Ends a throw in mid-air. */
+    void letGo() { flight = last = sprung = null; }
 
     record Wish(double forward, double right, boolean jump, boolean run, boolean down) {}
 
@@ -55,6 +66,15 @@ final class Player {
         if (fly) decks.forget(); else decks.carry(w, body); bx = (int) Math.floor(body.x); bz = (int) Math.floor(body.z);
         Block in = w.get(bx, (int) Math.floor(body.y + .6), bz);
         boolean swim = in.liquid() && !fly;
+        // Holding "down" stands still on a pad, and lets go of a throw in mid-air.
+        if (flight == null && last != null && (bx != last.x || bz != last.z)) last = null;
+        // Back on the pad it came from, a player who wants to walk may: otherwise a pad that points up would never let go.
+        boolean leaves = last != null && len(wish) > 0;
+        if (ghost || fly || wish.down) flight = null; else if (flight == null && !swim && !leaves && (flight = Springs.touch(w, body, pads)) != null) sprung = last = flight;
+        if (flight != null) {
+            decks.forget(); double from = body.y, speedY = body.vy; body.step = 0; if (!flight.advance(w, body, dt)) flight = null;
+            head(w, dt, false, false, body.y - from, speedY); return;
+        }
         double s = Math.sin(Math.toRadians(yaw)), c = Math.cos(Math.toRadians(yaw));
         double wx = s * wish.forward + c * wish.right, wz = -c * wish.forward + s * wish.right, len = Math.hypot(wx, wz);
         double speed = fly ? (wish.run ? 45 : 14) : (wish.run ? RUN : WALK) * (cloud && !swim ? .55 : !swim ? 1 : in.fluid() == Block.WATER ? .6 : .3);
@@ -70,6 +90,7 @@ final class Player {
         else if (cloud) { body.vy = Math.max(-Clouds.SOFTEST, body.vy); toY = body.vy + ((wish.jump ? Clouds.RISE : -Clouds.sinks(w, body)) - body.vy) * (1 - Math.exp(-dt * Clouds.GRIP)); }
         else { if (wish.jump && body.onGround) body.vy = Rules.JUMP_SPEED; toY = Math.max(-Rules.TOP_FALL, body.vy - Rules.GRAVITY * dt); if (onLadder(w)) toY = body.vy = climb(wish, toY); }
         body.step = fly ? 0 : Rules.PLAYER_STEP; double from = body.y, fromX = body.x, fromZ = body.z; boolean stood = body.onGround; double speedY = body.vy;
+        if (ghost) { body.x += (body.vx + toX) / 2 * dt; body.y += (body.vy + toY) / 2 * dt; body.z += (body.vz + toZ) / 2 * dt; body.vx = toX; body.vy = toY; body.vz = toZ; body.onGround = false; head(w, dt, false, false, 0, 0); return; }
         boolean hit = body.glide(w, toX, toY, toZ, dt);
         boolean soft = cloud || !fly && !swim && Clouds.caught(w, body, from);
         if (swim) decks.forget(); else if (!fly) decks.land(w, body, fromX, from, fromZ, stood && body.vy <= 0);
@@ -123,6 +144,7 @@ final class Player {
     private static double climb(Wish wish, double vy) { return wish.down ? 0 : wish.forward > 0 || wish.jump ? CLIMB : Math.max(-CLIMB, vy); }
 
     void push(ToClient.Explosion e) {
+        if (ghost) return;
         double dx = body.x - e.x(), dy = body.y + .9 - e.y(), dz = body.z - e.z(), d = Math.max(.6, Math.sqrt(dx * dx + dy * dy + dz * dz)), range = e.power() * 2.2;
         if (d > range) return;
         double f = 17 * (1 - d / range) / d;

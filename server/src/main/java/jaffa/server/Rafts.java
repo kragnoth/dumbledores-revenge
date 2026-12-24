@@ -55,6 +55,20 @@ final class Rafts {
     private void empty(Craft c) { Body b = c.body(); c.raft = new Raft(b.x, b.y, b.z, c.raft.yaw, false); c.body().vx = b.vx; c.body().vz = b.vz; c.rider = 0; tell(c, new ToClient.RaftRider(c.id, 0)); }
     /** Somebody is back. If they left while riding, and nobody took the raft, they sit on it again. */
     void back(int player, String name, double x, double z) { for (Craft c : all.values()) if (c.rider == 0 && c.name.equals(name) && Math.hypot(c.body().x - x, c.body().z - z) < 3) { seat(c, player); return; } }
+    /**
+     * Whether a raft is under somebody's feet here. An empty one goes only where water and land let it. One that is ridden goes where its rider says,
+     * so it holds nobody unless there is water or ground under it.
+     */
+    boolean holds(double x, double y, double z) {
+        for (Craft c : all.values()) { Body b = c.body(); double r = (Raft.WIDTH + Rules.PLAYER_WIDTH) / 2 + LATE; if (Math.abs(x - b.x) < r && Math.abs(z - b.z) < r && Math.abs(y - Raft.DECK - b.y) < LATE && (c.rider == 0 || lies(b))) return true; }
+        return false;
+    }
+    /** How far a raft may have gone on before its place was heard of, and how far above water or ground a raft still counts as lying there. */
+    private static final double LATE = 1, OVER = .7;
+    private boolean lies(Body b) {
+        Body low = new Body(Raft.WIDTH - .02, OVER); low.x = b.x; low.y = b.y - OVER; low.z = b.z; if (low.collides(world)) return true;
+        for (int i = 0; i < 5; i++) { int x = cell(b.x + (i == 4 ? 0 : (i & 1) == 0 ? -.65 : .65)), z = cell(b.z + (i == 4 ? 0 : (i & 2) == 0 ? -.65 : .65)); if (world.get(x, cell(b.y), z).liquid() || world.get(x, cell(b.y - OVER), z).liquid()) return true; } return false;
+    }
     /** A blast pushes empty rafts; whoever rides is pushed in their own game. */
     void push(double x, double y, double z, double power) {
         for (Craft c : all.values()) { Body b = c.body(); double dx = b.x - x, dy = b.y - y, dz = b.z - z, d = Math.max(.6, Math.sqrt(dx * dx + dy * dy + dz * dz)), range = power * 2.2; if (c.rider != 0 || d > range) continue; double f = 12 * (1 - d / range) / d; b.vx += dx * f; b.vz += dz * f; b.vy += 3; }

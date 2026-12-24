@@ -36,6 +36,12 @@ public enum Block {
     // Which way they stand, halves, open and lit are in the shape, see Fittings.
     FURNACE("cobblestone", 3.5f), TORCH("torch", FITTING, 14), LANTERN("lantern", FITTING, 15), DOOR("door", 2, FITTING, NONE), LADDER("ladder", 1, FITTING, NONE), BED("bed", 1, FITTING, NONE), GLASS("glass", .3f),
     COPPER_ORE("copper_ore", 3), TIN_ORE("tin_ore", 3), DIAMOND_ORE("diamond_ore", 4),
+    /** Throws whatever steps on it, see {@link Springs}. */
+    SPRING_PAD("spring_plate", 3, MACHINE, NONE),
+    /** A stone of a fallen star. Too hot to dig or build with; it turns into METEOR by itself, see {@link Stars}. */
+    HOT_METEOR("hot_meteor", "hot_meteor", "hot_meteor", 5, CUBE, NONE, 15),
+    // Music: the drum turns on a shaft, the chime stands beside it.
+    PEG_DRUM("peg_drum", 2, MACHINE, NONE), CHIME("chime", 2, MACHINE, NONE),
     /** Holds nobody up for long, see {@link Clouds}. */
     CLOUD("cloud", .2f, Shape.CLOUD, NONE);
 
@@ -91,7 +97,7 @@ public enum Block {
     public boolean loose() { return this == SAND || this == GRAVEL; }
     /** Can be built and cut in other shapes than a whole block. */
     public boolean shapeable() {
-        return shape == CUBE && !leafy() && switch (this) { case AIR, BEDROCK, TNT, CACTUS, COAL_ORE, IRON_ORE, AMBER_STONE, METEOR, RUNE, CHEST, CONGEALED_SLIME, FURNACE, GLASS, COPPER_ORE, TIN_ORE, DIAMOND_ORE, FARMLAND, WET_FARMLAND -> false; default -> true; };
+        return shape == CUBE && !leafy() && switch (this) { case AIR, BEDROCK, TNT, CACTUS, COAL_ORE, IRON_ORE, AMBER_STONE, METEOR, HOT_METEOR, RUNE, CHEST, CONGEALED_SLIME, FURNACE, GLASS, COPPER_ORE, TIN_ORE, DIAMOND_ORE, FARMLAND, WET_FARMLAND -> false; default -> true; };
     }
     public boolean farmland() { return this == FARMLAND || this == WET_FARMLAND; }
     public boolean crop() { return this == WHEAT_CROP || this == BARLEY_CROP || this == CROP; }
@@ -101,7 +107,7 @@ public enum Block {
     public Items.Tool tool() {
         return Digging.matter(this).tool;
     }
-    public boolean breakable() { return target() && this != BEDROCK; }
+    public boolean breakable() { return target() && this != BEDROCK && this != HOT_METEOR; }
     /** Players may put this down. */
     public boolean placeable() { return breakable() && !crop() && this != WET_FARMLAND || source(); }
     /** Whether this can stay on top of the given block. Plants, crystals and cacti need something under them. */

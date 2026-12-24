@@ -3,10 +3,14 @@ in vec3 vUv; in vec3 vLight; in vec3 vTint; in vec3 vRel;
 uniform sampler2DArray uTex;
 uniform bool uThreePoint;   // the N64's odd triangular texture smoothing
 uniform vec3 uFogColour;
+uniform bool uUnder;        // in water or the like: everything fades to one colour
+uniform vec3 uSun;          // colour of the open sky's light
+uniform float uFlat;        // how much clouds take the edge off shadows
 uniform vec2 uFog;          // start, end
-uniform float uAlpha, uFlash, uEyeY;
+uniform float uAlpha, uFlash;
 uniform bool uModel;        // shade by the way the face points now, because the part turns
 out vec4 colour;
+#include sky.glsl
 
 vec4 texel(ivec2 p) { return texelFetch(uTex, ivec3(p & 31, int(vUv.z + .5)), 0); }
 vec4 threePoint(vec2 uv) {
@@ -23,13 +27,21 @@ void main() {
     float sky = pow(.82, 15. * (1. - vLight.x));
     float lantern = .62 * pow(max(0., 1. - dist / 11.), 1.6);   // small glow round the player, so caves are playable
     float open = smoothstep(56., 74., vRel.y + uEyeY);   // high up, shade is never as dark as a cave
-    vec3 light = max(vec3(max(sky, .3 * open)), vec3(1., .82, .58) * lantern + vec3(.035, .035, .05));
-    if (vLight.z > 0.) light = max(light, vec3(1., .84, .62) * pow(.82, 15. * (1. - vLight.z)));
+    vec3 light = max(max(sky, .3 * open) * uSun, vec3(1., .82, .58) * lantern + vec3(.035, .035, .05));
+    // Where it is dark, firelight takes the place of the blue of night and makes a warm pool; full daylight stays as it is.
+    if (vLight.z > 0.) {
+        float fire = pow(vLight.z, 1.35) * (1. - smoothstep(.55, .97, dot(light, vec3(.3, .5, .2))));
+        light = light * (1. - .8 * fire) + vec3(1.36, .98, .56) * fire;
+    }
     float shade = vLight.y;
     if (uModel) { vec3 n = normalize(cross(dFdx(vRel), dFdy(vRel))); shade = dot(n * n, vec3(.64, n.y > 0. ? 1. : .5, .8)); }
+    shade = mix(shade, min(1., shade * .55 + .42), uFlat * vLight.x);
     vec3 c = t.rgb * vTint * light * shade;
     c = mix(c, vec3(1), uFlash);
     float fog = clamp((dist - uFog.x) / (uFog.y - uFog.x), 0., 1.);
-    vec3 far = uFogColour * mix(.03, 1., max(open, smoothstep(.0, .55, vLight.x)));   // unlit caves fade to dark, not to daylight
-    colour = vec4(mix(c, far, fog), uAlpha);
+    float outside = max(open, smoothstep(.0, .55, vLight.x));   // unlit caves fade to dark, not to daylight
+    vec3 dir = vRel / dist;
+    if (uRain.a > 0. && !uUnder) c = mix(c, rainColour(dir), outside * wet(dir, dist));
+    if (fog > 0.) c = mix(c, (uUnder ? uFogColour : skyColour(dir)) * mix(.03, 1., outside), fog);
+    colour = vec4(c, uAlpha);
 }

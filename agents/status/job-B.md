@@ -1,3 +1,3 @@
-state: working
-now: Swing sounds are up for review (agent/swing-sounds); the peg drum is next.
-waiting: someone to listen to the sounds
+state: done
+now: Peg drum (22, agent/peg-drum) has the newest main in it, tests pass, ready for a look.
+waiting: animals (17) wait for agent/herds (16); nobody has listened to the sounds yet
