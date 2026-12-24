@@ -11,7 +11,10 @@ public final class GameServer implements AutoCloseable {
     private static final long CHUNK_BUDGET_NANOS = 30_000_000;
     private static final int AUTOSAVE_TICKS = 60 * Rules.TICKS_PER_SECOND, MAX_VIEW = 16, CHAIN_FUSE = 10;
 
+    /** Something cut off, that can be put back with the very pieces it gave. */
+    private record Cut(long cell, Block block, int before, int after) {}
     private static final class Session {
+        final Deque<Cut> cuts = new ArrayDeque<>();
         final Link<ToServer, ToClient> link; final int id; final Set<Long> known = new HashSet<>();
         String name; /** the chest this player looked into last */ Long chest; Map<Integer, Integer> bag = new LinkedHashMap<>(); int view; double x, y, z; float yaw, pitch;
         Session(Link<ToServer, ToClient> link, int id) { this.link = link; this.id = id; }
@@ -125,9 +128,13 @@ public final class GameServer implements AutoCloseable {
                 boolean may = b.shapeable() && inReach(s, c.x(), c.y(), c.z()) && world.shape(c.x(), c.y(), c.z()) == c.before() && c.after() != c.before() && Shapes.legal(c.after()) && (!b.loose() || Placing.lies(c.after()))
                     && c.tool() == Items.of(Items.Material.CHISEL) && (!c.bag() || s.bag.containsKey(c.tool())) && !occupied(c.x(), c.y(), c.z(), c.after());
                 int more = Shapes.volume(c.after()) - Shapes.volume(c.before());
-                if (!may || c.bag() && more > 0 && !pay(s, b, more)) { correct(s, c.x(), c.y(), c.z()); return; }
-                if (c.bag() && more < 0) { Items.gain(s.bag, Items.pieces(b), -more); showBag(s); }
-                set(c.x(), c.y(), c.z(), b, c.after()); adjust(c.x(), c.y(), c.z(), false, null);
+                long cell = Gears.key(c.x(), c.y(), c.z()); Block crumbs = Items.crumbs(b); Cut back = new Cut(cell, b, c.after(), c.before());
+                boolean undone = may && c.bag() && more > 0 && crumbs != b && s.cuts.contains(back) && pay(s, crumbs, more);
+                if (!may || c.bag() && more > 0 && !undone && !pay(s, b, more)) { correct(s, c.x(), c.y(), c.z()); return; }
+                if (c.bag() && more < 0) { Items.gain(s.bag, Items.pieces(crumbs), -more); showBag(s); }
+                List<Cut> kept = new ArrayList<>(s.cuts); if (undone) kept.remove(back);
+                set(c.x(), c.y(), c.z(), b, c.after()); s.cuts.clear(); s.cuts.addAll(kept); // set forgets what was cut here
+                if (c.bag() && more < 0 && crumbs != b) { s.cuts.addFirst(new Cut(cell, b, c.before(), c.after())); if (s.cuts.size() > 32) s.cuts.removeLast(); } adjust(c.x(), c.y(), c.z(), false, null);
             }
             case ToServer.Stow w -> {
                 long key = Gears.key(w.x(), w.y(), w.z()); Chest c = chests.get(key);
@@ -282,7 +289,7 @@ public final class GameServer implements AutoCloseable {
     /** Drops what a dug block leaves: the thing itself, or as many pieces as there was of it. */
     private static int[] loot(Block b, int shape) {
         int item = Items.dugUp(b); if (item == 0) return null;
-        return shape == 0 ? new int[]{item, 1} : new int[]{Items.pieces(Items.block(item).shapeable() ? Items.block(item) : b), Shapes.volume(shape)};
+        return shape == 0 ? new int[]{item, 1} : new int[]{Items.pieces(Items.crumbs(b)), Shapes.volume(shape)};
     }
     private static Drop still(int item, int count, double x, double y, double z) { Drop d = new Drop(0, item, count); d.body.x = x; d.body.y = y; d.body.z = z; return d; }
     private void dug(Block b, int shape, double x, double y, double z) {
@@ -443,6 +450,7 @@ public final class GameServer implements AutoCloseable {
     private void set(int x, int y, int z, Block b, int shape) {
         Block before = world.get(x, y, z);
         if (!world.set(x, y, z, b, shape)) return;
+        for (Session o : sessions) if (!o.cuts.isEmpty()) { long at = Gears.key(x, y, z); o.cuts.removeIf(c -> c.cell == at); }
         if (b == Block.CHEST) chests.putIfAbsent(Gears.key(x, y, z), new Chest());
         if (before == Block.CHEST && b != before) { Chest c = chests.remove(Gears.key(x, y, z)); if (c != null) c.items.forEach((item, n) -> { for (int left = n; left > 0; left -= 64) drop(item, Math.min(64, left), x + .5, y + .4, z + .5); }); }
         if (before.machine() && b != before) { Gears.Part p = gears.get(x, y, z); if (p != null) spill(p); gears.remove(x, y, z); }

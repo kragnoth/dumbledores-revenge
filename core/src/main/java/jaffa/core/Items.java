@@ -43,6 +43,8 @@ public final class Items {
     }
     private static void put(Map<Integer, Integer> bag, int item, int n) { if (n > 0) bag.put(item, n); else bag.remove(item); }
 
+    /** The block whose pieces come off when this one is dug or cut in part: cobblestone for stone. */
+    public static Block crumbs(Block b) { Block c = block(dugUp(b)); return c.shapeable() ? c : b; }
     /** What digging a block up gives; 0 for nothing. */
     public static int dugUp(Block b) {
         if (b.leafy()) return 0;
