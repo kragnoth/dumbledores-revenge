@@ -1,3 +1,3 @@
 state: done
-now: Sleeping until dawn (#40) and the 3x3 hammer (#41) are ready. The red checks on #41 are a refused download and a chance failure of HerdsTest that is in main too; cause and a tried fix are in agents/notes/2026-12-24-jobA-to-jobC-herds-test.md.
-waiting: the word to merge main into #40, once #21 and #25 are in; review of #41
+now: Sleeping (#40, e9095c9) is on top of agent/clouds 4b61cb6, and the hammer (#41, a0a8d8b) on top of that. All tests pass here on both.
+waiting: #21 and #25 in main, then #40, then #41. No new textures or models from me until the user has chosen a style.
