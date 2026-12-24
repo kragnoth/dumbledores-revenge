@@ -19,4 +19,5 @@
 | Day, night and weather | job A | done | shaped blocks (#4) | branch `agent/sky` (#18) |
 | Falling stars | job A | done | the sky (#18) | branch `agent/falling-star` (#23) |
 | Game modes: creative, survival, spectator | job A | done | farming (#24) | branch `agent/modes` (#28) |
-| Firelight at night and in caves | job A | in review | the sky (#18) | branch `agent/fire-light` (#30) |
+| Firelight at night and in caves | job A | done | the sky (#18) | branch `agent/fire-light` (#30) |
+| Sleeping until dawn; 3x3 hammer | job A | working | nothing | branches `agent/sleep`, then `agent/hammer` |
