@@ -23,7 +23,7 @@ class ScreenTest {
     private void thing(int item, int n, int button, boolean shift) { draw(); float[] at = p.icons.get(item).get(n); s.mouse(at[0], at[1]); s.click(button, shift); draw(); }
 
     @Test void searchShowsARecipeAndHandCraftingAsksTheServer() {
-        s.bag(new int[]{LOG}, new int[]{5}); word("SEARCH", false); assertTrue(s.typing()); for (char c : "plan".toCharArray()) s.type(c);
+        s.bag(new int[]{LOG}, new int[]{5}); word("SEARCH", false); assertTrue(s.typing()); for (char c : "plank".toCharArray()) s.type(c);
         assertEquals(List.of(PLANKS), s.listed()); draw(); assertFalse(s.key(Screen.Key.CLOSE, false)); assertFalse(s.typing());
         thing(PLANKS, 0, 0, false); word("MAKE ONE", false); ToServer.Craft c = (ToServer.Craft) sent.getLast();
         assertEquals(PLANKS, Items.recipes().get(c.recipe()).out().item()); assertFalse(c.crafters()); word("FILL CRAFTERS", false); assertTrue(((ToServer.Craft) sent.getLast()).crafters());

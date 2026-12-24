@@ -39,13 +39,14 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 | Right mouse on a motor | change its speed and direction |
 | F2 | fly on / off (Space up, left Shift down, left Ctrl fast) |
 | F3 / F4 | travel to the next landmark / the next kind of land (not in survival) |
+| F5 | see yourself: from behind, from the front, back to your own eyes |
 | F1 | switch look: PS2, N64, 3DS |
-| Esc | stop the game: go on, save, volume, look, leave to the menu, quit |
+| Esc | stop the game: go on, save, volume, look, leave to the menu, quit. YOUR LOOK changes how you look (kept in config/avatar.txt), also on the title page |
 
 Options: `--world NAME --seed N --view 3..16 --style ps2|n64|3ds`. With only `--view` and `--style`, or nothing, the menu comes first.
 For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch | --visit VOLCANO] [--blast SECONDS]`; `--wait SECONDS` lets the world run first, `--page N` picks a hotbar (-1 uses the bag),
 `--screen ITEM` opens the inventory on it, `--say LINE` types something (several lines with `;` between them).
-`--smoke SECONDS` plays by itself, hidden. `--mode survival` starts in that mode; hidden runs are creative without it.
+`--camera behind` or `front` shows the player. `--smoke SECONDS` plays by itself, hidden. `--mode survival` starts in that mode; hidden runs are creative without it.
 
 `--shape 1..9` holds C with that shape in a picture.
 

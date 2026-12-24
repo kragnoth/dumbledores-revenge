@@ -10,7 +10,7 @@ import org.joml.Math;
 final class Models {
     enum Part { SHAFT, HALF_UP, HALF_DOWN, COG, LARGE_COG, WHEEL, CHAIN_CASE, GEARBOX_CASE, MOTOR_CASE, PRESS_CASE, PRESS_HEAD, CRUSHER, CRAFTER_CASE, CRAFTER_GEAR, BELT, FUNNEL_IN, FUNNEL_OUT, ARM, SPRING_BASE, SPRING_COIL, SPRING_PLATE, SPRING_ARROW, PEG_DRUM, CHIME }
 
-    private static final int[][] N = {{0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}, {1, 0, 0}, {-1, 0, 0}};
+    static final int[][] N = {{0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}, {1, 0, 0}, {-1, 0, 0}};
     private static final int STEEL = Textures.layer(Block.SHAFT, 1), GEAR = Textures.layer(Block.COG, 1), WOOD = Textures.layer(Block.WATER_WHEEL, 1), CASE = Textures.layer(Block.GEARBOX, 1), MOTOR = Textures.layer(Block.MOTOR, 1), CRUSHER = Textures.layer(Block.CRUSHING_WHEEL, 1), WINDOW = Textures.layer(Block.CRAFTER, 1);
     private static final int FUNNEL = Textures.layer(Block.FUNNEL_IN, 1); /** the fraction makes it slide, see world.vert */ private static final float RUNNING = Textures.layer(Block.BELT, 0) + .15f;
     private float[] v = new float[1 << 12]; private int n; private Matrix3f base = new Matrix3f();

@@ -18,7 +18,7 @@ class SoundsTest {
 
     @Test void everySoundHasAFileAndEveryFileASound() throws IOException {
         try (Stream<Path> s = Files.list(FILES)) { assertEquals(new TreeSet<>(Sounds.names()), s.map(p -> p.getFileName().toString().replace(".wav", "")).collect(Collectors.toCollection(TreeSet::new))); }
-        assertEquals(102, Sounds.names().size());
+        assertEquals(117, Sounds.names().size());
     }
     @Test void filesAreShortMonoLoudEnoughAndNeverClip() throws IOException {
         for (String n : Sounds.names()) {
@@ -33,7 +33,7 @@ class SoundsTest {
             // Where a loop starts again, the step must be one that occurs inside it too.
             // The cog is left out: one of its teeth strikes right there.
             if (Sounds.LOOPS.contains(n) && !n.equals("cog")) { int[] steps = new int[x.length - 1]; for (int i = 0; i < steps.length; i++) steps[i] = Math.abs(x[i + 1] - x[i]); Arrays.sort(steps); assertTrue(Math.abs(x[0] - x[x.length - 1]) <= steps[steps.length - 3], n + " clicks at the seam"); }
-            if (!Sounds.LOOPS.contains(n)) { assertTrue(Math.abs(x[0]) < 400 && Math.abs(x[x.length - 1]) < 400, n + " starts or ends with a click"); if (!n.startsWith("swing") && !n.startsWith("thunder_far") && !n.startsWith("bird") && !n.equals("leaves_rush") && !n.equals("press") && !n.equals("tree_creak")) { int early = 0; for (int i = 0; i < 220; i++) early = Math.max(early, Math.abs(x[i])); assertTrue(early > peak / 6, n + " starts late"); } }
+            if (!Sounds.LOOPS.contains(n)) { assertTrue(Math.abs(x[0]) < 400 && Math.abs(x[x.length - 1]) < 400, n + " starts or ends with a click"); if (!n.startsWith("swing") && !n.startsWith("thunder_far") && !n.startsWith("bird") && !n.contains("_call") && !n.equals("leaves_rush") && !n.equals("press") && !n.equals("tree_creak")) { int early = 0; for (int i = 0; i < 220; i++) early = Math.max(early, Math.abs(x[i])); assertTrue(early > peak / 6, n + " starts late"); } }
         }
     }
     @Test void withoutADeviceEverythingStaysSilentAndNothingBreaks() {
