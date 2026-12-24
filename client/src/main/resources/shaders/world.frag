@@ -28,8 +28,11 @@ void main() {
     float lantern = .62 * pow(max(0., 1. - dist / 11.), 1.6);   // small glow round the player, so caves are playable
     float open = smoothstep(56., 74., vRel.y + uEyeY);   // high up, shade is never as dark as a cave
     vec3 light = max(max(sky, .3 * open) * uSun, vec3(1., .82, .58) * lantern + vec3(.035, .035, .05));
-    // Fire adds to what the sky gives, so it is plain to see at night and changes nothing in full daylight.
-    if (vLight.z > 0.) light = 1. - (1. - min(light, 1.)) * (1. - vec3(1., .84, .62) * pow(.82, 15. * (1. - vLight.z)));
+    // Where it is dark, firelight takes the place of the blue of night and makes a warm pool; full daylight stays as it is.
+    if (vLight.z > 0.) {
+        float fire = pow(vLight.z, 1.35) * (1. - smoothstep(.55, .97, dot(light, vec3(.3, .5, .2))));
+        light = light * (1. - .8 * fire) + vec3(1.36, .98, .56) * fire;
+    }
     float shade = vLight.y;
     if (uModel) { vec3 n = normalize(cross(dFdx(vRel), dFdy(vRel))); shade = dot(n * n, vec3(.64, n.y > 0. ? 1. : .5, .8)); }
     shade = mix(shade, min(1., shade * .55 + .42), uFlat * vLight.x);

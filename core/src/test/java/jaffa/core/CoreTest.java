@@ -102,4 +102,22 @@ class CoreTest {
             }
         }
     }
+    /** From an empty bag to everything: no recipe may need what only it makes. */
+    @Test void everythingCanBeMadeFromWhatTheLandGives() {
+        Set<Integer> have = new TreeSet<>(); Set<Block> made = EnumSet.of(Block.PLANKS, Block.TNT, Block.GLASS, Block.CHEST, Block.FURNACE, Block.HOT_METEOR);
+        for (Block b : Block.values()) if (b.breakable() && !b.machine() && !b.farmland() && !b.noted() && b.shape != Block.Shape.FITTING && !made.contains(b) && Items.dugUp(b) != 0) have.add(Items.dugUp(b));
+        for (Farming.Plant p : Farming.Plant.values()) have.add(p.item()); have.add(Items.of(Items.Material.WHEAT)); have.add(Items.of(Items.Material.BARLEY)); have.add(Items.of(Items.Material.WHEAT_SEEDS)); have.add(Items.of(Items.Material.BARLEY_SEEDS)); have.add(Items.of(Items.Material.APPLE)); // from leaves
+        assertFalse(have.contains(Items.of(Items.Material.IRON_PLATE))); Set<Items.Method> can = EnumSet.of(Items.Method.CRAFT, Items.Method.DIG);
+        for (boolean more = true; more; ) {
+            more = false; if (have.contains(Items.of(Block.FURNACE))) can.add(Items.Method.SMELT); if (have.contains(Items.of(Block.PRESS))) can.add(Items.Method.PRESS); if (have.contains(Items.of(Block.CRUSHING_WHEEL))) can.add(Items.Method.CRUSH);
+            for (Items.Recipe r : Items.recipes()) if (can.contains(r.method()) && have.containsAll(r.needs().keySet())) more |= have.add(r.out().item());
+        }
+        for (Items.Recipe r : Items.recipes()) assertTrue(have.contains(r.out().item()), "nobody can ever make " + Items.name(r.out().item()));
+        for (Block b : Block.values()) if (b.machine()) assertTrue(have.contains(Items.of(b)), "no way to get " + b);
+        for (Block l : List.of(Block.LOG, Block.REDWOOD_LOG, Block.SILVERWOOD_LOG, Block.GREATWOOD_LOG)) { assertEquals(Items.of(Block.PLANKS), Items.craft(new int[][]{{Items.of(l)}}).item()); assertEquals(Items.of(Items.Material.COAL), Items.smelt(Items.of(l))); }
+    }
+    @Test void noTwoRecipesLookTheSame() {
+        List<Items.Recipe> c = Items.recipes().stream().filter(r -> r.method() == Items.Method.CRAFT).toList();
+        for (int i = 0; i < c.size(); i++) for (int k = 0; k < i; k++) assertFalse(Arrays.deepEquals(c.get(i).grid(), c.get(k).grid()), Items.name(c.get(i).out().item()) + " and " + Items.name(c.get(k).out().item()));
+    }
 }
