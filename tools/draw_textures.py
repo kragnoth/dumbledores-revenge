@@ -195,10 +195,10 @@ def leaves(ramp="leaf"):
 # Leaves by kind of tree, as steps of a ramp; -1 is a gap.
 def leaf_canvas(): return np.full((N, N), -1)
 def put(a, x, y, v): a[round(y) % N, round(x) % N] = v
-def deep(a, seed, share=.2):
+def deep(a, seed, share=.2, fill=0):
     """Fills most gaps with the darkest step, as leaves further in; a few whole gaps stay open."""
     i, dx, dy, gap = cells(12, seed, 1); d = np.hypot(dx, dy); d[(a >= 0)] = 99; d[i % 3 == 2] += 30
-    k = np.sort(d.ravel())[int(N*N*share)]; a[(a < 0) & (d > k)] = 0; return a
+    k = np.sort(d.ravel())[int(N*N*share)]; a[(a < 0) & (d > k)] = fill; return a
 def pine():
     a = leaf_canvas()   # tiers of needles that hang from short twigs
     for k, (x0, y0) in enumerate(((4, 1), (20, 3), (12, 9), (28, 11), (4, 17), (20, 19), (12, 25), (28, 27))):
@@ -206,7 +206,7 @@ def pine():
             top = y0 + abs(q)*.45; ln = 7 - abs(q)*.35 - (q % 4 > 1)*2
             for t in range(round(ln)): put(a, x0 + q, top + t, 3 if q % 4 < 2 and t < 3 else 2 if q % 4 < 2 else 1)
             put(a, x0 + q, top, 4 if q < 0 and q % 4 < 2 else 2)
-    return deep(a, 4, 0.2)
+    return deep(a, 4, fill=1)
 def redwood():
     a = leaf_canvas()   # flat feathers: a rib with leaflets on both sides
     for k, (x0, y0) in enumerate(((2, 2), (18, 0), (10, 11), (26, 10), (2, 20), (18, 18), (10, 28), (26, 27))):
@@ -216,20 +216,20 @@ def redwood():
             for q in range(1, 5 - abs(t)//3):
                 put(a, cx - d*q*.3, cy - q, (3 if q < 3 else 4) if t % 3 else 1); put(a, cx - d*q*.3, cy + q, (2 if q < 3 else 1) if t % 3 else 0)
             put(a, cx, cy, 1)
-    return deep(a, 9, 0.2)
+    return deep(a, 9, fill=1)
 def silver():
     a = leaf_canvas()   # round coins
     yy, xx = np.mgrid[:N, :N]
     for k, (x0, y0, r) in enumerate(((4, 3, 4.2), (13, 1, 3.4), (22, 4, 4.4), (30, 9, 3.4), (9, 10, 4.2), (17, 12, 3.4), (25, 14, 4.2), (2, 16, 3.6), (11, 19, 4.4), (20, 21, 4), (29, 22, 4.2), (5, 25, 3.8), (14, 28, 3.6), (24, 29, 3.6))):
         dx, dy = wrapd(xx-x0), wrapd(yy-y0); d = np.hypot(dx, dy); m = d < r
         a[m] = np.where(d > r-1.1, np.where(dx+dy > 1, 0, 3), np.where(dx < 0, 3, 2))[m]; a[m & (abs(dx - dy*.35) < .6) & (dy > -r*.4)] = 1; a[m & (abs(dx) < .8) & (dy > r - 1.6)] = 0
-    return deep(a, 6, 0.2)
+    return deep(a, 6)
 def great():
     a = leaf_canvas(); yy, xx = np.mgrid[:N, :N]   # few, very large leaves with ribs
     for k, (x0, y0, th) in enumerate(((7, 6, 1.1), (23, 4, 2.0), (15, 15, 1.4), (31, 17, 1.8), (6, 25, 1.9), (22, 27, 1.2))):
         dx, dy = wrapd(xx-x0), wrapd(yy-y0); t = dx*math.cos(th) + dy*math.sin(th); s = -dx*math.sin(th) + dy*math.cos(th); w = 5.2*np.sqrt(np.clip(1 - (t/8.6)**2, 0, 1)); m = (abs(s) < w) & (abs(t) < 8.6)
         v = np.where(s > 0, 3, 2); v[(abs(s) < .6)] = 1; v[((t - abs(s)*.8) % 4 < .9) & (abs(s) >= .6)] = 1; v[(s > 0) & (s > w - 1.3)] = 4; v[(s < 0) & (s < -w + 1.3)] = 0; a[m] = v[m]
-    return deep(a, 3, 0.2)
+    return deep(a, 3)
 def crown(a, ramp): return np.dstack([paint(np.maximum(a, 0), R[ramp]), np.where(a < 0, 0, 255).astype(np.uint8)])
 def planks():
     """Three broad boards; only two have a joint, so it reads as timber and not brickwork."""
