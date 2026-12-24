@@ -30,7 +30,7 @@ void main() {
     float lantern = .62 * pow(max(0., 1. - dist / 11.), 1.6);   // small glow round the player, so caves are playable
     float open = smoothstep(56., 74., vRel.y + uEyeY);   // high up, shade is never as dark as a cave
     float shade = vLight.y;
-    if (uModel) { vec3 n = normalize(cross(dFdx(vRel), dFdy(vRel))); shade = dot(n * n, mix(uMinus, uPlus, step(0., n))); }
+    if (uModel) { vec3 n = normalize(cross(dFdx(vRel), dFdy(vRel))); shade *= dot(n * n, mix(uMinus, uPlus, step(0., n))); }
     shade = mix(shade, min(1., shade * .55 + .42), uFlat * vLight.x);
     vec3 air = uSun * mix(vec3(1), mix(vec3(.80, .92, 1.20), vec3(1.04, 1., .94), smoothstep(.42, .98, shade)), uCool);
     vec3 light = max(max(sky, .3 * open) * air, vec3(1., .82, .58) * lantern + vec3(.035, .035, .05));

@@ -171,9 +171,15 @@ final class Mesher {
         }
     }
 
+    private static final float[] CROWN = {1.2f, 1, .85f, .74f};
+    /** Leaves get darker the more of them are above, so a crown looks round. */
+    private void crown(int f, int x, int y, int z) {
+        int n = 0; while (n < 3 && at(x, y + n + 1, z).leafy()) n++;
+        for (int c = 0; c < 4; c++) shade[c] *= f == 1 ? .85f : CROWN[n] * (f == 0 || c > 1 ? 1 : .88f);
+    }
     private void face(Block b, int f, int x, int y, int z, int layer, float tint) {
         int nx = N[f][0], ny = N[f][1], nz = N[f][2], ux = 0, uy = ny == 0 ? 1 : 0, uz = -ny, rx = uy * nz - uz * ny, ry = uz * nx - ux * nz, rz = ux * ny - uy * nx;
-        corners(b, f, x + nx, y + ny, z + nz); if (b.light == 0) tint = look(tint, f);
+        corners(b, f, x + nx, y + ny, z + nz); if (b.light == 0) tint = look(tint, f); if (b.leafy()) crown(f, x, y, z);
         // Split the square along its brighter diagonal, or corners shade unevenly.
         int start = shade[0] + shade[2] < shade[1] + shade[3] ? 1 : 0;
         boolean w = b.fluid() == Block.WATER;
