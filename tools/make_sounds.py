@@ -130,6 +130,10 @@ def lava(rng):
     for _ in range(15): f = rng.uniform(62, 130); put(x, chirp(.17, f, f * rng.uniform(1.5, 2.3), .05), rng.random() * 4, rng.uniform(.4, 1), True); put(x, noise(rng, .05, 500, 2600) * fade(.05, .01), rng.random() * 4, .14, True)
     return x, .11
 
+def spring(rng, i):
+    """A clack, then a tight coil that wobbles as it settles; stronger springs start higher and swing longer."""
+    n = .55 + .15 * i; t = clock(n); f = (150 + 45 * i) * (1 + .5 * np.exp(-t / .05) + .16 * np.exp(-t / (.16 + .05 * i)) * np.sin(2 * np.pi * (13 + i) * t)); p = 2 * np.pi * np.cumsum(f) / RATE
+    x = (np.sin(p) + .5 * np.sin(2.76 * p) * np.exp(-t / .12) + .3 * np.sin(5.4 * p) * np.exp(-t / .06)) * fade(n, .12 + .04 * i, .002) * (.7 + .3 * np.cos(2 * np.pi * (13 + i) * t)); put(x, blow(rng, "metal", .1, .8), 0, .35); return x, .16 + .015 * i
 # Five notes that fit together in any order: C D E G A.
 NOTES = (523.25, 587.33, 659.26, 783.99, 880.0)
 def chime_wood(rng, f): return ring(rng, .5, [f / 2, f * 2, f * 5.02], .11) + .25 * noise(rng, .5, 700, 3000) * fade(.5, .006), .16
@@ -145,6 +149,7 @@ def build():
     made = {f.__name__: f for f in ALONE}
     for m in MATERIAL:
         for kind, f in (("dig", dig), ("break", broken), ("place", place), ("step1", step), ("step2", step), ("step3", step)): made[f"{m}_{kind}"] = lambda rng, m=m, f=f: f(m, rng)
+    for i in range(4): made[f"spring_{i + 1}"] = lambda rng, i=i: spring(rng, i)
     for f in (chime_wood, chime_stone, chime_metal, chime_glass, chime_slime):
         for i, pitch in enumerate(NOTES): made[f"{f.__name__}_{i + 1}"] = lambda rng, f=f, pitch=pitch: f(rng, pitch)
     return {name: finish(*f(np.random.default_rng(zlib.crc32(name.encode()))), name in LOOPS) for name, f in sorted(made.items())}

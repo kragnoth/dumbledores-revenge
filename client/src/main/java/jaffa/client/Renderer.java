@@ -29,6 +29,8 @@ final class Renderer implements Ui {
     /** Outlines to draw this frame, in cells. */
     record Mark(int x, int y, int z, int shape, int argb) {}
     final List<Mark> marks = new ArrayList<>();
+    /** Small floating dots to draw this frame: x, y, z, size. */
+    final List<double[]> dots = new ArrayList<>();
     private final Drawable[] tongues = new Drawable[Tune.NOTES];
     private final List<Drawable> materials = new ArrayList<>();
     private double clock;
@@ -178,6 +180,8 @@ final class Renderer implements Ui {
             worldShader.set("uFlash", 0).set("uScale", .985f).set("uOffset", (float) (f.px + (f.x - f.px) * k - ex), (float) (f.py + (f.y - f.py) * k + .5 - ey), (float) (f.pz + (f.z - f.pz) * k - ez)); block(f.block, f.shape).draw();
         }
         worldShader.set("uFlash", 0); felled(cw, ex, ey, ez, dt);
+        for (double[] d : dots) { worldShader.set("uFlash", .8f).set("uScale", (float) d[3]).set("uOffset", (float) (d[0] - ex), (float) (d[1] - ey), (float) (d[2] - ez)); cubes.get(Block.SAND).draw(); }
+        worldShader.set("uFlash", 0); dots.clear();
         for (Iterator<Bit> it = bits.iterator(); it.hasNext(); ) {
             Bit b = it.next();
             if ((b.life -= dt) <= 0) { it.remove(); continue; }
@@ -310,6 +314,17 @@ final class Renderer implements Ui {
                         worldShader.set("uTurn", new Matrix3f().rotateY(q.axis == 0 ? 0 : -Math.PI_OVER_2_f)).set("uSlide", (float) (run - java.lang.Math.floor(run))); models.get(Models.Part.BELT).draw();
                     }
                     case FUNNEL_IN, FUNNEL_OUT -> { worldShader.set("uTurn", Models.onto(Math.max(0, Funnels.faces(cw.world, x, y, z, q.kind)))); models.get(q.kind == Block.FUNNEL_IN ? Models.Part.FUNNEL_IN : Models.Part.FUNNEL_OUT).draw(); }
+                    case SPRING_PAD -> {
+                        int f = Springs.facing(q.item); boolean down = f == Springs.DOWN;
+                        if (q.work > 0 && (q.work += (float) dt) >= 1.2) q.work = 0;
+                        // Shoots out, then settles: seconds since the throw are in work.
+                        double out = q.work > 0 ? .5 * java.lang.Math.exp(-4 * q.work) * java.lang.Math.cos(20 * q.work) : 0, rest = down ? .94 : .44, high = java.lang.Math.max(.2, rest + out);
+                        Matrix3f turn = down ? new Matrix3f().rotateX((float) java.lang.Math.PI) : new Matrix3f().rotateY((float) switch (f) { case Springs.NORTH -> java.lang.Math.PI / 2; case Springs.WEST -> java.lang.Math.PI; case Springs.SOUTH -> -java.lang.Math.PI / 2; default -> 0; });
+                        double foot = down ? y + 1 : y, way = down ? -1 : 1; worldShader.set("uTurn", turn);
+                        worldShader.set("uOffset", (float) (x + .5 - ex), (float) (foot + way * .045 - ey), (float) (z + .5 - ez)); models.get(Models.Part.SPRING_BASE).draw();
+                        for (int c = 0; c < 3; c++) { worldShader.set("uTurn", new Matrix3f(turn).rotateY(c * .55f)).set("uOffset", (float) (x + .5 - ex), (float) (foot + way * (.09 + (high - .15) * (c + .5) / 3) - ey), (float) (z + .5 - ez)); models.get(Models.Part.SPRING_COIL).draw(); }
+                        boolean side = f > Springs.DOWN; worldShader.set("uTurn", side ? new Matrix3f(turn).rotateZ(-.09f) : turn).set("uOffset", (float) (x + .5 - ex), (float) (foot + way * high - ey), (float) (z + .5 - ez)); models.get(side ? Models.Part.SPRING_ARROW : Models.Part.SPRING_PLATE).draw();
+                    }
                     case PEG_DRUM -> {
                         Tune t = cw.music.tunes.get(Gears.key(x, y, z)); int turn = t == null ? 0 : t.turn * 90; part(Models.Part.PEG_DRUM, q.axis, q.speed, turn);
                         if (t != null && !t.empty()) { if (tunes.size() > 200) { tunes.values().forEach(Drawable::free); tunes.clear(); } tunes.computeIfAbsent(Arrays.toString(t.pegs), k -> upload(Models.pegs(t))).draw(); }

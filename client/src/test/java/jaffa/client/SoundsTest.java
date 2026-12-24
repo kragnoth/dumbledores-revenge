@@ -18,7 +18,7 @@ class SoundsTest {
 
     @Test void everySoundHasAFileAndEveryFileASound() throws IOException {
         try (Stream<Path> s = Files.list(FILES)) { assertEquals(new TreeSet<>(Sounds.names()), s.map(p -> p.getFileName().toString().replace(".wav", "")).collect(Collectors.toCollection(TreeSet::new))); }
-        assertEquals(85, Sounds.names().size());
+        assertEquals(89, Sounds.names().size());
     }
     @Test void filesAreShortMonoLoudEnoughAndNeverClip() throws IOException {
         for (String n : Sounds.names()) {
