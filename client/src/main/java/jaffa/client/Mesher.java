@@ -359,8 +359,10 @@ final class Mesher {
     private void cross(Block b, int x, int y, int z) {
         // Plants stand a little off centre, so meadows do not look like a grid.
         int h = (x * 73 ^ z * 151) * 2654435 >>> 7; float ox = b.light > 0 ? 0 : (h & 7) / 28f - .125f, oz = b.light > 0 ? 0 : (h >> 3 & 7) / 28f - .125f, a = .1f, e = .9f;
-        card(b, x, y, z, a + ox, y, a + oz, e + ox, y, e + oz, e + ox, y + 1, e + oz, a + ox, y + 1, a + oz);
-        card(b, x, y, z, a + ox, y, e + oz, e + ox, y, a + oz, e + ox, y + 1, a + oz, a + ox, y + 1, e + oz);
+        // On a slope they stand as deep as the ground is in the middle.
+        int g = shapeAt(x, y - 1, z); float f = Shapes.ground(g) ? y - 1 + (float) Shapes.height(g, .5, .5) : y;
+        card(b, x, y, z, a + ox, f, a + oz, e + ox, f, e + oz, e + ox, f + 1, e + oz, a + ox, f + 1, a + oz);
+        card(b, x, y, z, a + ox, f, e + oz, e + ox, f, a + oz, e + ox, f + 1, a + oz, a + ox, f + 1, e + oz);
     }
     /** Lies against the walls beside it, or hangs in line with the walls beside the vines above. */
     private void vine(Block b, int x, int y, int z) {

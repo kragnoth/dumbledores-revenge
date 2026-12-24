@@ -11,7 +11,7 @@ import java.util.*;
  */
 public final class Shapes {
     public static final int SLOPE = 0x1000, POST = 0x2000, CEILING = 0x100, UPRIGHT = 0x200, PILLAR = 3 << 9, FENCE = 4 << 9, FENCE_FIXED = 5 << 9;
-    /** Grown by the world, not built. Together with POST it is living wood, whose arms say what it holds on to. */
+    /** Made by the world, not built. Together with POST it is living wood, whose arms say what it holds on to; with SLOPE it is sloping ground, worth a whole block. */
     public static final int NATURAL = 0x4000;
     /** A whole block that a player put down, for leaves: these never wither. */
     public static final int PLACED = 0x3001;
@@ -49,6 +49,8 @@ public final class Shapes {
     public static int corner(int s, int i) { return s >> 2 * i & 3; }
     public static int base(int s) { return s & 0x300; }
     public static boolean grown(int s) { return (s & (NATURAL | KIND)) == (NATURAL | POST); }
+    /** Land that slopes by itself. */
+    public static boolean ground(int s) { return (s & (NATURAL | KIND)) == (NATURAL | SLOPE); }
     /** A branch hidden in a cube of leaves. */
     public static boolean leafy(int s) { return grown(s) && (s & STYLE) != 0; }
     /** Fills its cell just like a plain block. */
@@ -199,7 +201,7 @@ public final class Shapes {
     /** What people call it; empty for a whole block. */
     public static String name(int s) {
         if (whole(s)) return "";
-        if (grown(s)) return "branch";
+        if (grown(s)) return "branch"; if (ground(s)) return "";
         if (slope(s)) return base(s) == UPRIGHT ? "wedge" : switch (volume(s)) { case 2, 6 -> "gentle slope"; case 4 -> "slope"; default -> "sloped corner"; };
         if (post(s)) return fence(s) ? "fence" : "post";
         int m = s & 255; if (m == 0x0F || m == 0xF0) return "slab"; if (m == 0x55 || m == 0xAA || m == 0x33 || m == 0xCC) return "upright slab";

@@ -121,7 +121,7 @@ public final class GameServer implements AutoCloseable {
                 int cost = adds ? Shapes.volume(shape) - Shapes.volume(was) : Shapes.volume(shape);
                 boolean fits = block.placeable() && (shape == 0 || block.shapeable() && Shapes.legal(shape) && (!block.loose() || Placing.lies(shape))) && inReach(s, p.x(), p.y(), p.z()) && (adds || there.replaceable() && world.stands(block, p.x(), p.y(), p.z())) && !(block.solid() && occupied(p.x(), p.y(), p.z(), shape));
                 if (fits && (!p.bag() || pay(s, block, cost))) {
-                    set(p.x(), p.y(), p.z(), block, block.leafy() ? Shapes.PLACED : shape); if (p.bag() && !adds) lay(s, p.x(), p.y(), p.z(), block); adjust(p.x(), p.y(), p.z(), true, p.bag() ? s : null);
+                    set(p.x(), p.y(), p.z(), block, block.leafy() ? Shapes.PLACED : shape); if (p.bag() && !adds) lay(s, p.x(), p.y(), p.z(), block); if (block.machine() || block.solid() && Shapes.cover(shape, 0) == 15) level(p.x(), p.y() - 1, p.z()); adjust(p.x(), p.y(), p.z(), true, p.bag() ? s : null);
                     if (block.machine() && !install(p, block) && p.bag()) drop(p.block(), 1, p.x() + .5, p.y() + .35, p.z() + .5);
                 } else correct(s, p.x(), p.y(), p.z());
             }
@@ -136,7 +136,7 @@ public final class GameServer implements AutoCloseable {
                 if (c.bag() && more < 0) { Items.gain(s.bag, Items.pieces(crumbs), -more); showBag(s); }
                 List<Cut> kept = new ArrayList<>(s.cuts); if (undone) kept.remove(back);
                 set(c.x(), c.y(), c.z(), b, c.after()); s.cuts.clear(); s.cuts.addAll(kept); // set forgets what was cut here
-                if (c.bag() && more < 0 && crumbs != b) { s.cuts.addFirst(new Cut(cell, b, c.before(), c.after(), ticks)); if (s.cuts.size() > Rules.TAKE_BACK_COUNT) s.cuts.removeLast(); } adjust(c.x(), c.y(), c.z(), false, null);
+                if (c.bag() && more < 0 && crumbs != b) { s.cuts.addFirst(new Cut(cell, b, Shapes.ground(c.before()) ? c.before() & ~Shapes.NATURAL : c.before(), c.after(), ticks)); if (s.cuts.size() > Rules.TAKE_BACK_COUNT) s.cuts.removeLast(); } adjust(c.x(), c.y(), c.z(), false, null);
             }
             case ToServer.Stow w -> {
                 long key = Gears.key(w.x(), w.y(), w.z()); Chest c = chests.get(key);
@@ -354,7 +354,7 @@ public final class GameServer implements AutoCloseable {
     /** Drops what a dug block leaves: the thing itself, or as many pieces as there was of it. */
     private static int[] loot(Block b, int shape) {
         int item = Items.dugUp(b); if (item == 0) return null;
-        return Shapes.whole(shape) ? new int[]{item, 1} : new int[]{Items.pieces(Items.crumbs(b)), Shapes.volume(shape)};
+        return Shapes.whole(shape) || Shapes.ground(shape) ? new int[]{item, 1} : new int[]{Items.pieces(Items.crumbs(b)), Shapes.volume(shape)};
     }
     private static Drop still(int item, int count, double x, double y, double z) { Drop d = new Drop(0, item, count); d.body.x = x; d.body.y = y; d.body.z = z; return d; }
     private void dug(Block b, int shape, double x, double y, double z) {
@@ -565,10 +565,12 @@ public final class GameServer implements AutoCloseable {
             if (!b.onGround) { broadcast(b, falling(f)); continue; }
             falls.remove(f); int y = (int) Math.round(b.y); broadcast(b, new ToClient.Landed(f.id, speed));
             Block there = world.get(x, y, z);
-            if (Math.abs(b.y - y) < .02 && there.replaceable() && world.carries(x, y - 1, z)) { if (there.target()) dug(there, 0, b.x, b.y + .3, b.z); set(x, y, z, f.block, f.shape); }
+            if (Math.abs(b.y - y) < .02 && there.replaceable() && world.carries(x, y - 1, z)) { if (there.target()) dug(there, 0, b.x, b.y + .3, b.z); set(x, y, z, f.block, f.shape); level(x, y - 1, z); }
             else dug(f.block, f.shape, b.x, b.y + .3, b.z); // on something it cannot lie on
         }
     }
+    /** Sloping ground under something heavy fills up, so that nothing hangs over it. */
+    private void level(int x, int y, int z) { if (Shapes.ground(world.shape(x, y, z))) set(x, y, z, world.get(x, y, z), 0); }
     private static ToClient falling(Fall f) { return new ToClient.Falling(f.id, f.block.id(), f.shape, f.body.x, f.body.y, f.body.z); }
 
     private void light(int x, int y, int z, int fuse) { set(x, y, z, Block.AIR); LitTnt t = new LitTnt(nextId(), x, y, z, fuse); lit.add(t); }

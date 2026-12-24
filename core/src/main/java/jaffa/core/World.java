@@ -33,7 +33,7 @@ public final class World {
     /** Whether a loose block on top of this cell would stay. */
     public boolean carries(int x, int y, int z) { int s = shape(x, y, z); return get(x, y, z).solid() && (s == 0 || Shapes.cover(s, 1) != 0); }
     /** Whether the block could be in that cell, going by what is below it. */
-    public boolean stands(Block b, int x, int y, int z) { int s = shape(x, y - 1, z); return b.standsOn(get(x, y - 1, z)) && (s == 0 || b.solid() || b.shape != Block.Shape.CROSS || Shapes.cover(s, 1) == 15); }
+    public boolean stands(Block b, int x, int y, int z) { int s = shape(x, y - 1, z); return b.standsOn(get(x, y - 1, z)) && (s == 0 || b.solid() || b.shape != Block.Shape.CROSS || Shapes.ground(s) || Shapes.cover(s, 1) == 15); }
 
     /** First block that can be pointed at along a ray, or null. The normal points out of the face that was hit. */
     public Hit raycast(double ox, double oy, double oz, double dx, double dy, double dz, double reach) {

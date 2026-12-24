@@ -281,7 +281,7 @@ public final class Main {
         // What was just cut off goes back with the crumbs it gave.
         int[] u = undo.peek(); boolean back = u != null && u[0] == x && u[1] == y && u[2] == z && u[4] == after && u[5] == before && recent(u) && affords(Items.crumbs(b), more);
         if (more > 0 && !back && !affords(b, more)) { if (say) console.add("Not enough " + Ui.nice(b.name()) + "."); return false; }
-        send(x, y, z, b, before, after, held()); undo.push(new int[]{x, y, z, b.ordinal(), before, after, (int) glfwGetTime()}); if (undo.size() > Rules.TAKE_BACK_COUNT) undo.removeLast();
+        send(x, y, z, b, before, after, held()); undo.push(new int[]{x, y, z, b.ordinal(), Shapes.ground(before) ? before & ~Shapes.NATURAL : before, after, (int) glfwGetTime()}); if (undo.size() > Rules.TAKE_BACK_COUNT) undo.removeLast();
         return true;
     }
     private void send(int x, int y, int z, Block b, int before, int after, int tool) {
