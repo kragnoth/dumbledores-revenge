@@ -57,6 +57,10 @@ class MesherTest {
         assertEquals(Textures.GRASS_FRINGE, Textures.field(Textures.GRASS_FRINGE, 2, 17, 51, 17));
         for (int shape : new int[]{0, 0x0F}) for (int x = 8; x < 10; x++) { Chunk c = new Chunk(0, 0); c.set(x, 50, 8, Block.STONE, shape); float[] v = build(c); Set<Integer> seen = new TreeSet<>(); for (int i = 0; i < v.length; i += Mesher.FLOATS) seen.add((int) v[i + 5] - first); assertEquals(x == 8 ? Set.of(0) : Set.of(0, 1), seen); }
     }
+    @Test void smallerPicturesKeepTheirMean() {
+        int[] px = new int[1024]; for (int i = 0; i < px.length; i++) px[i] = (i / 32 + i) % 2 == 0 ? 0xFF204060 : 0xFF604020; int[][] all = Textures.smaller(px);
+        assertEquals(5, all.length); for (int l = 1; l < 5; l++) { assertEquals(1024 >> 2 * l, all[l].length); for (int c : all[l]) assertEquals(0xFF404040, c); }
+    }
     /** Greatest daylight on the floor of the room. */
     private static float light(float[] v) { float most = 0; int seen = 0; for (int i = 0; i < v.length; i += Mesher.FLOATS) if (v[i] > 5 && v[i] < 10 && v[i + 2] > 5 && v[i + 2] < 10 && v[i + 1] == 50) { seen++; most = Math.max(most, v[i + 6]); } assertTrue(seen > 50); return most; }
     @Test void aRoomOfSlabsAndSlopesIsDark() {

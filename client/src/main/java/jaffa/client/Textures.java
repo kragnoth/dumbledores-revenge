@@ -56,23 +56,46 @@ final class Textures {
         glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_LINEAR);
         glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, 4);
+        for (Moving m : MOVING) { m.shown = 0; for (int i = 0; i < 4; i++) m.steps[i] = smaller(pixels(m.name + (i == 0 ? "" : "_f" + i))); }
         return id;
     }
 
-    private static int[] read(int layer) {
-        String name = NAMES.get(layer);
+    /** Pictures whose colours take turns. They change in place, so they need no layers of their own and cost the shader nothing. */
+    private static final class Moving {
+        final String name; final double pace; int shown; final int[][][] steps = new int[4][][];
+        /** @param pace seconds for one step */ Moving(String name, double pace) { this.name = name; this.pace = pace; }
+    }
+    private static final List<Moving> MOVING = List.of(new Moving("water", .45), new Moving("lava", .5), new Moving("hot_meteor", .35), new Moving("rune", .5), new Moving("furnace_front_lit", .15));
+    /** Once a frame, with the textures bound. */
+    static void animate(double clock) {
+        for (Moving m : MOVING) {
+            int step = (int) (clock / m.pace) & 3; if (step == m.shown) continue; m.shown = step;
+            for (int l = 0; l < 5; l++) glTexSubImage3D(GL_TEXTURE_2D_ARRAY, l, 0, 0, layer(m.name), SIZE >> l, SIZE >> l, 1, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, m.steps[step][l]);
+        }
+    }
+    /** A solid picture and its four halvings, each dot the mean of four. */
+    static int[][] smaller(int[] px) {
+        int[][] all = new int[5][]; all[0] = px;
+        for (int l = 1, n = SIZE / 2; l < 5; l++, n /= 2) { all[l] = new int[n * n]; for (int i = 0; i < n * n; i++) for (int s = 0; s < 32; s += 8) { int at = i / n * 4 * n + i % n * 2, sum = 2; for (int k : new int[]{at, at + 1, at + 2 * n, at + 2 * n + 1}) sum += all[l - 1][k] >>> s & 255; all[l][i] |= sum / 4 << s; } }
+        return all;
+    }
+
+    private static int[] pixels(String name) {
         try (InputStream in = Textures.class.getResourceAsStream("/textures/" + name + ".png")) {
             if (in == null) throw new FileNotFoundException("texture " + name);
             BufferedImage img = ImageIO.read(in);
             if (img.getWidth() != SIZE || img.getHeight() != SIZE) throw new IOException(name + " is not 32x32");
-            int[] px = img.getRGB(0, 0, SIZE, SIZE, null, 0, SIZE);
-            // Holes take the average colour, so distant leaves do not blend towards black.
-            long r = 0, g = 0, b = 0, n = 0;
-            for (int p : px) if (p >>> 24 != 0) { r += p >> 16 & 255; g += p >> 8 & 255; b += p & 255; n++; }
-            { boolean[] f = new boolean[px.length]; for (int i = 0; i < f.length; i++) f[i] = px[i] >>> 24 > 127; FILLED.put(layer, f); }
-            AVERAGE[layer] = (int) (r / n << 16 | g / n << 8 | b / n);
-            for (int i = 0; i < px.length; i++) if (px[i] >>> 24 == 0) px[i] = (int) (r / n << 16 | g / n << 8 | b / n);
-            return px;
+            return img.getRGB(0, 0, SIZE, SIZE, null, 0, SIZE);
         } catch (IOException e) { throw new UncheckedIOException(e); }
+    }
+    private static int[] read(int layer) {
+        int[] px = pixels(NAMES.get(layer));
+        // Holes take the average colour, so distant leaves do not blend towards black.
+        long r = 0, g = 0, b = 0, n = 0;
+        for (int p : px) if (p >>> 24 != 0) { r += p >> 16 & 255; g += p >> 8 & 255; b += p & 255; n++; }
+        { boolean[] f = new boolean[px.length]; for (int i = 0; i < f.length; i++) f[i] = px[i] >>> 24 > 127; FILLED.put(layer, f); }
+        AVERAGE[layer] = (int) (r / n << 16 | g / n << 8 | b / n);
+        for (int i = 0; i < px.length; i++) if (px[i] >>> 24 == 0) px[i] = (int) (r / n << 16 | g / n << 8 | b / n);
+        return px;
     }
 }
