@@ -113,12 +113,12 @@ final class Menu {
             }
             case SAVING -> { Theme.frame(ui, x + 45, h / 2 - 10, 100, 21); ui.middle("Saving...", x + 45, 100, (float) Math.floor(h / 2) - 3, Theme.GOLD); }
             case FAILED -> {
-                float big = Math.min(320, w - 8); x = (float) Math.floor((w - big) / 2); List<String> why = wrap(note, big - 16); float down = why.size() * Ui.LINE; y = top + 16; Theme.frame(ui, x, y, big, down + 52 + (end != null ? 3 : 2) * STEP); ui.text("The world could not be saved", x + 8, y + 9, Theme.BAD);
+                float big = Math.min(320, w - 8); x = (float) Math.floor((w - big) / 2); List<String> why = Ui.wrap(note, big - 16); float down = why.size() * Ui.LINE; y = top + 16; Theme.frame(ui, x, y, big, down + 52 + (end != null ? 3 : 2) * STEP); ui.text("The world could not be saved", x + 8, y + 9, Theme.BAD);
                 lines(ui, note, x + 8, y + 23, big - 16, Theme.TEXT); lines(ui, "Nothing is lost while the game stays open.", x + 8, y + 27 + down, big - 16, Theme.QUIET); y += down + 44; x += 8; big -= 16;
                 main("Try again", x, y, big, () -> save(end)); button("Back to the game", x, y + STEP, big, () -> act.accept(new Act.Resume())); if (end != null) grave("Leave without saving", x, y + 2 * STEP, big, () -> act.accept(new Act.Abandon(end)));
             }
         }
-        if (!note.isEmpty() && page != Page.FAILED) { List<String> l = wrap(note, w - 20); y = h - 5 - l.size() * Ui.LINE; for (int i = 0; i < l.size(); i++) { Theme.strip(ui, 4, y + i * Ui.LINE - 1, Ui.width(l.get(i)) + 8, Ui.LINE); ui.text(l.get(i), 8, y + i * Ui.LINE, Theme.GOLD); } }
+        if (!note.isEmpty() && page != Page.FAILED) { List<String> l = Ui.wrap(note, w - 20); y = h - 5 - l.size() * Ui.LINE; for (int i = 0; i < l.size(); i++) { Theme.strip(ui, 4, y + i * Ui.LINE - 1, Ui.width(l.get(i)) + 8, Ui.LINE); ui.text(l.get(i), 8, y + i * Ui.LINE, Theme.GOLD); } }
         parts.mark(); ui.layer();
     }
     /** The name of the game, laid out of its own blocks. */
@@ -136,14 +136,5 @@ final class Menu {
         button("-", x, y, 20, () -> act.accept(new Act.Volume(Math.max(0, v - 1) / 10.0))); button("+", x + w - 20, y, 20, () -> act.accept(new Act.Volume(Math.min(10, v + 1) / 10.0)));
         button("Look: " + look.get(), x, y + STEP, half, () -> act.accept(new Act.Look())); button("Letters: " + (small.getAsBoolean() ? "small" : "large"), x + half + 2, y + STEP, half, () -> act.accept(new Act.Letters(!small.getAsBoolean())));
     }
-    private static void lines(Ui ui, String text, float x, float y, float w, int argb) { for (String s : wrap(text, w)) { ui.text(s, x, y, argb); y += Ui.LINE; } }
-    /** Breaks a text between words, or inside one that is too long for a line. */
-    static List<String> wrap(String text, float w) {
-        List<String> out = new ArrayList<>(); String line = "";
-        for (String word : text.split(" ")) {
-            if (!line.isEmpty() && Ui.width(line + " " + word) > w) { out.add(line); line = ""; }
-            line = line.isEmpty() ? word : line + " " + word; while (Ui.width(line) > w) { String cut = Font.cut(line, w); out.add(cut); line = line.substring(cut.length()); }
-        }
-        out.add(line); return out;
-    }
+    private static void lines(Ui ui, String text, float x, float y, float w, int argb) { for (String s : Ui.wrap(text, w)) { ui.text(s, x, y, argb); y += Ui.LINE; } }
 }

@@ -35,4 +35,13 @@ interface Ui {
     default void right(String s, float x, float y, int argb) { text(s, x - width(s), y, argb); }
     /** A frame round this space; it needs one pixel more on each side. */
     default void panel(float x, float y, float w, float h) { Theme.frame(this, x - 1, y - 1, w + 2, h + 2); }
+    /** Breaks a text between words, or inside one that is too long for a line. */
+    static java.util.List<String> wrap(String text, float w) {
+        java.util.List<String> out = new java.util.ArrayList<>(); String line = "";
+        for (String word : text.split(" ")) {
+            if (!line.isEmpty() && Ui.width(line + " " + word) > w) { out.add(line); line = ""; }
+            line = line.isEmpty() ? word : line + " " + word; while (Ui.width(line) > w) { String cut = Font.cut(line, w); out.add(cut); line = line.substring(cut.length()); }
+        }
+        out.add(line); return out;
+    }
 }
