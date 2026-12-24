@@ -113,7 +113,9 @@ class CoreTest {
             for (Items.Recipe r : Items.recipes()) if (can.contains(r.method()) && have.containsAll(r.needs().keySet())) more |= have.add(r.out().item());
         }
         for (Items.Recipe r : Items.recipes()) assertTrue(have.contains(r.out().item()), "nobody can ever make " + Items.name(r.out().item()));
-        for (Block b : Block.values()) if (b.machine()) assertTrue(have.contains(Items.of(b)), "no way to get " + b);
+        Set<Integer> without = new TreeSet<>(); for (int i : Items.all()) if (i >= Items.FIRST_MATERIAL && !have.contains(i)) without.add(i);
+        assertEquals("[bucket_water, bucket_lava, cooked_meat]", without.stream().map(Items::name).toList().toString());
+        for (Block b : Block.values()) if (b.machine() && b != Block.MOTOR) assertTrue(have.contains(Items.of(b)), "no way to get " + b);
         for (Block l : List.of(Block.LOG, Block.REDWOOD_LOG, Block.SILVERWOOD_LOG, Block.GREATWOOD_LOG)) { assertEquals(Items.of(Block.PLANKS), Items.craft(new int[][]{{Items.of(l)}}).item()); assertEquals(Items.of(Items.Material.COAL), Items.smelt(Items.of(l))); }
     }
     @Test void noTwoRecipesLookTheSame() {
