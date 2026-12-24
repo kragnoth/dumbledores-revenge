@@ -22,7 +22,7 @@ R = {k: [rgb(c) for c in v.split()] for k, v in {
  "slime_grass": "#1B4D2F #2D824F #3AA85B #4AC16D #69CB86", "slime_dirt": "#013E3E #015B5B #017777 #0B8F8F #2BABAB", "slime_leaf": "#0A4C55 #12808A #18A9B0 #33C4C6 #6ADADA",
  "slime": "#1C6B6B #2A9A94 #3FC0B4 #6AD8CB #A5EEE4", "roof": "#2A1812 #45271B #633A27 #7F4D34 #9C6646", "screen": "#8C8069 #B5A98E #D8CDB2 #E8DFC9 #F6F0E0",
  "gear": "#33241A #55402C #7A5C3D #9A7850 #B8956A", "wheel": "#2A1C14 #45301F #63462C #7E5C3A #9A744B", "steel": "#2E3134 #54595C #7D8385 #A3A9A8 #C9CDC9", "brass": "#4A3010 #7C5418 #B0812A #D6AB48 #F0D58A",
- "copper": "#5A2410 #9A4420 #CC6A34 #EA9258 #FFC494", "tin": "#4E565E #87929A #B4BEC4 #D6DEE2 #F6FAFB", "bronze": "#34130A #7E3614 #B85C1E #E8963A #FFE092", "diamond": "#125A66 #2C98A6 #5CCBD4 #9BE8EA #E6FFFF",
+ "copper": "#4A1608 #9A3A1C #D2623A #F08E62 #FFC9A2", "tin": "#4A4F4C #8C948C #C3CABC #E6EBDA #FFFFF4", "bronze": "#34130A #7E3614 #B85C1E #E8963A #FFE092", "diamond": "#125A66 #2C98A6 #5CCBD4 #9BE8EA #E6FFFF",
  "flame": "#A8300B #E8641A #F9A02C #FFD65A #FFF6C4", "bedding": "#4A0C10 #7E161B #B3262A #D2413F #EC7468", "sheet": "#7C7768 #B9B3A2 #DDD8C8 #F0ECE0 #FFFFFF", "shorn": "#8A6A5C #B89383 #D6B4A2 #E6CBBB #F4E2D6", "meat": "#3F190D #6E301A #9A4C2A #BF6C40 #E0996A", "apple": "#4E0B10 #8E1519 #C42625 #E04A3C #F79A84",
  "coalitem": "#0D0D0F #1D1D21 #2F3036 #474950 #7B7F88", "crushed": "#4A3226 #7A543F #A67A5F #C9A48A #E8D2C0",
  "obsidian": "#0E0A16 #160F22 #1D1630 #281F43 #332755", "silver": "#718699 #9AAAB7 #B8C5CC #D0D8DD #E7ECEE", "silver_leaf": "#213B48 #3A667D #4A8CA0 #5EA1B5 #9CC4D4",
@@ -462,17 +462,41 @@ def lump(ramp, seed, n=6):
         img[m] = r[2]; img[m & (dx + dy < -s*.35)] = r[3]; img[m & (dx + dy > s*.45)] = r[1]; img[e] = r[0]
         dot(img, cx - s*.4, cy - s*.4, q4[4]); dot(img, cx - s*.4 + 1, cy - s*.4, q4[4])
     return img
-def ingot(ramp="steel"):
-    img = clear(); q4 = R[ramp]; r = [np.append(c, 255) for c in q4]
-    for y in range(9, 24):
-        off = (23 - y)//2
-        for x in range(3 + off, 25 + off - (4 if y < 15 else 0)): img[y, x] = r[3] if y < 15 else r[2]
-        for x in range(25 + off - 4, 28 + off - max(0, 15 - y)//2): img[y, min(31, x)] = r[1]
-    m = img[..., 3] > 0; e = m & ~(np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1)); img[e] = r[0]
-    for x in range(12, 22): img[10, x] = r[4]
-    return img
+def poly(img, pts, c): 
+    m = Image.new("1", (N, N)); ImageDraw.Draw(m).polygon(pts, fill=1); m = np.array(m); img[m, :3] = c; img[m, 3] = 255; return m
+def outline(img, c):
+    m = img[..., 3] > 0; g = np.zeros_like(m)
+    for ax, d in ((0, 1), (0, -1), (1, 1), (1, -1)): g |= np.roll(m, d, ax)
+    g &= ~m; img[g, :3] = c; img[g, 3] = 255; return img
+def bar(img, r, x, y, l, w, h):
+    """A cast bar: bright top, middle front, dark end. (x, y) is the left corner of the top."""
+    poly(img, [(x, y), (x+w, y-w//2), (x+w+l, y-w//2+l//4), (x+l, y+l//4)], r[3])
+    poly(img, [(x, y+1), (x+l, y+l//4+1), (x+l-1, y+l//4+h), (x+1, y+h)], r[2])
+    poly(img, [(x+l+1, y+l//4), (x+l+w, y-w//2+l//4+1), (x+l+w, y-w//2+l//4+h-1), (x+l+1, y+l//4+h)], r[1])
+    for k in range(l+1):
+        e = y + round(k*(l//4)/l); img[e, x+k] = (*r[4], 255)
+        for q, c in ((e-1, 3), (e+1, 2)):
+            if 1 < k < l and not img[q, x+k, 3]: img[q, x+k] = (*r[c], 255)
+def ingot(metal):
+    """Every metal is cast in its own form."""
+    img = clear(); r = R["wrought" if metal == "iron" else metal]
+    if metal == "iron":            # one long heavy bar with a stamp
+        bar(img, r, 2, 13, 17, 10, 9); poly(img, [(11, 12), (15, 10), (18, 11), (14, 13)], r[2])
+    elif metal == "tin":           # two thin sticks
+        for x, y in ((3, 19), (5, 8)):
+            one = np.zeros_like(img); bar(one, r, x, y, 17, 6, 5); outline(one, r[0]); m = one[..., 3] > 0; img[m] = one[m]
+        return img
+    elif metal == "copper":        # a round cake, as copper was cast in a pit
+        yy, xx = np.mgrid[:N, :N]; low = ((xx-15.5)/13)**2 + ((yy-18)/8.5)**2 < 1; up = ((xx-15.5)/13)**2 + ((yy-14)/7.5)**2 < 1; dip = ((xx-15.5)/7)**2 + ((yy-13.5)/3.4)**2 < 1
+        img[low | up, 3] = 255; img[low, :3] = r[1]; img[low & (xx < 18), :3] = r[2]; img[up, :3] = r[3]; img[up & (xx + 2*yy > 47), :3] = r[2]; img[dip, :3] = r[2]; img[dip & (yy < 13), :3] = r[1]
+        img[up & ~np.roll(up, 1, 0) & (xx > 6) & (xx < 17), :3] = r[4]; img[up & ~np.roll(up, 2, 0) & (xx > 6) & (xx < 12), :3] = r[4]
+    else:                          # three short bars in a heap
+        for x, y in ((1, 19), (15, 20), (8, 9)):
+            one = np.zeros_like(img); bar(one, r, x, y, 9, 6, 7); outline(one, r[0]); m = one[..., 3] > 0; img[m] = one[m]
+        return img
+    return outline(img, r[0])
 def plate():
-    img = clear(); q4 = R["steel"]; r = [np.append(c, 255) for c in q4]
+    img = clear(); q4 = R["wrought"]; r = [np.append(c, 255) for c in q4]
     for y in range(4, 28):
         for x in range(4, 28): img[y, x] = r[3] if x + y < 26 else r[2]
     for k in range(4, 28): img[4, k] = img[k, 4] = r[4]; img[27, k] = img[k, 27] = r[0]; img[26, k] = r[1]; img[k, 26] = r[1]
@@ -571,19 +595,19 @@ def cooked_meat():
     for x, y, n in ((8, 9, 6), (12, 7, 6), (15, 12, 5)): stroke3(img, x, y, n, R["meat"][1], R["meat"][0])
     return img
 def armour(kind):
-    img = clear(); s = [np.append(c, 255) for c in R["steel"]]; dark = (*rgb("#14110F"), 255)
+    img = clear(); s = [np.append(c, 255) for c in R["wrought"]]; dark = (*rgb("#14110F"), 255)
     if kind == "helmet":
-        solid(img, area((5, 12), (9, 6), (15, 4), (16, 4), (22, 6), (26, 12), (26, 27), (20, 27), (20, 19), (11, 19), (11, 27), (5, 27)), "steel", 2); img[13:15, 6:26] = s[0]; img[15, 6:26] = s[4]; img[5:19, 15] = s[4]; img[5:19, 16] = s[1]
+        solid(img, area((5, 12), (9, 6), (15, 4), (16, 4), (22, 6), (26, 12), (26, 27), (20, 27), (20, 19), (11, 19), (11, 27), (5, 27)), "wrought", 2); img[13:15, 6:26] = s[0]; img[15, 6:26] = s[4]; img[5:19, 15] = s[4]; img[5:19, 16] = s[1]
         for x in (8, 22): img[22:24, x:x+2] = s[0]; img[22, x] = s[4]
     elif kind == "chestplate":
-        solid(img, area((3, 6), (10, 3), (12, 8), (19, 8), (21, 3), (28, 6), (30, 14), (24, 16), (24, 28), (7, 28), (7, 16), (1, 14)), "steel", 2); img[9:22, 15] = s[4]; img[9:22, 16] = s[0]; img[21, 8:24] = s[0]; img[22, 8:24] = s[4]
+        solid(img, area((3, 6), (10, 3), (12, 8), (19, 8), (21, 3), (28, 6), (30, 14), (24, 16), (24, 28), (7, 28), (7, 16), (1, 14)), "wrought", 2); img[9:22, 15] = s[4]; img[9:22, 16] = s[0]; img[21, 8:24] = s[0]; img[22, 8:24] = s[4]
         for x in (8, 23): img[8:20, x] = s[0]
         for x in (4, 26): img[8:10, x:x+2] = s[0]; img[8, x] = s[4]
     elif kind == "leggings":
-        solid(img, area((6, 3), (25, 3), (27, 29), (18, 29), (16, 13), (15, 13), (13, 29), (4, 29)), "steel", 2); img[6, 7:25] = s[0]; img[7, 7:25] = s[4]; img[3:7, 14:18] = [np.append(c, 255) for c in (R["brass"][3],)][0]; img[4:6, 15:17] = dark
+        solid(img, area((6, 3), (25, 3), (27, 29), (18, 29), (16, 13), (15, 13), (13, 29), (4, 29)), "wrought", 2); img[6, 7:25] = s[0]; img[7, 7:25] = s[4]; img[3:7, 14:18] = [np.append(c, 255) for c in (R["brass"][3],)][0]; img[4:6, 15:17] = dark
         for a, b in ((5, 14), (18, 27)): img[18, a:b] = s[0]; img[19, a:b] = s[4]
     else:
-        for x in (2, 17): solid(img, area((x+3, 5), (x+11, 5), (x+11, 20), (x+12, 22), (x+12, 27), (x, 27), (x, 22), (x+3, 19)), "steel", 2); img[9, x+4:x+11] = s[0]; img[10, x+4:x+11] = s[4]; img[25, x+1:x+12] = s[0]
+        for x in (2, 17): solid(img, area((x+3, 5), (x+11, 5), (x+11, 20), (x+12, 22), (x+12, 27), (x, 27), (x, 22), (x+3, 19)), "wrought", 2); img[9, x+4:x+11] = s[0]; img[10, x+4:x+11] = s[4]; img[25, x+1:x+12] = s[0]
     return img
 def diamond():
     """A cut stone seen from the side: a flat table, a belt of small facets, a point."""
@@ -971,7 +995,7 @@ def build():
      "greatwood_side": ramped(log_side(), "great"), "greatwood_end": log_end("great"), "greatwood_leaves": leaves("great_leaf"), "shimmerleaf": shimmerleaf(),
      "shale": ramped(strata((2, 7, 15, 20, 28), 3), "shale"), "limestone": ramped(strata((4, 14, 19, 29), 8), "limestone"), "claystone": ramped(strata((1, 10, 16, 25), 5), "claystone"),
      "belt": ramped(belt(), "belt"), "funnel": machine("steel", "brass", "brass"), "spring_plate": spring(True), "spring_top": spring(False), "spring_rim": spring_rim(), "peg_drum": ramped(peg_drum(), "great"), "chime": planar("wheel"), "peg": peg_brass(), "chest_top": chest(False), "chest_side": chest(True),
-     "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, n) for n in TIERS for k in ("pickaxe", "axe", "shovel", "sword", "hammer")}, **{f"item_{n}_hoe": tool("hoe", n) for n in ("wooden", "stone", "iron")}, "item_stick": stick(), "item_chisel": tool("chisel", "iron"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(),
+     "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, n) for n in TIERS for k in ("pickaxe", "axe", "shovel", "sword", "hammer")}, **{f"item_{n}_hoe": tool("hoe", n) for n in ("wooden", "stone", "iron")}, "item_stick": stick(), "item_chisel": tool("chisel", "iron"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot("iron"), "item_iron_plate": plate(),
      "torch": torch(), "lantern": lantern(), "furnace_front": furnace(False), "furnace_front_lit": furnace(True), "door": door(), "ladder": ladder(), "bed": bed(), "glass": glass(),
      "item_bucket": bucket(), "item_bucket_water": bucket("#234F86 #2C6199 #3873AC #6FA6D0"), "item_bucket_lava": bucket("#8E2A08 #D8560C #F79A24 #FFE07A"), "item_apple": apple(), "item_cooked_meat": cooked_meat(), **{f"item_iron_{k}": armour(k) for k in ("helmet", "chestplate", "leggings", "boots")},
      "copper_ore": ore(s, R["copper"], SPOTS, [(14,9),(29,18)], False, KIDNEY), "tin_ore": ore(s, R["tin"], SPOTS, [(14,9),(29,18)], False, SQUARE), "diamond_ore": ore(s, R["diamond"], SPOTS, [(14,9),(29,18)], False, HEXAGON),
