@@ -22,7 +22,7 @@ public final class GameServer implements AutoCloseable {
         final Deque<Cut> cuts = new ArrayDeque<>(); final Deque<Laid> laid = new ArrayDeque<>();
         final Link<ToServer, ToClient> link; final int id; final Set<Long> known = new HashSet<>();
         String name; /** the chest or furnace this player looked into last */ Long chest; /** where they come back */ int[] bed; TravelBook book = new TravelBook(); /** tall places around, and where the player was when they were listed */ List<Skyline.Tall> tall; double tallX, tallZ; Map<Integer, Integer> bag = new LinkedHashMap<>(); int view; double x, y, z; float yaw, pitch; /** the cut that was refused once because it would bring a building down */ long warned; int warnedAt = -1000;
-        Mode mode = Mode.CREATIVE; final Toil toil = new Toil(); final Footing footing = new Footing(); double pulledBack = -9, placedAt = -9, cutting = Double.NEGATIVE_INFINITY;
+        Mode mode = Mode.CREATIVE; final Toil toil = new Toil(); final Footing footing = new Footing(); double lackedAt = -9, pulledBack = -9, placedAt = -9, cutting = Double.NEGATIVE_INFINITY;
         /** What they did while a break still has to wait, in order, and when the first of it may happen. */
         final Deque<Late> queue = new ArrayDeque<>(); double busyUntil = -1;
         Session(Link<ToServer, ToClient> link, int id) { this.link = link; this.id = id; }
@@ -314,7 +314,7 @@ public final class GameServer implements AutoCloseable {
     private void craft(Session s, ToServer.Craft c) {
         if (c.recipe() < 0 || c.recipe() >= Items.recipes().size()) return;
         Items.Recipe r = Items.recipes().get(c.recipe()); if (r.method() != Items.Method.CRAFT) return;
-        if (!r.affordable(s.bag)) { note(s, "Not everything for that is in your bag."); return; }
+        if (!r.affordable(s.bag)) { if (now() - s.lackedAt > 4) { s.lackedAt = now(); note(s, "Not everything for that is in your bag."); } return; }
         if (c.crafters()) {
             Set<Gears.Part> seen = new HashSet<>();
             for (Gears.Part p : List.copyOf(gears.all())) {
@@ -974,6 +974,7 @@ public final class GameServer implements AutoCloseable {
         // What is in the air is written as things lying there, in case nothing is saved after it lands.
         List<Drop> lying = new ArrayList<>(drops);
         for (Fall f : falls) { int[] y = loot(f.block, f.shape); if (y != null) lying.add(still(y[0], y[1], f.body.x, f.body.y, f.body.z)); }
+        for (LitTnt t : lit) lying.add(still(Items.of(Block.TNT), 1, t.body.x, t.body.y, t.body.z));
         for (Felled f : felled) for (var e : f.eighths.entrySet()) { double[] at = free(f.spots.get(0)); if (e.getValue() >= 8) lying.add(still(Items.of(e.getKey()), e.getValue() / 8, at[0], at[1], at[2])); if (e.getValue() % 8 > 0) lying.add(still(Items.pieces(e.getKey()), e.getValue() % 8, at[0], at[1], at[2])); }
         storage.saveMachines(gears, lying, chests); storage.saveFurnaces(furnaces); Properties p = sky.save(); stars.save(p); storage.saveSky(p);
         for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.mode, s.bed, s.book, s.x, s.y, s.z, s.yaw, s.pitch);

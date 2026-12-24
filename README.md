@@ -135,7 +135,7 @@ Water wheels turn over a stream or beside falling water. A part that would jam t
 New parts line up with the machine you click; hold left Shift to follow the clicked face instead.
 
 What you dig drops as an item; walk over it to put it in the bag. Things left lying disappear after five minutes.
-- **Press**: needs a turning shaft. Stamps items lying in the space right below it, one per cycle (iron ingot to plate).
+- **Press**: needs a turning shaft. Stamps items lying in the space right below it, one per cycle (iron ingot to plate). The first plate is beaten by hand from two ingots.
 - **Crushing wheels**: two, with one empty block between, turning inwards and in opposite directions. Drop ore in from above; it comes out below.
 - **Furnace**: smelts by itself, also when you are away. Coal does eight things, a log three, planks one. Shift+click things in from the bag, or use funnels: they put things where they belong and take only what is done.
 - **Smelting without one**: leave items on a solid block that has lava right under it (crushed iron or ore to ingot).

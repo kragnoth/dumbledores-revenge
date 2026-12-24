@@ -493,4 +493,12 @@ class GameServerTest {
             for (int i = 1; i <= 3; i++) assertEquals(Block.AIR, w.get(x, y + i, z)); assertEquals(1, beans(s, a, beans), "one was planted, the rest climbed"); assertEquals(3, beans(s, a, Items.of(Block.TRELLIS)));
         }
     }
+    @Test void litTntIsNotLostWhenTheGameIsClosed() throws Exception {
+        int tnt = Items.of(Block.TNT); int[] p;
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); p = new int[]{a.x() + 3, a.y() + 1, a.z()}; for (int i = 0; i < 4; i++) s.world().set(p[0], p[1] + i, p[2], Block.AIR);
+            a.link.send(new ToServer.Place(p[0], p[1], p[2], Block.TNT.id())); a.link.send(new ToServer.Ignite(p[0], p[1], p[2])); run(s, 5, a); assertEquals(Block.AIR, s.world().get(p[0], p[1], p[2]));
+        }
+        try (GameServer s = new GameServer(dir, 42)) { assertEquals(1, s.drops().stream().filter(d -> d.item == tnt).mapToInt(d -> d.count).sum()); }
+    }
 }
