@@ -3,7 +3,7 @@ for main and job B: the raft, first step
 `core/Raft.java` is how it moves, `server/Rafts.java` who is on it and where it lies, `client/Rafting.java` what is in view. Built on `agent/herds` and `agent/movement`.
 
 - **Use**: three planks over three logs. Right click on water puts it down, right click gets on, left click on an empty one puts it back into the bag. WASD pushes, Space gets off.
-- **Feel**: 5 blocks a second at most, about 60 % of that after two seconds. Let go after six seconds and it drifts nearly 7 blocks further in the next two. Streams take it. It slides over a bank level with the water, but drags on land. A blast pushes it, nothing breaks it.
+- **Feel**: 5 blocks a second at most, two thirds of that after two seconds. Let go after six seconds and it drifts nearly 7 blocks further in the next two. Streams take it. It slides over a bank level with the water, but drags on land. A blast pushes it, nothing breaks it.
 - **Lily pads** give way and are dropped as an item. The pad under the rare pig holds.
 - **One item is one raft**: it is either in `Rafts` or an item, and changes from one to the other within one tick. Whoever clicks second gets nothing.
 - **Coming back**: who quit while riding sits on the raft again, if nobody took it.
@@ -14,7 +14,7 @@ Tested by stopping after every single file, in both directions. Not covered: a p
 
 ## Two lines in Renderer and Models
 The raft needed a place to be drawn: `Models.Part.RAFT` and one call after `piles` in `Renderer.draw`. Nothing of the herd drawing is touched.
-**For whoever merges this with `agent/animals`**: both add a line to `Main.act`. Keep both, the animals first; both end with a return when something was hit.
+**For whoever merges this with `agent/animals`**: tried, conflicts in `Main`, `Renderer`, `README` and `draw_textures.py`, each a line or two side by side. In `Main.act` both add a check. Keep both, the animals first; both end with a return when something was hit.
 
 ## Not in yet
 - An empty raft cannot be stood on, and other players are not drawn on theirs, as players are not drawn at all yet.
