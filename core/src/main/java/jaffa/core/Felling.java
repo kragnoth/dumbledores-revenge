@@ -22,8 +22,10 @@ public final class Felling {
      * What falls after these cells of living wood have been taken out of the world.
      * @param gone the cells and the shapes they had
      */
-    public static List<Part> cut(World w, Map<Long, Integer> gone, Change change) {
-        Map<Long, Boolean> starts = new LinkedHashMap<>();
+    public static List<Part> cut(World w, Map<Long, Integer> gone, Change change) { return cut(w, gone, Set.of(), change); }
+    /** @param undermined wood, cut or still there, that lost the earth it stood on in the same moment, as in a blast */
+    public static List<Part> cut(World w, Map<Long, Integer> gone, Set<Long> undermined, Change change) {
+        Map<Long, Boolean> starts = new LinkedHashMap<>(); for (long k : undermined) if (Shapes.grown(shape(w, k))) starts.put(k, true);
         for (var g : gone.entrySet()) for (int d = 0; d < 6; d++) {
             if ((g.getValue() >> d & 1) == 0) continue;
             long n = side(g.getKey(), d); int s = shape(w, n); if (!Shapes.grown(s) || (s >> (d ^ 1) & 1) == 0) continue;
@@ -41,7 +43,7 @@ public final class Felling {
             if (held || part.size() >= LIMIT) anyHeld = true; else { loose.add(part); trunks.add(trunk); }
         }
         // The earth under the tree went earlier: then the bigger part keeps hanging, as before the cut.
-        if (!anyHeld && !loose.isEmpty()) { boolean footing = false; for (var g : gone.entrySet()) footing |= (g.getValue() & 1) != 0 && at(w, side(g.getKey(), 0)).solid() && !Shapes.grown(shape(w, side(g.getKey(), 0))); if (!footing) { int most = 0; for (int i = 1; i < loose.size(); i++) if (loose.get(i).size() > loose.get(most).size()) most = i; loose.remove(most); trunks.remove(most); } }
+        if (!anyHeld && !loose.isEmpty() && undermined.isEmpty()) { boolean footing = false; for (var g : gone.entrySet()) footing |= (g.getValue() & 1) != 0 && at(w, side(g.getKey(), 0)).solid() && !Shapes.grown(shape(w, side(g.getKey(), 0))); if (!footing) { int most = 0; for (int i = 1; i < loose.size(); i++) if (loose.get(i).size() > loose.get(most).size()) most = i; loose.remove(most); trunks.remove(most); } }
         List<Part> out = new ArrayList<>(); Set<Long> taken = new HashSet<>();
         for (int i = 0; i < loose.size(); i++) out.add(new Part(loose.get(i), leaves(w, loose.get(i), taken), trunks.get(i)));
         return out;
@@ -75,6 +77,8 @@ public final class Felling {
         if (Shapes.grown(shape) || b.leafy()) return false;
         return b.machine() || shape != 0 || switch (b) { case PLANKS, COBBLESTONE, ROOF_TILE, SCREEN_WALL, CHEST, LOG, REDWOOD_LOG, GREATWOOD_LOG, SILVERWOOD_LOG -> true; default -> false; };
     }
+    /** Stone or earth with nothing below it, such as the floor of a tree house. */
+    private static boolean hangs(World w, long k) { return !Shapes.grown(shape(w, k)) && !at(w, k).leafy() && !at(w, side(k, 0)).solid(); }
     /** How many built blocks lean on this part. */
-    public static int carried(World w, Part p) { Set<Long> n = new HashSet<>(); for (long k : p.wood()) for (int d = 1; d < 6; d++) { long o = side(k, d); if (at(w, o).solid() && built(at(w, o), shape(w, o))) n.add(o); } return n.size(); }
+    public static int carried(World w, Part p) { Set<Long> n = new HashSet<>(); for (long k : p.wood()) for (int d = 1; d < 6; d++) { long o = side(k, d); if (at(w, o).solid() && (built(at(w, o), shape(w, o)) || hangs(w, o))) n.add(o); } return n.size(); }
 }
