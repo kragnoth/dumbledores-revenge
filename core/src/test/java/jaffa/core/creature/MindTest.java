@@ -8,7 +8,7 @@ import java.util.*;
 import org.junit.jupiter.api.Test;
 
 class MindTest {
-    private static Mind at(Species s, double x, double z) { Mind m = new Mind(s, x, 10, z, 7); m.facing = Math.PI / 2; return m; }
+    private static Mind at(Species s, double x, double z) { Mind m = new Mind(s, x, 10, z, 7); m.legs.facing = Math.PI / 2; return m; }
     private static Target still(double x, double z) { return new Target(x, 10, z, 0); }
     private static boolean fights(Species s) { return s.temper != Temper.SHY; }
 
@@ -56,7 +56,7 @@ class MindTest {
     }
     @Test void wallsHideAndGuardsGoHome() {
         World w = PathsTest.flat(Block.STONE); PathsTest.fill(w, 4, 10, -32, 4, 13, 31, Block.STONE); Mind m = at(Species.COGBACK, 1, 1); for (int i = 0; i < 20; i++) assertSame(Event.NONE, m.tick(w, still(7, 1)));
-        World open = PathsTest.flat(Block.STONE); Mind g = new Mind(Species.PLINTH, -10, 10, 0, 3); g.facing = Math.PI / 2; boolean lost = false;
+        World open = PathsTest.flat(Block.STONE); Mind g = new Mind(Species.PLINTH, -10, 10, 0, 3); g.legs.facing = Math.PI / 2; boolean lost = false;
         for (int i = 0; i < 1200; i++) { double x = Math.min(28, -4 + i * .15); lost |= g.tick(open, still(x, 0)) == Event.LOST; } assertTrue(lost); assertEquals(-10, g.body.x, 8);
     }
     /** What the path finder calls a way, the body can really go. */
@@ -83,6 +83,15 @@ class MindTest {
         World w = PathsTest.flat(Block.STONE); PathsTest.fill(w, 4, 10, -32, 31, 14, 31, Block.STONE); Mind m = at(Species.COGBACK, 0.5, .5); Target t = new Target(7.5, 15, .5, 0);
         for (int i = 0; i < 300 && m.body.y < 15; i++) { m.hurt(7.5, 15, .5, false); m.tick(w, t); } assertTrue(m.body.y >= 15 && m.body.x > 3.4, m.body.x + " " + m.body.y);
     }
+    @Test void climbersGetUpALipFromBelow() {
+        World w = PathsTest.flat(Block.STONE); PathsTest.fill(w, 4, 11, -32, 31, 11, 31, Block.STONE); Mind m = at(Species.COGBACK, 0.5, .5); Target t = new Target(6.5, 12, .5, 0); // one block of air under the edge
+        for (int i = 0; i < 300 && m.body.y < 12; i++) { m.hurt(6.5, 12, .5, false); m.tick(w, t); assertFalse(m.body.collides(w)); } assertTrue(m.body.y >= 12, m.body.x + " " + m.body.y);
+    }
+    @Test void smallOnesSeeFromASlope() { // their eyes are in the cell of the ground they stand on
+        World w; int seen = 0;
+        for (int shape : new int[] { Shapes.normal(Shapes.slope(0, 1, 1, 1, 1)), Shapes.normal(Shapes.slope(0, 0, 2, 0, 2)) }) { w = PathsTest.flat(Block.STONE); PathsTest.fill(w, -6, 10, -6, 6, 10, 6, Block.SAND); for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) w.set(x, 10, z, Block.SAND, shape); Mind m = new Mind(Species.SHARDMITE, .5, 11, .5, 3); Target t = new Target(3.5, 10.6, .5, 0); for (int i = 0; i < 100; i++) { if (i == 0) m.hurt(3.5, 10.6, .5, false); if (m.tick(w, t) == Event.HIT) { seen++; break; } } }
+        assertEquals(2, seen);
+    }
     @Test void sandSwimmersNeverLeaveTheSandAndNothingIsBroken() {
         World w = PathsTest.flat(Block.SAND); PathsTest.fill(w, 4, 9, -32, 31, 9, 31, Block.PLANKS); Mind m = at(Species.SILTJAW, 0, 0); byte[] before = w.chunk(0, 0).blocks.clone();
         for (int i = 0; i < 1500; i++) { m.tick(w, still(5 + i % 3, 0)); if (m.state() == State.WANDER || m.state() == State.CHASE) assertTrue(m.body.x < 6.5, "" + m.body.x); } assertArrayEquals(before, w.chunk(0, 0).blocks);
@@ -90,5 +99,26 @@ class MindTest {
     @Test void sameSeedSameLife() {
         for (Species s : Species.values()) { World w = PathsTest.rough(3); Mind a = new Mind(s, 0, 20, 0, 5), b = new Mind(s, 0, 20, 0, 5); for (int i = 0; i < 600; i++) { Target t = new Target(Math.sin(i / 40.0) * 9, 10, Math.cos(i / 40.0) * 9, 5); assertSame(a.tick(w, t), b.tick(w, t)); } assertEquals(a.body.x, b.body.x); assertEquals(a.body.z, b.body.z); }
         Mind far = new Mind(Species.HUSH, 500, 10, 0, 1); far.tick(PathsTest.flat(Block.STONE), null); assertEquals(10, far.body.y, "waits for its land");
+    }
+
+    /** Rolling open country: every step of the land is a slope. */
+    private static World rolling(int seed, Block ground) {
+        World w = new World(); for (int cx = -3; cx < 3; cx++) for (int cz = -3; cz < 3; cz++) w.put(new Chunk(cx, cz)); java.util.function.IntBinaryOperator h = (x, z) -> (int) Math.round(12 + 2.2 * Math.sin((x + seed) / 5.5) + 2.2 * Math.cos((z - seed * 2) / 6.5));
+        for (int x = -48; x < 48; x++) for (int z = -48; z < 48; z++) {
+            int a = h.applyAsInt(x, z), b = h.applyAsInt(x + 1, z), c = h.applyAsInt(x, z + 1), d = h.applyAsInt(x + 1, z + 1), low = Math.min(Math.min(a, b), Math.min(c, d)); assertTrue(Math.max(Math.max(a, b), Math.max(c, d)) - low <= 1);
+            for (int y = 0; y < low; y++) w.set(x, y, z, ground); if (a + b + c + d > 4 * low) w.set(x, low, z, ground, Shapes.normal(Shapes.slope(0, 2 * (a - low), 2 * (b - low), 2 * (c - low), 2 * (d - low))));
+        }
+        return w;
+    }
+    @Test void slopesDoNotSlowTheHunt() {
+        int slopes = 0; Random r = new Random(8); List<World> lands = new ArrayList<>(); for (int i = 0; i < 25; i++) lands.add(rolling(i, Block.SAND));
+        for (Species s : Species.values()) if (fights(s) && s.temper != Temper.GUARD) for (int i = 0; i < 25; i++) {
+            World w = lands.get(i); Paths p = new Paths(w, s); double[] at = null, to = null;
+            while (at == null || to == null) { int cx = r.nextInt(24) - 12, cz = r.nextInt(24) - 12; for (int cy = 8; cy < 18; cy++) { double f = p.feet(cx, cy, cz); if (f < 0 || s.move.flies() && !w.get(cx, cy - 1, cz).solid()) continue; double[] c = { cx + s.wide() / 2.0, f, cz + s.wide() / 2.0 }; if (at == null) at = c; else if (to == null && Math.hypot(c[0] - at[0], c[2] - at[2]) > 8) to = c; break; } }
+            Mind m = new Mind(s, at[0], at[1], at[2], i); Target t = new Target(to[0], to[1], to[2], 60); double far = Math.hypot(to[0] - at[0], to[2] - at[2]), x = at[0], y = at[1], z = at[2]; int ticks = 0, still = 0; m.hurt(to[0], to[1], to[2], false);
+            for (; ticks < 600 && m.state() != State.WIND_UP; ticks++) { if (ticks % 40 == 0) m.hurt(to[0], to[1], to[2], false); m.tick(w, t); if (Math.hypot(Math.hypot(m.body.x - x, m.body.z - z), m.body.y - y) < .01) still++; x = m.body.x; y = m.body.y; z = m.body.z; }
+            assertSame(State.WIND_UP, m.state(), s + " " + i + " stopped at " + x + " " + m.body.y + " " + z); assertTrue(ticks < 20 + far * 1.6 / s.run * 20, s + " took " + ticks + " ticks for " + far); assertTrue(still < 8, s + " stood still for " + still); slopes++;
+        }
+        assertEquals(200, slopes);
     }
 }
