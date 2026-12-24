@@ -2,6 +2,8 @@ package jaffa.server;
 
 import jaffa.core.Chunk;
 import java.io.*;
+import java.util.HashMap;
+import java.util.Map;
 import java.nio.file.*;
 import jaffa.core.Terrain;
 import jaffa.core.history.*;
@@ -15,13 +17,37 @@ final class Storage {
 
     Storage(Path dir) throws IOException {
         this.dir = dir; setAsideIfOutdated();
-        Files.createDirectories(dir.resolve("chunks")); Files.createDirectories(dir.resolve("players"));
+        Files.createDirectories(dir.resolve("chunks")); Files.createDirectories(dir.resolve("players")); adopt();
     }
 
-    /** Land from another generator version would not fit the new land, so the old world is renamed and a new one starts. */
+    /** Which land a world has. */
+    static int version(Properties level) { try { return Integer.parseInt(level.getProperty("terrain", "1").trim()); } catch (NumberFormatException e) { return 0; } }
+
+    /** Chunks saved by older versions, and by which. New land keeps clear of them. */
+    private final Map<Long, Integer> older = new HashMap<>();
+    int made(long chunk) { return older.getOrDefault(chunk, Terrain.VERSION); }
+    /**
+     * Takes over a world of an older version whose land still fits: notes every chunk saved until now with the version that made it, and only then
+     * raises the version, so that nothing is lost if the game stops in between. The place where a player stands counts as saved too.
+     */
+    private void adopt() throws IOException {
+        Path f = dir.resolve("older.bin"), l = dir.resolve("level.properties");
+        if (Files.exists(f)) try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(f)))) { for (int n = in.readInt(); n > 0; n--) { long k = in.readLong(); older.put(k, in.readInt()); } }
+        Properties p = read(l); int v = version(p); if (!p.containsKey("seed") || v == Terrain.VERSION) return;
+        try (var all = Files.newDirectoryStream(dir.resolve("chunks"), "*.bin")) {
+            for (Path c : all) { var m = java.util.regex.Pattern.compile("(-?\\d+)\\.(-?\\d+)\\.bin").matcher(c.getFileName().toString()); if (m.matches()) older.putIfAbsent(Chunk.key(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2))), v); }
+        }
+        try (var all = Files.newDirectoryStream(dir.resolve("players"), "*.properties")) {
+            for (Path c : all) { String[] at = read(c).getProperty("position", "").trim().split(" "); if (at.length > 2) older.putIfAbsent(Chunk.key((int) Math.floor(Double.parseDouble(at[0])) >> 4, (int) Math.floor(Double.parseDouble(at[2])) >> 4), v); }
+        }
+        var bytes = new ByteArrayOutputStream(); var out = new DataOutputStream(bytes); out.writeInt(older.size()); for (var e : older.entrySet()) { out.writeLong(e.getKey()); out.writeInt(e.getValue()); }
+        replace(f, bytes.toByteArray()); p.setProperty("terrain", "" + Terrain.VERSION); write(l, p);
+    }
+
+    /** Much older land does not fit the new land, so such a world is renamed and a new one starts. */
     private void setAsideIfOutdated() throws IOException {
         Properties p = read(dir.resolve("level.properties"));
-        if (!p.containsKey("seed") || p.getProperty("terrain", "1").equals("" + Terrain.VERSION)) return;
+        if (!p.containsKey("seed") || Terrain.fits(version(p))) return;
         Path to; int n = 1;
         do to = dir.resolveSibling(dir.getFileName() + "-old" + n++); while (Files.exists(to));
         Files.move(dir, to);

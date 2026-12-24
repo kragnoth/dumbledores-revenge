@@ -146,12 +146,13 @@ public final class Gears {
     }
 
     /** Water falling past one side pushes a wheel round; a stream under it does too. Water on both sides, or above and below, cancels out. */
-    public static float flow(World w, int x, int y, int z, int axis) {
+    public static float flow(World w, int x, int y, int z, int axis) { return flow((a, b, c) -> w.get(a, b, c).fluid() == Block.WATER, x, y, z, axis); }
+    interface Wet { boolean at(int x, int y, int z); }
+    static float flow(Wet w, int x, int y, int z, int axis) {
         int push = 0;
-        for (int side = -1; side <= 1; side += 2) for (int dy = -1; dy <= 1; dy++) if (water(w, x + (axis == 2 ? side : 0), y + dy, z + (axis == 0 ? side : 0))) push += side;
-        if (water(w, x, y - 1, z)) push++;
-        if (water(w, x, y + 1, z)) push--;
+        for (int side = -1; side <= 1; side += 2) for (int dy = -1; dy <= 1; dy++) if (w.at(x + (axis == 2 ? side : 0), y + dy, z + (axis == 0 ? side : 0))) push += side;
+        if (w.at(x, y - 1, z)) push++;
+        if (w.at(x, y + 1, z)) push--;
         return Integer.signum(push) * WHEEL_SPEED * (axis == 0 ? 1 : -1);
     }
-    private static boolean water(World w, int x, int y, int z) { return w.get(x, y, z).fluid() == Block.WATER; }
 }

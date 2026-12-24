@@ -8,7 +8,7 @@ import java.util.*;
 
 /** The worlds in the folder for saved games: which there are, room for new ones, and taking one away for good. */
 public final class Worlds {
-    /** @param mode how the player was there last, or null if nobody has been @param played milliseconds since 1970 @param fits false if another version made its land, so that opening it would set it aside */
+    /** @param mode how the player was there last, or null if nobody has been @param played milliseconds since 1970 @param fits false if its land is too old to go on with, or from a newer game, so that opening it would set it aside */
     public record World(String folder, Mode mode, long played, boolean fits) {}
     public static final int LONGEST = 24;
     /** Names that Windows keeps for itself. */
@@ -28,7 +28,7 @@ public final class Worlds {
                 Path player = d.resolve("players").resolve("player.properties"); long at = 0; Mode m = null;
                 for (Path f : List.of(d.resolve("level.properties"), player, d.resolve("sky.properties"))) if (Files.exists(f)) at = Math.max(at, Files.getLastModifiedTime(f).toMillis());
                 if (Files.exists(player)) { m = Mode.named(Storage.read(player).getProperty("mode")); if (m == null) m = Mode.CREATIVE; }
-                out.add(new World(d.getFileName().toString(), m, at, p.getProperty("terrain", "1").equals("" + Terrain.VERSION)));
+                out.add(new World(d.getFileName().toString(), m, at, Terrain.fits(Storage.version(p))));
             }
         }
         out.sort(Comparator.comparingLong(World::played).reversed().thenComparing(World::folder)); return out;

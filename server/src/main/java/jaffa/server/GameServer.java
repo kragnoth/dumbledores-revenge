@@ -72,7 +72,7 @@ public final class GameServer implements AutoCloseable {
 
     public GameServer(Path folder, long seedIfNew) throws IOException {
         storage = new Storage(folder);
-        terrain = new Terrain(storage.seed(seedIfNew));
+        terrain = new Terrain(storage.seed(seedIfNew), storage::made);
         storage.loadMachines(gears, drops, chests); gears.changed.clear(); Properties p = storage.loadSky(); sky.load(p); stars.load(p); furnaces = storage.loadFurnaces(); tunes = Tune.load(storage.load("drums.bin")); history = storage.loadHistory(terrain.seed, terrain::biome);
     }
 
@@ -948,10 +948,14 @@ public final class GameServer implements AutoCloseable {
         if (ticks % 100 == 0) world.chunks.keySet().removeIf(k -> !unsaved.contains(k) && sessions.stream().noneMatch(s -> s.known.contains(k)));
     }
 
+    /** Sets up what stands in the ruins of new land. The chunk is saved from then on, so this happens once. */
+    private void furnish(Chunk c) {
+        for (Gears.Part p : terrain.ruins.parts(c.cx, c.cz)) { gears.add(p); unsaved.add(Chunk.key(c.cx, c.cz)); }
+    }
     private Chunk load(int cx, int cz) throws IOException {
         Chunk c = world.chunk(cx, cz);
         if (c == null) {
-            c = storage.loadChunk(cx, cz); boolean stored = c != null; if (!stored) c = terrain.generate(cx, cz); world.put(c);
+            c = storage.loadChunk(cx, cz); boolean stored = c != null; if (!stored) c = terrain.generate(cx, cz); world.put(c); if (!stored) furnish(c);
             // A glowing stone that nobody remembers, after a crash, would stay hot for ever.
             if (stored) for (int i = 256; i < Chunk.VOLUME; i++) if (c.blocks[i] == Block.HOT_METEOR.id() && !stars.cooling(cx * 16 + (i & 15), i >> 8, cz * 16 + (i >> 4 & 15))) set(cx * 16 + (i & 15), i >> 8, cz * 16 + (i >> 4 & 15), Block.METEOR);
             if (stored) for (int i = 256; i < Chunk.VOLUME; i++) { Block b = Block.of(c.blocks[i]); if (b.farmland() || b.noted()) fields.add(Gears.key(cx * 16 + (i & 15), i >> 8, cz * 16 + (i >> 4 & 15))); }
