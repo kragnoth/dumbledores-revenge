@@ -245,7 +245,7 @@ final class Renderer implements Ui {
         if (shown != inHand) { equip += dt / .1; if (equip >= 1) { equip = 1; shown = inHand; } } else equip = Math.max(0, equip - dt / .15);
         poke += dt; double soon = 1 - java.lang.Math.exp(-dt * 5); open += (daylight(w, p) - open) * soon; warm += ((light(p.body.x, p.eyeY(), p.body.z) & 15) / 15.0 - warm) * soon;
         glClear(GL_DEPTH_BUFFER_BIT); glDisable(GL_BLEND); glEnable(GL_CULL_FACE); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, textures);
-        worldShader.use().set("uViewProj", new Matrix4f().perspective(Math.toRadians(60f), (float) this.w / h, .02f, 10)).set("uFog", 1000, 2000).set("uModel", true).set("uLit", (float) open, (float) warm).set("uAlpha", 1).set("uFlash", 0);
+        worldShader.use().set("uViewProj", new Matrix4f().perspective(Math.toRadians(60f), (float) this.w / h, .02f, 10)).set("uFog", 1000, 2000).set("uModel", true).set("uLit", (float) open, (float) warm).set("uAlpha", 1).set("uFlash", 0); Heaven.turning(worldShader, Mesher.SHADE);
         Swing.Kind k = swing.moving() ? swing.kind() : Swing.Kind.of(shown); grip(p, k, swing.k(), true);
         // A blur of two paler copies where the tool was a moment ago.
         if (swing.striking() && (k == Swing.Kind.SWORD || k == Swing.Kind.AXE || k == Swing.Kind.HAMMER)) { glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); for (int i = 1; i < 3; i++) { worldShader.set("uAlpha", .4f / i); grip(p, k, swing.earlier(i * .016), false); } }
@@ -376,12 +376,12 @@ final class Renderer implements Ui {
             if (p.age > 3) { it.remove(); continue; } // out of sight of the server
             double k = Math.min(1, p.age * Rules.TICKS_PER_SECOND); boolean card = card(p.item);
             float y = (float) (p.py + (p.y - p.py) * k - ey + (card ? .24 : .18) + Math.sin(p.seen * 2.5) * .04);
-            lit(p.x, p.y + .1, p.z); worldShader.set("uScale", card ? .42f : .25f).set("uTurn", new Matrix3f().rotateY((float) (p.seen * 1.4)));
+            lit(p.x, p.y + .1, p.z); worldShader.set("uModel", !card && Items.block(p.item).light == 0).set("uScale", card ? .42f : .25f).set("uTurn", new Matrix3f().rotateY((float) (p.seen * 1.4)));
             for (int i = 0; i < Math.min(3, (p.count + 6) / 7 + (p.count > 1 ? 1 : 0)); i++) {
                 worldShader.set("uOffset", (float) (p.px + (p.x - p.px) * k - ex + i * .09), y + i * .05f, (float) (p.pz + (p.z - p.pz) * k - ez - i * .07)); item(p.item).draw();
             }
         }
-        worldShader.set("uScale", 1).set("uTurn", new Matrix3f()).set("uLit", -1, 0);
+        worldShader.set("uModel", false).set("uScale", 1).set("uTurn", new Matrix3f()).set("uLit", -1, 0);
     }
 
     private void part(Models.Part p, int axis, float speed, double phase) {

@@ -9,6 +9,8 @@ uniform float uFlat;        // how much clouds take the edge off shadows
 uniform vec2 uFog;          // start, end
 uniform float uAlpha, uFlash;
 uniform bool uModel;        // shade by the way the face points now, because the part turns
+uniform vec3 uPlus, uMinus; // that shade, for each axis and way
+uniform float uCool;        // how blue shade is, and how warm what stands in the sun
 out vec4 colour;
 #include sky.glsl
 
@@ -27,15 +29,16 @@ void main() {
     float sky = pow(.82, 15. * (1. - vLight.x));
     float lantern = .62 * pow(max(0., 1. - dist / 11.), 1.6);   // small glow round the player, so caves are playable
     float open = smoothstep(56., 74., vRel.y + uEyeY);   // high up, shade is never as dark as a cave
-    vec3 light = max(max(sky, .3 * open) * uSun, vec3(1., .82, .58) * lantern + vec3(.035, .035, .05));
+    float shade = vLight.y;
+    if (uModel) { vec3 n = normalize(cross(dFdx(vRel), dFdy(vRel))); shade = dot(n * n, mix(uMinus, uPlus, step(0., n))); }
+    shade = mix(shade, min(1., shade * .55 + .42), uFlat * vLight.x);
+    vec3 air = uSun * mix(vec3(1), mix(vec3(.80, .92, 1.20), vec3(1.04, 1., .94), smoothstep(.42, .98, shade)), uCool);
+    vec3 light = max(max(sky, .3 * open) * air, vec3(1., .82, .58) * lantern + vec3(.035, .035, .05));
     // Where it is dark, firelight takes the place of the blue of night and makes a warm pool; full daylight stays as it is.
     if (vLight.z > 0.) {
         float fire = pow(vLight.z, 1.35) * (1. - smoothstep(.55, .97, dot(light, vec3(.3, .5, .2))));
         light = light * (1. - .8 * fire) + vec3(1.36, .98, .56) * fire;
     }
-    float shade = vLight.y;
-    if (uModel) { vec3 n = normalize(cross(dFdx(vRel), dFdy(vRel))); shade = dot(n * n, vec3(.64, n.y > 0. ? 1. : .5, .8)); }
-    shade = mix(shade, min(1., shade * .55 + .42), uFlat * vLight.x);
     vec3 c = t.rgb * vTint * light * shade;
     c = mix(c, vec3(1), uFlash);
     float fog = clamp((dist - uFog.x) / (uFog.y - uFog.x), 0., 1.);

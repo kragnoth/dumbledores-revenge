@@ -25,6 +25,25 @@ class HeavenTest {
         float[] r = Heaven.sunAt(6 * Sky.HOUR), n = Heaven.sunAt(12 * Sky.HOUR), s = Heaven.sunAt(18 * Sky.HOUR); assertEquals(1, r[0], 1e-5); assertEquals(0, r[1], 1e-5); assertTrue(n[1] > .9 && n[2] > 0); assertEquals(-1, s[0], 1e-5); assertTrue(Heaven.sunAt(0)[1] < -.9);
         for (int t = 0; t < Sky.DAY; t += 500) { float[] v = Heaven.sunAt(t); assertEquals(1, Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]), 1e-5); assertEquals(Math.signum(Sky.sun(t)), Math.abs(v[1]) < 1e-5 ? Math.signum(Sky.sun(t)) : Math.signum(v[1])); }
     }
+    /** The sun wanders over the sides of blocks; nobody may see it switch. */
+    @Test void theSidesFollowTheSunWithoutAJump() {
+        for (double clouds : new double[]{0, .5, 1}) {
+            float[] was = Heaven.shades(Sky.DAY - 1, clouds); float cool = Heaven.cool(Sky.DAY - 1, clouds);
+            for (int t = 0; t < Sky.DAY; t++) {
+                float[] s = Heaven.shades(t, clouds); assertEquals(1, s[0]); assertEquals(.5f, s[1]);
+                for (int f = 2; f < 6; f++) { assertTrue(s[f] > .5f && s[f] < .95f, Sky.clock(t) + " " + s[f]); assertEquals(was[f], s[f], .01, Sky.clock(t)); }
+                float c = Heaven.cool(t, clouds); assertTrue(c >= 0 && c <= 1); assertEquals(cool, c, .01); was = s; cool = c;
+            }
+        }
+        float[] m = Heaven.shades(8 * Sky.HOUR, 0), n = Heaven.shades(12 * Sky.HOUR, 0), e = Heaven.shades(16 * Sky.HOUR, 0), night = Heaven.shades(20 * Sky.HOUR, 0);
+        assertTrue(m[4] > m[5] + .15, "east in the morning"); assertTrue(e[5] > e[4] + .15, "west in the evening"); assertEquals(n[4], n[5], 1e-5); assertTrue(n[2] > n[3], "south at noon");
+        assertTrue(night[4] > night[5] && night[4] - night[5] < .15, "a little moonlight"); float[] grey = Heaven.shades(8 * Sky.HOUR, 1); assertEquals(grey[4], grey[5], 1e-5);
+    }
+    @Test void bakedShadeStaysWhereNoSideIsNoted() {
+        float[] s = Heaven.shades(8 * Sky.HOUR, 0); for (int f = 0; f < 6; f++) assertEquals(s[f], Mesher.SHADE[f] * Heaven.factor(s, f), 1e-6);
+        assertEquals(1, Heaven.factor(s, 15)); for (int i = 8; i < 12; i++) assertEquals(1, Heaven.factor(s, i), .2);
+        for (int f = 0; f < 6; f++) { int b = Float.floatToRawIntBits(Mesher.look(Mesher.NO_TINT, f)); assertEquals(0x30 + f, b >>> 24); assertEquals(0x7F7F7F, b & 0xFFFFFF); }
+    }
     /** Night falls without building a single mesh again. */
     @Test void aNewTimeLeavesTheMeshesAlone() {
         try (ClientWorld cw = new ClientWorld()) {
