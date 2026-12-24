@@ -6,7 +6,7 @@ import static jaffa.core.Block.Tint.*;
 /** Every block type. The ordinal is the saved id: only ever append, never reorder. */
 public enum Block {
     AIR(null, null, null, 0, CUBE),
-    STONE("stone", 3), DIRT("dirt", 1), GRASS("grass_top", "grass_side", "dirt", 1, CUBE, Tint.GRASS, 0), COBBLESTONE("cobblestone", 3.5f),
+    STONE("stone", 3), DIRT("dirt", 1), GRASS("grass_top", "dirt", "dirt", 1, CUBE, Tint.GRASS, 0), COBBLESTONE("cobblestone", 3.5f),
     SAND("sand", .8f), LOG("log_end", "log_side", "log_end", 2), LEAVES("leaves", .2f, CUBE, FOLIAGE), PLANKS("planks", 2),
     COAL_ORE("coal_ore", 3), IRON_ORE("iron_ore", 3), TNT("tnt_top", "tnt_side", "tnt_bottom", 0),
     WATER("water", 100, LIQUID, Tint.WATER), BEDROCK("bedrock", Float.POSITIVE_INFINITY),

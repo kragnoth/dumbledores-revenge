@@ -56,7 +56,7 @@ final class Mesher {
                 case CUBE, LIQUID, CLOUD -> { if (b != Block.AIR) for (int f = 0; f < 6; f++) {
                     Block next = at(x + N[f][0], y + N[f][1], z + N[f][2]);
                     if (cover(x + N[f][0], y + N[f][1], z + N[f][2], SIDE[f] ^ 1) == 15 || b == Block.GLASS && next == b || b.liquid() && next.fluid() == b.fluid() || b.fluid() == Block.WATER && next.liquid() || b == Block.CLOUD && next == b) continue;
-                    face(b, f, x, y, z, Textures.layer(b, f == 0 ? 0 : f == 1 ? 2 : 1), b == Block.GRASS && f != 0 ? NO_TINT : tint(b, x, z));
+                    face(b, f, x, y, z, Textures.field(Textures.layer(b, f == 0 ? 0 : f == 1 ? 2 : 1), f, x, y, z), b == Block.GRASS && f != 0 ? NO_TINT : tint(b, x, z));
                     if (b == Block.GRASS && f > 1) face(b, f, x, y, z, Textures.GRASS_FRINGE, tint(b, x, z));
                 } }
                 case CROSS -> cross(b, x, y, z);
@@ -366,7 +366,7 @@ final class Mesher {
         for (int k = 0; k < 4; k++) {
             int i = Math.min(k, n - 1); if (back) i = n - 1 - i; float px = p[i * 3], py = p[i * 3 + 1], pz = p[i * 3 + 2];
             float r = .5f + (px - .5f) * rx + (py - .5f) * ry + (pz - .5f) * rz, u = .5f + (py - .5f) * uy + (pz - .5f) * uz, m = mix == 0 ? 0 : mix == 1 ? py : 1 - py;
-            v[k] = new float[]{x - 16 + px, y + py, z - 16 + pz, sideways ? u : r, sideways ? r : 1 - u, layer, blend(lit, lit2, r, u, m), Math.min(1, bright * blend(shade, shade2, r, u, m)), blend(warm, warm2, r, u, m), tint};
+            v[k] = new float[]{x - 16 + px, y + py, z - 16 + pz, sideways ? u : r, sideways ? r : 1 - u, Textures.field(layer, f, x, y, z), blend(lit, lit2, r, u, m), Math.min(1, bright * blend(shade, shade2, r, u, m)), blend(warm, warm2, r, u, m), tint};
         }
         int start = n == 4 && v[0][7] + v[2][7] < v[1][7] + v[3][7] ? 1 : 0; for (int k = 0; k < 4; k++) put(false, v[k + start & 3]);
     }

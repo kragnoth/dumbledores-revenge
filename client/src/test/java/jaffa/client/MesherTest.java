@@ -68,6 +68,21 @@ class MesherTest {
             for (int q = 0; q < v.length; q += 4 * f) { boolean flat = true; float most = 0; for (int i = 0; i < 4; i++) { flat &= v[q + i * f] == 9; most = Math.max(most, v[q + i * f + 1]); } end |= flat && most == 50.75f; } assertEquals(c[1] == 1, end, Integer.toHexString(c[0]));
         }
     }
+    /** Stone reaches over two by two blocks: neighbours show different quarters, and every second one the same, whether whole or cut. */
+    @Test void widePicturesGoOnFromBlockToBlock() {
+        assertTrue(Textures.layers() <= 230, "OpenGL 3.3 promises 256 layers, and other branches need some: " + Textures.layers());
+        int first = Textures.layer(Block.STONE, 0);
+        for (int face = 0; face < 6; face++) {
+            int[] right = face < 4 ? new int[]{1, 0, 0} : new int[]{0, 0, 1}, up = face < 2 ? new int[]{0, 0, 1} : new int[]{0, 1, 0};
+            for (int k = 0; k < 16; k++) { int r = k & 3, u = k >> 2; assertEquals(first + (r & 1) + 2 * (u & 1), Textures.field(first, face, 16 + r * right[0] + u * up[0], 50 + u * up[1], 16 + r * right[2] + u * up[2])); }
+        }
+        assertEquals(Textures.GRASS_FRINGE, Textures.field(Textures.GRASS_FRINGE, 2, 17, 51, 17));
+        for (int shape : new int[]{0, 0x0F}) for (int x = 8; x < 10; x++) { Chunk c = new Chunk(0, 0); c.set(x, 50, 8, Block.STONE, shape); float[] v = build(c); Set<Integer> seen = new TreeSet<>(); for (int i = 0; i < v.length; i += Mesher.FLOATS) seen.add((int) v[i + 5] - first); assertEquals(x == 8 ? Set.of(0) : Set.of(0, 1), seen); }
+    }
+    @Test void smallerPicturesKeepTheirMean() {
+        int[] px = new int[1024]; for (int i = 0; i < px.length; i++) px[i] = (i / 32 + i) % 2 == 0 ? 0xFF204060 : 0xFF604020; int[][] all = Textures.smaller(px);
+        assertEquals(5, all.length); for (int l = 1; l < 5; l++) { assertEquals(1024 >> 2 * l, all[l].length); for (int c : all[l]) assertEquals(0xFF404040, c); }
+    }
     /** Greatest daylight on the floor of the room. */
     private static float light(float[] v) { float most = 0; int seen = 0; for (int i = 0; i < v.length; i += Mesher.FLOATS) if (v[i] > 5 && v[i] < 10 && v[i + 2] > 5 && v[i + 2] < 10 && v[i + 1] == 50) { seen++; most = Math.max(most, v[i + 6]); } assertTrue(seen > 50); return most; }
     @Test void aRoomOfSlabsAndSlopesIsDark() {
