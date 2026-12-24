@@ -31,7 +31,6 @@ class WardrobeTest {
         Doll preview() { return dolls.getLast(); }
     }
     // Avatar has to be loaded before its parts, which take their colours from it.
-    static { Objects.requireNonNull(Avatar.PLAIN); }
     /** Every page: its tab, how often to press the arrow, its shape and its colours. */
     private record Leaf(String tab, int next, Part shape, Part... colours) {}
     private static final List<Leaf> LEAVES = List.of(new Leaf("SKIN", 0, Part.SKIN), new Leaf("HAIR", 0, Part.HAIR, Part.HAIR_COLOUR), new Leaf("FACE", 0, Part.EYES, Part.EYE_COLOUR), new Leaf("FACE", 1, Part.MOUTH), new Leaf("FACE", 2, Part.EXTRA), new Leaf("TOP", 0, Part.TOP, Part.TOP_COLOUR, Part.TOP_TRIM),
@@ -51,11 +50,14 @@ class WardrobeTest {
     private static float[] tile(int i) { return new float[]{191 + i % 5 * 36 + 17, 35 + i / 5 * 40 + 19}; }
     private static float[] swatch(int i) { return new float[]{191 + i % 8 * 22 + 10, 128 + i / 8 * 16 + 7}; }
 
+    @Test void noHatHidesTheHairOnItsTilesButThePlayerKeepsIt() {
+        Avatar hat = Avatar.PLAIN.with(Part.HAT, 2); Wardrobe r = wardrobe(hat); press(r, "HAIR"); Paper p = draw(r); assertEquals(0, p.dolls.get(5).a.get(Part.HAT)); assertEquals(2, p.dolls.get(p.dolls.size() - 1).a.get(Part.HAT)); hit(r, tile(5)[0], tile(5)[1]); assertEquals(hat.with(Part.HAIR, 5), r.avatar());
+    }
     @Test void everyTileAndColourIsPutOn() {
         for (Leaf l : LEAVES) {
             Wardrobe r = wardrobe(); open(r, l); assertEquals(Avatar.PLAIN, r.avatar()); Paper p = draw(r); assertEquals(l.shape.colour() ? 1 : l.shape.count() + 1, p.dolls.size());
             for (int i = 0; i < l.shape.count(); i++) {
-                if (!l.shape.colour()) { Doll d = p.dolls.get(i); assertEquals(Avatar.PLAIN.with(l.shape, i), d.a); assertEquals(l.shape == Part.BACK || l.shape == Part.HAIR && l.shape.name(i).equals("braid"), Math.cos(Math.toRadians(d.turn)) < 0); assertEquals(tile(i)[0], d.x + 17); assertEquals(tile(i)[1], d.y + 19); }
+                if (!l.shape.colour()) { Doll d = p.dolls.get(i); Avatar shown = l.shape == Part.EYES ? Avatar.PLAIN.with(Part.GOGGLES, 0) : Avatar.PLAIN; assertEquals(shown.with(l.shape, i), d.a); assertEquals(l.shape == Part.BACK || l.shape == Part.HAIR && l.shape.name(i).equals("braid"), Math.cos(Math.toRadians(d.turn)) < 0); assertEquals(tile(i)[0], d.x + 17); assertEquals(tile(i)[1], d.y + 19); }
                 hit(r, tile(i)[0], tile(i)[1]); assertEquals(Avatar.PLAIN.with(l.shape, i), r.avatar()); String name = l.shape.colour() ? i + 1 + " OF 10" : l.shape.name(i).toUpperCase(Locale.ROOT), full = l.shape + ": " + name; draw(r).word(full.length() < 20 || l.shape.colour() ? full : name);
                 assertTrue(draw(r).boxes.stream().anyMatch(b -> b.c == GOLD));
             }

@@ -94,7 +94,8 @@ final class Wardrobe {
     private void tiles(Part p) {
         if (p.colour()) { for (int i = 0; i < p.count(); i++) swatch(p, i, 191 + i % 5 * 36, 35 + i / 5 * 40, 34, 38); return; }
         int from = spots.size(); for (int i = 0; i < p.count(); i++) { int c = i; spot(191 + i % 5 * 36, 35 + i / 5 * 40, 34, 38, GROUND, now.with(p, i), () -> wear(now.with(p, c))); }
-        for (int i = 0; i < p.count(); i++) { Spot s = spots.get(from + i); View v = view(p, i); ui.avatar(s.shown, left + s.x, top + s.y, s.w, s.h, v.size, v.middle, v.turn, STILL); }
+        for (int i = 0; i < p.count(); i++) { Spot s = spots.get(from + i); View v = view(p, i); Avatar bare = p == Avatar.Part.HAIR ? s.shown.with(Avatar.Part.HAT, 0) : p == Avatar.Part.EYES ? s.shown.with(Avatar.Part.GOGGLES, 0) : s.shown; // nothing hides what the tile is about
+            ui.avatar(bare, left + s.x, top + s.y, s.w, s.h, v.size, v.middle, v.turn, STILL); }
         Spot s = spots.get(from + now.get(p)); frame(s.x, s.y, s.w, s.h, GOLD);
     }
     /** A braid hangs down behind, so it is seen from there; dark hair needs a lighter ground than the panel. */
