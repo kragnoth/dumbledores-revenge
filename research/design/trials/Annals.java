@@ -31,7 +31,7 @@ public final class Annals {
         for (int n = 0; n < want; n++) {
             int best = -1; double score = -99;
             for (int k = 0; k < 40; k++) { int c = n == 0 ? nearHome() : r.nextInt(land.length); Way w = Way.of(land[c]); if (w == null || used.contains(w) && n < 4) continue; double d = 9; for (Nation o : nations) d = Math.min(d, far(c, o.seat)); if (d < 2.2) continue; double v = 5 - Math.abs(d - 3.2) - .5 * far(c, HALF * SPAN + HALF) + r.nextDouble(); if (n == 0 && best < 0 || v > score) { score = v; best = c; } }
-            if (best < 0) continue; Nation a = new Nation(); a.id = nations.size(); a.seat = best; a.way = Way.of(land[best]); used.add(a.way); a.born = n < 3 ? 40 + 10 * r.nextInt(20) : 250 + 10 * r.nextInt(50); do a.name = a.way.word(r); while (!names.add(a.name)); nations.add(a);
+            if (best < 0) continue; Nation a = new Nation(); a.id = nations.size(); a.seat = best; a.way = Way.of(land[best]); used.add(a.way); a.born = n < 3 ? 40 + 10 * r.nextInt(20) : 250 + 10 * r.nextInt(50); do a.name = Names.valueOf(a.way.name()).next(r); while (!names.add(a.name)); nations.add(a);
         }
         for (int y = 0; y < today - 110; y += STEP) step(y);
         // The last century: whoever is left grows small and goes. Nobody rules on the day the player comes.
