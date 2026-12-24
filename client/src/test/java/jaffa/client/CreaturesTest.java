@@ -28,7 +28,7 @@ class CreaturesTest {
     @Test void posesAreHeldAndLegsKeepStepWithTheGround() {
         for (int fps : new int[]{30, 60, 144}) {
             Creatures.Look c = new Creatures.Look(Creatures.Kind.CHICKEN); c.act = Creatures.Act.WALK; int changes = 0, was = -1; Set<Integer> seen = new HashSet<>();
-            for (int i = 0; i < fps * 3; i++) { c.advance(1.0 / fps, .55 / fps); if (c.pose != was) changes++; was = c.pose; seen.add(c.pose); }
+            for (int i = 0; i < fps * 3; i++) { c.advance(1.0 / fps, .7 / fps); if (c.pose != was) changes++; was = c.pose; seen.add(c.pose); }
             assertTrue(changes >= 24 && changes <= 31, fps + " fps: " + changes + " poses in three seconds"); assertEquals(8, seen.size());
         }
         Creatures.Look still = new Creatures.Look(Creatures.Kind.COW); still.act = Creatures.Act.WALK; still.advance(.2, 0); int p = still.pose; for (int i = 0; i < 100; i++) still.advance(.02, 0); assertEquals(p, still.pose, "no walking on the spot");

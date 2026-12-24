@@ -40,8 +40,8 @@ final class Creatures {
             stepped = (act == Act.WALK || act == Act.RUN) && before / 4 != pose / 4;
         }
     }
-    /** Blocks covered by one round of the legs. */
-    static double stride(Kind k, Act a) { double s = switch (k) { case COW -> 1.5; case SHEEP, SHORN_SHEEP -> 1.05; case PIG -> .9; case CHICKEN -> .5; }; return a == Act.RUN ? s * 1.6 : s; }
+    /** Blocks covered by one round of the legs: walking, just as far as the feet reach (4 x leg x sine of the swing), so that they do not slide; running, further, for the leaps. */
+    static double stride(Kind k, Act a) { boolean run = a == Act.RUN; return switch (k) { case COW -> run ? 2.4 : .99; case SHEEP, SHORN_SHEEP -> run ? 1.7 : .88; case PIG -> run ? 1.45 : .6; case CHICKEN -> run ? .95 : .62; }; }
 
     /** About the light at a place, from 0 to 1: sky, then blocks. Near enough for something that moves; blocks have the exact light in their mesh. */
     static float[] light(World w, double x, double y, double z) {

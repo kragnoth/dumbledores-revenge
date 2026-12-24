@@ -8,8 +8,8 @@ import java.util.function.BiConsumer;
 /** Turns the animals the server tells about into what is drawn, a tenth of a second behind, and finds the one that is pointed at. */
 final class Herd {
     record Hit(int id, ClientWorld.Beast beast, double distance) {}
-    /** Seconds between two places from the server, and how long without a new one until an animal counts as standing. */
-    private static final double BETWEEN = .1, STOPPED = .22, RUNS = 1.5;
+    /** Seconds between two places from the server, and how long without a new one until an animal counts as standing; and the speed between an animal led by wheat, which trots at up to 2, and a running one. */
+    private static final double BETWEEN = .1, STOPPED = .22, RUNS = 2.2;
     private static final class Seen { final Creatures.Look look; double light, speed; boolean fresh = true; Seen(Creatures.Look l) { look = l; } }
 
     private final ClientWorld cw; private final Map<Integer, Seen> seen = new HashMap<>(); private final List<Creatures.Look> looks = new ArrayList<>();

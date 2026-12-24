@@ -34,4 +34,13 @@ Done when: job C has these species, or answers here with other names.
 - **Plants do not shield an animal**, solid blocks do. Tall grass would otherwise take most clicks in a meadow. The price: with an animal right behind a plant, the click goes to the animal.
 - Voices: `cow_call`, `sheep_call`, `pig_call`, `chicken_call`, three of each. Now and then, and at once when the pose becomes `BOLT`. `hoof_` when a foot comes down; chickens walk silently.
 - Two tests in `ScreenTest` failed on `agent/herds` because the new items lengthen the lists; they are corrected here.
-- `GameServer` does not send animals yet, so this was tried with a stand-in server that is not in the repository. Nobody has listened to the voices.
+- Nobody has listened to the voices.
+
+## Tried with the real server (agent/herds at 08a1cdf, seed 42)
+A small robot with the client's own classes, not in the repository, walked the plains and compared every drawn animal with the ground 60 times a second.
+- Grazing and wandering, and bolting: about 7,400 looks, no foot below the ground, none in the air for longer than a jump.
+- A struck cow ran 10 to 12 blocks. Shears gave wool and the sheep was drawn shorn.
+- Wheat led 4 or 5 sheep up four blocks of stairs, then of slopes. While stepping up they hang up to half a block for a tenth of a second, which is only the smoothing.
+- Changed after it: walking legs now reach exactly as far as the animal moves, so feet do not slide; led animals trot instead of running (the border is 2.2 blocks a second).
+
+**One thing for job C:** the server lets a block be placed where an animal stands. A sheep stood 0.9 deep in a stone that way until it was led out. `occupied` in `GameServer` looks at players only.
