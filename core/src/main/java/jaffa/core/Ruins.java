@@ -206,9 +206,10 @@ public final class Ruins {
         for (int pz = Math.floorDiv(z0 - gap, PLOT); pz <= Math.floorDiv(z1 + gap, PLOT); pz++) for (int px = Math.floorDiv(x0 - gap, PLOT); px <= Math.floorDiv(x1 + gap, PLOT); px++) { Site s = plot(px, pz); if (s != null && s.near(x0, z0, x1, z1, gap)) out.add(s); }
         return out;
     }
+    public static boolean known(String name) { return RuinSet.standard().all().stream().anyMatch(r -> r.name().equalsIgnoreCase(name)); }
     /** The nearest ruin with this name, in any case of letters, or null. */
     public Site find(String name, int x, int z) {
-        if (RuinSet.standard().all().stream().noneMatch(r -> r.name().equalsIgnoreCase(name))) return null;
+        if (!known(name)) return null;
         Site best = mill() != null && mill().ruin.name().equalsIgnoreCase(name) ? mill() : null; double near = Double.MAX_VALUE; if (best != null) return best;
         for (int ring = 0; ring < 40 && near > (ring - 1) * PLOT; ring++) for (int dz = -ring; dz <= ring; dz++) for (int dx = -ring; dx <= ring; dx++) if (Math.max(Math.abs(dx), Math.abs(dz)) == ring) {
             Site s = plot(Math.floorDiv(x, PLOT) + dx, Math.floorDiv(z, PLOT) + dz); if (s == null || !s.ruin.name().equalsIgnoreCase(name)) continue; double d = Math.hypot(s.x - x, s.z - z); if (d < near) { near = d; best = s; }

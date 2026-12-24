@@ -68,6 +68,17 @@ class RuinsServerTest {
             assertEquals("" + Terrain.VERSION, Storage.read(w.resolve("level.properties")).getProperty("terrain"));
         }
     }
+    @Test void visitFindsARuinByItsName() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            var a = new GameServerTest.Fake(s, "a"); run(s, 2, a);
+            for (String name : List.of("mill_still_turning", "Old_Bridge", "dry_well")) {
+                int x = (int) Math.floor(a.moved == null ? a.me.x() : a.moved.x()), z = (int) Math.floor(a.moved == null ? a.me.z() : a.moved.z());
+                Ruins.Site r = new Terrain(42).ruins.find(name, x, z); a.link.send(new ToServer.Say("/visit " + name)); run(s, 2, a);
+                assertEquals(r.x + r.wide / 2 + .5, a.moved.x(), name); assertEquals(r.z + r.deep + 7.5, a.moved.z(), name); assertTrue(a.notes.stream().noneMatch(n -> n.startsWith("No such")), name);
+            }
+            a.link.send(new ToServer.Say("/visit nowhere_ruin")); run(s, 2, a); assertTrue(a.notes.getLast().startsWith("No such place"));
+        }
+    }
     @Test void worldsThatDoNotFitAreStillPutAside() {
         assertFalse(Terrain.fits(2)); assertTrue(Terrain.fits(3)); assertTrue(Terrain.fits(Terrain.VERSION)); assertFalse(Terrain.fits(Terrain.VERSION + 1));
     }

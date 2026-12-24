@@ -33,7 +33,7 @@ final class Console {
     void complete() {
         int cut = input.lastIndexOf(' ') + 1; String word = input.substring(cut).toLowerCase(Locale.ROOT); String first = input.split(" ")[0];
         Stream<String> all = cut == 0 ? commands.stream().map(c -> c.split(" ")[0]) : first.equals("/give") || first.equals("/recipe") ? Items.all().stream().map(Items::name)
-            : first.equals("/visit") ? Stream.concat(Arrays.stream(Landmark.Kind.values()), Arrays.stream(Biome.values())).map(e -> e.name().toLowerCase(Locale.ROOT)) : Stream.empty();
+            : first.equals("/visit") ? Stream.concat(Stream.concat(Arrays.stream(Landmark.Kind.values()), Arrays.stream(Biome.values())).map(e -> e.name().toLowerCase(Locale.ROOT)), jaffa.core.ruins.RuinSet.standard().all().stream().map(r -> r.name())) : Stream.empty();
         List<String> fit = all.filter(s -> s.startsWith(word)).toList(); if (fit.isEmpty()) return;
         String same = fit.getFirst(); for (String s : fit) while (!s.startsWith(same)) same = same.substring(0, same.length() - 1);
         input = input.substring(0, cut) + same + (fit.size() == 1 ? " " : "");

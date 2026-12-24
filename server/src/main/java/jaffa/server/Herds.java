@@ -167,7 +167,7 @@ final class Herds {
         if (all.values().stream().filter(b -> Math.floorDiv(cell(b.body.x), LAND) == rx && Math.floorDiv(cell(b.body.z), LAND) == rz).count() >= MOST) return;
         Animal kind = fit.get(r.nextInt(fit.size())); int count = kind.fewest + r.nextInt(kind.most - kind.fewest + 1); Paths paths = new Paths(world, kind.width, kind.height, Animal.MOVE); List<double[]> spots = new ArrayList<>();
         for (int i = 0; i < count * 10 && spots.size() < count; i++) {
-            int bx = x + r.nextInt(15) - 7, bz = z + r.nextInt(15) - 7, y = Chunk.HEIGHT - 1; while (y > 0 && (world.get(bx, y, bz) == Block.AIR || world.get(bx, y, bz).shape == Block.Shape.CROSS)) y--;
+            int bx = x + r.nextInt(15) - 7, bz = z + r.nextInt(15) - 7, y = Chunk.HEIGHT - 1; while (y > 0 && (world.get(bx, y, bz) == Block.AIR || world.get(bx, y, bz) == Block.CLOUD || world.get(bx, y, bz).shape == Block.Shape.CROSS)) y--;
             double feet = Math.max(paths.feet(bx, y, bz), paths.feet(bx, y + 1, bz)); // inside the cell on a slope, on top of a whole block
             if (grass(bx, y, bz) && feet >= 0) spots.add(new double[] { bx + .5, feet + .01, bz + .5 });
         }
@@ -177,6 +177,7 @@ final class Herds {
     private void perch(int cx, int cz) {
         for (int i = 0; i < 256; i++) for (int y = Terrain.SEA - 2; y < Terrain.SEA + 4; y++) if (world.chunk(cx, cz).get(i & 15, y, i >> 4) == Block.LILY_PAD) { perch(cx * 16 + (i & 15), y, cz * 16 + (i >> 4)); return; }
     }
+    boolean perchedAt(int x, int z) { return all.values().stream().anyMatch(b -> b.perched && cell(b.body.x) == x && cell(b.body.z) == z); }
     /** Null if there is one in this swamp already. */
     Beast perch(int x, int y, int z) {
         if (all.values().stream().anyMatch(b -> b.perched && b.far(x, z) < PIG_APART)) return null;

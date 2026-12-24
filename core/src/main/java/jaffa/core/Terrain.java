@@ -172,7 +172,7 @@ public final class Terrain {
             }
             return null;
         }
-        if (ruins.find(place, x, z) instanceof Ruins.Site s) return new Landmark(null, s.x + s.wide / 2, s.z + s.deep + 12, s.y, 0);
+        if (ruins.find(place, x, z) instanceof Ruins.Site s) return new Landmark(null, s.x + s.wide / 2, s.z + s.deep + 7, s.y, 0);
         Landmark best = null; double near = Double.MAX_VALUE; boolean sky = place.equals(Landmark.Kind.SLIME_ISLAND.name()); int size = sky ? SLIME_CELL : CELL;
         if (!sky) for (Landmark m : home) if (m.kind().name().equals(place) && Math.hypot(m.x() - x, m.z() - z) < near) { best = m; near = Math.hypot(m.x() - x, m.z() - z); }
         for (int ring = 0; ring < 24 && near > (ring - 1) * size; ring++) for (int dz = -ring; dz <= ring; dz++) for (int dx = -ring; dx <= ring; dx++) {
