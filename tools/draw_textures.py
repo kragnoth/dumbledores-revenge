@@ -875,10 +875,13 @@ def chest(side):
 # Drawings that stand alone, so tiling checks do not apply.
 LOOSE = {"hide_parts", "hide_pig_1", "peg", "chime", "hot_meteor", "spring_plate", "spring_top", "spring_rim", "furnace_front", "furnace_front_lit", "belt", "funnel", "chest_top", "chest_side", "crusher", "crafter", "casing", "casing_hole", "chain", "shaft", "cog", "wheel_wood", "motor", "motor_hole", "log_end", "silverwood_end", "greatwood_end", "rune", "meteor", "redwood_end", "grass_side", "snowy_grass_side", "slimy_grass_side", "tnt_side", "tnt_top", "tnt_bottom", "sandstone_side", "sandstone_top", "cactus_side", "cactus_top", "screen_wall", "congealed_slime", "roof_tile"}
 
+def columns():
+    """Basalt stands in upright columns, lit on the left."""
+    i, dx, dy, gap = cells(9, 12, 2, .35); b = borders(i); a = np.array([2, 3, 2, 1, 2, 3, 2, 1, 2])[i]; a[dx > 2.5] -= 1; a[np.roll(b, 1, 1) & ~b & (dx < 0)] = 4; a[b] = 0; return np.clip(a, 0, 4)
 def hot_meteor(c):
-    """Our meteor stone while it glows: the same chips, but every crack is alight."""
+    """Our meteor stone while it glows: the same dark chips, with a third of the cracks alight. Lava is mostly bright, this is mostly dark."""
     img = ramped(np.maximum(c - 1, 0), "meteor"); i, dx, dy, gap = cells(15, 8, 1); f = [rgb(x) for x in "#C23A0C #FF7A1E #FFC24A #FFF0B0".split()]
-    img[gap < 1.9] = f[0]; img[gap < 1.2] = f[1]; img[(gap < .75) & (i % 2 == 0)] = f[2]; img[(gap < .5) & (i % 5 == 0)] = f[3]
+    lit = i % 3 == 0; img[lit & (gap < 2.2)] = f[0]; img[lit & (gap < 1.5)] = f[1]; img[lit & (gap < .8)] = f[2]
     return img
 def star_trail():
     """Head at the right, a tail in broken steps to the left. It is stretched a lot."""
@@ -1084,7 +1087,7 @@ def build():
      "iron_ore": vein("iron"),
      "water": water(), "bedrock": bedrock(), "tnt_side": tnt_side(), "tnt_top": tnt_end(True), "tnt_bottom": tnt_end(False),
      "snow": ramped(np.where(sand() == 2, 3, np.minimum(sand() + 1, 4)), "snow"), "snowy_grass_side": snowy_side(d), "sandstone_side": ramped(sandstone(True), "sandstone"), "sandstone_top": ramped(sandstone(False), "sandstone"),
-     "marble": ramped(marble(s), "marble"), "basalt": ramped(cobble(), "basalt"), "lava": lava(), "oil": oil(), "cactus_side": cactus(False), "cactus_top": cactus(True),
+     "marble": ramped(marble(s), "marble"), "basalt": ramped(columns(), "basalt"), "lava": lava(), "oil": oil(), "cactus_side": cactus(False), "cactus_top": cactus(True),
      "tall_grass": tuft(R["tuft"]), "dandelion": flower("dandelion", [(8, 14), (15, 8), (22, 12), (26, 19)]), "rose": flower("rose", [(7, 17), (13, 9), (20, 14), (26, 10)]),
      "indigo": flower("indigo", [(9, 11), (17, 6), (24, 13), (15, 17)]), "dead_bush": dead_bush(), "lily_pad": lily(), "vines": vines(),
      "redwood_side": ramped(log_side(), "redwood"), "redwood_end": log_end("redwood", "redwood_end"), "redwood_leaves": crown(redwood(), "redwood_leaf"), "pine_leaves": crown(pine(), "pine_leaf"),
