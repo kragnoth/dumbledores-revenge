@@ -197,7 +197,7 @@ public final class Terrain {
             }
         }
         Random r = new Random(mix(cx, 7, cz));
-        veins(c, r, Block.COAL_ORE, 14, 12, 90); veins(c, r, Block.IRON_ORE, 10, 7, 56); veins(c, r, Block.AMBER_STONE, 3, 4, 70);
+        veins(c, r, Block.COAL_ORE, 14, 12, 90); veins(c, r, Block.IRON_ORE, 10, 7, 56); veins(c, r, Block.AMBER_STONE, 3, 4, 70); veins(c, r, Block.GRAVEL, 5, 26, 70);
         crystals(c, r);
         Set<Landmark> marks = new LinkedHashSet<>();
         for (int i : new int[]{0, 15, 240, 255, 136}) if (cols[i].mark != null) marks.add(cols[i].mark);
@@ -209,6 +209,8 @@ public final class Terrain {
             Landmark m = slimeCell(Math.floorDiv(cx * 16 + 8 + dx * 30, SLIME_CELL), Math.floorDiv(cz * 16 + 8 + dz * 30, SLIME_CELL));
             if (m != null && marks.add(m)) Structures.build(this, canvas, m);
         }
+        // Nothing loose hangs over a hole: its lowest block has set hard.
+        for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) for (int y = 1; y < Chunk.HEIGHT; y++) { Block b = c.get(x, y, z); if (b.loose() && !c.get(x, y - 1, z).solid()) c.set(x, y, z, b == Block.SAND ? Block.SANDSTONE : Block.STONE); }
         return c;
     }
 

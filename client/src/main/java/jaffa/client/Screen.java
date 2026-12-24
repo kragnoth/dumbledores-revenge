@@ -18,7 +18,12 @@ final class Screen {
         boolean has(float mx, float my) { return mx >= x && mx < x + w && my >= y && my < y + h; }
     }
 
-    final int[][] hotbars; private final Consumer<ToServer> send;
+    final int[][] hotbars;
+    /** The building shape of each slot, a {@link Placing.Family} by number. */
+    final int[][] families = new int[ROWS][COLUMNS];
+    int[] shapes() { return Arrays.stream(families[row]).map(f -> Placing.Family.of(f).shape()).toArray(); }
+    private void put(int r, int i, int item) { if (hotbars[r][i] != item) families[r][i] = 0; hotbars[r][i] = item; }
+    private final Consumer<ToServer> send;
     /** Which hotbar is in use, and which slot of it. */
     int row, slot;
     private final Map<Integer, Integer> bag = new LinkedHashMap<>();
@@ -52,7 +57,7 @@ final class Screen {
         if (s == null) { held = 0; return; }
         if (s.click != null) { s.click.run(); return; }
         switch (s.place) {
-            case HOTBAR -> { int[] bar = hotbars[s.index / COLUMNS]; int i = s.index % COLUMNS, was = bar[i]; if (button == 0) { bar[i] = held; held = was; } else if (was != 0) show(was, false); }
+            case HOTBAR -> { int[] bar = hotbars[s.index / COLUMNS]; int i = s.index % COLUMNS, was = bar[i]; if (button == 0) { put(s.index / COLUMNS, i, held); held = was; } else if (was != 0) show(was, false); }
             case CHEST -> { if (button == 0) stow(s.item, shift ? 1 << 20 : 64, false); else show(s.item, false); }
             case BAG -> { if (shift && inside) stow(s.item, count(s.item), true); else if (shift) quick(s.item); else if (button == 0) held = s.item; else show(s.item, false); }
             case LIST, RECIPE -> { if (shift) send.accept(new ToServer.Give(s.item, 64)); else if (button == 0) show(s.item, false); else held = s.item; }
@@ -61,8 +66,8 @@ final class Screen {
     /** To the first free slot of the hotbar in use, or over the chosen one. */
     private void quick(int item) {
         int[] bar = hotbars[row]; for (int b : bar) if (b == item) return;
-        for (int i = 0; i < COLUMNS; i++) if (bar[i] == 0) { bar[i] = item; return; }
-        bar[slot] = item;
+        for (int i = 0; i < COLUMNS; i++) if (bar[i] == 0) { put(row, i, item); return; }
+        put(row, slot, item);
     }
     void scroll(double by) {
         Spot s = under(); int d = by < 0 ? 1 : -1;
@@ -90,7 +95,7 @@ final class Screen {
         return false;
     }
     /** Number keys put whatever is under the mouse into that slot. */
-    void number(int i) { if (typing) return; Spot s = under(); if (s != null && s.item != 0) hotbars[row][i] = s.item; else slot = i; }
+    void number(int i) { if (typing) return; Spot s = under(); if (s != null && s.item != 0) put(row, i, s.item); else slot = i; }
 
     void show(int item, boolean usesOfIt) {
         if (item == 0) return;
@@ -126,7 +131,7 @@ final class Screen {
     private void slot(Ui ui, float x, float y, int item, Place place, int index, int number, float alpha, int frame) {
         boolean over = mx >= x && mx < x + SLOT && my >= y && my < y + SLOT;
         ui.fill(x, y, SLOT - 1, SLOT - 1, frame); ui.fill(x + 1, y + 1, SLOT - 3, SLOT - 3, over ? 0xFF57493A : 0xFF2B2622);
-        if (item != 0) ui.icon(item, x + 8.5f, y + 8.5f, 14, alpha);
+        if (item != 0) ui.icon(item, place == Place.HOTBAR && Items.block(item).shapeable() ? Placing.Family.of(families[index / COLUMNS][index % COLUMNS]).shape() : 0, x + 8.5f, y + 8.5f, 14, alpha);
         if (number > 1) { String s = number > 999 ? number / 1000 + "K" : "" + number; ui.text(s, x + SLOT - 2 - Ui.width(s), y + SLOT - 9, 0xFFFFFFFF); }
         spots.add(new Spot(x, y, SLOT, SLOT, item, place, index, null));
     }
