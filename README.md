@@ -94,7 +94,14 @@ Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the r
 
 `/what` (or `/wits`) names the structure you look at, or the nearest one.
 
-Commands: `/help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /bob /clear` (`/clear` empties your bag, `/bob` turns the swaying view off or on).
+## Game modes
+`/creative`, `/survival` and `/spectator`. Each player has their own; the server keeps it, saves it and enforces it. The bag stays the same in all of them.
+- **Creative**: build for free or from the bag, fly, `/give`. New players start here.
+- **Survival**: only from the bag, no flying, no `/give`. Digging takes its real time.
+- **Spectator**: flies through everything, touches nothing and has no hand. Leaving it inside a block puts you in the nearest free place.
+- The server never refuses a dig that comes too early, it only lets it wait (`Toil`). It puts back who stays in the air for 5 seconds without getting lower, or goes on through solid blocks (`Footing`).
+
+Commands: `/creative /survival /spectator /help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /bob /clear` (`/clear` empties your bag, `/bob` turns the swaying view off or on).
 
 ## Water and lava
 Water runs 7 blocks, lava 3 and slower. Streams drain when their spring is built over. Two springs side by side make a third.
