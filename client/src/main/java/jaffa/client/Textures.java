@@ -16,7 +16,7 @@ final class Textures {
     static {
         for (Block b : Block.values()) if (b != Block.AIR) { LAYERS[b.ordinal()] = new int[]{layer(b.top), layer(b.side), layer(b.bottom)}; }
     }
-    static final int CASING_HOLE = layer("casing_hole"), CHAIN = layer("chain"), MOTOR_HOLE = layer("motor_hole"), FURNACE = layer("furnace_front"), FURNACE_LIT = layer("furnace_front_lit"), SPRING_TOP = layer("spring_top"), SPRING_RIM = layer("spring_rim");
+    static final int CASING_HOLE = layer("casing_hole"), CHAIN = layer("chain"), MOTOR_HOLE = layer("motor_hole"), FURNACE = layer("furnace_front"), FURNACE_LIT = layer("furnace_front_lit"), SPRING_TOP = layer("spring_top"), SPRING_RIM = layer("spring_rim"), PEG = layer("peg");
     static final int[] MATERIALS = java.util.Arrays.stream(Items.Material.values()).mapToInt(m -> layer("item_" + m.name().toLowerCase(Locale.ROOT))).toArray();
     /** The streak, then four stages of smoke. */
     static final int[] STARS = {layer("star_trail"), layer("smoke_0"), layer("smoke_1"), layer("smoke_2"), layer("smoke_3")};

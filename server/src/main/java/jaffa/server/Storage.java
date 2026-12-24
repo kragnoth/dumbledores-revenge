@@ -4,6 +4,7 @@ import jaffa.core.Chunk;
 import java.io.*;
 import java.nio.file.*;
 import jaffa.core.Terrain;
+import jaffa.core.history.*;
 import java.util.Properties;
 import java.util.zip.*;
 
@@ -38,6 +39,14 @@ final class Storage {
 
     /** Whether anything in this chunk was ever changed and saved. */
     boolean stored(int cx, int cz) { return Files.exists(chunkFile(cx, cz)); }
+    /** The history follows from the seed, so a file that cannot be read is put aside and written anew. */
+    HistoryBook loadHistory(long seed, Annals.Land land) throws IOException {
+        Path f = dir.resolve("history.bin"); if (!Files.exists(f)) return new HistoryBook(seed, land);
+        try (var in = Files.newInputStream(f)) { return HistoryBook.read(in, seed, land); }
+        catch (IOException e) { Files.move(f, dir.resolve("history.unreadable"), StandardCopyOption.REPLACE_EXISTING); return new HistoryBook(seed, land); }
+    }
+    void saveHistory(HistoryBook b) throws IOException { if (!b.changed()) return; var out = new ByteArrayOutputStream(); b.write(out); replace(dir.resolve("history.bin"), out.toByteArray()); }
+
     Properties loadSky() throws IOException { return read(dir.resolve("sky.properties")); }
     void saveSky(Properties p) throws IOException { write(dir.resolve("sky.properties"), p); }
 
@@ -127,15 +136,19 @@ final class Storage {
     private Path chunkFile(int cx, int cz) { return dir.resolve("chunks").resolve(cx + "." + cz + ".bin"); }
     private Path playerFile(String name) { return dir.resolve("players").resolve(name.replaceAll("[^A-Za-z0-9_-]", "_") + ".properties"); }
 
-    private static Properties read(Path f) throws IOException {
+    static Properties read(Path f) throws IOException {
         Properties p = new Properties();
-        if (Files.exists(f)) try (var r = Files.newBufferedReader(f)) { p.load(r); }
+        if (Files.exists(f)) try (var r = Files.newBufferedReader(f)) { p.load(r); } catch (IllegalArgumentException e) { throw new IOException(f + " is damaged", e); }
         return p;
     }
     private static void write(Path f, Properties p) throws IOException {
         var w = new StringWriter(); p.store(w, null); replace(f, w.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
     /** Writes beside the old file and swaps, so a crash never leaves half a file. */
+    /** A file of its own for a part of the game that writes its own format; null if there is none yet. */
+    byte[] load(String name) throws IOException { Path f = dir.resolve(name); return Files.exists(f) ? Files.readAllBytes(f) : null; }
+    void save(String name, byte[] data) throws IOException { replace(dir.resolve(name), data); }
+
     private static void replace(Path f, byte[] data) throws IOException {
         Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
         Files.write(tmp, data);

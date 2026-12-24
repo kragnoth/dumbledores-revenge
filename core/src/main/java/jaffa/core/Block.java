@@ -39,7 +39,9 @@ public enum Block {
     /** Throws whatever steps on it, see {@link Springs}. */
     SPRING_PAD("spring_plate", 3, MACHINE, NONE),
     /** A stone of a fallen star. Too hot to dig or build with; it turns into METEOR by itself, see {@link Stars}. */
-    HOT_METEOR("hot_meteor", "hot_meteor", "hot_meteor", 5, CUBE, NONE, 15);
+    HOT_METEOR("hot_meteor", "hot_meteor", "hot_meteor", 5, CUBE, NONE, 15),
+    // Music: the drum turns on a shaft, the chime stands beside it.
+    PEG_DRUM("peg_drum", 2, MACHINE, NONE), CHIME("chime", 2, MACHINE, NONE);
 
     public enum Shape { CUBE, LIQUID, /** two crossed cards */ CROSS, /** flat on water */ PAD, /** flat against walls */ VINE, /** drawn as a moving model, see {@link Gears} */ MACHINE, /** fixed to something, see {@link Fittings} */ FITTING }
     /** Which biome colour is mixed in. */

@@ -1,3 +1,3 @@
 state: working
-now: steady frames, on the main with firelight: hidden caves are left out, land is sent within a time budget; the picture check and last numbers run now. 21 and 25 are ready; 16 waits for the word.
+now: 21 and 25 are ready, with main f8dfdb8 and the animals (17); the steady frames have the same main and get their last checks and numbers.
 waiting: nothing
