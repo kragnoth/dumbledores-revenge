@@ -48,5 +48,7 @@ public sealed interface ToServer {
     record Peg(int x, int y, int z, byte step, byte note) implements ToServer {}
     /** Turns a peg drum by hand, a quarter against its shaft. */
     record Crank(int x, int y, int z) implements ToServer {}
+    /** How the player's hotbars lie in survival and what they have come to know, as words of the client. The server only keeps them. */
+    record Bars(String bars, String known) implements ToServer {}
     record Ignite(int x, int y, int z) implements ToServer {}
 }

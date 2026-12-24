@@ -46,6 +46,8 @@ final class ClientWorld implements AutoCloseable {
     final List<Long> gone = new ArrayList<>();
     final List<ToClient.Explosion> explosions = new ArrayList<>();
     ToClient.Welcome welcome;
+    /** The hotbars this player has in survival, or null if the world does not know them. */
+    ToClient.Bars bars;
     /** What this player may do; the server decides. */
     Mode mode = Mode.CREATIVE;
     /** Set when the server moved us; cleared once done. */
@@ -73,6 +75,7 @@ final class ClientWorld implements AutoCloseable {
             }
             case ToClient.Machine m2 -> { Block b = world.get(m2.x(), m2.y(), m2.z()); if (b.machine()) { Machine was = machine(m2.x(), m2.y(), m2.z()), now = new Machine(b, m2.axis(), m2.speed(), m2.item()); if (was != null && (b != Block.CRAFTER || m2.item() != 0)) now.work = was.work; place(m2.x(), m2.y(), m2.z(), now); } }
             case ToClient.Mode k -> mode = k.mode();
+            case ToClient.Bars b -> bars = b;
             case ToClient.Drum d -> music.tunes.put(Gears.key(d.x(), d.y(), d.z()), new Tune(d.pegs(), d.turn()));
             case ToClient.Sky s -> sky.hear(s);
             case ToClient.Star s -> stars.hear(s);

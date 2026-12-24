@@ -41,6 +41,14 @@ class ModeTest {
         java.nio.file.Path file = dir.resolve("players/new.properties"); java.nio.file.Files.write(file, java.nio.file.Files.readAllLines(file).stream().filter(l -> !l.startsWith("mode")).toList());
         try (GameServer s = new GameServer(dir, 42)) { var a = new GameServerTest.Fake(s, "new", null); run(s, 2, a); assertEquals(Mode.CREATIVE, a.mode); assertEquals(List.of(Mode.CREATIVE.says), a.notes); }
     }
+    @Test void theBarsOfSurvivalAreKeptInTheWorld() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            var a = new GameServerTest.Fake(s, "new", null); run(s, 2, a); assertEquals(new ToClient.Bars("", ""), a.bars); a.link.send(new ToServer.Bars("log nothing", "log +planks")); a.link.send(new ToServer.Bars("x".repeat(5000), "")); run(s, 1, a);
+        }
+        try (GameServer s = new GameServer(dir, 42)) { var a = new GameServerTest.Fake(s, "new", null); run(s, 2, a); assertEquals(new ToClient.Bars("log nothing", "log +planks"), a.bars); }
+        java.nio.file.Path file = dir.resolve("players/new.properties"); java.nio.file.Files.write(file, java.nio.file.Files.readAllLines(file).stream().filter(l -> !l.startsWith("bars")).toList());
+        try (GameServer s = new GameServer(dir, 42)) { var a = new GameServerTest.Fake(s, "new", null); run(s, 2, a); assertNull(a.bars, "an older player keeps the bars they had"); }
+    }
     @Test void tooFastDiggingGainsNothing() throws Exception {
         try (GameServer s = new GameServer(dir, 42)) {
             var a = on(s, "a"); say(s, a, "/survival"); run(s, 100, a);

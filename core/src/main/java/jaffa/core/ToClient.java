@@ -30,6 +30,8 @@ public sealed interface ToClient {
     /** A line of text for the player. */
     record Note(String text) implements ToClient {}
     /** Everything in this player's bag. */
+    /** What {@link ToServer.Bars} told last. Both are empty for a new player; for one from before this was kept, nothing is sent. */
+    record Bars(String bars, String known) implements ToClient {}
     record Bag(int[] items, int[] counts) implements ToClient {}
     /** A loose block on its way down, sent every tick. */
     record Falling(int id, byte block, int shape, double x, double y, double z) implements ToClient {}
