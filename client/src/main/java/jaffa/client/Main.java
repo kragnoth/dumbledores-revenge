@@ -26,7 +26,7 @@ public final class Main {
      *  With smoke set, it plays the normal loop in a hidden window for that many seconds, digging and building by itself. */
     private static final class Options {
         String world = "world"; long seed = new Random().nextLong(); int view = 10; Style style = Style.PS2;
-        Path shot; int[] size = {1280, 720}; Menu.Page menu; String visit; double[] at; boolean blast, fell, swing; String hold; int page, shape = -1; String screen, say; Mode mode; double after = 0, smoke = 0;
+        Path shot; int[] size = {1280, 720}; Menu.Page menu; String visit; double[] at; boolean blast, fell, swing, drawAll; String hold; int page, shape = -1; String screen, say; Mode mode; double after = 0, smoke = 0, flight = 0; int check;
         /** Goes into a world at once; without it the menu comes first. */
         boolean straight;
         Options(String[] args) {
@@ -51,11 +51,14 @@ public final class Main {
                 case "--screen" -> screen = args[++i];
                 case "--mode" -> { mode = Mode.named(args[++i]); if (mode == null) throw new IllegalArgumentException("modes are creative, survival and spectator"); }
                 case "--say" -> say = args[++i];
+                case "--flight" -> { flight = Double.parseDouble(args[++i]); seed = 42; }
+                case "--draw-all" -> drawAll = true;
+                case "--check-hidden" -> { check = Integer.parseInt(args[++i]); seed = 42; }
                 case "--smoke" -> smoke = Double.parseDouble(args[++i]);
                 default -> throw new IllegalArgumentException("unknown option " + args[i] + " (see README.md)");
             }
             // Hidden runs play for free unless they ask for something else.
-            if (mode == null && (shot != null || smoke > 0)) mode = Mode.CREATIVE;
+            if (mode == null && (shot != null || smoke > 0 || flight > 0 || check > 0)) mode = Mode.CREATIVE;
             if (!Worlds.named(world)) throw new IllegalArgumentException("world names may use letters, digits, - and _");
         }
         /** The next world to play. */
@@ -64,7 +67,7 @@ public final class Main {
 
     private final Options opt; private final GameServer server; private final Link<ToClient, ToServer> link; private final ClientWorld cw = new ClientWorld();
     private final Player player = new Player(); private final Stage stage; private final Renderer renderer; private final long window;
-    private final Screen screen; private final Console console = new Console(java.util.stream.Stream.concat(GameServer.COMMANDS.stream(), java.util.stream.Stream.of("/volume 0..10", "/interface small")).toList()); private final Minimap map = new Minimap(); private final Hud hud = new Hud(); private final Settings settings; private final Sounds sounds; private final Cues cues; private final WeatherSounds weather;
+    private final Screen screen; private final Console console = new Console(java.util.stream.Stream.concat(GameServer.COMMANDS.stream(), java.util.stream.Stream.of("/volume 0..10", "/interface small", "/hidden (draw hidden caves, or not)")).toList()); private final Minimap map = new Minimap(); private final Hud hud = new Hud(); private final Settings settings; private final Sounds sounds; private final Cues cues; private final WeatherSounds weather;
     /** With bag set, placing and throwing use up what the player carries; otherwise it is free. */
     private boolean bag, builderBag, stale, screenOpen, hover = true; private Mode mode = Mode.CREATIVE; private int tourLand = -1, tourBiome = -1, lastHeld = -1; private String place = "";
     private final Swing swing = new Swing(); private final Mining mining = new Mining(); private boolean wasLeft;
@@ -75,7 +78,7 @@ public final class Main {
 
     private Main(Options opt, Stage stage) throws IOException {
         this.opt = opt; this.stage = stage; renderer = stage.renderer; window = stage.window; settings = stage.settings; sounds = stage.sounds; cues = new Cues(sounds); weather = new WeatherSounds(sounds);
-        server = new GameServer(SAVES.resolve(opt.world), opt.seed);
+        server = new GameServer(opt.flight > 0 || opt.check > 0 ? Files.createTempDirectory("jaffa-flight") : SAVES.resolve(opt.world), opt.seed);
         Link.Pair pair = Link.pair(); link = pair.client(); server.connect(pair.server());
         link.send(new ToServer.Join("player", opt.view)); if (opt.mode != null) link.send(new ToServer.Say("/" + opt.mode.name().toLowerCase(Locale.ROOT))); screen = new Screen(loadHotbars(), link::send); for (int r = 0; r < Screen.ROWS; r++) System.arraycopy(savedFamilies[r], 0, screen.families[r], 0, Screen.COLUMNS);
     }
@@ -83,7 +86,7 @@ public final class Main {
     public static void main(String[] args) throws IOException {
         Options o;
         try { o = new Options(args); } catch (IllegalArgumentException | ArrayIndexOutOfBoundsException e) { System.err.println(e.getMessage()); System.exit(2); return; }
-        boolean hidden = o.shot != null || o.smoke > 0, go = o.straight; String said = null; Worlds worlds = new Worlds(SAVES);
+        boolean hidden = o.shot != null || o.smoke > 0 || o.flight > 0 || o.check > 0, go = o.straight; String said = null; Worlds worlds = new Worlds(SAVES);
         try (Stage stage = new Stage(hidden, !hidden, o.style, o.size)) {
             if (o.menu != null && !o.menu.inGame()) { stage.shoot(worlds, o.menu, o.shot); return; }
             while (true) {
@@ -121,7 +124,8 @@ public final class Main {
     }
 
     private Menu.End run() throws IOException {
-        boolean hidden = stage.hidden; if (opt.shot != null) { shoot(); return Menu.End.QUIT; }
+        boolean hidden = stage.hidden; renderer.sight.on = !opt.drawAll; if (opt.shot != null) { shoot(); return Menu.End.QUIT; }
+        if (opt.flight > 0 || opt.check > 0) { hover = false; Trial t = new Trial(cw, player, stage, link, opt.view, dt -> step(dt, new Player.Wish(0, 0, false, false, false)), this::frame); if (opt.flight > 0) t.flight(opt.flight); else t.checkHidden(opt.check); return Menu.End.QUIT; }
         stale = true; // the click that chose the world is no blow
         listen(); grab(!hidden); screen.clicked = cues::clicked; player.pads = (x, y, z) -> { ClientWorld.Machine m = cw.machine(x, y, z); return m == null || m.kind != Block.SPRING_PAD ? 0 : m.item; };
         double last = glfwGetTime(), titleAt = last, start = last; int frames = 0, total = 0, robot = 0;
@@ -148,7 +152,7 @@ public final class Main {
 
     private void step(double dt, Player.Wish wish) {
         if (server.failure() != null) throw new IllegalStateException("the server stopped", server.failure());
-        cw.receive(link);
+        cw.receive(link); renderer.log.mark(FrameLog.Part.RECEIVE);
         if (!spawned) {
             if (cw.welcome == null) return;
             var s = cw.welcome; player.body.x = s.x(); player.body.y = s.y(); player.body.z = s.z(); player.yaw = s.yaw(); player.pitch = s.pitch(); spawned = true;
@@ -187,7 +191,7 @@ public final class Main {
         if (player.sprung != null) { Springs.Flight f = player.sprung; player.sprung = null; ClientWorld.Machine m = cw.machine(f.x, f.y, f.z); if (m != null) m.work = 1e-4f; cues.worked(cw, new ToClient.Work(f.x, f.y, f.z)); }
         player.rest(cw.lies, dt); cw.herd.update(dt); cues.animals(cw.herd, dt); for (Creatures.Look l : cw.herd.munches()) { renderer.burst(Block.WHEAT_CROP, l.x + Math.sin(l.facing) * .7, l.front(.7) + .1, l.z + Math.cos(l.facing) * .7, 3, .4); cues.munched(l); } cues.around(cw, player, dt); weather.update(cw.world, cw.sky, player, dt);
         link.send(new ToServer.Move(player.body.x, player.body.y, player.body.z, player.yaw, player.pitch));
-        cw.schedule(player.body.x, player.body.z);
+        renderer.log.mark(FrameLog.Part.PLAY); cw.schedule(player.body.x, player.body.z); renderer.log.mark(FrameLog.Part.ORDER);
     }
 
     /** Another mode begins: whatever was going on ends, and a button that is down counts for nothing until it is let go. */
@@ -205,7 +209,7 @@ public final class Main {
         preview(); arcs();
         renderer.draw(cw, player, stage.style, opt.view, screenOpen || menu != null || animal() != null ? null : target(), w[0], h[0], dt); cw.music.play(cw, player, renderer.clock(), sounds); renderer.present(stage.style, w[0], h[0]);
         if (spawned && map.update(cw, player.body.x, player.body.z, dt)) renderer.paint.map(map.pixels, Minimap.SIZE);
-        stage.glass(w[0], h[0], menu != null ? Menu.LEAST : screenOpen ? Screen.LEAST : Hud.LEAST, this::overlay);
+        stage.glass(w[0], h[0], menu != null ? Menu.LEAST : screenOpen ? Screen.LEAST : Hud.LEAST, this::overlay); renderer.log.mark(FrameLog.Part.SCREEN);
     }
 
     /** Stops the game behind a menu, or lets it go on. */
@@ -547,6 +551,7 @@ public final class Main {
                 settings.save(); console.add("Letters are " + (settings.small ? "small" : "large") + ", tips are " + (settings.tips ? "on." : "off."));
             }
             case "/fly" -> { if (!mode.flies() || !mode.touches()) { console.add(mode.says); return; } player.fly = !player.fly; console.add(player.fly ? "Flying." : "Walking."); }
+            case "/hidden" -> { renderer.sight.on = !renderer.sight.on; console.add(renderer.sight.on ? "Caves that nobody can see are left out." : "Everything is drawn, also hidden caves."); }
             case "/bob" -> { player.bob = !player.bob; console.add(player.bob ? "The view bobs while walking." : "The view stays level while walking."); }
             case "/recipe" -> { int item = Items.named(w.length > 1 ? w[1].trim() : ""); if (item == 0) console.add("There is no such item."); else { openScreen(true); screen.show(item, false); } }
             default -> link.send(new ToServer.Say(text));
@@ -662,7 +667,7 @@ public final class Main {
             if (spawned && opt.at != null) { player.body.x = opt.at[0]; player.body.y = opt.at[1]; player.body.z = opt.at[2]; player.yaw = (float) opt.at[3]; player.pitch = (float) opt.at[4]; }
             frame(0);
             if (System.nanoTime() > limit) throw new IllegalStateException("the view did not load within a minute");
-        } while (!spawned || opt.visit != null && place.isEmpty() || !renderer.covers(player.body.x, player.body.z, opt.view) || !cw.settled());
+        } while (!spawned || opt.visit != null && place.isEmpty() || !renderer.covers(player.body.x, player.body.z, opt.view) || !cw.settled() || !renderer.settled());
         console.clear(); // what was said on joining
         map.again();
         if (opt.blast) {

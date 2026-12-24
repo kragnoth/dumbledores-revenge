@@ -49,6 +49,7 @@ Options: `--world NAME --seed N --view 3..16 --style ps2|n64|3ds`. With only `--
 For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch | --visit VOLCANO] [--blast SECONDS]`; `--wait SECONDS` lets the world run first, `--page N` picks a hotbar (-1 uses the bag),
 `--screen ITEM` opens the inventory on it, `--say LINE` types something (several lines with `;` between them).
 `--smoke SECONDS` plays by itself, hidden. `--mode survival` starts in that mode; hidden runs are creative without it.
+`--flight SECONDS` flies a fixed path over new land and prints how long every part of a frame took; `--draw-all` also draws caves that nobody can see. `--check-hidden PLACES` draws every view with and without them and compares the pictures.
 
 `--shape 1..9` holds C with that shape in a picture. `--size WIDTHxHEIGHT` makes the window another size. `--menu TITLE|WORLDS|CREATE|DELETE|PAUSE|SAVING|FAILED` takes a picture of that page of the menu.
 

@@ -7,6 +7,8 @@ import java.util.concurrent.*;
 /** The client's copy of the world, built only from server messages, plus the queue of chunks that need new triangles. */
 final class ClientWorld implements AutoCloseable {
     record Built(long key, int version, Mesher.Mesh mesh) {}
+    /** Told how many milliseconds each mesh took. */
+    java.util.function.DoubleConsumer meshed = ms -> { };
     static final class Machine {
         final Block kind; final int axis; final float speed; final int item;
         /** Progress through a press or crafter cycle; 0 when idle. */
@@ -58,12 +60,16 @@ final class ClientWorld implements AutoCloseable {
     private final ThreadPoolExecutor pool = new ThreadPoolExecutor(workers, workers, 0, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), r -> { Thread t = new Thread(r, "mesher"); t.setDaemon(true); return t; });
     private volatile Throwable failure;
 
-    void receive(Link<ToClient, ToServer> link) { for (ToClient m; (m = link.poll()) != null; ) receive(m); }
+    /** Always in the order of the server. If much new land comes at once, the rest is left for the next frame. */
+    private ToClient next(Link<ToClient, ToServer> link, long end) { if (more && System.nanoTime() > end) return null; more = false; return link.poll(); }
+    void receive(Link<ToClient, ToServer> link) {
+        long end = System.nanoTime() + LAND_NANOS; more = false; for (ToClient m; (m = next(link, end)) != null; ) receive(m);
+    }
     void receiveAll(ToClient... messages) { for (ToClient m : messages) receive(m); }
     private void receive(ToClient message) {
         switch (message) {
             case ToClient.Welcome w -> welcome = w;
-            case ToClient.ChunkData c -> { world.put(new Chunk(c.cx(), c.cz(), c.blocks(), c.biomes()).unpack(c.shapes())); machines.remove(Chunk.key(c.cx(), c.cz())); mapDirty.add(Chunk.key(c.cx(), c.cz())); touch(c.cx(), c.cz()); }
+            case ToClient.ChunkData c -> { world.put(new Chunk(c.cx(), c.cz(), c.blocks(), c.biomes()).unpack(c.shapes())); machines.remove(Chunk.key(c.cx(), c.cz())); mapDirty.add(Chunk.key(c.cx(), c.cz())); touch(c.cx(), c.cz()); more = true; }
             case ToClient.Teleport t -> teleport = t;
             case ToClient.ChunkGone g -> { long k = Chunk.key(g.cx(), g.cz()); world.chunks.remove(k); machines.remove(k); dirty.remove(k); versions.merge(k, 1, Integer::sum); gone.add(k); }
             case ToClient.BlockSet b -> set(b.x(), b.y(), b.z(), Block.of(b.block()), b.shape());
@@ -123,6 +129,8 @@ final class ClientWorld implements AutoCloseable {
     }
 
     /** Hands the nearest waiting chunks to the workers. The rest wait, so nearby edits never queue behind far terrain. */
+    /** Time in one frame for handing land to the workers, and for taking in new land. */
+    private static final long ORDER_NANOS = 1_500_000, LAND_NANOS = 3_000_000;
     void schedule(double x, double z) {
         if (failure != null) throw new IllegalStateException("meshing failed", failure);
         int room = workers * 3 - pool.getQueue().size();
@@ -130,13 +138,15 @@ final class ClientWorld implements AutoCloseable {
         int px = (int) Math.floor(x) >> 4, pz = (int) Math.floor(z) >> 4;
         List<Long> next = new ArrayList<>(dirty);
         next.sort(Comparator.comparingInt(k -> { int dx = Chunk.keyX(k) - px, dz = Chunk.keyZ(k) - pz; return dx * dx + dz * dz; }));
+        long end = System.nanoTime() + ORDER_NANOS;
         for (long k : next) {
+            if (System.nanoTime() > end && Math.max(Math.abs(Chunk.keyX(k) - px), Math.abs(Chunk.keyZ(k) - pz)) > 1) return; // the rest waits, but never what is around the player
             byte[][] around = around(k), biomes = new byte[9][]; int[][] shapes = new int[9][];
             if (around == null) { if (world.chunks.get(k) == null) dirty.remove(k); continue; }
             for (int i = 0; i < 9; i++) { Chunk c = world.chunk(Chunk.keyX(k) + i % 3 - 1, Chunk.keyZ(k) + i / 3 - 1); biomes[i] = c.biomes; shapes[i] = c.packed(); }
             dirty.remove(k);
             int version = versions.merge(k, 1, Integer::sum);
-            pool.execute(() -> { try { built.add(new Built(k, version, Mesher.build(around, biomes, shapes))); } catch (Throwable t) { failure = t; } });
+            pool.execute(() -> { try { long t = System.nanoTime(); Mesher.Mesh m = Mesher.build(around, biomes, shapes); meshed.accept((System.nanoTime() - t) / 1e6); built.add(new Built(k, version, m)); } catch (Throwable t) { failure = t; } });
             if (--room <= 0) return;
         }
     }
@@ -153,6 +163,8 @@ final class ClientWorld implements AutoCloseable {
     }
 
     boolean current(Built b) { return versions.getOrDefault(b.key, 0) == b.version; }
-    boolean settled() { return built.isEmpty() && pool.getActiveCount() == 0 && pool.getQueue().isEmpty(); }
+    /** New land was the last thing taken in, so there may be more waiting. */
+    private boolean more;
+    boolean settled() { return !more && built.isEmpty() && pool.getActiveCount() == 0 && pool.getQueue().isEmpty(); }
     @Override public void close() { pool.shutdownNow(); }
 }

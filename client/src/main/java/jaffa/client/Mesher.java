@@ -14,7 +14,8 @@ final class Mesher {
     static { for (Block b : Block.values()) { OPAQUE[b.ordinal()] = b.opaque(); CLEAR[b.ordinal()] = b.replaceable() && !b.liquid() || b.machine() || b.shape == Block.Shape.FITTING || b == Block.GLASS || b == Block.TRELLIS; } }
     private static final ThreadLocal<Mesher> LOCAL = ThreadLocal.withInitial(Mesher::new);
 
-    record Mesh(float[] solid, float[] water, byte[] light) {}
+    /** @param slices for each {@link Sight} slice where its faces begin, solid ones then water, with the ends last: faces are built from the bottom up */
+    record Mesh(float[] solid, float[] water, byte[] light, int[] slices, Sight.Openings openings) {}
 
     private final byte[] blocks = new byte[LAYER * H], sky = new byte[LAYER * H], glow = new byte[LAYER * H];
     /** {@link Shapes} of each cell; mostly 0. */
@@ -41,9 +42,12 @@ final class Mesher {
         if (shaped) for (int i = 0; i < shape.length; i++) if (shape[i] != 0) { if (Shapes.leafy(shape[i])) blocks[i] = Shapes.leaves(Block.of(blocks[i]), shape[i]).id(); else if (Block.of(blocks[i]).noted()) { notes.put(i, shape[i] & 0xFFFF); shape[i] = 0; } }
         daylight(); blocklight(); mixTints(biomes);
         solidN = waterN = 0;
+        int[] slices = new int[2 * (Sight.SLICES + 1)]; long[] open = new long[Chunk.VOLUME / 64]; int top = -1; sunk = 0;
         for (int y = 0; y < H; y++) for (int z = 16; z < 32; z++) for (int x = 16; x < 32; x++) {
-            Block b = Block.of(blocks[y * LAYER + z * W + x]);
-            int s = shaped ? shape[y * LAYER + z * W + x] : 0; if (Shapes.fitting(s)) { fitting(b, s, x, y, z); continue; } if (s != 0 && !b.leafy()) { shaped(b, s, x, y, z); continue; }
+            if (y % Sight.TALL == 0 && z == 16 && x == 16) { from = y; slices[y / Sight.TALL] = solidN / FLOATS / 4; slices[Sight.SLICES + 1 + y / Sight.TALL] = waterN / FLOATS / 4; }
+            int cell = y * LAYER + z * W + x; if (!OPAQUE[blocks[cell]] || shape[cell] != 0) { int i = Chunk.index(x & 15, y, z & 15); open[i >> 6] |= 1L << i; }
+            Block b = Block.of(blocks[cell]); if (b != Block.AIR) top = y / Sight.TALL;
+            int s = shaped ? shape[cell] : 0; if (Shapes.fitting(s)) { fitting(b, s, x, y, z); continue; } if (s != 0 && !b.leafy()) { shaped(b, s, x, y, z); continue; }
             if (b.leafy()) { if (buried(x, y, z)) continue; if (s != 0 && (air(x, y - 1, z) || air(x + 1, y, z) || air(x - 1, y, z) || air(x, y, z + 1) || air(x, y, z - 1))) branch(wood(b), s, x, y, z); }
             if (b == Block.TRELLIS) { trellis(x, y, z); continue; }
             switch (b.shape) {
@@ -60,7 +64,8 @@ final class Mesher {
                 case MACHINE -> { } // drawn as a model
             }
         }
-        return new Mesh(Arrays.copyOf(solid, solidN), Arrays.copyOf(water, waterN), lights());
+        slices[Sight.SLICES] = solidN / FLOATS / 4; slices[2 * Sight.SLICES + 1] = waterN / FLOATS / 4;
+        return new Mesh(Arrays.copyOf(solid, solidN), Arrays.copyOf(water, waterN), lights(), slices, Sight.openings(open, top, sunk));
     }
 
     /** Light in each cell of the chunk, by block index: from the sky in the upper four bits, from fire in the lower. For all that is not part of the mesh. */
@@ -410,7 +415,10 @@ final class Mesher {
         if (!any) cross(b, x, y, z);
     }
 
+    /** Where the slice begins that is being built, and which slices have something that reaches out below: a plant on a slope stands half a block lower. */
+    private int from, sunk;
     private void put(boolean w, float... v) {
+        if (v[1] < from - .03f) sunk |= 1 << from / Sight.TALL;
         if (w) { if (waterN + FLOATS > water.length) water = Arrays.copyOf(water, water.length * 2); System.arraycopy(v, 0, water, waterN, FLOATS); waterN += FLOATS; }
         else { if (solidN + FLOATS > solid.length) solid = Arrays.copyOf(solid, solid.length * 2); System.arraycopy(v, 0, solid, solidN, FLOATS); solidN += FLOATS; }
     }

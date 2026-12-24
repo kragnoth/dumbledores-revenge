@@ -17,7 +17,8 @@
 | Job B: weight of an open block game, measured | job B | done, waiting for review | | `research/feel/OPEN_BLOCK_GAME_FEEL.md` |
 | JOB C: weight and feel of modded combat, tools and trees (reading only) | agent C | done | | `research/feel/MODDED_FEEL_RESEARCH.md` |
 | JOB C, second part: loot core as pure rules | agent C | done, waiting for review | | `core/src/main/java/jaffa/core/loot`, `agents/notes/2026-12-24-job-C-to-main-loot-core.md` |
-| JOB C, third part: ten creatures, path finding, simple states | agent C | done, waiting for review | | `research/design/CREATURES.md`, `core/src/main/java/jaffa/core/creature` |
+| JOB C, third part: ten creatures, path finding, simple states | agent C | done | | `research/design/CREATURES.md`, `core/src/main/java/jaffa/core/creature` |
+| JOB C: steady frames (hidden caves left out, sending within a time budget) | agent C | waiting for review | | `client/src/main/java/jaffa/client/Sight.java`, `agents/notes/2026-12-24-job-C-to-main-steady-frames.md` |
 | Movement feel; block breaking times | job A | in review | shaped blocks (#4) | branches `agent/movement`, `agent/digging` |
 | JOB C, fourth part: cows, sheep, pigs and chickens on the server; paths over shapes | agent C | done, waiting for review | drawing by job B | branch `agent/herds`, `agents/notes/2026-12-24-job-C-to-job-B-animals.md` |
 | JOB C, fifth part: the raft, first step (one raft, one player) | agent C | done, waiting for review | | branch `agent/raft`, `agents/notes/2026-12-24-job-C-to-main-raft.md` |

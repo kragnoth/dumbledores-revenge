@@ -14,9 +14,22 @@ final class Renderer {
 
     private record Drawable(int vao, int vbo, int quads) {
         void draw() { if (quads > 0) { glBindVertexArray(vao); glDrawElements(GL_TRIANGLES, quads * 6, GL_UNSIGNED_INT, 0); } }
+        /** Only the faces from one to another. */
+        void draw(int from, int to) { if (to > from) { glBindVertexArray(vao); glDrawElements(GL_TRIANGLES, (to - from) * 6, GL_UNSIGNED_INT, from * 24L); } }
         void free() { glDeleteVertexArrays(vao); glDeleteBuffers(vbo); }
     }
-    private record ChunkMesh(Drawable solid, Drawable water, byte[] light) { void free() { solid.free(); water.free(); } }
+    private static final class ChunkMesh {
+        final Drawable solid, water; final byte[] light; final int[] slices; final int sunk; /** the slices to draw in this frame, as bits */ int visible;
+        ChunkMesh(Drawable solid, Drawable water, byte[] light, int[] slices, int sunk) { this.sunk = sunk; this.solid = solid; this.water = water; this.light = light; this.slices = slices; }
+        void free() { solid.free(); water.free(); }
+        /** Slices beside each other in one go. @param at 0 for solid faces, SLICES + 1 for water */
+        void draw(Drawable d, int at) { for (int j = 0; j < Sight.SLICES; j++) { if ((visible >> j & 1) == 0) continue; int from = j; while (j < Sight.SLICES && (visible >> j & 1) != 0) j++; d.draw(slices[at + from], slices[at + j]); } }
+        int faces() { int n = 0; for (int j = 0; j < Sight.SLICES; j++) if ((visible >> j & 1) != 0) n += slices[j + 1] - slices[j] + slices[Sight.SLICES + 2 + j] - slices[Sight.SLICES + 1 + j]; return n; }
+    }
+    /** What cannot be seen from here is not drawn. */
+    final Sight sight = new Sight(); private final Map<Long, Sight.Openings> openings = new HashMap<>();
+    /** Finished meshes that wait for their turn to go to the graphics card. */
+    private final List<ClientWorld.Built> waiting = new ArrayList<>(); private static final long SEND_NANOS = 2_000_000;
     private static final class Bit { Block block; final Body body = new Body(.12, .12); double life; float size; }
 
     private final Shader worldShader = new Shader("world.vert", "world.frag"), post = new Shader("screen.vert", "post.frag"), flat = new Shader("flat.vert", "flat.frag");
@@ -50,6 +63,7 @@ final class Renderer {
     private int shown; private double equip, slowYaw, slowPitch, open = 1, warm; private boolean handSet;
     private final Map<Integer, Drawable> held = new HashMap<>(), cracked = new HashMap<>();
     int drawn;
+    final FrameLog log = new FrameLog();
     final Paint paint = new Paint(quadIndices, this::model);
     /** The interface alone, for pictures: how long the processor and the graphics card worked, in milliseconds, added up over the frames. */
     double[] timing; private int query;
@@ -86,21 +100,27 @@ final class Renderer {
         return new Drawable(vao, vbo, quads);
     }
 
-    private void takeMeshes(ClientWorld cw) {
-        for (long k : cw.gone) { ChunkMesh m = chunks.remove(k); if (m != null) m.free(); }
+    private static int away(long key, double x, double z) { return Math.max(Math.abs(Chunk.keyX(key) - ((int) Math.floor(x) >> 4)), Math.abs(Chunk.keyZ(key) - ((int) Math.floor(z) >> 4))); }
+    /** Nothing waits to be sent. */
+    boolean settled() { return waiting.isEmpty(); }
+    private void takeMeshes(ClientWorld cw, double ex, double ez) {
+        for (long k : cw.gone) { ChunkMesh m = chunks.remove(k); openings.remove(k); if (m != null) m.free(); }
         cw.gone.clear();
-        for (int i = 0; i < 24; i++) {
-            ClientWorld.Built b = cw.built.poll();
-            if (b == null) return;
-            if (!cw.current(b)) continue;
-            ChunkMesh old = chunks.put(b.key(), new ChunkMesh(upload(b.mesh().solid()), upload(b.mesh().water()), b.mesh().light()));
+        for (ClientWorld.Built b; (b = cw.built.poll()) != null; ) waiting.add(b);
+        waiting.removeIf(b -> !cw.current(b)); if (waiting.isEmpty()) return;
+        // The nearest first. What lies around the player goes at once, so that a dug block never shows a gap; the rest as long as there is time in this frame.
+        waiting.sort(Comparator.comparingInt(b -> away(b.key(), ex, ez))); long end = System.nanoTime() + SEND_NANOS;
+        for (Iterator<ClientWorld.Built> it = waiting.iterator(); it.hasNext(); ) {
+            ClientWorld.Built b = it.next(); if (log.sent > 0 && System.nanoTime() > end && away(b.key(), ex, ez) > 1) return; it.remove();
+            log.sent++; log.facesSent += (b.mesh().solid().length + b.mesh().water().length) / Mesher.FLOATS / 4;
+            ChunkMesh old = chunks.put(b.key(), new ChunkMesh(upload(b.mesh().solid()), upload(b.mesh().water()), b.mesh().light(), b.mesh().slices(), b.mesh().openings().sunk())); openings.put(b.key(), b.mesh().openings());
             if (old != null) old.free();
         }
     }
 
     /** Lets go of everything that belongs to one world, before another is shown. */
     void forget() {
-        for (ChunkMesh m : chunks.values()) m.free(); chunks.clear(); for (Drawable d : trees.values()) d.free(); trees.clear(); creatures.forget(); bits.clear(); marks.clear(); dots.clear();
+        for (ChunkMesh m : chunks.values()) m.free(); chunks.clear(); openings.clear(); waiting.clear(); for (Drawable d : trees.values()) d.free(); trees.clear(); creatures.forget(); bits.clear(); marks.clear(); dots.clear();
         shake = 0; swing = null; cracks = 0; inHand = shown = 0; poke = 9; handSet = airSet = false;
     }
     private ClientWorld nowhere;
@@ -157,9 +177,10 @@ final class Renderer {
     }
 
     void draw(ClientWorld cw, Player p, Style style, int viewRadius, World.Hit target, int winW, int winH, double dt) {
-        takeMeshes(cw);
+        log.sent = log.facesSent = 0; takeMeshes(cw, p.body.x, p.body.z); log.mark(FrameLog.Part.SEND);
         resize(Math.max(1, Math.round((float) winW / winH * style.lines)), style.lines);
-        double ex = p.body.x, ey = p.eyeY(), ez = p.body.z;
+        // Rounded to 1/4096 of a block, which nobody sees: so the corners of neighbouring chunks come out exactly the same, and no crack opens between them.
+        double ex = java.lang.Math.rint(p.body.x * 4096) / 4096, ey = java.lang.Math.rint(p.eyeY() * 4096) / 4096, ez = java.lang.Math.rint(p.body.z * 4096) / 4096;
         air(cw.world, ex, ez, dt); shake = Math.max(shake, cw.stars.run(dt, ex, ez)); cw.stars.sparks(cw.world, ex, ey, ez, dt, (x, y, z) -> burst(Block.HOT_METEOR, x, y, z, 2, 1.4)); heaven.update(cw, ex, ey, ez, high, low, dt);
         Block in = p.eyesIn(cw.world); boolean under = in.liquid() || in == Block.CLOUD;
         float murk = in.fluid() == Block.WATER ? 22 : in == Block.CLOUD ? 7 : 3; float[] inside = in.fluid() == Block.LAVA ? rgb(0xD8560C) : in == Block.OIL ? rgb(0x08080A) : in == Block.BLOOD ? rgb(0x4A070B) : in == Block.CLOUD ? heaven.lit(rgb(0xE6ECF4)) : deep;
@@ -179,14 +200,16 @@ final class Renderer {
             .set("uThreePoint", style.threePoint).set("uScale", 1).set("uAlpha", 1).set("uFlash", 0).set("uEyeY", (float) ey).set("uTurn", new Matrix3f()).set("uLit", -1, 0).set("uModel", false).set("uTime", (float) (clock % 4));
         heaven.light(worldShader, under ? inside : null);
         FrustumIntersection view = new FrustumIntersection(vp);
-        List<Map.Entry<Long, ChunkMesh>> seen = new ArrayList<>();
+        List<Map.Entry<Long, ChunkMesh>> seen = new ArrayList<>(); sight.look(openings, viewRadius + 1, ex, ey, ez, Sight.leans(vp), view); log.mark(FrameLog.Part.SIGHT);
         for (var e : chunks.entrySet()) {
             float x = (float) (Chunk.keyX(e.getKey()) * 16 - ex), z = (float) (Chunk.keyZ(e.getKey()) * 16 - ez);
-            if (view.testAab(x, (float) -ey, z, x + 16, (float) (Chunk.HEIGHT - ey), z + 16)) seen.add(e);
+            if (!view.testAab(x, (float) -ey, z, x + 16, (float) (Chunk.HEIGHT - ey), z + 16)) continue; seen.add(e); ChunkMesh m = e.getValue(); int could = sight.visible(Chunk.keyX(e.getKey()), Chunk.keyZ(e.getKey())); m.visible = 0;
+            if (!sight.on) { m.visible = -1; continue; }
+            for (int j = 0; j < Sight.SLICES; j++) if ((could >> j & 1) != 0 && view.testAab(x - .1f, (float) (j * Sight.TALL - ey - ((m.sunk >> j & 1) != 0 ? .6 : .1)), z - .1f, x + 16.1f, (float) ((j + 1) * Sight.TALL - ey + .1), z + 16.1f)) m.visible |= 1 << j;
         }
         seen.sort(Comparator.comparingDouble(e -> { double x = Chunk.keyX(e.getKey()) * 16 + 8 - ex, z = Chunk.keyZ(e.getKey()) * 16 + 8 - ez; return x * x + z * z; }));
-        drawn = seen.size();
-        for (var e : seen) { offset(e.getKey(), ex, ey, ez); e.getValue().solid.draw(); }
+        drawn = log.chunks = seen.size(); log.faces = log.facesAll = 0; for (var e : seen) { log.faces += e.getValue().faces(); log.facesAll += e.getValue().solid.quads + e.getValue().water.quads; }
+        for (var e : seen) { offset(e.getKey(), ex, ey, ez); e.getValue().draw(e.getValue().solid, 0); }
 
         clock += dt;
         machines(cw, seen, ex, ey, ez, dt); piles(cw, ex, ey, ez, dt); creatures.draw(worldShader, cw.herd.looks(), ex, ey, ez, c -> lit(c.x, c.y + .1, c.z));
@@ -219,7 +242,7 @@ final class Renderer {
         if (!under) { cw.stars.draw(worldShader, i -> starCards.get(i).draw(), ex, ey, ez, reach); worldShader.set("uFog", reach * style.fogStart, reach * style.fogEnd); }
         worldShader.set("uScale", 1).set("uAlpha", .72f);
         glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDisable(GL_CULL_FACE); glDepthMask(false);
-        for (int i = seen.size() - 1; i >= 0; i--) { offset(seen.get(i).getKey(), ex, ey, ez); seen.get(i).getValue().water.draw(); }
+        for (int i = seen.size() - 1; i >= 0; i--) { offset(seen.get(i).getKey(), ex, ey, ez); seen.get(i).getValue().draw(seen.get(i).getValue().water, Sight.SLICES + 1); }
         if (!under) heaven.fall(cw.world, flat, vp, ex, ey, ez);
         glDepthMask(true);
 
@@ -227,6 +250,7 @@ final class Renderer {
         for (Mark m : marks) outline(vp, (float) (m.x - ex), (float) (m.y - ey), (float) (m.z - ez), m.shape, m.argb);
         marks.clear();
         if (swing != null) hand(cw.world, p, dt);
+        log.mark(FrameLog.Part.WORLD);
         glDisable(GL_DEPTH_TEST);
         glDisable(GL_BLEND); glEnable(GL_CULL_FACE);
     }
