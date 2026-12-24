@@ -14,8 +14,7 @@ R = {k: [rgb(c) for c in v.split()] for k, v in {
  "sand": "#C9B074 #DECB90 #ECDCA4 #F4E8BC #FBF3D6", "bark": "#33230F #54401F #745A30 #927442 #B08F58",
  "wood": "#6E4E25 #96713A #B98F4F #CDA765 #DEBE82", "leaf": "#182609 #273B11 #38521B #4B6A28 #67863C",
  "plank": "#59401C #83622F #A57F41 #BB9552 #D2AF6C", "coal": "#14110F #262324 #3A3638 #6B6668",
- "iron": "#5E3F2A #9A6A48 #CFAE8C #EAD2B6",
- "snow": "#9AB5D8 #CDDBEC #EEF3F9 #F7FAFC #FFFFFF", "sandstone": "#C79B3B #D7B872 #E2D39A #EBE1BA #F4EFD9", "marble": "#A39D8F #C3BFB6 #DAD8D2 #ECECE8 #F8F8F7",
+  "snow": "#9AB5D8 #CDDBEC #EEF3F9 #F7FAFC #FFFFFF", "sandstone": "#C79B3B #D7B872 #E2D39A #EBE1BA #F4EFD9", "marble": "#A39D8F #C3BFB6 #DAD8D2 #ECECE8 #F8F8F7",
  "basalt": "#131314 #1D1D1F #2A2A2C #38383B #46464A", "cactus": "#213B16 #345F22 #528430 #65A23B #78BD49", "tuft": "#1D2B0E #2E4315 #48601E #5C7A26 #6F942E",
  "dandelion": "#8A6A09 #CD9D0E #F0D21E #F3DA44 #F5E16B", "rose": "#5E0E10 #9C171B #C82C1E #E03E2F #E55F52", "indigo": "#3A1F63 #5B3099 #7A44C0 #9560D0 #B083E0",
  "redwood": "#301712 #4A241C #6A3B28 #854A32 #9F593C", "redwood_leaf": "#1B2614 #2A3B1F #41542C #526B38 #648144", "pine_leaf": "#101A12 #1B2B1D #2A4029 #3A5438 #50704B",
@@ -196,29 +195,48 @@ def planks():
 PENT = {8: ("...00...", "..0220..", ".022110.", "02221110", "02211110", ".021110.", ".021110.", "..0000.."),
         7: ("...0...", "..020..", ".02210.", "0221110", ".02110.", ".02110.", ".00000."),
         6: ("..00..", ".0220.", "022110", "021110", ".0110.", ".0000.")}
-def ore(base, ramp, nodules, chips, rusty, stamps=None):
+def ore(base, ramp, nodules, chips):
     """Hand-placed pentagon stamps (x, y, size, quarter turns), set into the unchanged stone tile."""
     img = paint(base, R["stone"]).copy(); lay = np.full((N, N), -1); shadow = np.zeros((N, N), bool)
     for x0, y0, size, turn in nodules:
-        st = np.rot90(np.array([[-1 if c == "." else int(c) for c in r] for r in (stamps or PENT)[size]]), turn)
+        st = np.rot90(np.array([[-1 if c == "." else int(c) for c in r] for r in PENT[size]]), turn)
         body = [(y, x) for y in range(size) for x in range(size) if st[y, x] > 0]
         my = sum(y for y, _ in body)/len(body); mx = sum(x for _, x in body)/len(body)
         for y in range(size):
             for x in range(size):
                 if st[y, x] < 0: continue
                 v = 0
-                if st[y, x]: v = (1 if y < my else 2) if rusty else (2 if (x-mx) + (y-my) < 0 else 1)
+                if st[y, x]: v = 2 if (x-mx) + (y-my) < 0 else 1
                 lay[(y0+y) % N, (x0+x) % N] = v; shadow[(y0+y+1) % N, (x0+x+1) % N] = True
-        gy, gx = min(((y, x) for y, x in body if y > my), key=lambda q: q[1]+q[0]) if rusty else min(body, key=lambda q: q[0]+q[1])
+        gy, gx = min(body, key=sum)
         lay[(y0+gy) % N, (x0+gx) % N] = 3
         if (gy, gx+1) in body: lay[(y0+gy) % N, (x0+gx+1) % N] = 3
     for x, y in chips:
-        lay[y, x] = lay[y, x+1] = 1 if rusty else 2; lay[y+1, x] = 2 if rusty else 1; lay[y+1, x+1] = 0
+        lay[y, x] = lay[y, x+1] = 2; lay[y+1, x] = 1; lay[y+1, x+1] = 0
         shadow[(y+2) % N, x+1] = shadow[(y+2) % N, (x+2) % N] = True
     img[shadow & (lay < 0)] = R["stone"][1]
     m = lay >= 0; img[m] = paint(lay[m], ramp)
     return img
 
+ORE = {"copper": ("#4A1608 #A8441E #E0703C #FFB88A", [[(-2,6),(4,3),(11,5),(16,10),(22,10),(28,6),(34,7),(34,12),(28,12),(23,16),(18,16),(18,22),(14,28),(9,27),(12,20),(12,14),(8,10),(-2,11)], [(23,21),(28,20),(29,25),(25,27)], [(2,20),(6,20),(6,24),(3,24)]]),
+       "tin": ("#343B40 #929D9E #E2EAE2 #FFFFFF", [[(4,14),(12,3),(15,4),(7,16)], [(13,15),(16,12),(24,18),(22,21)], [(21,10),(29,2),(31,4),(24,12)], [(3,23),(5,20),(14,26),(12,29)], [(22,31),(28,22),(31,23),(25,33)]]),
+       "diamond": ("#0A3E4C #2A9FB0 #7DE6EA #FFFFFF", [[(4,9),(8,3),(12,9),(12,14),(8,18),(4,14)], [(19,20),(23,14),(27,20),(27,25),(23,29),(19,25)], [(21,5),(24,2),(27,5),(27,8),(24,11),(21,8)], [(7,25),(10,22),(13,25),(13,27),(10,30),(7,27)]]),
+       "iron": ("#3E1F14 #8E4A2C #D8AC86 #F6DEC0", [[(3,5),(12,3),(15,6),(13,10),(4,11)], [(18,12),(27,11),(30,14),(28,18),(19,19)], [(4,20),(14,20),(16,24),(13,27),(5,27)], [(22,26),(29,25),(30,29),(24,31)], [(22,2),(27,2),(27,5),(23,6)]])}
+def vein(name):
+    """An ore with a form of its own, readable without colour: copper runs, tin crosses, diamond stands, iron lies."""
+    img = paint(stone(), R["stone"]).copy(); r = [rgb(c) for c in ORE[name][0].split()]; big = lambda pts: [(x+N, y+N) for x, y in pts]
+    fold = lambda m: m.reshape(3, N, 3, N).any((0, 2))
+    def mask(pts): m = Image.new("1", (3*N, 3*N)); ImageDraw.Draw(m).polygon(big(pts), fill=1); return fold(np.array(m))
+    yy, xx = np.mgrid[:N, :N]
+    for pts in ORE[name][1]:
+        m = mask(pts); inner = m & np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1)
+        sh = np.roll(m, (1, 1), (0, 1)) & ~m; img[sh] = R["stone"][0]; cx, cy = np.mean(pts, 0); lean = wrapd(xx - cx) + wrapd(yy - cy)
+        img[m] = r[0]
+        if name == "iron": img[inner] = r[2]; img[inner & (wrapd(yy - cy) < -.5)] = r[1]; img[inner & ~np.roll(inner, 1, 1) & (wrapd(yy - cy) >= 0)] = r[3]
+        elif name == "diamond": q = wrapd(xx - cx); img[inner] = r[1]; img[inner & (q < 1)] = r[2]; img[inner & (q < -1.5)] = r[1]; img[inner & (wrapd(yy - cy) + abs(q) < -3)] = r[3]
+        elif name == "copper": lit = inner & ~np.roll(inner, 1, 0); img[inner] = r[2]; img[inner & ~np.roll(inner, -1, 0)] = r[1]; img[lit & ((xx + yy//2) % 9 < 5)] = r[3]
+        else: img[inner] = r[2]; img[inner & (~np.roll(inner, -1, 1))] = r[1]; img[inner & ~np.roll(inner, 1, 1) & (lean < 0)] = r[3]
+    return img
 def water(): return paint(water_index(), [rgb(c) for c in "#234F86 #2C6199 #3873AC #6FA6D0".split()])
 def water_index():
     a = np.full((N, N), 1)
@@ -618,10 +636,6 @@ def diamond():
         for y in range(14, 27): img[y, round(a + (b - a) * (y - 14) / 13)] = r[0]
     for y, x in ((9, 15), (8, 16), (17, 8), (18, 8)): img[y, x] = (255, 255, 255, 255)
     return img
-SQUARE = {6: "000000 022210 022110 021110 011110 000000".split(), 7: "0000000 0222210 0222110 0221110 0211110 0111110 0000000".split()}
-HEXAGON = {6: "..00.. .0220. 022110 022110 .0110. ..00..".split(), 7: "..000.. .02220. 0222110 0221110 0211110 .01110. ..000..".split()}
-KIDNEY = {6: ".0000. 022220 022210 02110. 0110.. .00...".split(), 7: "..0000. .022220 0222210 022110. 02110.. 01110.. .000...".split()}
-SPOTS = [(3,4,7,0),(16,2,6,1),(25,9,7,2),(11,14,7,3),(1,19,6,0),(21,21,7,1),(9,26,6,2)]
 # Hides. They tile, 32 dots to a block, so one hide fits every box of a body.
 def shag():
     """Long hair in overlapping locks, each with a pointed end."""
@@ -981,8 +995,8 @@ def build():
     t = {"grass_top": paint(grass_top(), R["grass"]), "grass_side": side, "dirt": paint(d, R["dirt"]), "stone": paint(s, R["stone"]),
      "cobblestone": paint(cobble(), R["cobble"]), "sand": paint(sand(), R["sand"]), "log_side": paint(log_side(), R["bark"]), "log_end": log_end(),
      "leaves": leaves(), "planks": paint(planks(), R["plank"]),
-     "coal_ore": ore(s, R["coal"], [(4,3,8,0),(17,1,6,2),(25,9,7,1),(12,13,8,3),(1,18,6,0),(20,21,8,2),(8,26,7,1)], [(14,8),(29,20)], False),
-     "iron_ore": ore(s, R["iron"], [(3,3,8,0),(19,5,8,2),(10,15,8,1),(24,19,7,0),(2,25,7,3)], [(14,4),(18,27),(3,16),(28,1)], True),
+     "coal_ore": ore(s, R["coal"], [(4,3,8,0),(17,1,6,2),(25,9,7,1),(12,13,8,3),(1,18,6,0),(20,21,8,2),(8,26,7,1)], [(14,8),(29,20)]),
+     "iron_ore": vein("iron"),
      "water": water(), "bedrock": bedrock(), "tnt_side": tnt_side(), "tnt_top": tnt_end(True), "tnt_bottom": tnt_end(False),
      "snow": ramped(np.where(sand() == 2, 3, np.minimum(sand() + 1, 4)), "snow"), "snowy_grass_side": snowy_side(d), "sandstone_side": ramped(sandstone(True), "sandstone"), "sandstone_top": ramped(sandstone(False), "sandstone"),
      "marble": ramped(marble(s), "marble"), "basalt": ramped(cobble(), "basalt"), "lava": lava(), "oil": oil(), "cactus_side": cactus(False), "cactus_top": cactus(True),
@@ -998,13 +1012,13 @@ def build():
      "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, n) for n in TIERS for k in ("pickaxe", "axe", "shovel", "sword", "hammer")}, **{f"item_{n}_hoe": tool("hoe", n) for n in ("wooden", "stone", "iron")}, "item_stick": stick(), "item_chisel": tool("chisel", "iron"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot("iron"), "item_iron_plate": plate(),
      "torch": torch(), "lantern": lantern(), "furnace_front": furnace(False), "furnace_front_lit": furnace(True), "door": door(), "ladder": ladder(), "bed": bed(), "glass": glass(),
      "item_bucket": bucket(), "item_bucket_water": bucket("#234F86 #2C6199 #3873AC #6FA6D0"), "item_bucket_lava": bucket("#8E2A08 #D8560C #F79A24 #FFE07A"), "item_apple": apple(), "item_cooked_meat": cooked_meat(), **{f"item_iron_{k}": armour(k) for k in ("helmet", "chestplate", "leggings", "boots")},
-     "copper_ore": ore(s, R["copper"], SPOTS, [(14,9),(29,18)], False, KIDNEY), "tin_ore": ore(s, R["tin"], SPOTS, [(14,9),(29,18)], False, SQUARE), "diamond_ore": ore(s, R["diamond"], SPOTS, [(14,9),(29,18)], False, HEXAGON),
+     **{f"{k}_ore": vein(k) for k in ("copper", "tin", "diamond")},
      **{f"item_{k}_lump": lump(k, seed) for k, seed in (("copper", 9), ("tin", 5), ("bronze", 2), ("diamond", 30))}, **{f"item_{k}_ingot": ingot(k) for k in ("copper", "tin", "bronze")}, "item_diamond": diamond(), 
      **{f"hide_{n}_{i}": paint(f(), ramp(c)) for n, f, coats in COATS for i, c in enumerate(coats)}, "hide_pig_1": spots(pig(), "#7E3F3C #B26A62 #D48D82 #E6AA9E #F5CDC3", "#1E1614 #33272A #473A3C #5C4C4D #77645F"), "hide_shorn": ramped(shorn(), "shorn"), "hide_parts": hide_parts(), "motor_hole": machine("wheel", "brass", "brass"),
      "farmland": farmland(False), "farmland_wet": farmland(True), **{f"{k}_crop_{i}": crop(k, i) for k in ("wheat", "barley") for i in range(4)}, **{f"item_{k}": sheaf(k) for k in ("wheat", "barley")}, **{f"item_{k}_seeds": seeds(k) for k in ("wheat", "barley")}, "item_bread": bread(), "item_wool": wool(), "item_shears": shears(), "trellis": trellis(), **{f"crop_cabbage_{i}": cabbage(i) for i in range(4)}, **{f"crop_pumpkin_{i}": pumpkin(i) for i in range(4)}, **{f"crop_{k}_{i}": climber(k, i) for k in ("beans", "tomato", "grapes") for i in range(4)}, **{f"item_{k}": produce(k) for k in ("cabbage", "pumpkin", "beans", "tomato", "grapes")},
      "glove": cloth("glove", (6, 24)), "sleeve": cloth("linen", (3, 27)), **{f"cracks_{i}": cracks(i) for i in range(1, 6)},
      "air_crystal": crystals("air"), "fire_crystal": crystals("fire"), "water_crystal": crystals("aqua"), "earth_crystal": crystals("earth"),
-     "amber_stone": ore(s, R["amber"], [(5,5,7,0),(19,9,8,2),(9,20,8,1),(24,23,6,3)], [(15,3),(28,17)], False), "rune": rune(), "hot_meteor": hot_meteor(cobble()), "star_trail": star_trail(), **{f"smoke_{k}": smoke(k) for k in range(4)}, "sun": lamp("#EE9A2E #F8C24A #FFE38A #FFF7D6", [], [(14, 26), (10, 18), (6, 10)]),
+     "amber_stone": ore(s, R["amber"], [(5,5,7,0),(19,9,8,2),(9,20,8,1),(24,23,6,3)], [(15,3),(28,17)]), "rune": rune(), "hot_meteor": hot_meteor(cobble()), "star_trail": star_trail(), **{f"smoke_{k}": smoke(k) for k in range(4)}, "sun": lamp("#EE9A2E #F8C24A #FFE38A #FFF7D6", [], [(14, 26), (10, 18), (6, 10)]),
      "moon": lamp("#8E9BB8 #B9C4DA #DCE4F0 #7F8CAB #A3AFC9", [(11, 11, 5, 4), (10, 10, 3, 3), (21, 18, 6, 4), (22, 17, 4, 3), (12, 23, 3, 4), (23, 7, 2, 4)], [(14, 27), (12.5, 22)]), "blood": paint(np.array([1, 2, 3, 4])[water_index()], R["blood"])}
     side = ramped(d, "slime_dirt").copy(); m = over[..., 3] > 0; col = over[..., :3].copy()
     for a, b in zip(R["grass"], R["slime_grass"]): col[(over[..., :3] == a).all(-1)] = b
