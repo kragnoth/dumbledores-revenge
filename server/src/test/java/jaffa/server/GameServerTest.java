@@ -14,7 +14,7 @@ class GameServerTest {
     static final class Fake {
         final Map<Integer, ToClient.Animal> animals = new HashMap<>();
         final Link<ToClient, ToServer> link; final World world = new World(); final List<ToClient.Explosion> bangs = new ArrayList<>(); ToClient.Welcome me; ToClient.Teleport moved; final Map<Long, Tune> tunes = new HashMap<>(); final Map<Long, Integer> items = new HashMap<>(); final Map<Long, Float> speeds = new HashMap<>(); final Map<Integer, Integer> bag = new HashMap<>(); final Map<Integer, ToClient.Drop> drops = new HashMap<>(); int cycles; final List<ToClient.Fell> felled = new ArrayList<>(); final Set<Integer> falling = new HashSet<>(), landed = new HashSet<>(); Map<Integer, Integer> chest; ToClient.Furnace furnace; final List<String> notes = new ArrayList<>();
-        Mode mode;
+        Mode mode; boolean lies;
         ToClient.Sky sky; final List<ToClient.Star> stars = new ArrayList<>();
         /** Builds for free, as most tests need it. */
         Fake(GameServer s, String name) { this(s, name, Mode.CREATIVE); }
@@ -43,6 +43,7 @@ class GameServerTest {
                 case ToClient.Mode k -> mode = k.mode();
                 case ToClient.Drum d -> tunes.put(Gears.key(d.x(), d.y(), d.z()), new Tune(d.pegs(), d.turn()));
                 case ToClient.Sky k -> sky = k;
+                case ToClient.Rest r -> lies = r.lies();
                 case ToClient.Star k -> stars.add(k);
                 case ToClient.Note n -> notes.add(n.text());
                 case ToClient.Furnace f -> furnace = f;

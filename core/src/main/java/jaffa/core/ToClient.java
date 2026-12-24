@@ -27,6 +27,8 @@ public sealed interface ToClient {
     record Drum(int x, int y, int z, byte[] pegs, byte turn) implements ToClient {}
     /** What is in a furnace: what goes in, fuel, what came out. Fire is what is left of the last fuel and done how far the next thing is, 0 to 1. */
     record Furnace(int x, int y, int z, int[] items, int[] counts, float fire, float done, boolean open) implements ToClient {}
+    /** The player lies in a bed now, or got up. */
+    record Rest(boolean lies) implements ToClient {}
     /** A line of text for the player. */
     record Note(String text) implements ToClient {}
     /** Everything in this player's bag. */

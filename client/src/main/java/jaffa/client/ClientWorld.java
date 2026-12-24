@@ -45,6 +45,8 @@ final class ClientWorld implements AutoCloseable {
     ToClient.Welcome welcome;
     /** What this player may do; the server decides. */
     Mode mode = Mode.CREATIVE;
+    /** Whether the player lies in a bed. */
+    boolean lies;
     /** Set when the server moved us; cleared once done. */
     ToClient.Teleport teleport;
     private final Set<Long> dirty = new LinkedHashSet<>();
@@ -70,6 +72,7 @@ final class ClientWorld implements AutoCloseable {
             case ToClient.Mode k -> mode = k.mode();
             case ToClient.Drum d -> music.tunes.put(Gears.key(d.x(), d.y(), d.z()), new Tune(d.pegs(), d.turn()));
             case ToClient.Sky s -> sky.hear(s);
+            case ToClient.Rest r -> lies = r.lies();
             case ToClient.Star s -> stars.hear(s);
             case ToClient.Work w -> { Machine q = machine(w.x(), w.y(), w.z()); if (q != null) q.work = 1e-4f; works.add(w); }
             case ToClient.Bag b -> { bagItems = b.items(); bagCounts = b.counts(); bagChanged = true; }

@@ -30,7 +30,7 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 | Q or G, with Shift | throw one, or sixteen, of the thing in hand |
 | Right mouse on a chest or furnace | open it |
 | Right mouse on a door | open or close it |
-| Right mouse on a bed | come back here with `/home` |
+| Right mouse on a bed | come back here with `/home`; when it is dark, also lie down |
 | Right mouse with a bucket | fill it from still water or lava, or pour it out; one click each |
 | Walk or jump at a ladder | climb; left Shift holds on |
 | Right mouse on a funnel | let only the thing in hand through; again to clear |
@@ -109,7 +109,7 @@ Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the r
 In survival `/tp`, `/visit`, `/star` and changing time or weather are off. Commands: `/creative /survival /spectator /help /what /past /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /time /weather /star /bob /volume 0..10 /clear /home` (`/clear` empties your bag, `/bob` turns the swaying view off or on).
 
 ## Sky
-A day takes 20 minutes and starts at eight in the morning. `/time` tells the hour, `/time set dusk` or `/time set 18:30` changes it, `/time stop` and `/time run` hold and free the clock.
+A day takes 20 minutes and starts at eight in the morning. When all who play lie in bed, it is dawn three seconds later; spectators do not count. Only the clock jumps: crops, furnaces, machines, storms and stars go on from where they were. `/time` tells the hour, `/time set dusk` or `/time set 18:30` changes it, `/time stop` and `/time run` hold and free the clock.
 Rain is a dark wall that comes over the horizon and walks across the land; it falls as snow in snowy land and as blown dust in the desert.
 `/weather rain` calls one from nearby, `/weather rain now` puts it overhead, `/weather clear` ends it, `/weather off` and `/weather on` switch weather for the world.
 Every 40 to 60 minutes a star falls, 120 to 250 blocks from someone. It leaves a crater with 6 to 12 stones that are too hot to dig for four to seven minutes, and smoke for ten.

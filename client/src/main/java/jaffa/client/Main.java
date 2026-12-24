@@ -178,7 +178,7 @@ public final class Main {
         player.beltX = belt == null || belt.axis == 0 ? 0 : -run; player.beltZ = belt == null || belt.axis != 0 ? 0 : run;
         for (double left = dt; left > 0; left -= 1 / 60.0) player.update(cw.world, wish, Math.min(left, 1 / 60.0));
         if (player.sprung != null) { Springs.Flight f = player.sprung; player.sprung = null; ClientWorld.Machine m = cw.machine(f.x, f.y, f.z); if (m != null) m.work = 1e-4f; cues.worked(cw, new ToClient.Work(f.x, f.y, f.z)); }
-        cues.moved(cw.world, player, dt); cues.around(cw, player, dt); weather.update(cw.world, cw.sky, player, dt);
+        player.rest(cw.lies, dt); cues.moved(cw.world, player, dt); cues.around(cw, player, dt); weather.update(cw.world, cw.sky, player, dt);
         link.send(new ToServer.Move(player.body.x, player.body.y, player.body.z, player.yaw, player.pitch));
         cw.schedule(player.body.x, player.body.z);
     }
@@ -222,6 +222,7 @@ public final class Main {
     private void overlay(Ui ui, double dt) {
         if (!spawned) loading(ui); if (menu != null) { menu.draw(ui); return; } if (!spawned) return;
         double now = glfwGetTime(); boolean fresh = map.update(cw, player.body.x, player.body.z, dt);
+        if (player.rest > 0) { ui.fill(0, 0, ui.width(), ui.height(), (int) (player.rest * 235) << 24 | 0x05070F); ui.layer(); }
         if (screenOpen) { screen.draw(ui); return; }
         if (hover) Hover.draw(ui, Hover.about(cw, Hover.look(cw.world, player, target())));
         int x = (int) Math.floor(player.body.x), z = (int) Math.floor(player.body.z); Chunk c = cw.world.chunkAt(x, z);
