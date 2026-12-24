@@ -185,7 +185,7 @@ public final class Main {
         if (player.fly && player.raft != null) player.getOff();
         if (rode != null && player.raft == null) { link.send(new ToServer.Leave()); Rafting.Craft c = cw.rafts.all.get(rodeId); if (c != null) c.put(rode); } // here it is where it was ridden to, not where it was last heard of
         if (player.sprung != null) { Springs.Flight f = player.sprung; player.sprung = null; ClientWorld.Machine m = cw.machine(f.x, f.y, f.z); if (m != null) m.work = 1e-4f; cues.worked(cw, new ToClient.Work(f.x, f.y, f.z)); }
-        cw.herd.update(dt); cues.animals(cw.herd, dt); for (Creatures.Look l : cw.herd.munches()) { renderer.burst(Block.WHEAT_CROP, l.x + Math.sin(l.facing) * .7, l.front(.7) + .1, l.z + Math.cos(l.facing) * .7, 3, .4); cues.munched(l); } cues.around(cw, player, dt); weather.update(cw.world, cw.sky, player, dt);
+        player.rest(cw.lies, dt); cw.herd.update(dt); cues.animals(cw.herd, dt); for (Creatures.Look l : cw.herd.munches()) { renderer.burst(Block.WHEAT_CROP, l.x + Math.sin(l.facing) * .7, l.front(.7) + .1, l.z + Math.cos(l.facing) * .7, 3, .4); cues.munched(l); } cues.around(cw, player, dt); weather.update(cw.world, cw.sky, player, dt);
         link.send(new ToServer.Move(player.body.x, player.body.y, player.body.z, player.yaw, player.pitch));
         cw.schedule(player.body.x, player.body.z);
     }
@@ -230,6 +230,7 @@ public final class Main {
 
     private void overlay(Ui ui) {
         if (!spawned) loading(ui); if (menu != null) { menu.draw(ui); return; } if (!spawned) return;
+        if (player.rest > 0) { ui.fill(0, 0, ui.width(), ui.height(), (int) (player.rest * 235) << 24 | 0x05070F); ui.layer(); }
         double now = glfwGetTime(); if (screenOpen) { screen.draw(ui); return; }
         int x = (int) Math.floor(player.body.x), z = (int) Math.floor(player.body.z); Chunk c = cw.world.chunkAt(x, z);
         float right = map.draw(ui, player.yaw, c == null ? "" : Ui.title(Biome.of(c.biomes[(z & 15) << 4 | x & 15]).name()), x + " " + (int) Math.floor(player.body.y) + " " + z);

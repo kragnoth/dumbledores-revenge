@@ -45,6 +45,10 @@ public final class Sky {
         if (news || --untilTold <= 0) { untilTold = TELL; return true; }
         return false;
     }
+    /** Whether one can sleep now. */
+    public boolean dark() { return sun(time) < -.06; }
+    /** Puts the clock to sunrise, unless it stands still. Nothing else moves on: the storm and all that counts ticks stay where they are. */
+    public boolean dawn() { if (!clockRuns) return false; time = 6 * HOUR; untilTold = 0; return true; }
     private static Storm brew(Random r, double x, double z, double distance) {
         double a = r.nextDouble() * 2 * Math.PI, dx = Math.cos(a), dz = Math.sin(a);
         return new Storm(dx, dz, x * dx + z * dz - distance, SPEED * 60 * (3 + r.nextInt(4)));

@@ -47,7 +47,11 @@ final class Player {
     Block eyesIn(World w) { return w.get((int) Math.floor(body.x), (int) Math.floor(eyeY()), (int) Math.floor(body.z)); }
     /** How far the hand sways: sideways, then down. One way for each foot. */
     double[] sway() { double a = Math.PI * stride / BOB_STRIDE; return bob ? new double[]{bobbing * .022 * Math.sin(a), bobbing * -.028 * Math.abs(Math.sin(a))} : new double[2]; }
-    double eyeY() { return body.y + Rules.EYE - lag - nod() - (bob ? BOB_DEPTH * bobbing * (1 - Math.cos(2 * Math.PI * stride / BOB_STRIDE)) / 2 : 0); }
+    /** How far they have lain down, 0 to 1. The eyes close with it. */
+    double rest;
+    /** Down slowly, up quickly. */
+    void rest(boolean lies, double dt) { rest = lies ? Math.min(1, rest + dt / 2.5) : Math.max(0, rest - dt / .8); }
+    double eyeY() { return body.y + Rules.EYE - Math.min(1, rest * 2.5) * 1.2 - lag - nod() - (bob ? BOB_DEPTH * bobbing * (1 - Math.cos(2 * Math.PI * stride / BOB_STRIDE)) / 2 : 0); }
     private double nod() {
         if (dipTime < DIP_DOWN) return dipFrom + (dip - dipFrom) * Math.sin(Math.PI / 2 * dipTime / DIP_DOWN);
         return dipTime < DIP_DOWN + DIP_BACK ? dip * (1 + Math.cos(Math.PI * (dipTime - DIP_DOWN) / DIP_BACK)) / 2 : 0;
