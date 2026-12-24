@@ -34,6 +34,8 @@ final class ClientWorld implements AutoCloseable {
     /** Chunks whose look from above may have changed. */
     final Set<Long> mapDirty = new HashSet<>();
     final List<ToClient.Chest> chests = new ArrayList<>();
+    /** Tall places around, nearest first. */
+    List<Skyline.Tall> skyline = List.of(); final Map<Landmark.Kind, TravelBook.Page> book = new LinkedHashMap<>();
     final List<ToClient.Furnace> furnaces = new ArrayList<>();
     final List<String> notes = new ArrayList<>();
     /** Machines by chunk, then by block index. */
@@ -98,6 +100,8 @@ final class ClientWorld implements AutoCloseable {
             case ToClient.Gear g -> gear.put(g.piece().id(), g);
             case ToClient.Chest c -> chests.add(c);
             case ToClient.Furnace f -> furnaces.add(f);
+            case ToClient.Horizon h -> { List<Skyline.Tall> l = new ArrayList<>(); for (int i = 0; i < h.places().length; i += 7) l.add(new Skyline.Tall(Landmark.Kind.values()[h.places()[i]], h.places()[i + 1], h.places()[i + 2], h.places()[i + 3], h.places()[i + 4], h.places()[i + 5], h.places()[i + 6])); skyline = l; }
+            case ToClient.Book b -> { book.clear(); for (int i = 0; i < b.kinds().length; i++) book.put(Landmark.Kind.values()[b.kinds()[i]], new TravelBook.Page(b.from()[i], b.been()[i])); }
             case ToClient.Note n -> notes.add(n.text());
             case ToClient.DropGone d -> { Pile p = piles.remove(d.id()); if (p != null) taken.add(p); }
             case ToClient.Drop d -> {

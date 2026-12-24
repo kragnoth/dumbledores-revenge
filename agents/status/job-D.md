@@ -1,3 +1,3 @@
-state: working
-now: cooking, on a local branch. Clash found on the way: the trellis of 27 and the ladder of 9 have the same recipe ("/ /", "///", "/ /"), and FittingsTest fails once both are in. My advice: the ladder keeps it, as every player expects it there, and the trellis on agent/trellis becomes "/ /", " / ", "/ /" for 3. If 27 keeps it, tell me and I change the ladder here
-waiting: the user, for permission to push agent/skyline and agent/cooking, as this session may push only to agent/job-D; both exist only in this session's own folder, an older skyline is commit 025864d in the history of agent/job-D
+state: waiting
+now: 34 (skyline): the review's points are done, 600 blocks, hidden by hills, dark at night, no stamps for spectators. For 32: trees beyond 40 blocks hide the geyser from the start in seeds 42, 7 and 1234, as `seen` looks at the first 40 only. 33 (cooking) waits for review
+waiting: word that the round is through, then main goes into 34 and after that into 33, once each

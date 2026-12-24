@@ -61,6 +61,9 @@ final class Renderer {
     /** Limbs by look; those not seen for longest are let go. */
     private final LinkedHashMap<Avatar, Drawable[]> figures = new LinkedHashMap<>(16, .75f, true);
     private int white; private double round, turned = Double.NaN, oldX, oldZ; private float[] aim = {0, 0};
+    /** How many times nearer things look, 1 without a spyglass. */
+    float zoom = 1;
+    private final Horizon horizon = new Horizon();
     /** What the player's hand does; the hand is not drawn without it. */
     Swing swing; int inHand; double poke = 9;
     /** The block being dug and how far it is cracked. */
@@ -191,7 +194,7 @@ final class Renderer {
         float murk = in.fluid() == Block.WATER ? 22 : in == Block.CLOUD ? 7 : 3; float[] inside = in.fluid() == Block.LAVA ? rgb(0xD8560C) : in == Block.OIL ? rgb(0x08080A) : in == Block.BLOOD ? rgb(0x4A070B) : in == Block.CLOUD ? heaven.lit(rgb(0xE6ECF4)) : deep;
         shake = Math.max(0, shake - dt * 1.6);
         float jolt = (float) (shake * shake * 3);
-        Matrix4f proj = new Matrix4f().perspective(Math.toRadians(70f), (float) w / h, .05f, viewRadius * 16 * 1.8f);
+        Matrix4f proj = new Matrix4f().perspective(2 * (float) java.lang.Math.atan(java.lang.Math.tan(java.lang.Math.toRadians(35)) / zoom), (float) w / h, .05f, viewRadius * 16 * 1.8f);
         Matrix4f vp = proj.rotateZ((float) Math.toRadians(jolt * random.nextGaussian())).rotateX((float) Math.toRadians(pitch + jolt * random.nextGaussian())).rotateY(Math.toRadians(yaw));
         float[] fog = under ? inside : low; float reach = viewRadius * 16;
 
@@ -216,6 +219,7 @@ final class Renderer {
         drawn = log.chunks = seen.size(); log.faces = log.facesAll = 0; for (var e : seen) { log.faces += e.getValue().faces(); log.facesAll += e.getValue().solid.quads + e.getValue().water.quads; }
         for (var e : seen) { offset(e.getKey(), ex, ey, ez); e.getValue().draw(e.getValue().solid, 0); }
 
+        if (!under) { horizon.draw(cw.skyline, vp, ex, ey, ez, heaven, reach * style.fogStart, reach * style.fogEnd, java.lang.Math.tan(java.lang.Math.toRadians(35)) / zoom / h); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, textures); worldShader.use(); }
         clock += dt; walk(p, dt); if (out && !p.ghost) self(cw, p, ex, ey, ez);
         machines(cw, seen, ex, ey, ez, dt); piles(cw, ex, ey, ez, dt); creatures.draw(worldShader, cw.herd.looks(), ex, ey, ez, c -> lit(c.x, c.y + .1, c.z));
         rafts(cw, p, ex, ey, ez);

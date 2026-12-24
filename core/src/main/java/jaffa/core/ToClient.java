@@ -29,6 +29,10 @@ public sealed interface ToClient {
     record Furnace(int x, int y, int z, int[] items, int[] counts, float fire, float done, boolean open) implements ToClient {}
     /** The player lies in a bed now, or got up. */
     record Rest(boolean lies) implements ToClient {}
+    /** Tall places that may stand on the horizon, seven numbers each: kind, x, z, ground, size, and the hill before it; see {@link Skyline.Tall}. */
+    record Horizon(int[] places) implements ToClient {}
+    /** The travel book: kinds of places, the side each was first seen from or -1, and whether the player has been there. */
+    record Book(int[] kinds, int[] from, boolean[] been) implements ToClient {}
     /** A line of text for the player. */
     record Note(String text) implements ToClient {}
     /** Everything in this player's bag. */

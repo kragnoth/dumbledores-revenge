@@ -90,4 +90,14 @@ class ScreenTest {
     }
     /** The player's figure is not built yet, but it must find its place here. */
     @Test void thereIsRoomForTheFigure() { for (int[] size : Paper.WINDOWS) { float w = Paper.of(size, Screen.LEAST, false).w, h = Paper.of(size, Screen.LEAST, false).h; assertNotNull(Theme.figure(181, 21, w - 7 - 4 - 181 - 7 - (Math.max(4, Math.min(10, (int) ((w - 330) / 18))) * 18 - 1), h - 17 - 25), w + "x" + h); } }
+    @Test void theTravelBookHasAStampForEveryKindAndStaysOnThePage() {
+        for (Landmark.Kind k : Landmark.Kind.values()) { List<String> r = Album.STAMPS.get(k); assertNotNull(r, k + " has no stamp"); for (String row : r) assertTrue(row.matches("[.#+]{16}"), k + ": " + row); for (String n : Album.name(k)) assertTrue(Ui.width(n) <= 64, n); }
+        assertEquals(Landmark.Kind.values().length, new HashSet<>(Album.STAMPS.values()).size(), "all different");
+        Map<Landmark.Kind, TravelBook.Page> pages = new LinkedHashMap<>(); p = new Paper(380, 210); Album.draw(p, pages); assertTrue(p.words.containsKey("0 OF 10")); assertEquals(2, p.words.size(), "empty frames give nothing away");
+        for (Landmark.Kind k : Landmark.Kind.values()) pages.put(k, new TravelBook.Page(k.ordinal() % 9 - 1, k.ordinal() % 2 == 0)); p = new Paper(380, 210); Album.draw(p, pages); assertTrue(p.words.containsKey("5 OF 10"));
+    }
+    @Test void farShapesGrowFromTheHazeAndEndWithIt() {
+        assertEquals(0, Horizon.strength(80, 88, 155)); assertEquals(0, Horizon.strength(Skyline.RANGE, 88, 155)); assertTrue(Horizon.strength(160, 88, 155) > .7); double before = 0;
+        for (int d = 88; d <= 155; d++) { double a = Horizon.strength(d, 88, 155); assertTrue(a >= before); before = a; } for (int d = 156; d < Skyline.RANGE; d++) { double a = Horizon.strength(d, 88, 155); assertTrue(a <= before + 1e-6 && before - a < .03, "no jumps at " + d); before = a; }
+    }
 }

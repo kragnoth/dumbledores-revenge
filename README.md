@@ -20,6 +20,8 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 | E | inventory: bag, hotbars, everything that exists, recipes |
 | R / U | recipe / uses of what you look at |
 | T, / | type a line / a command (Tab completes, arrows recall) |
+| Right mouse with a spyglass | look closer; hold a far shape in sight for a second and it is in your book |
+| J | travel book: one stamp for each kind of place you have been to |
 | M / H | map size or off / hover text on or off |
 | Hold C with a block in hand | choose its shape with 1-9 or the wheel: block, slab, upright slab, stair, slope, gentle slope, strip, post, fence |
 | Chisel in hand | left takes a corner off, right puts one back; keep the button down and sweep to repeat it. Hold C: wheel turns the block, 1-9 gives it that shape |
@@ -48,7 +50,7 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 
 Options: `--world NAME --seed N --view 3..16 --style ps2|n64|3ds`. With only `--view` and `--style`, or nothing, the menu comes first.
 For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch | --visit VOLCANO] [--blast SECONDS]`; `--wait SECONDS` lets the world run first, `--page N` picks a hotbar (-1 uses the bag),
-`--screen ITEM` opens the inventory on it, `--say LINE` types something (several lines with `;` between them).
+`--zoom N` looks through a spyglass, `--book` opens the travel book, `--screen ITEM` opens the inventory on it, `--say LINE` types something (several lines with `;` between them).
 `--camera behind` or `front` shows the player. `--smoke SECONDS` plays by itself, hidden. `--mode survival` starts in that mode; hidden runs are creative without it.
 `--flight SECONDS` flies a fixed path over new land and prints how long every part of a frame took; `--draw-all` also draws caves that nobody can see. `--check-hidden PLACES` draws every view with and without them and compares the pictures.
 

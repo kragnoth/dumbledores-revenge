@@ -717,6 +717,15 @@ def armour(kind):
     else:
         for x in (2, 17): solid(img, area((x+3, 5), (x+11, 5), (x+11, 20), (x+12, 22), (x+12, 27), (x, 27), (x, 22), (x+3, 19)), "wrought", 2); img[9, x+4:x+11] = s[0]; img[10, x+4:x+11] = s[4]; img[25, x+1:x+12] = s[0]
     return img
+def spyglass():
+    """Three brass tubes, each narrower than the last, with a dark leather grip; lies across the picture, wide end at the upper right."""
+    yy, xx = np.mgrid[:N, :N]; s = ((xx - 15.5) - (yy - 15.5))/2**.5; t = ((xx - 15.5) + (yy - 15.5))/2**.5; img = clear(); a = abs(t)
+    for lo, hi, w, ramp in ((-18, -8, 2.6, "brass"), (-9, 3, 3.8, "wheel"), (2, 17, 5, "brass"), (14, 18, 6, "brass"), (-19, -16, 3.6, "brass"), (1, 4, 5.6, "brass")):
+        r = [np.append(c, 255) for c in R[ramp]]; m = (s > lo) & (s < hi) & (a < w)
+        img[m] = r[2]; img[m & (t < -w*.3)] = r[3]; img[m & (t < -w*.55) & (t > -w*.8)] = r[4]; img[m & (t > w*.45)] = r[1]
+        img[m & ~(np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1))] = r[0]
+    glass = (s > 16) & (s < 18) & (a < 4.4); img[glass] = np.append(rgb("#8FC7DC"), 255); img[glass & (t < -1)] = np.append(rgb("#D8F0F6"), 255)
+    return img
 def diamond():
     """A cut stone seen from the side: a flat table, a belt of small facets, a point."""
     img = clear(); solid(img, area((9, 6), (22, 6), (29, 13), (16, 28), (15, 28), (2, 13)), "diamond", 3); r = [np.append(c, 255) for c in R["diamond"]]
@@ -1135,7 +1144,7 @@ def build():
      "torch": torch(), "lantern": lantern(), "furnace_front": furnace(False), **turns("furnace_front_lit", lambda n: furnace(True, n)), "door": door(), "ladder": ladder(), "bed": bed(), "glass": glass(),
      "item_bucket": bucket(), "item_bucket_water": bucket("#234F86 #2C6199 #3873AC #6FA6D0"), "item_bucket_lava": bucket("#8E2A08 #D8560C #F79A24 #FFE07A"), "item_apple": apple(), "item_cooked_meat": cooked_meat(), **{f"item_iron_{k}": armour(k) for k in ("helmet", "chestplate", "leggings", "boots")},
      **{f"{k}_ore": vein(k) for k in ("copper", "tin", "diamond")},
-     **{f"item_{k}_lump": lump(k, seed) for k, seed in (("copper", 9), ("tin", 5), ("bronze", 2), ("diamond", 30))}, **{f"item_{k}_ingot": ingot(k) for k in ("copper", "tin", "bronze")}, "item_diamond": diamond(), 
+     **{f"item_{k}_lump": lump(k, seed) for k, seed in (("copper", 9), ("tin", 5), ("bronze", 2), ("diamond", 30))}, **{f"item_{k}_ingot": ingot(k) for k in ("copper", "tin", "bronze")}, "item_diamond": diamond(), "item_spyglass": spyglass(), 
      **{f"hide_{n}_{i}": paint(f(), ramp(c)) for n, f, coats in COATS for i, c in enumerate(coats)}, "hide_pig_1": spots(pig(), "#7E3F3C #B26A62 #D48D82 #E6AA9E #F5CDC3", "#1E1614 #33272A #473A3C #5C4C4D #77645F"), "hide_shorn": ramped(shorn(), "shorn"), "hide_parts": hide_parts(), "motor_hole": machine("wheel", "brass", "brass"),
      "farmland": farmland(False), "farmland_wet": farmland(True), **{f"{k}_crop_{i}": crop(k, i) for k in ("wheat", "barley") for i in range(4)}, **{f"item_{k}": sheaf(k) for k in ("wheat", "barley")}, **{f"item_{k}_seeds": seeds(k) for k in ("wheat", "barley")}, "item_bread": bread(), "item_wool": wool(), "item_shears": shears(), "item_raft": raft(), "cloud": cloud(), "trellis": trellis(), **{f"crop_cabbage_{i}": cabbage(i) for i in range(4)}, **{f"crop_pumpkin_{i}": pumpkin(i) for i in range(4)}, **{f"crop_{k}_{i}": climber(k, i) for k in ("beans", "tomato", "grapes") for i in range(4)}, **{f"item_{k}": produce(k) for k in ("cabbage", "pumpkin", "beans", "tomato", "grapes")},
      "glove": cloth("glove", (6, 24)), "sleeve": cloth("linen", (3, 27)), **{f"cracks_{i}": cracks(i) for i in range(1, 6)},

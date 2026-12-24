@@ -26,7 +26,7 @@ public final class Main {
      *  With smoke set, it plays the normal loop in a hidden window for that many seconds, digging and building by itself. */
     private static final class Options {
         String world = "world"; long seed = new Random().nextLong(); int view = 10; Style style = Style.PS2;
-        Path shot; int[] size = {1280, 720}; Menu.Page menu; String visit; double[] at; Camera camera = Camera.EYES; boolean blast, fell, swing, drawAll; String hold; int page, shape = -1; String screen, say; Mode mode; double after = 0, smoke = 0, flight = 0; int check;
+        Path shot; int[] size = {1280, 720}; Menu.Page menu; String visit; double[] at; Camera camera = Camera.EYES; boolean blast, fell, swing, drawAll; String hold; int page, shape = -1; String screen, say; Mode mode; float zoom = 1; boolean book; double after = 0, smoke = 0, flight = 0; int check;
         /** Goes into a world at once; without it the menu comes first. */
         boolean straight;
         Options(String[] args) {
@@ -50,6 +50,8 @@ public final class Main {
                 case "--page" -> page = Integer.parseInt(args[++i]);
                 case "--shape" -> shape = Integer.parseInt(args[++i]) - 1;
                 case "--screen" -> screen = args[++i];
+                case "--zoom" -> zoom = Float.parseFloat(args[++i]);
+                case "--book" -> book = true;
                 case "--mode" -> { mode = Mode.named(args[++i]); if (mode == null) throw new IllegalArgumentException("modes are creative, survival and spectator"); }
                 case "--say" -> say = args[++i];
                 case "--flight" -> { flight = Double.parseDouble(args[++i]); seed = 42; }
@@ -221,8 +223,8 @@ public final class Main {
     private void frame(double dt) {
         int[] w = new int[1], h = new int[1]; glfwGetFramebufferSize(window, w, h);
         if (w[0] == 0 || h[0] == 0) return;
-        preview(); arcs();
-        renderer.draw(cw, player, stage.style, opt.view, screenOpen || menu != null || animal() != null ? null : target(), w[0], h[0], dt); cw.music.play(cw, player, renderer.clock(), sounds); renderer.present(stage.style, w[0], h[0]);
+        look(dt); if (away()) renderer.swing = null; preview(); arcs();
+        renderer.draw(cw, player, stage.style, opt.view, screenOpen || away() || menu != null || animal() != null ? null : target(), w[0], h[0], dt); cw.music.play(cw, player, renderer.clock(), sounds); renderer.present(stage.style, w[0], h[0]);
         if (spawned && map.update(cw, player.body.x, player.body.z, dt)) renderer.paint.map(map.pixels, Minimap.SIZE);
         stage.glass(w[0], h[0], menu != null ? menu.least() : screenOpen ? Screen.LEAST : Hud.LEAST, this::overlay); renderer.log.mark(FrameLog.Part.SCREEN);
     }
@@ -251,6 +253,8 @@ public final class Main {
         if (!spawned) loading(ui); if (menu != null) { menu.draw(ui); return; } if (!spawned) return;
         if (player.rest > 0) { ui.fill(0, 0, ui.width(), ui.height(), (int) (player.rest * 235) << 24 | 0x05070F); ui.layer(); }
         double now = glfwGetTime(); if (screenOpen) { screen.draw(ui); return; }
+        if (bookOpen) { Album.draw(ui, cw.book); return; }
+        if (renderer.zoom > 1.5) { tube(ui); console.draw(ui, now); return; }
         int x = (int) Math.floor(player.body.x), z = (int) Math.floor(player.body.z); Chunk c = cw.world.chunkAt(x, z);
         float right = map.draw(ui, player.yaw, c == null ? "" : Ui.title(Biome.of(c.biomes[(z & 15) << 4 | x & 15]).name()), x + " " + (int) Math.floor(player.body.y) + " " + z);
         if (hover) { Herd.Hit a = animal(); hud.looks(ui, a != null ? Hover.about(a.beast(), held(), !bag || screen.count(held()) > 0) : Hover.about(cw, Hover.look(cw.world, player, target())), now, now < nextPlace, right); }
@@ -264,6 +268,28 @@ public final class Main {
     }
 
     private World.Hit target() { return !mode.touches() ? null : cw.world.raycast(player.body.x, player.eyeY(), player.body.z, player.lookX(), player.lookY(), player.lookZ(), reach()); }
+
+    // ---- spyglass and travel book ----
+
+    private static final int SPYGLASS = Items.of(Items.Material.SPYGLASS); private static final float NEARER = 6;
+    private boolean bookOpen; private Skyline.Tall aimed; private double aimedFor;
+    /** Nothing in the hands to show: they hold the book or the spyglass. */
+    private boolean away() { return bookOpen || renderer.zoom > 1.5; }
+    private boolean raised() { return grabbed && mode.touches() && !screenOpen && !bookOpen && !console.open() && held() == SPYGLASS && (!bag || screen.count(SPYGLASS) > 0) && glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS; }
+    /** Brings the picture nearer or back, and counts how long a far place is held in sight. */
+    private void look(double dt) {
+        float want = opt.shot != null ? opt.zoom : raised() ? NEARER : 1; renderer.zoom = opt.shot != null ? want : (float) (want + (renderer.zoom - want) * Math.exp(-dt * 12)); if (Math.abs(renderer.zoom - want) < .01) renderer.zoom = want;
+        Skyline.Tall t = spawned && renderer.zoom > 1.5 ? Horizon.pointed(cw, player) : null;
+        if (t == null || !t.equals(aimed)) { aimed = t; aimedFor = 0; return; }
+        double before = aimedFor; aimedFor += dt; if (before < 1 && aimedFor >= 1 && !cw.book.containsKey(t.kind())) link.send(new ToServer.Spot(t.x(), t.z()));
+    }
+    /** The round view through the spyglass. */
+    private void tube(Ui ui) {
+        float w = ui.width(), h = ui.height(), r = h * .47f, cx = w / 2, cy = h / 2;
+        for (float y = 0; y < h; y += 2) { float d = Math.abs(y + 1 - cy), half = d >= r ? 0 : (float) Math.sqrt(r * r - d * d), rim = d >= r + 4 ? 0 : (float) Math.sqrt((r + 4) * (r + 4) - d * d); ui.fill(0, y, cx - rim, 2, 0xFF0B0A09); ui.fill(cx + rim, y, w - cx - rim, 2, 0xFF0B0A09); if (rim > 0) { ui.fill(cx - rim, y, rim - half, 2, 0xFF7C5418); ui.fill(cx + half, y, rim - half, 2, 0xFF4A3010); } }
+        if (aimed != null) { boolean known = cw.book.containsKey(aimed.kind()); String s = known ? Ui.nice(aimed.kind().name()) : "hold still"; ui.fill(cx - Ui.width(s) / 2 - 3, cy + r - 26, Ui.width(s) + 6, 11, 0xB01B1816); ui.text(s, cx - Ui.width(s) / 2, cy + r - 24, 0xFFE9E2D2); if (!known) ui.fill(cx - 20, cy + r - 12, (float) (40 * Math.min(1, aimedFor)), 2, 0xFFF0C050); }
+        ui.layer();
+    }
 
     /** The animal pointed at, or null. */
     private Herd.Hit animal() { return mode.touches() ? aim().animal() : null; }
@@ -279,6 +305,7 @@ public final class Main {
         boolean left = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS, right = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS;
         if (stale) { stale = left || right; left = right = false; }
         if (!left) nextBreak = 0;
+        if (held() == SPYGLASS && raised()) { wasLeft = left; strike(dt, false); return; } // both hands are on it
         if (!left && !right) petting = false;
         if (!petting && raftClick(left, right)) { petting = true; wasLeft = left; strike(dt, false); return; } // before the arm starts, or it would hit what is behind
         boolean pressed = left && !wasLeft; if (pressed && held() != CHISEL && !shaping()) swing.press(); wasLeft = left;
@@ -608,7 +635,7 @@ public final class Main {
 
     private void listen() {
         glfwSetCursorPosCallback(window, (w, x, y) -> {
-            if (grabbed && !console.open() && !fresh) { player.yaw = (float) ((player.yaw + (x - mouseX) * .12) % 360); player.pitch = (float) Math.max(-89.9, Math.min(89.9, player.pitch + (y - mouseY) * .12)); }
+            if (grabbed && !console.open() && !fresh) { player.yaw = (float) ((player.yaw + (x - mouseX) * .12 / renderer.zoom) % 360); player.pitch = (float) Math.max(-89.9, Math.min(89.9, player.pitch + (y - mouseY) * .12 / renderer.zoom)); }
             fresh = false; mouseX = x; mouseY = y; if (screenOpen || menu != null) pointer();
         });
         glfwSetScrollCallback(window, (w, dx, dy) -> {
@@ -658,6 +685,7 @@ public final class Main {
             else if (k == GLFW_KEY_TAB) screen.row = Math.floorMod(screen.row + (shift ? -1 : 1), Screen.ROWS);
             else if (k == GLFW_KEY_M) map.zoom();
             else if (k == GLFW_KEY_H) hover = !hover;
+            else if (k == GLFW_KEY_J) bookOpen = !bookOpen;
             else if (k == GLFW_KEY_R || k == GLFW_KEY_U) { Hover.Info i = Hover.about(cw, Hover.look(cw.world, player, target())); if (i != null) { openScreen(true); screen.show(i.item(), k == GLFW_KEY_U); } }
             else if (k == GLFW_KEY_T || k == GLFW_KEY_SLASH) { console.open(k == GLFW_KEY_SLASH ? "/" : ""); typedKey = true; }
         });
@@ -700,6 +728,7 @@ public final class Main {
         if (opt.page < 0) bag = true; else screen.row = opt.page % Screen.ROWS;
         if (opt.shape >= 0) { robotShapes = true; screen.slot = 8; screen.families[screen.row][8] = opt.shape % 9; }
         if (opt.say != null) for (String line : opt.say.split(";")) say(line.trim());
+        bookOpen = opt.book;
         if (opt.screen != null) { openScreen(true); screen.show(opt.screen.equals("gear") ? screen.finest() : Items.named(opt.screen), false); }
         if (opt.hold != null) screen.hotbars[screen.row][screen.slot] = Items.named(opt.hold);
         if (opt.menu != null) { stop(true); if (opt.menu == Menu.Page.FAILED) menu.failed("no space left on device, saves/" + opt.world + "/chunks/3.-4.tmp", Menu.End.QUIT); else menu.open(opt.menu); }

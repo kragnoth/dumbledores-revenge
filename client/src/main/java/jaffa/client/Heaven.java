@@ -78,6 +78,8 @@ final class Heaven {
         if (inside != null) s.set("uFogColour", inside[0] * dim(), inside[1] * dim(), inside[2] * dim());
         return s;
     }
+    /** Colours of the sky, the hour and the rain, for something drawn into the haze. */
+    Shader tint(Shader s) { return common(s, null); }
     private float dim() { return (float) Math.max(.35, brightness(look.sun)); }
     /** Fills the picture with sky, or with one colour for someone in water. */
     void sky(Matrix4f viewProj, float[] inside, int emptyVao) {

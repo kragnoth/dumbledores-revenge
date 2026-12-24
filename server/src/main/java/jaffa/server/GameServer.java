@@ -26,7 +26,7 @@ public final class GameServer implements AutoCloseable {
     private static final class Session {
         final Deque<Cut> cuts = new ArrayDeque<>(); final Deque<Laid> laid = new ArrayDeque<>(); final Deque<Crushed> crushed = new ArrayDeque<>();
         final Link<ToServer, ToClient> link; final int id; final Set<Long> known = new HashSet<>();
-        String name; /** the chest or furnace this player looked into last */ Long chest; /** of the peg drum taken up last */ Tune tune; /** where they come back */ int[] bed; /** see {@link ToServer.Bars}, or null */ String[] bars; Map<Integer, Integer> bag = new LinkedHashMap<>(); int view; double x, y, z; float yaw, pitch; /** the cut that was refused once because it would bring a building down */ long warned; int warnedAt = -1000;
+        String name; /** the chest or furnace this player looked into last */ Long chest; /** of the peg drum taken up last */ Tune tune; /** where they come back */ int[] bed; /** see {@link ToServer.Bars}, or null */ String[] bars; TravelBook book = new TravelBook(); /** tall places around, and where the player was when they were listed */ List<Skyline.Tall> tall; double tallX, tallY, tallZ; Map<Integer, Integer> bag = new LinkedHashMap<>(); int view; double x, y, z; float yaw, pitch; /** the cut that was refused once because it would bring a building down */ long warned; int warnedAt = -1000;
         /** the half of a bed they lie on, or null */ int[] lies; double liedAt, heard = -99; boolean settled;
         Mode mode = Mode.CREATIVE; final Toil toil = new Toil(); final Footing footing = new Footing(); double lackedAt = -9, pulledBack = -9, placedAt = -9, cutting = Double.NEGATIVE_INFINITY;
         /** What they did while a break still has to wait, in order, and when the first of it may happen. */
@@ -143,7 +143,7 @@ public final class GameServer implements AutoCloseable {
         for (Session s; (s = joining.poll()) != null; ) sessions.add(s);
         for (Session s : sessions) { catchUp(s); for (ToServer m; (m = s.link.poll()) != null; ) { s.heard = now(); receive(s, m); } }
         tickBeds();
-        fluids.tick(ticks); tickTnt(); tickFalls(); tickFelled(false); tickDrops(); tickMachines(); tickFurnaces(); for (int gone : seals.chosen(chests.values())) armoury.destroy(gone); if (ticks % (FIELDS * Rules.TICKS_PER_SECOND) == 0) tickFields();
+        fluids.tick(ticks); tickTnt(); tickFalls(); tickFelled(false); tickDrops(); tickMachines(); tickFurnaces(); for (int gone : seals.chosen(chests.values())) armoury.destroy(gone); if (ticks % (FIELDS * Rules.TICKS_PER_SECOND) == 0) tickFields(); if (ticks % 10 == 0) for (Session s : sessions) if (s.name != null) travel(s);
         for (Gears.Part p : gears.changed) tell(p);
         gears.changed.clear();
         streamChunks();
@@ -161,7 +161,7 @@ public final class GameServer implements AutoCloseable {
     private void receive(Session s, ToServer m) throws IOException {
         // No default here: whoever adds a message has to say whether it touches the world.
         boolean acts = switch (m) { case ToServer.Dig d -> true; case ToServer.Break b -> true; case ToServer.Crush h -> true; case ToServer.Restore r -> true; case ToServer.Place p -> true; case ToServer.Carve c -> true; case ToServer.Use u -> true; case ToServer.Stow w -> true; case ToServer.Throw t -> true; case ToServer.Craft c -> true; case ToServer.Give g -> true; case ToServer.Ignite i -> true; case ToServer.Turn t -> true; case ToServer.Strike k -> true; case ToServer.Launch l -> true; case ToServer.Board b -> true; case ToServer.TakeRaft t -> true; case ToServer.Tend t -> true; case ToServer.Peg p -> true; case ToServer.Crank c -> true;
-            case ToServer.Join j -> false; case ToServer.Move v -> false; case ToServer.Say t -> false; case ToServer.Visit v -> false; case ToServer.Hold h -> false; case ToServer.Bars b -> false;
+            case ToServer.Join j -> false; case ToServer.Move v -> false; case ToServer.Say t -> false; case ToServer.Visit v -> false; case ToServer.Hold h -> false; case ToServer.Bars b -> false; case ToServer.Spot o -> false;
             case ToServer.Leave l -> false; }; // getting off must never wait, or the raft would follow
         if (acts && s.lies != null) rise(s);
         if (!acts || s.mode == Mode.CREATIVE) { handle(s, m); return; }
@@ -251,11 +251,11 @@ public final class GameServer implements AutoCloseable {
             case ToServer.Join j -> {
                 if (s.name != null) return;
                 s.name = j.name(); s.view = Math.max(2, Math.min(MAX_VIEW, j.viewRadius()));
-                s.bag = storage.loadBag(s.name); s.mode = storage.loadMode(s.name); s.bed = storage.loadBed(s.name); s.bars = storage.loadBars(s.name);
+                s.bag = storage.loadBag(s.name); s.mode = storage.loadMode(s.name); s.bed = storage.loadBed(s.name); s.bars = storage.loadBars(s.name); s.book = storage.loadBook(s.name);
                 double[] p = storage.loadPlayer(s.name);
                 if (p == null) { p = spawn(); s.bars = new String[]{"", ""}; }
                 s.x = p[0]; s.y = p[1]; s.z = p[2]; s.yaw = (float) p[3]; s.pitch = (float) p[4];
-                s.link.send(new ToClient.Welcome(s.id, s.x, s.y, s.z, s.yaw, s.pitch)); showBag(s); if (s.bars != null) s.link.send(new ToClient.Bars(s.bars[0], s.bars[1])); s.link.send(sky.message()); stars.messages().forEach(s.link::send); s.link.send(new ToClient.Mode(s.mode)); note(s, s.mode.says); s.footing.reset(s.x, s.y, s.z, now()); if (s.mode.touches()) rafts.back(s.id, s.name, s.x, s.z);
+                s.link.send(new ToClient.Welcome(s.id, s.x, s.y, s.z, s.yaw, s.pitch)); showBag(s); if (s.bars != null) s.link.send(new ToClient.Bars(s.bars[0], s.bars[1])); showBook(s); s.link.send(sky.message()); stars.messages().forEach(s.link::send); s.link.send(new ToClient.Mode(s.mode)); note(s, s.mode.says); s.footing.reset(s.x, s.y, s.z, now()); if (s.mode.touches()) rafts.back(s.id, s.name, s.x, s.z);
             }
             // Speed, and jumps past a wall in one step, are still trusted; check them here before allowing strangers to connect.
             case ToServer.Move m -> {
@@ -342,6 +342,7 @@ public final class GameServer implements AutoCloseable {
                 d.body.vx = Math.sin(yaw) * Math.cos(pitch) * 6; d.body.vy = 2 - Math.sin(pitch) * 6; d.body.vz = -Math.cos(yaw) * Math.cos(pitch) * 6;
             }
             case ToServer.Visit v -> { if (!honest(s)) visit(s, v.place()); }
+            case ToServer.Spot o -> spot(s, o);
             case ToServer.Craft c -> craft(s, c);
             case ToServer.Give g -> give(s, g.item(), g.count());
             case ToServer.Say t -> say(s, t.text());
@@ -648,6 +649,33 @@ public final class GameServer implements AutoCloseable {
     private void out(Gears.Part p, int item, int count) {
         int nx = p.axis == 0 ? 1 : 0, nz = 1 - nx, side = world.get(p.x + nx, p.y, p.z + nz).solid() ? -1 : 1;
         Drop d = drop(item, count, p.x + .5 + nx * side * .8, p.y + .35, p.z + .5 + nz * side * .8); d.body.vx = nx * side * 1.5; d.body.vz = nz * side * 1.5;
+    }
+
+    // ---- far places ----
+
+    /** Tells what stands on the horizon after a longer way, and stamps the book where the player is. */
+    private void travel(Session s) {
+        if (s.tall == null || Math.hypot(s.x - s.tallX, s.z - s.tallZ) > Skyline.MOVED || Math.abs(s.y - s.tallY) > Skyline.CLIMBED) {
+            s.tall = Skyline.around(terrain, s.x, s.y + Rules.EYE, s.z, s.view * 14); s.tallX = s.x; s.tallY = s.y; s.tallZ = s.z;
+            s.link.send(new ToClient.Horizon(s.tall.stream().flatMapToInt(t -> java.util.stream.IntStream.of(t.kind().ordinal(), t.x(), t.z(), t.ground(), t.size(), t.hill(), t.before())).toArray()));
+        }
+        if (!s.mode.touches()) return; // who flies through walls has not been there
+        Landmark m = terrain.at((int) Math.floor(s.x), (int) Math.floor(s.y), (int) Math.floor(s.z));
+        if (m != null && s.book.visit(m.kind())) { showBook(s); note(s, "Set foot there: " + title(m) + ". Stamped."); }
+    }
+    /** Believes the client that nothing is in the way, but not where the place is or where the player looks. */
+    private void spot(Session s, ToServer.Spot o) {
+        if (s.tall == null || !s.mode.touches()) return;
+        for (Skyline.Tall t : s.tall) if (t.x() == o.x() && t.z() == o.z() && t.distance(s.x, s.z) <= Skyline.RANGE && Skyline.pointed(t, s.x, s.y + Rules.EYE, s.z, s.yaw, s.pitch)) {
+            int from = Skyline.side(t.x(), t.z(), s.x, s.z); String name = title(new Landmark(t.kind(), t.x(), t.z(), t.ground(), 0));
+            if (s.book.see(t.kind(), from)) { showBook(s); note(s, "Sighted: " + name + ", from the " + Skyline.WAYS[from] + ". It is in the book."); }
+            return;
+        }
+    }
+    private void showBook(Session s) {
+        var p = s.book.pages(); int[] kinds = new int[p.size()], from = new int[p.size()]; boolean[] been = new boolean[p.size()]; int i = 0;
+        for (var e : p.entrySet()) { kinds[i] = e.getKey().ordinal(); from[i] = e.getValue().from(); been[i++] = e.getValue().stamped(); }
+        s.link.send(new ToClient.Book(kinds, from, been));
     }
 
     // ---- furnaces, doors, beds, buckets ----
@@ -1114,7 +1142,7 @@ public final class GameServer implements AutoCloseable {
         for (Felled f : felled) for (var e : f.eighths.entrySet()) { double[] at = free(f.spots.get(0)); if (e.getValue() >= 8) lying.add(still(Items.of(e.getKey()), e.getValue() / 8, at[0], at[1], at[2])); if (e.getValue() % 8 > 0) lying.add(still(Items.pieces(e.getKey()), e.getValue() % 8, at[0], at[1], at[2])); }
         storage.saveMachines(gears, lying, chests); storage.saveFurnaces(furnaces); Properties p = sky.save(); stars.save(p); storage.saveSky(p); storage.save("drums.bin", Tune.save(tunes)); storage.saveHistory(history); storage.save("gear.bin", armoury.save()); storage.save("works.bin", seals.save()); storage.save("animals.bin", herds.save());
         Map<Integer, String> names = new HashMap<>(); for (Session s : sessions) if (s.name != null) names.put(s.id, s.name); storage.save("rafts.bin", rafts.save(names));
-        for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.mode, s.bed, s.bars, s.x, s.y, s.z, s.yaw, s.pitch);
+        for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.mode, s.bed, s.bars, s.book, s.x, s.y, s.z, s.yaw, s.pitch);
     }
 
     World world() { return world; }
