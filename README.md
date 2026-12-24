@@ -62,6 +62,16 @@ For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch |
 - You walk up half steps, stairs and slopes without jumping.
 - Sand and gravel fall when nothing holds them. On something they cannot lie on, such as a low slab, they break into an item. Nothing else falls.
 
+## Trees
+- Trees grow as real wood: a trunk that gets thinner, limbs, side arms and roots, each kind with its own habit. Living wood is always cut whole; the chisel does not work on it.
+- Cut the trunk and everything above it topples away from you, with its leaves and vines, and leaves its logs along the ground. Cut a limb and only that limb drops. Trunks several blocks wide fall once they are cut all the way round. Blasts fell trees too.
+- If something you built leans on the tree, the first cut only warns you; cut again to fell it.
+- Leaves a player puts up stay for good.
+- `--fell SECONDS` with `--shot` takes a picture that long after cutting the nearest tall tree.
+
+## Sloping ground
+Plains, snow, deserts and beaches roll in slopes; woods stay blocky. A slope gives a whole block when dug, and anything heavy put on it levels the ground beneath.
+
 ## Inventory
 Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the recipe. Right: everything, with search and "can make".
 - Click a thing in the list for its recipe, or an ingredient to follow it; Backspace returns. R and U work on whatever is under the mouse.

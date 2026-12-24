@@ -27,6 +27,13 @@ class MesherTest {
             for (int i = 0; i < v.length; i += Mesher.FLOATS) for (int k = 3; k < 5; k++) assertTrue(v[i + k] >= 0 && v[i + k] <= 1);
         }
     }
+    /** Every way a branch can run through a cell, end or bend is closed: its volume does not depend on where it is measured from. */
+    @Test void branchesAreClosed() {
+        for (int arms = 1; arms < 64; arms++) if (Integer.bitCount(arms) <= 2) for (int code = 1; code < 7; code++) {
+            float[] v = Mesher.cube(Block.LOG, Shapes.NATURAL | Shapes.POST | code << 6 | arms), far = v.clone(); for (int i = 0; i < far.length; i += Mesher.FLOATS) { far[i] += 3; far[i + 1] += 5; far[i + 2] -= 4; }
+            assertTrue(volume(v) > .003, arms + " " + code + ": " + volume(v)); assertEquals(volume(v), volume(far), 2e-4, "arms " + arms + " size " + code);
+        }
+    }
     private static float[] build(Chunk c) { byte[][] b = new byte[9][Chunk.VOLUME]; b[4] = c.blocks; int[][] s = new int[9][0]; s[4] = c.packed(); return Mesher.build(b, new byte[9][256], s).solid(); }
     @Test void twoHalvesHideTheFacesBetweenThem() {
         Chunk c = new Chunk(0, 0); c.set(8, 50, 8, Block.STONE, 0x0F); c.set(9, 50, 8, Block.STONE, 0x0F); assertEquals(10, build(c).length / Mesher.FLOATS / 4, "one long slab, no walls inside");

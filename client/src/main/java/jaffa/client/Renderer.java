@@ -165,7 +165,7 @@ final class Renderer implements Ui {
             double k = Math.min(1, f.age * Rules.TICKS_PER_SECOND);
             worldShader.set("uFlash", 0).set("uScale", .985f).set("uOffset", (float) (f.px + (f.x - f.px) * k - ex), (float) (f.py + (f.y - f.py) * k + .5 - ey), (float) (f.pz + (f.z - f.pz) * k - ez)); block(f.block, f.shape).draw();
         }
-        worldShader.set("uFlash", 0);
+        worldShader.set("uFlash", 0); felled(cw, ex, ey, ez, dt);
         for (Iterator<Bit> it = bits.iterator(); it.hasNext(); ) {
             Bit b = it.next();
             if ((b.life -= dt) <= 0) { it.remove(); continue; }
@@ -185,6 +185,29 @@ final class Renderer implements Ui {
         glDisable(GL_DEPTH_TEST);
         hud(bar, shapes, counts, slot); overlay.accept(this); layer();
         glDisable(GL_BLEND); glEnable(GL_CULL_FACE);
+    }
+
+    private final Map<ClientWorld.Felled, Drawable> trees = new HashMap<>();
+    /** Trees and limbs coming down: they turn about the edge of the cut, or drop, and burst into leaves at the end. */
+    private void felled(ClientWorld cw, double ex, double ey, double ez, double dt) {
+        for (Iterator<ClientWorld.Felled> it = cw.felled.iterator(); it.hasNext(); ) {
+            ClientWorld.Felled f = it.next(); ToClient.Fell w = f.what; f.age += dt; double p = w.progress(f.age), angle = Math.toRadians(w.stop()) * p, dx = java.lang.Math.sin(w.yaw()), dz = java.lang.Math.cos(w.yaw()); int[] c = w.cells();
+            if (p >= 1 && !f.thudded) {
+                f.thudded = true; int step = Math.max(1, c.length / 5 / 60) * 5; double d = java.lang.Math.sqrt((w.x() - ex) * (w.x() - ex) + (w.y() - ey) * (w.y() - ey) + (w.z() - ez) * (w.z() - ez));
+                if (w.stop() > 0) shake = Math.max(shake, (float) Math.max(0, .3 - d / 60));
+                for (int i = 0; i < c.length; i += step) {
+                    double out = c[i] * dx + c[i + 2] * dz - .5, up = c[i + 1] - .5, side = c[i] * dz - c[i + 2] * dx, s = java.lang.Math.sin(angle), k = java.lang.Math.cos(angle);
+                    burst(Block.of((byte) c[i + 3]), w.x() + dx * (out * k + up * s) + dz * side, w.y() + up * k - out * s - w.drop(), w.z() + dz * (out * k + up * s) - dx * side, 1, 1.2);
+                }
+            }
+            if (f.age > w.seconds() + (w.stop() > 0 ? .4 : 0)) { it.remove(); Drawable d = trees.remove(f); if (d != null) d.free(); continue; }
+            if (f.mesh == null) continue;
+            // The mesh stands on the cut cell's floor; the hinge lies half a block towards the fall and one up.
+            Matrix3f turn = new Matrix3f().rotate((float) angle, (float) dz, 0, (float) -dx); Vector3f o = turn.transform(new Vector3f((float) (-dx * .5), -1, (float) (-dz * .5)));
+            worldShader.set("uModel", w.stop() > 0).set("uTurn", turn).set("uScale", 1).set("uOffset", (float) (w.x() - ex + o.x), (float) (w.y() - w.drop() * p - ey + o.y), (float) (w.z() - ez + o.z));
+            trees.computeIfAbsent(f, k -> upload(f.mesh)).draw();
+        }
+        worldShader.set("uModel", false).set("uTurn", new Matrix3f());
     }
 
     private void machines(ClientWorld cw, List<Map.Entry<Long, ChunkMesh>> seen, double ex, double ey, double ez, double dt) {

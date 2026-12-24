@@ -12,7 +12,7 @@ class GameServerTest {
 
     /** A client without graphics: keeps its own copy of the world, built only from messages. */
     static final class Fake {
-        final Link<ToClient, ToServer> link; final World world = new World(); final List<ToClient.Explosion> bangs = new ArrayList<>(); ToClient.Welcome me; ToClient.Teleport moved; final Map<Long, Float> speeds = new HashMap<>(); final Map<Integer, Integer> bag = new HashMap<>(); final Map<Integer, ToClient.Drop> drops = new HashMap<>(); int cycles; final Set<Integer> falling = new HashSet<>(), landed = new HashSet<>(); Map<Integer, Integer> chest; ToClient.Furnace furnace; final List<String> notes = new ArrayList<>();
+        final Link<ToClient, ToServer> link; final World world = new World(); final List<ToClient.Explosion> bangs = new ArrayList<>(); ToClient.Welcome me; ToClient.Teleport moved; final Map<Long, Float> speeds = new HashMap<>(); final Map<Integer, Integer> bag = new HashMap<>(); final Map<Integer, ToClient.Drop> drops = new HashMap<>(); int cycles; final List<ToClient.Fell> felled = new ArrayList<>(); final Set<Integer> falling = new HashSet<>(), landed = new HashSet<>(); Map<Integer, Integer> chest; ToClient.Furnace furnace; final List<String> notes = new ArrayList<>();
         Fake(GameServer s, String name) { var p = Link.pair(); link = p.client(); s.connect(p.server()); link.send(new ToServer.Join(name, 2)); }
         void read() {
             for (ToClient m; (m = link.poll()) != null; ) switch (m) {
@@ -22,6 +22,7 @@ class GameServerTest {
                 case ToClient.BlockSet b -> world.set(b.x(), b.y(), b.z(), Block.of(b.block()), b.shape());
                 case ToClient.Explosion e -> bangs.add(e);
                 case ToClient.Tnt t -> { }
+                case ToClient.Fell f -> felled.add(f);
                 case ToClient.Falling f -> falling.add(f.id()); case ToClient.Landed f -> landed.add(f.id());
                 case ToClient.Teleport t -> moved = t;
                 case ToClient.Machine q -> speeds.put(Gears.key(q.x(), q.y(), q.z()), q.speed());
@@ -108,6 +109,24 @@ class GameServerTest {
         }
     }
 
+    @Test void aTreeTopplesAwayAndLeavesItsWood() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 7, y = o[1], z = o[2] + 4; World w = s.world(); int trunk = Shapes.NATURAL | Shapes.POST | 7 << 6;
+            for (int i = 0; i < 5; i++) w.set(x, y + i, z, Block.LOG, trunk | (i == 4 ? 1 : 3)); w.set(x, y + 4, z + 1, Block.LEAVES);
+            a.link.send(new ToServer.Break(x, y, z)); run(s, 2, a); assertEquals(1, a.felled.size()); ToClient.Fell f = a.felled.get(0);
+            assertEquals(Math.PI / 2, f.yaw(), 1e-9, "away from the player"); assertTrue(f.stop() > 60, "" + f.stop()); assertEquals(5 * 5, f.cells().length); assertEquals(Block.AIR, a.world.get(x, y + 3, z)); assertEquals(Block.AIR, a.world.get(x, y + 4, z + 1));
+            run(s, 60, a); assertEquals(5, lying(a, Items.of(Block.LOG)) + a.bag.getOrDefault(Items.of(Block.LOG), 0));
+        }
+    }
+    @Test void aTreeUnderAHouseAsksFirst() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 7, y = o[1], z = o[2] + 4; World w = s.world(); int trunk = Shapes.NATURAL | Shapes.POST | 7 << 6;
+            for (int i = 0; i < 4; i++) { w.set(x, y + i, z, Block.LOG, trunk | (i == 3 ? 1 : 3)); w.set(x + 1, y + i, z, Block.PLANKS); }
+            a.link.send(new ToServer.Break(x, y, z)); run(s, 2, a); assertEquals(0, a.felled.size()); assertEquals(Block.LOG, w.get(x, y, z)); assertEquals(trunk | 3, w.shape(x, y + 1, z)); assertTrue(a.notes.stream().anyMatch(n -> n.contains("holds up")));
+            a.link.send(new ToServer.Break(x, y, z)); run(s, 2, a); assertEquals(1, a.felled.size()); assertEquals(Block.PLANKS, w.get(x + 1, y + 2, z));
+        }
+    }
+
     @Test void looseBlocksBreakOnSlabsAndStayOnFullTops() throws Exception {
         try (GameServer s = new GameServer(dir, 42)) {
             Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 2, y = o[1], z = o[2] + 2;
@@ -157,6 +176,19 @@ class GameServerTest {
     private static int eighths(GameServer s, Fake a, Block b, int x, int y, int z, int cells) {
         int now = 8 * a.bag.getOrDefault(Items.of(b), 0) + a.bag.getOrDefault(Items.pieces(b), 0); for (Drop d : s.drops()) now += d.item == Items.of(b) ? 8 * d.count : d.item == Items.pieces(b) ? d.count : 0;
         for (int k = 0; k < cells; k++) if (s.world().get(x + k, y, z) == b) now += Shapes.volume(s.world().shape(x + k, y, z)); return now;
+    }
+    @Test void oldStairsThatTurnIntoCornersGiveCobblestone() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 5, y = o[1], z = o[2] + 5, seen = 0; int[] stairs = {0xAF, 0x5F, 0xCF, 0x3F};
+            a.link.send(new ToServer.Give(Items.of(Block.STONE), 64)); run(s, 1, a);
+            for (int old : stairs) for (int mine : stairs) for (int side = 0; side < 2; side++) {
+                int nx = x + side, nz = z + 1 - side; s.world().set(x, y, z, Block.STONE, old); s.world().set(nx, y, nz, Block.AIR); int stone = eighths(s, a, Block.STONE, x, y, z, 0), rough = eighths(s, a, Block.COBBLESTONE, x, y, z, 0);
+                a.link.send(new ToServer.Place(nx, y, nz, Block.STONE.id(), (byte) 1, true, mine)); run(s, 1, a); if (Shapes.volume(s.world().shape(x, y, z)) < 6) seen++; a.link.send(new ToServer.Break(nx, y, nz)); run(s, 1, a);
+                assertTrue(eighths(s, a, Block.STONE, x, y, z, 0) <= stone, "stone out of old stairs"); if (Shapes.volume(s.world().shape(x, y, z)) < 6) assertTrue(eighths(s, a, Block.COBBLESTONE, x, y, z, 0) > rough);
+                s.world().set(x, y, z, Block.AIR);
+            }
+            assertTrue(seen > 0, "no corner was made");
+        }
     }
     @Test void whatWasJustLaidComesBackAsItself() throws Exception {
         try (GameServer s = new GameServer(dir, 42)) {

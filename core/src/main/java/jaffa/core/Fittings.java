@@ -46,7 +46,7 @@ public final class Fittings {
     /** Whether a cell is firm on this side. Posts and fences hold what is small, on top and below. */
     private static boolean firm(World w, int x, int y, int z, int side, boolean small) {
         Block b = w.get(x, y, z); int s = w.shape(x, y, z); if (!b.solid() || b.shape != Block.Shape.CUBE) return false;
-        return s == 0 || Shapes.cover(s, side) == 15 || small && side < 2 && Shapes.post(s) && (Shapes.fence(s) || Shapes.axis(s) == 1);
+        return s == 0 || Shapes.cover(s, side) == 15 || small && side < 2 && Shapes.post(s) && !Shapes.grown(s) && (Shapes.fence(s) || Shapes.axis(s) == 1);
     }
     private static boolean firm(World w, int x, int y, int z, int s) {
         Block b = kind(s); if (b == Block.FURNACE || b == Block.DOOR && (s & FAR) != 0) return true;
