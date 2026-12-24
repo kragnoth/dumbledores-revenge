@@ -5,11 +5,14 @@ public sealed interface ToServer {
     record Join(String name, int viewRadius) implements ToServer {}
     record Move(double x, double y, double z, float yaw, float pitch) implements ToServer {}
     record Break(int x, int y, int z) implements ToServer {}
-    /** With bag set, the thing is taken from the player's bag; otherwise it is free, as this is a sandbox. Axis (0 x, 1 y, 2 z) only matters for machines. */
-    record Place(int x, int y, int z, byte block, byte axis, boolean bag) implements ToServer {
+    /** With bag set, the thing is taken from the player's bag; otherwise it is free, as this is a sandbox. Axis (0 x, 1 y, 2 z) only matters for machines. Shape is what the cell holds afterwards; it may add to a shape of the same block. */
+    record Place(int x, int y, int z, byte block, byte axis, boolean bag, int shape) implements ToServer {
+        public Place(int x, int y, int z, byte block, byte axis, boolean bag) { this(x, y, z, block, axis, bag, 0); }
         public Place(int x, int y, int z, byte block, byte axis) { this(x, y, z, block, axis, false); }
         public Place(int x, int y, int z, byte block) { this(x, y, z, block, (byte) 1); }
     }
+    /** Changes a block's shape with a tool. Refused if the shape is no longer the one the player saw. */
+    record Carve(int x, int y, int z, int before, int after, int tool, boolean bag) implements ToServer {}
     /** Right click on a machine, holding an item (0 for nothing). */
     record Use(int x, int y, int z, int item, boolean bag) implements ToServer {}
     /** Makes a recipe from the bag by hand, or lays its ingredients out in empty crafters of the right shape nearby. */

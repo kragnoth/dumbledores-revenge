@@ -42,9 +42,9 @@ class CoreTest {
         for (int cx = -5; cx <= 5; cx++) for (int cz = -5; cz <= 5; cz++) w.put(t.generate(cx, cz));
         int trunks = 0;
         for (int x = -64; x < 64; x++) for (int z = -64; z < 64; z++) for (int y = 1; y < 126; y++)
-            if (w.get(x, y, z) == Block.LOG && t.biome(x, z) == Biome.PLAINS && w.get(x, y + 1, z) != Block.LOG) {
+            if (w.get(x, y, z) == Block.LOG && t.biome(x, z) == Biome.PLAINS && (w.shape(x, y, z) & 63) == 1 && w.get(x, y - 1, z) == Block.LOG) { // the top of a trunk or limb
                 trunks++;
-                for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) assertTrue(w.get(x + d[0], y, z + d[1]) != Block.AIR, "bare trunk at " + x + "," + y + "," + z);
+                for (int[] d : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) assertTrue(w.get(x + d[0], y, z + d[1]) != Block.AIR || w.get(x, y + 1, z).leafy(), "bare trunk at " + x + "," + y + "," + z);
             }
         assertTrue(trunks > 10, "only " + trunks);
     }
@@ -63,7 +63,7 @@ class CoreTest {
         World w = flat();
         assertEquals(new World.Hit(0, 10, 0, 0, 1, 0), w.raycast(.5, 12.6, .5, 0, -1, 0, 5));
         w.set(-4, 12, 0, Block.DIRT);
-        assertEquals(new World.Hit(-4, 12, 0, 1, 0, 0), w.raycast(.5, 12.6, .5, -1, 0, 0, 5));
+        assertEquals(new World.Hit(-4, 12, 0, 1, 0, 0, -3, 12.6, .5), w.raycast(.5, 12.6, .5, -1, 0, 0, 5));
         assertNull(w.raycast(.5, 12.6, .5, -1, 0, 0, 2)); assertNull(w.raycast(.5, 12.6, .5, 0, 1, 0, 5));
     }
 

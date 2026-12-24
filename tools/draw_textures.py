@@ -28,6 +28,7 @@ R = {k: [rgb(c) for c in v.split()] for k, v in {
  "air": "#9C940E #C3BA12 #ECE231 #F4E285 #FFFAD0", "fire": "#5E1A06 #A8300B #F06420 #F5996C #FFD9B8", "aqua": "#0C3F80 #1172E6 #3AA1F0 #86C5F6 #DCF0FF", "earth": "#205A1B #33912C #4EB838 #80D36F #D2F5C6",
  "shimmer": "#72AAC4 #A4C9D9 #C8E2E8 #E5F1F4 #FFFFFF", "blood": "#3A0508 #5E0A0E #7E1115 #A01B1D #D0423A",
  "shale": "#3F3A36 #574F49 #6E655D #857A70 #9C9084", "limestone": "#8F8167 #AFA082 #C6B697 #D6C8AB #E6DBC2", "claystone": "#6B3E29 #8A5338 #A3694A #B87E5B #CC9672", "belt": "#141416 #232327 #323237 #45454C #62626B",
+ "glove": "#3A2415 #56381F #74502E #8E6740 #AD8658", "linen": "#6F6A58 #9A937B #BDB59A #D2CBB2 #E6E0CC",
  "meteor": "#1A1210 #33231E #4E382F #6B5042 #8A6B58"}.items()}
 paint = lambda idx, ramp: np.array(ramp, np.uint8)[idx]
 wrapd = lambda d: (d + N/2) % N - N/2
@@ -471,6 +472,27 @@ def plate():
     for y, x in ((7, 7), (7, 23), (23, 7), (23, 23)): img[y:y+2, x:x+2] = r[1]; img[y, x] = r[4]
     for t in range(9): dot(img, 11 + t, 19 - t, q4[4])
     return img
+def tool(kind, ramp):
+    """Lies across the picture, handle at the lower left. s runs along the handle, t across it."""
+    yy, xx = np.mgrid[:N, :N]; s = ((xx - 15.5) - (yy - 15.5))/2**.5; t = ((xx - 15.5) + (yy - 15.5))/2**.5; img = clear(); a = abs(t)
+    top = {"sword": -6, "shovel": 8, "axe": 13, "pickaxe": 11, "hammer": 12, "chisel": 0}[kind]
+    handle = (a < 1.7) & (s > -18) & (s < top); wood = [np.append(c, 255) for c in R["wood"]]; head = [np.append(c, 255) for c in R[ramp]]
+    if kind == "chisel": handle = (a < 3.4 - (s > -4)*.9) & (s > -18) & (s < 0); m = (s >= 0) & (s < 17 - (t + 4)*.35) & (a < np.where(s > 9, 1.8 + (s - 9)*.32, 1.8))
+    elif kind == "pickaxe": mid = 11 - t*t/16; m = (abs(s - mid) < 3 - a*.13) & (a < 13.5)
+    elif kind == "axe": m = (t > -11) & (t < 3) & (abs(s - 8) < np.where(t < 0, 2.8 + abs(t)*.42, 3))
+    elif kind == "shovel": m = (s > 6) & (s < 19) & (a < np.minimum(5, (19.5 - s)*1.3))
+    elif kind == "sword": m = ((s > -6) & (s < 20) & (a < np.minimum(2.9, (20.5 - s)*.9))) | ((s > -8.5) & (s < -5.5) & (a < 6.5))
+    else: m = (s > 5) & (s < 14) & (a < 9.5)
+    def part(m, r, mid):
+        e = m & ~(np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1))
+        img[m] = r[2]; img[m & (t < mid)] = r[3]; img[m & (t > mid + 1.6)] = r[1]; img[e] = r[0]; img[m & ~e & np.roll(e, 1, 0) & (t < mid)] = r[4]
+    part(handle, wood, -.4); part(m, head, {"axe": -4, "hammer": -3, "pickaxe": 0}.get(kind, 0))
+    return img
+def stick():
+    img = tool("sword", "wood"); yy, xx = np.mgrid[:N, :N]; s = xx - yy; t = abs(xx + yy - 31); img = clear(); r = [np.append(c, 255) for c in R["wood"]]; m = (t < 4) & (abs(s) < 21)
+    img[m] = r[2]; img[m & (xx + yy < 31)] = r[3]; img[m & (t > 2)] = r[0]; return img
+def gravel():
+    i, dx, dy, _ = cells(90, 77, 1); a = np.where(dx + dy < -.6, 3, np.where(dx + dy > .9, 1, 2)) + (i % 6 == 0) - (i % 5 == 1); a[borders(i) & (dx + dy > 0)] = 0; return np.clip(a, 0, 4)
 def obsidian():
     i, dx, dy, _ = cells(8, 63, 1, .8); a = np.where(dx + dy < -4, 3, np.where(dx + dy > 4, 1, 2)); b = borders(i); a[b] = 0
     img = ramped(a, "obsidian"); img[np.roll(b, 1, 1) & ~b & (dx + dy < -2) & (i % 2 == 0)] = rgb("#5A3F8C")
@@ -503,6 +525,28 @@ def chest(side):
 # Drawings that stand alone, so tiling checks do not apply.
 LOOSE = {"belt", "funnel", "chest_top", "chest_side", "crusher", "crafter", "casing", "casing_hole", "chain", "shaft", "cog", "wheel_wood", "motor", "motor_hole", "log_end", "silverwood_end", "greatwood_end", "rune", "meteor", "redwood_end", "grass_side", "snowy_grass_side", "slimy_grass_side", "tnt_side", "tnt_top", "tnt_bottom", "sandstone_side", "sandstone_top", "cactus_side", "cactus_top", "screen_wall", "congealed_slime", "roof_tile"}
 
+def cloth(ramp, seams):
+    """Woven cloth or leather: soft patches, a stitched seam and folds."""
+    rng = np.random.default_rng(5); i = np.full((N, N), 2); yy, xx = np.mgrid[:N, :N]
+    for _ in range(9): stroke(i, rng.integers(N), rng.integers(N), rng.uniform(-.3, .3), int(rng.integers(5, 10)), int(rng.choice([1, 3])), 2)
+    for y in seams: i[y] = 0; i[(y + 1) % N][::3] = 4
+    i[(yy % 8 == 5) & (rng.random((N, N)) < .3)] = 1
+    return paint(i, R[ramp])
+def cracks(stage):
+    """Dark lines that run out from the middle and fork; each stage keeps the lines of the one before."""
+    rng = np.random.default_rng(12); img = clear(); arms = 7
+    for k in range(arms):
+        ang = 2*math.pi*k/arms + rng.uniform(-.3, .3); x = y = 15.5; far = [7, 10, 13, 17, 21][stage - 1]
+        for step in range(21):
+            ang += rng.uniform(-.42, .42); x += math.cos(ang); y += math.sin(ang); fork = step > 3 and rng.random() < .2; turn = rng.choice([-1, 1])
+            if step < far and (k % 2 == 0 or stage > 1) and 0 <= x < N and 0 <= y < N:
+                img[int(y), int(x)] = (22, 18, 18, 255)
+                if 3 < step < far - 9 and int(x) + 1 < N: img[int(y), int(x) + 1] = (40, 34, 33, 255)
+                if fork:
+                    for j in range(1, max(1, (far - step)//2) + 1):
+                        a, b = int(x + j*math.cos(ang + turn)), int(y + j*math.sin(ang + turn))
+                        if 0 <= a < N and 0 <= b < N: img[b, a] = (22, 18, 18, 255)
+    return img
 def build():
     d, s = dirt(), stone(); side, over = grass_side(d)
     t = {"grass_top": paint(grass_top(), R["grass"]), "grass_side": side, "dirt": paint(d, R["dirt"]), "stone": paint(s, R["stone"]),
@@ -522,7 +566,8 @@ def build():
      "greatwood_side": ramped(log_side(), "great"), "greatwood_end": log_end("great"), "greatwood_leaves": leaves("great_leaf"), "shimmerleaf": shimmerleaf(),
      "shale": ramped(strata((2, 7, 15, 20, 28), 3), "shale"), "limestone": ramped(strata((4, 14, 19, 29), 8), "limestone"), "claystone": ramped(strata((1, 10, 16, 25), 5), "claystone"),
      "belt": ramped(belt(), "belt"), "funnel": machine("steel", "brass", "brass"), "chest_top": chest(False), "chest_side": chest(True),
-     "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(), "motor_hole": machine("wheel", "brass", "brass"),
+     "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel")) for k in ("pickaxe", "axe", "shovel", "sword", "hammer")}, "item_stick": stick(), "item_chisel": tool("chisel", "steel"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(), "motor_hole": machine("wheel", "brass", "brass"),
+     "glove": cloth("glove", (6, 24)), "sleeve": cloth("linen", (3, 27)), **{f"cracks_{i}": cracks(i) for i in range(1, 6)},
      "air_crystal": crystals("air"), "fire_crystal": crystals("fire"), "water_crystal": crystals("aqua"), "earth_crystal": crystals("earth"),
      "amber_stone": ore(s, R["amber"], [(5,5,7,0),(19,9,8,2),(9,20,8,1),(24,23,6,3)], [(15,3),(28,17)], False), "rune": rune(), "blood": paint(np.array([1, 2, 3, 4])[water_index()], R["blood"])}
     side = ramped(d, "slime_dirt").copy(); m = over[..., 3] > 0; col = over[..., :3].copy()

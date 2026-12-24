@@ -3,11 +3,11 @@ package jaffa.core;
 /** Everything the server tells a client. Plain values only, so any message can be sent over a network. */
 public sealed interface ToClient {
     record Welcome(int playerId, double x, double y, double z, float yaw, float pitch) implements ToClient {}
-    record ChunkData(int cx, int cz, byte[] blocks, byte[] biomes) implements ToClient {}
+    record ChunkData(int cx, int cz, byte[] blocks, byte[] biomes, int[] shapes) implements ToClient {}
     /** The server moved the player, for example on a tour. */
     record Teleport(String place, double x, double y, double z, float yaw, float pitch) implements ToClient {}
     record ChunkGone(int cx, int cz) implements ToClient {}
-    record BlockSet(int x, int y, int z, byte block) implements ToClient {}
+    record BlockSet(int x, int y, int z, byte block, int shape) implements ToClient {}
     /** A machine's axis and speed, sent after its block and whenever the speed changes. */
     record Machine(int x, int y, int z, byte axis, float speed, int item) implements ToClient {}
     /** A press or crafter starts a cycle. */
@@ -21,6 +21,18 @@ public sealed interface ToClient {
     record Note(String text) implements ToClient {}
     /** Everything in this player's bag. */
     record Bag(int[] items, int[] counts) implements ToClient {}
+    /** A loose block on its way down, sent every tick. */
+    record Falling(int id, byte block, int shape, double x, double y, double z) implements ToClient {}
+    /** It landed, at this speed, or broke up. */
+    record Landed(int id, double speed) implements ToClient {}
+    /**
+     * Part of a tree comes down; its blocks are already gone from the world. Cells are x, y, z from the hinge, block and shape, five numbers each.
+     * It turns towards yaw until it reaches stop degrees, or with stop 0 drops by that many blocks.
+     */
+    record Fell(double x, double y, double z, int[] cells, double yaw, double stop, double drop, double seconds) implements ToClient {
+        /** How far it has come after some seconds, 0 to 1: slow at first, then faster and faster. */
+        public double progress(double t) { double k = Math.max(0, Math.min(1, t / seconds)); return stop > 0 ? Math.pow(k, 2.5) : k * k; }
+    }
     /** A lit TNT block, sent every tick while it exists. */
     record Tnt(int id, double x, double y, double z, int fuse) implements ToClient {}
     record Explosion(int tntId, double x, double y, double z, float power) implements ToClient {}

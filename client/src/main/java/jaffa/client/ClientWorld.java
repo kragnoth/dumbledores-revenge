@@ -14,6 +14,12 @@ final class ClientWorld implements AutoCloseable {
         Machine(Block kind, int axis, float speed, int item) { this.kind = kind; this.axis = axis; this.speed = speed; this.item = item; }
     }
     static final class Pile { int item, count; double x, y, z, px, py, pz, age, seen; }
+    /** A block on its way down. landed is the speed it hit the ground with, 0 before that; it stays in view until the ground is redrawn. */
+    static final class Fall { Block block; int shape; double x, y, z, px, py, pz, age, landed, after; }
+    final Map<Integer, Fall> falls = new HashMap<>(); final List<Fall> landings = new ArrayList<>();
+    /** A tree or limb on its way down. The picture is made by the workers. */
+    static final class Felled { ToClient.Fell what; volatile float[] mesh; double age; boolean thudded; }
+    final List<Felled> felled = new ArrayList<>();
     static final class Tnt { double x, y, z, px, py, pz; int fuse; double age; }
 
     final World world = new World();
@@ -42,10 +48,16 @@ final class ClientWorld implements AutoCloseable {
     void receive(Link<ToClient, ToServer> link) {
         for (ToClient m; (m = link.poll()) != null; ) switch (m) {
             case ToClient.Welcome w -> welcome = w;
-            case ToClient.ChunkData c -> { world.put(new Chunk(c.cx(), c.cz(), c.blocks(), c.biomes())); machines.remove(Chunk.key(c.cx(), c.cz())); mapDirty.add(Chunk.key(c.cx(), c.cz())); touch(c.cx(), c.cz()); }
+            case ToClient.ChunkData c -> { world.put(new Chunk(c.cx(), c.cz(), c.blocks(), c.biomes()).unpack(c.shapes())); machines.remove(Chunk.key(c.cx(), c.cz())); mapDirty.add(Chunk.key(c.cx(), c.cz())); touch(c.cx(), c.cz()); }
             case ToClient.Teleport t -> teleport = t;
             case ToClient.ChunkGone g -> { long k = Chunk.key(g.cx(), g.cz()); world.chunks.remove(k); machines.remove(k); dirty.remove(k); versions.merge(k, 1, Integer::sum); gone.add(k); }
-            case ToClient.BlockSet b -> set(b.x(), b.y(), b.z(), Block.of(b.block()));
+            case ToClient.BlockSet b -> set(b.x(), b.y(), b.z(), Block.of(b.block()), b.shape());
+            case ToClient.Falling f -> { Fall o = falls.get(f.id()); if (o == null) { o = new Fall(); o.block = Block.of(f.block()); o.shape = f.shape(); o.x = f.x(); o.y = f.y(); o.z = f.z(); falls.put(f.id(), o); } o.px = o.x; o.py = o.y; o.pz = o.z; o.x = f.x(); o.y = f.y(); o.z = f.z(); o.age = 0; }
+            case ToClient.Landed l -> { Fall o = falls.get(l.id()); if (o != null && o.landed == 0) { o.landed = Math.max(1, l.speed()); landings.add(o); } }
+            case ToClient.Fell f -> {
+                Felled o = new Felled(); o.what = f; felled.add(o); Chunk c = world.chunkAt((int) Math.floor(f.x()), (int) Math.floor(f.z())); byte biome = c == null ? 0 : c.biomes[((int) Math.floor(f.z()) & 15) << 4 | (int) Math.floor(f.x()) & 15];
+                pool.execute(() -> { try { o.mesh = Mesher.tree(f.cells(), biome); } catch (Throwable t) { failure = t; } });
+            }
             case ToClient.Machine m2 -> { Block b = world.get(m2.x(), m2.y(), m2.z()); if (b.machine()) { Machine was = machine(m2.x(), m2.y(), m2.z()), now = new Machine(b, m2.axis(), m2.speed(), m2.item()); if (was != null && (b != Block.CRAFTER || m2.item() != 0)) now.work = was.work; place(m2.x(), m2.y(), m2.z(), now); } }
             case ToClient.Work w -> { Machine q = machine(w.x(), w.y(), w.z()); if (q != null) q.work = 1e-4f; }
             case ToClient.Bag b -> { bagItems = b.items(); bagCounts = b.counts(); bagChanged = true; }
@@ -67,8 +79,9 @@ final class ClientWorld implements AutoCloseable {
     }
 
     /** Also used to show the player's own edits at once; the server corrects us if it disagrees. */
-    void set(int x, int y, int z, Block b) {
-        if (!world.set(x, y, z, b)) return;
+    void set(int x, int y, int z, Block b) { set(x, y, z, b, 0); }
+    void set(int x, int y, int z, Block b, int shape) {
+        if (!world.set(x, y, z, b, shape)) return;
         touch(x >> 4, z >> 4); mapDirty.add(Chunk.key(x >> 4, z >> 4));
         var here = machines.get(Chunk.key(x >> 4, z >> 4)); if (here != null) here.remove(Chunk.index(x & 15, y, z & 15));
     }
@@ -89,12 +102,12 @@ final class ClientWorld implements AutoCloseable {
         List<Long> next = new ArrayList<>(dirty);
         next.sort(Comparator.comparingInt(k -> { int dx = Chunk.keyX(k) - px, dz = Chunk.keyZ(k) - pz; return dx * dx + dz * dz; }));
         for (long k : next) {
-            byte[][] around = around(k), biomes = new byte[9][];
+            byte[][] around = around(k), biomes = new byte[9][]; int[][] shapes = new int[9][];
             if (around == null) { if (world.chunks.get(k) == null) dirty.remove(k); continue; }
-            for (int i = 0; i < 9; i++) biomes[i] = world.chunk(Chunk.keyX(k) + i % 3 - 1, Chunk.keyZ(k) + i / 3 - 1).biomes;
+            for (int i = 0; i < 9; i++) { Chunk c = world.chunk(Chunk.keyX(k) + i % 3 - 1, Chunk.keyZ(k) + i / 3 - 1); biomes[i] = c.biomes; shapes[i] = c.packed(); }
             dirty.remove(k);
             int version = versions.merge(k, 1, Integer::sum);
-            pool.execute(() -> { try { built.add(new Built(k, version, Mesher.build(around, biomes))); } catch (Throwable t) { failure = t; } });
+            pool.execute(() -> { try { built.add(new Built(k, version, Mesher.build(around, biomes, shapes))); } catch (Throwable t) { failure = t; } });
             if (--room <= 0) return;
         }
     }

@@ -53,7 +53,7 @@ class ScreenTest {
         s.show(LOG, false); word("CHEST", false); assertTrue(p.words.containsKey("TAKE ALL")); s.chest(new ToClient.Chest(9, 9, 9, new int[0], new int[0], false)); draw(); assertTrue(p.words.containsKey("200"));
     }
     @Test void consoleCompletesCommandsItemsAndPlaces() {
-        Console c = new Console(List.of("/give ITEM COUNT", "/visit PLACE")); c.open("/g"); c.complete(); assertEquals("/give ", c.input); c.type('i'); for (char k : "ron_p".toCharArray()) c.type(k); c.complete(); assertEquals("/give iron_plate ", c.input);
+        Console c = new Console(List.of("/give ITEM COUNT", "/visit PLACE")); c.open("/g"); c.complete(); assertEquals("/give ", c.input); c.type('i'); for (char k : "ron_pl".toCharArray()) c.type(k); c.complete(); assertEquals("/give iron_plate ", c.input);
         assertEquals("/give iron_plate", c.enter()); assertFalse(c.open()); c.open(""); c.recall(-1); assertEquals("/give iron_plate", c.input); c.input = "/visit volc"; c.complete(); assertEquals("/visit volcano ", c.input);
     }
 }

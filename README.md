@@ -21,6 +21,11 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 | R / U | recipe / uses of what you look at |
 | T, / | type a line / a command (Tab completes, arrows recall) |
 | M / H | map size or off / hover text on or off |
+| Hold C with a block in hand | choose its shape with 1-9 or the wheel: block, slab, upright slab, stair, slope, gentle slope, strip, post, fence |
+| Chisel in hand | left takes a corner off, right puts one back; keep the button down and sweep to repeat it. Hold C: wheel turns the block, 1-9 gives it that shape |
+| Ctrl+Z | undo a change made with the chisel |
+| V | placing: by itself, precise, quick |
+| X | exact building: nothing joins or turns by itself |
 | B | switch between building for free and using up your bag |
 | Q or G, with Shift | throw one, or sixteen, of the thing in hand |
 | Right mouse on a chest | open it |
@@ -38,6 +43,37 @@ For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch |
 `--screen ITEM` opens the inventory on it, `--say LINE` types something.
 `--smoke SECONDS` plays by itself, hidden.
 
+`--shape 1..9` holds C with that shape in a picture.
+
+## Placing
+- **By itself** (normal): a click lays one block. Keep the button down and it fills, but only the row, floor or wall you began. Running, jumping, falling or clicking fast makes it quick, for a wall between you and whatever is coming.
+- **Precise:** one block for each click, never more, with an outline of what comes. A second click within a blink on the block just laid is ignored.
+- **Quick:** keep the button down and blocks pour out, ten a second.
+
+## Shapes and falling
+- Every solid building material comes in nine shapes, with no recipes. Using up your bag, a shape costs what it holds: a slab is four pieces, and eight pieces are a block. Two halves of the same material in one place join into a block.
+- Stairs and slopes make corners by themselves, clicking the tread of a stair builds the next step up, and fences join their neighbours.
+- Only the chisel (an iron ingot on a stick) reshapes what stands, in stone, wood and earth alike, and it never digs. Pickaxe, axe and shovel never reshape. What comes off goes to your bag as digging would give it, so stone gives cobblestone; undoing takes the same pieces back.
+- For 30 seconds, and for your last 32 actions, building costs nothing to take back: a block you laid from your bag comes back as itself (stone as stone), and an undone cut uses the pieces it gave.
+- You walk up half steps, stairs and slopes without jumping.
+- Sand and gravel fall when nothing holds them. On something they cannot lie on, such as a low slab, they break into an item. Nothing else falls.
+
+## Trees
+- Trees grow as real wood: a trunk that gets thinner, limbs, side arms and roots, each kind with its own habit. Living wood is always cut whole; the chisel does not work on it.
+- Cut the trunk and everything above it topples away from you, with its leaves and vines, and leaves its logs along the ground. Cut a limb and only that limb drops. Trunks several blocks wide fall once they are cut all the way round. Blasts fell trees too.
+- If three or more blocks you built lean on the tree, the cut only warns you. Stop for a moment and cut again to fell it.
+- Leaves a player puts up stay for good.
+- `--fell SECONDS` with `--shot` takes a picture that long after cutting the nearest tall tree.
+
+## Sloping ground
+Plains, snow, deserts and beaches roll in slopes; woods stay blocky. A slope gives a whole block when dug, and anything heavy put on it levels the ground beneath.
+
+## Hands and tools
+- The hand shows what you hold. Every tool has its own stroke: wind-up, a quick strike, a short stop on contact, and the way back. Hammers are slow in the open air, swords sweep, shovels stab.
+- Digging from the bag takes strokes. The right tool and better material need fewer; hands break everything, slowly. Cracks grow with each blow and heal after five seconds.
+- Building for free, everything comes off in one quick stroke, and so does whatever you laid in the last 30 seconds.
+- For pictures: `--hold ITEM`, and `--swing SECONDS` holds the button down that long.
+
 ## Inventory
 Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the recipe. Right: everything, with search and "can make".
 - Click a thing in the list for its recipe, or an ingredient to follow it; Backspace returns. R and U work on whatever is under the mouse.
@@ -48,7 +84,7 @@ Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the r
 
 `/what` (or `/wits`) names the structure you look at, or the nearest one.
 
-Commands: `/help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /clear` (`/clear` empties your bag).
+Commands: `/help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /bob /clear` (`/clear` empties your bag, `/bob` turns the swaying view off or on).
 
 ## Water and lava
 Water runs 7 blocks, lava 3 and slower. Streams drain when their spring is built over. Two springs side by side make a third.

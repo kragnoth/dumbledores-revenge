@@ -24,6 +24,10 @@ final class Renderer implements Ui {
     private final Map<Long, ChunkMesh> chunks = new HashMap<>();
     private final Map<Block, Drawable> cubes = new EnumMap<>(Block.class);
     private final Map<Models.Part, Drawable> models = new EnumMap<>(Models.Part.class);
+    private final Map<Integer, Drawable> shaped = new HashMap<>();
+    /** Outlines to draw this frame, in cells. */
+    record Mark(int x, int y, int z, int shape, int argb) {}
+    final List<Mark> marks = new ArrayList<>();
     private final List<Drawable> materials = new ArrayList<>();
     private double clock;
     private final List<Bit> bits = new ArrayList<>();
@@ -31,6 +35,12 @@ final class Renderer implements Ui {
     private int fbo, colour, depth, w, h;
     private float[] flatData = new float[7 * 4096]; private int flatN;
     double shake;
+    /** What the player's hand does; the hand is not drawn without it. */
+    Swing swing; int inHand; double poke = 9;
+    /** The block being dug and how far it is cracked. */
+    int crackX, crackY, crackZ, cracks;
+    private int shown; private double equip, slowYaw, slowPitch, open = 1; private boolean handSet;
+    private final Map<Integer, Drawable> held = new HashMap<>(), cracked = new HashMap<>();
     int drawn;
 
     Renderer() {
@@ -115,7 +125,7 @@ final class Renderer implements Ui {
         }
     }
 
-    void draw(ClientWorld cw, Player p, Style style, int viewRadius, World.Hit target, int[] bar, int[] counts, int slot, int winW, int winH, double dt, java.util.function.Consumer<Ui> overlay) {
+    void draw(ClientWorld cw, Player p, Style style, int viewRadius, World.Hit target, int[] bar, int[] shapes, int[] counts, int slot, int winW, int winH, double dt, java.util.function.Consumer<Ui> overlay) {
         takeMeshes(cw);
         resize(Math.max(1, Math.round((float) winW / winH * style.lines)), style.lines);
         double ex = p.body.x, ey = p.eyeY(), ez = p.body.z;
@@ -156,7 +166,12 @@ final class Renderer implements Ui {
                 .set("uOffset", (float) (t.px + (t.x - t.px) * k - ex), (float) (t.py + (t.y - t.py) * k + .5 - ey), (float) (t.pz + (t.z - t.pz) * k - ez));
             cubes.get(Block.TNT).draw();
         }
-        worldShader.set("uFlash", 0);
+        for (Iterator<ClientWorld.Fall> it = cw.falls.values().iterator(); it.hasNext(); ) {
+            ClientWorld.Fall f = it.next(); f.age += dt; if (f.age > 3 || f.landed > 0 && (f.after += dt) > .12) { it.remove(); continue; }
+            double k = Math.min(1, f.age * Rules.TICKS_PER_SECOND);
+            worldShader.set("uFlash", 0).set("uScale", .985f).set("uOffset", (float) (f.px + (f.x - f.px) * k - ex), (float) (f.py + (f.y - f.py) * k + .5 - ey), (float) (f.pz + (f.z - f.pz) * k - ez)); block(f.block, f.shape).draw();
+        }
+        worldShader.set("uFlash", 0); felled(cw, ex, ey, ez, dt);
         for (Iterator<Bit> it = bits.iterator(); it.hasNext(); ) {
             Bit b = it.next();
             if ((b.life -= dt) <= 0) { it.remove(); continue; }
@@ -165,15 +180,92 @@ final class Renderer implements Ui {
             worldShader.set("uScale", b.size).set("uOffset", (float) (b.body.x - ex), (float) (b.body.y + b.size / 2 - ey), (float) (b.body.z - ez));
             cubes.get(b.block).draw();
         }
+        if (cracks > 0) cracks(cw.world, ex, ey, ez);
         worldShader.set("uScale", 1).set("uAlpha", .72f);
         glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDisable(GL_CULL_FACE); glDepthMask(false);
         for (int i = seen.size() - 1; i >= 0; i--) { offset(seen.get(i).getKey(), ex, ey, ez); seen.get(i).getValue().water.draw(); }
         glDepthMask(true);
 
-        if (target != null) outline(vp, (float) (target.x() - ex), (float) (target.y() - ey), (float) (target.z() - ez));
+        if (target != null) marks.add(new Mark(target.x(), target.y(), target.z(), cw.world.shape(target.x(), target.y(), target.z()), 0xC0101010));
+        for (Mark m : marks) outline(vp, (float) (m.x - ex), (float) (m.y - ey), (float) (m.z - ez), m.shape, m.argb);
+        marks.clear();
+        if (swing != null) hand(cw.world, p, dt);
         glDisable(GL_DEPTH_TEST);
-        hud(bar, counts, slot); overlay.accept(this); layer();
+        hud(bar, shapes, counts, slot); overlay.accept(this); layer();
         glDisable(GL_BLEND); glEnable(GL_CULL_FACE);
+    }
+
+    /** Chips fly off where a blow lands, out of the face that was hit. */
+    void chips(Block b, World.Hit t, int count) {
+        for (int i = 0; i < count && bits.size() < 600; i++) {
+            Bit p = new Bit(); p.block = b; p.size = .04f + random.nextFloat() * .06f; p.life = .35 + random.nextDouble() * .4;
+            p.body.x = t.px() + t.nx() * .08 + random.nextGaussian() * .07; p.body.y = t.py() + t.ny() * .08 + random.nextGaussian() * .07; p.body.z = t.pz() + t.nz() * .08 + random.nextGaussian() * .07;
+            p.body.vx = t.nx() * 1.8 + random.nextGaussian() * .9; p.body.vy = t.ny() * 1.8 + 1.4 + random.nextGaussian() * .7; p.body.vz = t.nz() * 1.8 + random.nextGaussian() * .9; bits.add(p);
+        }
+    }
+    private void cracks(World w, double ex, double ey, double ez) {
+        Block b = w.get(crackX, crackY, crackZ); if (!b.solid() || b.machine()) return; int s = w.shape(crackX, crackY, crackZ);
+        if (Shapes.whole(s) || Shapes.leafy(s)) s = 0; else if (Shapes.grown(s)) s = Shapes.pillar(Shapes.axis(s), Math.min(14, Shapes.width(s))); int shape = s & ~Shapes.NATURAL;
+        Drawable d = cracked.computeIfAbsent(cracks << 16 | shape, k -> { float[] v = Mesher.cube(Block.STONE, shape); for (int i = 0; i < v.length; i += Mesher.FLOATS) v[i + 5] = Textures.CRACKS + (k >> 16) - 1; return upload(v); });
+        glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-1, -2); worldShader.set("uScale", 1.002f).set("uOffset", (float) (crackX + .5 - ex), (float) (crackY + .5 - ey), (float) (crackZ + .5 - ez)); d.draw(); glDisable(GL_POLYGON_OFFSET_FILL);
+    }
+
+    /** The arm and what it holds, in front of everything else. */
+    private void hand(World w, Player p, double dt) {
+        if (!handSet) { handSet = true; slowYaw = p.yaw; slowPitch = p.pitch; shown = inHand; }
+        // It lags behind the view a little, and catches up.
+        double follow = 1 - java.lang.Math.exp(-dt / .08); slowYaw += (p.yaw - slowYaw) * follow; slowPitch += (p.pitch - slowPitch) * follow;
+        slowYaw = Math.max(p.yaw - 12, Math.min(p.yaw + 12, slowYaw)); slowPitch = Math.max(p.pitch - 12, Math.min(p.pitch + 12, slowPitch));
+        if (shown != inHand) { equip += dt / .1; if (equip >= 1) { equip = 1; shown = inHand; } } else equip = Math.max(0, equip - dt / .15);
+        poke += dt; open += (daylight(w, p) - open) * (1 - java.lang.Math.exp(-dt * 5));
+        glClear(GL_DEPTH_BUFFER_BIT); glDisable(GL_BLEND); glEnable(GL_CULL_FACE); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, textures);
+        worldShader.use().set("uViewProj", new Matrix4f().perspective(Math.toRadians(60f), (float) this.w / h, .02f, 10)).set("uFog", 1000, 2000).set("uModel", true).set("uLit", (float) open, 0).set("uAlpha", 1).set("uFlash", 0);
+        Swing.Kind k = swing.moving() ? swing.kind() : Swing.Kind.of(shown); grip(p, k, swing.k(), true);
+        // A blur of two paler copies where the tool was a moment ago.
+        if (swing.striking() && (k == Swing.Kind.SWORD || k == Swing.Kind.AXE || k == Swing.Kind.HAMMER)) { glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); for (int i = 1; i < 3; i++) { worldShader.set("uAlpha", .4f / i); grip(p, k, swing.earlier(i * .016), false); } }
+        worldShader.set("uAlpha", 1).set("uModel", false).set("uTurn", new Matrix3f()).set("uLit", -1, 0).set("uScale", 1); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDisable(GL_CULL_FACE);
+    }
+    private void grip(Player p, Swing.Kind k, double at, boolean arm) {
+        double[] q = k.pose(at), sway = p.sway(); double push = poke < .14 ? java.lang.Math.sin(java.lang.Math.PI * poke / .14) * .13 : 0;
+        Matrix3f lag = new Matrix3f().rotateY((float) Math.toRadians(p.yaw - slowYaw)).rotateX((float) Math.toRadians(p.pitch - slowPitch));
+        Vector3f o = lag.transform(new Vector3f((float) (q[0] + sway[0] - push * .5), (float) (q[1] + sway[1] - equip * .6 + push * .4), (float) (q[2] - push)));
+        Matrix3f turn = new Matrix3f(lag).rotateZ((float) Math.toRadians(-q[5])).rotateX((float) Math.toRadians(q[3])).rotateY((float) Math.toRadians(q[4]));
+        if (arm) { // from the fist to where the shoulder would be
+            Vector3f back = new Vector3f(.62f, -.95f, .35f).sub(o).normalize(); worldShader.set("uOffset", o.x, o.y, o.z).set("uScale", .5f).set("uTurn", new Matrix3f().rotationTowards(back, new Vector3f(0, 1, 0))); models.get(Models.Part.ARM).draw();
+        }
+        if (shown == 0) return;
+        boolean flat = card(shown), tool = k != Swing.Kind.HAND || Items.tool(shown) != Items.Tool.NONE || flat && (shown == Items.of(Items.Material.STICK) || shown == Items.of(Items.Material.CHISEL)); float size = !flat ? shown >= Items.PIECES ? .22f : .26f : tool ? .68f : .36f; Vector3f grip;
+        if (tool) { turn.rotateZ(Math.PI_OVER_2_f / 2); grip = new Vector3f(-.33f, -.33f, 0); } else { turn.rotateY(flat ? -.5f : .7f); grip = new Vector3f(0, flat ? -.36f : -.62f, 0); }
+        turn.transform(grip).mul(size); worldShader.set("uOffset", o.x - grip.x, o.y - grip.y, o.z - grip.z).set("uScale", size).set("uTurn", turn);
+        (flat ? held.computeIfAbsent(shown, i -> upload(Models.thick(Textures.MATERIALS[i - Items.FIRST_MATERIAL]))) : item(shown)).draw();
+    }
+    /** How much sky the player stands under, from a few looks straight up. */
+    private static double daylight(World w, Player p) {
+        int n = 0, y0 = (int) Math.floor(p.eyeY()); for (int i = 0; i < 9; i++) { int x = (int) Math.floor(p.body.x) + (i % 3 - 1) * 4, z = (int) Math.floor(p.body.z) + (i / 3 - 1) * 4, y = Math.max(0, y0 + 1); while (y < Chunk.HEIGHT && !w.get(x, y, z).opaque()) y++; if (y >= Chunk.HEIGHT) n++; }
+        return n == 0 ? .2 : .55 + .45 * n / 9;
+    }
+
+    private final Map<ClientWorld.Felled, Drawable> trees = new HashMap<>();
+    /** Trees and limbs coming down: they turn about the edge of the cut, or drop, and burst into leaves at the end. */
+    private void felled(ClientWorld cw, double ex, double ey, double ez, double dt) {
+        for (Iterator<ClientWorld.Felled> it = cw.felled.iterator(); it.hasNext(); ) {
+            ClientWorld.Felled f = it.next(); ToClient.Fell w = f.what; f.age += dt; double p = w.progress(f.age), angle = Math.toRadians(w.stop()) * p, dx = java.lang.Math.sin(w.yaw()), dz = java.lang.Math.cos(w.yaw()); int[] c = w.cells();
+            if (p >= 1 && !f.thudded) {
+                f.thudded = true; int step = Math.max(1, c.length / 5 / 60) * 5; double d = java.lang.Math.sqrt((w.x() - ex) * (w.x() - ex) + (w.y() - ey) * (w.y() - ey) + (w.z() - ez) * (w.z() - ez));
+                if (w.stop() > 0) shake = Math.max(shake, (float) Math.max(0, .3 - d / 60));
+                for (int i = 0; i < c.length; i += step) {
+                    double out = c[i] * dx + c[i + 2] * dz - .5, up = c[i + 1] - .5, side = c[i] * dz - c[i + 2] * dx, s = java.lang.Math.sin(angle), k = java.lang.Math.cos(angle);
+                    burst(Block.of((byte) c[i + 3]), w.x() + dx * (out * k + up * s) + dz * side, w.y() + up * k - out * s - w.drop(), w.z() + dz * (out * k + up * s) - dx * side, 1, 1.2);
+                }
+            }
+            if (f.age > w.seconds() + (w.stop() > 0 ? .4 : 0)) { it.remove(); Drawable d = trees.remove(f); if (d != null) d.free(); continue; }
+            if (f.mesh == null) continue;
+            // The mesh stands on the cut cell's floor; the hinge lies half a block towards the fall and one up.
+            Matrix3f turn = new Matrix3f().rotate((float) angle, (float) dz, 0, (float) -dx); Vector3f o = turn.transform(new Vector3f((float) (-dx * .5), -1, (float) (-dz * .5)));
+            worldShader.set("uModel", w.stop() > 0).set("uTurn", turn).set("uScale", 1).set("uOffset", (float) (w.x() - ex + o.x), (float) (w.y() - w.drop() * p - ey + o.y), (float) (w.z() - ez + o.z));
+            trees.computeIfAbsent(f, k -> upload(f.mesh)).draw();
+        }
+        worldShader.set("uModel", false).set("uTurn", new Matrix3f());
     }
 
     private void machines(ClientWorld cw, List<Map.Entry<Long, ChunkMesh>> seen, double ex, double ey, double ez, double dt) {
@@ -198,7 +290,7 @@ final class Renderer implements Ui {
                         part(Models.Part.CRAFTER_CASE, q.axis, 0, 0); part(Models.Part.CRAFTER_GEAR, q.axis, q.speed, odd ? 22.5 : 0);
                         // The item shows in both windows, and spins away while the grid works.
                         if (q.item != 0) for (int side = -1; side <= 1; side += 2) {
-                            float size = (q.item < Items.FIRST_MATERIAL ? .32f : .5f) * (1 - q.work * .7f), nx = q.axis == 0 ? side * .54f : 0, nz = q.axis == 0 ? 0 : side * .54f;
+                            float size = (!card(q.item) ? .32f : .5f) * (1 - q.work * .7f), nx = q.axis == 0 ? side * .54f : 0, nz = q.axis == 0 ? 0 : side * .54f;
                             worldShader.set("uOffset", (float) (x + .5 - ex) + nx, (float) (y + .5 - ey), (float) (z + .5 - ez) + nz).set("uScale", size)
                                 .set("uTurn", new Matrix3f().rotateY(q.axis == 0 ? Math.PI_OVER_2_f : 0).rotateZ(q.work * 12)); item(q.item).draw();
                         }
@@ -228,14 +320,17 @@ final class Renderer implements Ui {
         }
         worldShader.set("uModel", false).set("uTurn", new Matrix3f()).set("uLit", -1, 0);
     }
-    private Drawable item(int id) { return id < Items.FIRST_MATERIAL ? cubes.get(Block.of(id)) : materials.get(id - Items.FIRST_MATERIAL); }
+    private Drawable block(Block b, int shape) { return shape == 0 ? cubes.get(b) : shaped.computeIfAbsent(b.ordinal() << 16 | shape, k -> upload(Mesher.cube(b, shape))); }
+    /** Shown as a flat picture. */
+    private static boolean card(int item) { return item >= Items.FIRST_MATERIAL && item < Items.PIECES; }
+    private Drawable item(int id) { return id >= Items.PIECES ? shaped.computeIfAbsent(-id, k -> upload(Mesher.piece(Block.of(id - Items.PIECES)))) : id < Items.FIRST_MATERIAL ? cubes.get(Block.of(id)) : materials.get(id - Items.FIRST_MATERIAL); }
 
     /** Items on the ground turn and bob; a pile shows up to three. */
     private void piles(ClientWorld cw, double ex, double ey, double ez, double dt) {
         for (Iterator<ClientWorld.Pile> it = cw.piles.values().iterator(); it.hasNext(); ) {
             ClientWorld.Pile p = it.next(); p.age += dt; p.seen += dt;
             if (p.age > 3) { it.remove(); continue; } // out of sight of the server
-            double k = Math.min(1, p.age * Rules.TICKS_PER_SECOND); boolean card = p.item >= Items.FIRST_MATERIAL;
+            double k = Math.min(1, p.age * Rules.TICKS_PER_SECOND); boolean card = card(p.item);
             float y = (float) (p.py + (p.y - p.py) * k - ey + (card ? .24 : .18) + Math.sin(p.seen * 2.5) * .04);
             worldShader.set("uScale", card ? .42f : .25f).set("uTurn", new Matrix3f().rotateY((float) (p.seen * 1.4)));
             for (int i = 0; i < Math.min(3, (p.count + 6) / 7 + (p.count > 1 ? 1 : 0)); i++) {
@@ -277,13 +372,28 @@ final class Renderer implements Ui {
         flat.use().set("uMatrix", m); glBindVertexArray(flatVao); glBindBuffer(GL_ARRAY_BUFFER, flatVbo);
         glBufferData(GL_ARRAY_BUFFER, Arrays.copyOf(flatData, flatN), GL_STREAM_DRAW); glDrawArrays(mode, 0, flatN / 7); flatN = 0;
     }
-    private void outline(Matrix4f vp, float x, float y, float z) {
-        float a = -.004f, b = 1.004f;
-        for (int i = 0; i < 4; i++) {
-            float p = (i & 1) == 0 ? a : b, q = (i & 2) == 0 ? a : b;
-            vertex(x + a, y + p, z + q, 0xC0101010); vertex(x + b, y + p, z + q, 0xC0101010);
-            vertex(x + p, y + a, z + q, 0xC0101010); vertex(x + p, y + b, z + q, 0xC0101010);
-            vertex(x + p, y + q, z + a, 0xC0101010); vertex(x + p, y + q, z + b, 0xC0101010);
+    private void line(float ox, float oy, float oz, int argb, float... p) { for (int i = 0; i < 6; i += 3) vertex(ox + .5f + (p[i] - .5f) * 1.008f, oy + .5f + (p[i + 1] - .5f) * 1.008f, oz + .5f + (p[i + 2] - .5f) * 1.008f, argb); }
+    private void outline(Matrix4f vp, float x, float y, float z, int s, int argb) {
+        if (Shapes.octants(s)) {
+            // An edge shows where the corners round it are not all alike on one side.
+            int m = Shapes.mask(s);
+            for (int axis = 0; axis < 3; axis++) for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) for (int k = 0; k < 2; k++) {
+                boolean[] q = new boolean[4]; int n = 0; for (int c = 0; c < 4; c++) { int a = i - 1 + (c & 1), b = j - 1 + (c >> 1); q[c] = a >= 0 && a < 2 && b >= 0 && b < 2 && (m >> Shapes.octant(axis, k, a, b) & 1) != 0; n += q[c] ? 1 : 0; }
+                if (n == 0 || n == 4 || n == 2 && q[0] != q[3]) continue;
+                float a = i / 2f, b = j / 2f, c = k / 2f, d = c + .5f; if (axis == 0) line(x, y, z, argb, c, b, a, d, b, a); else if (axis == 1) line(x, y, z, argb, a, c, b, a, d, b); else line(x, y, z, argb, a, b, c, a, b, d);
+            }
+        } else if (Shapes.slope(s)) {
+            boolean up = Shapes.base(s) == Shapes.UPRIGHT, hang = Shapes.base(s) == Shapes.CEILING; int[] round = {0, 1, 3, 2};
+            for (int i = 0; i < 4; i++) {
+                int a = round[i], b = round[i + 1 & 3], far = 3 - (s & 3); float ax = a & 1, az = a >> 1, bx = b & 1, bz = b >> 1;
+                if (up) { if (a != far) line(x, y, z, argb, ax, 0, az, ax, 1, az); if (a == far) { a = round[i + 3 & 3]; ax = a & 1; az = a >> 1; } if (b != far) for (int h = 0; h < 2; h++) line(x, y, z, argb, ax, h, az, bx, h, bz); continue; }
+                float g = hang ? 1 : 0, d = hang ? -.5f : .5f, ha = g + d * Shapes.corner(s, a), hb = g + d * Shapes.corner(s, b);
+                line(x, y, z, argb, ax, g, az, bx, g, bz); line(x, y, z, argb, ax, g, az, ax, ha, az); line(x, y, z, argb, ax, ha, az, bx, hb, bz);
+            }
+            if (!up && Shapes.corner(s, 0) + Shapes.corner(s, 3) != Shapes.corner(s, 1) + Shapes.corner(s, 2)) { float g = hang ? 1 : 0, d = hang ? -.5f : .5f; if (Shapes.fold(s)) line(x, y, z, argb, 0, g + d * Shapes.corner(s, 0), 0, 1, g + d * Shapes.corner(s, 3), 1); else line(x, y, z, argb, 1, g + d * Shapes.corner(s, 1), 0, 0, g + d * Shapes.corner(s, 2), 1); }
+        } else for (float[] b : Shapes.drawn(s)) for (int i = 0; i < 4; i++) {
+            float px = b[(i & 1) * 3], pz = b[2 + (i >> 1) * 3], py = b[1 + (i & 1) * 3];
+            line(x, y, z, argb, px, b[1], pz, px, b[4], pz); line(x, y, z, argb, b[0], py, pz, b[3], py, pz); line(x, y, z, argb, px, b[1 + (i >> 1) * 3], b[2], px, b[1 + (i >> 1) * 3], b[5]);
         }
         flush(GL_LINES, vp);
     }
@@ -306,7 +416,7 @@ final class Renderer implements Ui {
             vertex(a, b, 0, argb); vertex(r, b, 0, argb); vertex(r, t, 0, argb); vertex(a, b, 0, argb); vertex(r, t, 0, argb); vertex(a, t, 0, argb);
         }
     }
-    private record Icon(int item, float x, float y, float size, float alpha) {}
+    private record Icon(int item, int shape, float x, float y, float size, float alpha) {}
     private record Words(String s, float x, float y, int argb) {}
     private final List<Icon> icons = new ArrayList<>(); private final List<Words> words = new ArrayList<>();
 
@@ -316,8 +426,8 @@ final class Renderer implements Ui {
         glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, textures); glEnable(GL_CULL_FACE); glFrontFace(GL_CW);
         for (Icon i : icons) {
             Matrix4f icon = new Matrix4f(m).translate(i.x, i.y, 0);
-            if (i.item < Items.FIRST_MATERIAL) icon.scale(i.size * .56f, -i.size * .56f, i.size * .56f).rotateX(Math.toRadians(-30f)).rotateY(Math.toRadians(45f)); else icon.scale(i.size * .8f, -i.size * .8f, i.size * .8f);
-            worldShader.use().set("uViewProj", icon).set("uOffset", 0, 0, 0).set("uScale", 1).set("uAlpha", i.alpha).set("uFog", 1000, 2000); item(i.item).draw();
+            if (!card(i.item)) icon.scale(i.size * .56f, -i.size * .56f, i.size * .56f).rotateX(Math.toRadians(-30f)).rotateY(Math.toRadians(45f)); else icon.scale(i.size * .8f, -i.size * .8f, i.size * .8f);
+            worldShader.use().set("uViewProj", icon).set("uOffset", 0, 0, 0).set("uScale", 1).set("uAlpha", i.alpha).set("uFog", 1000, 2000); (i.shape == 0 ? item(i.item) : block(Block.of(i.item), i.shape)).draw();
         }
         glFrontFace(GL_CCW); glDisable(GL_CULL_FACE); icons.clear();
     }
@@ -334,7 +444,8 @@ final class Renderer implements Ui {
     }
     @Override public void fill(float x, float y, float fw, float fh, int argb) { rect(x, y, fw, fh, argb); }
     @Override public void text(String t, float x, float y, int argb) { words.add(new Words(t, x, y, argb)); }
-    @Override public void icon(int item, float cx, float cy, float size, float alpha) { if (item != 0) { float s = unit(); icons.add(new Icon(item, cx * s, cy * s, size * s, alpha)); } }
+    @Override public void icon(int item, float cx, float cy, float size, float alpha) { icon(item, 0, cx, cy, size, alpha); }
+    @Override public void icon(int item, int shape, float cx, float cy, float size, float alpha) { if (item != 0) { float s = unit(); icons.add(new Icon(item, shape, cx * s, cy * s, size * s, alpha)); } }
     @Override public void layer() {
         Matrix4f m = new Matrix4f().ortho(0, w, h, 0, -100, 100);
         if (flatN > 0) flush(GL_TRIANGLES, m);
@@ -367,7 +478,7 @@ final class Renderer implements Ui {
     }
     private static int glProgram(Shader s) { s.use(); return glGetInteger(GL_CURRENT_PROGRAM); }
 
-    private void hud(int[] bar, int[] counts, int slot) {
+    private void hud(int[] bar, int[] shapes, int[] counts, int slot) {
         float u = h / 240f, size = 20 * u, y = h - 14 * u; Matrix4f m = new Matrix4f().ortho(0, w, h, 0, -100, 100);
         polygon(w / 2f, h / 2f, 4 * u, 5.2f * u, 5, -Math.PI / 2, 0xD8FFFFFF);
         for (int i = 0; i < bar.length; i++) {
@@ -375,7 +486,7 @@ final class Renderer implements Ui {
             polygon(x, y, 0, size * .69f, 4, Math.PI / 4 + tilt, 0xD0151316);
         }
         flush(GL_TRIANGLES, m);
-        for (int i = 0; i < bar.length; i++) if (bar[i] != 0) icons.add(new Icon(bar[i], w / 2f + (i - (bar.length - 1) / 2f) * (size + 2 * u), y, size, counts != null && counts[i] == 0 ? .3f : 1));
+        for (int i = 0; i < bar.length; i++) if (bar[i] != 0) icons.add(new Icon(bar[i], shapes[i], w / 2f + (i - (bar.length - 1) / 2f) * (size + 2 * u), y, size, counts != null && counts[i] == 0 ? .3f : 1));
         drawIcons(m);
         if (counts != null) for (int i = 0; i < counts.length; i++) if (bar[i] != 0) number(counts[i], w / 2f + (i - (bar.length - 1) / 2f) * (size + 2 * u) + size * .52f, y + 2.5f * u, u);
         if (bar.length > 0) polygon(w / 2f + (slot - (bar.length - 1) / 2f) * (size + 2 * u), y, 11.5f * u, 13.5f * u, 5, -Math.PI / 2, 0xFFE02A1E);
