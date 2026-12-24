@@ -186,12 +186,12 @@ public final class Main {
     private void act(double now, double dt) {
         boolean left = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS, right = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS;
         if (!left) nextBreak = 0;
-        if (left && !wasLeft && held() != CHISEL && !shaping()) swing.press(); wasLeft = left;
+        boolean pressed = left && !wasLeft; if (pressed && held() != CHISEL && !shaping()) swing.press(); wasLeft = left;
         if (!right) { nextPlace = 0; laying.release(); }
         if (!left && !right) { filled.clear(); sweep = null; petting = false; }
         if ((left || right) && !petting) {
             Herd.Hit a = animal();
-            if (a != null && left && nextBreak == 0) { link.send(new ToServer.Strike(a.id())); petting = true; } else if (a != null && right && nextPlace == 0) { link.send(new ToServer.Tend(a.id(), held(), bag)); petting = true; } else if (a != null) { strike(dt, false); return; }
+            if (a != null && pressed) { link.send(new ToServer.Strike(a.id())); petting = true; } else if (a != null && right && nextPlace == 0) { link.send(new ToServer.Tend(a.id(), held(), bag)); petting = true; } else if (a != null) { strike(dt, false); return; }
         }
         if (petting) { strike(dt, false); return; }
         if (held() == CHISEL) {
