@@ -23,6 +23,8 @@ final class Player {
     /** Speed of the belt underfoot. */
     double beltX, beltZ;
     boolean fly;
+    /** Goes through everything. */
+    boolean ghost;
 
     record Wish(double forward, double right, boolean jump, boolean run, boolean down) {}
 
@@ -57,6 +59,7 @@ final class Player {
         else if (swim) toY = body.vy + ((wish.jump ? 4.5 : -2.2) - body.vy) * (1 - Math.exp(-dt * 5));
         else { if (wish.jump && body.onGround) body.vy = Rules.JUMP_SPEED; toY = Math.max(-Rules.TOP_FALL, body.vy - Rules.GRAVITY * dt); }
         body.step = fly ? 0 : Rules.PLAYER_STEP; double from = body.y; boolean stood = body.onGround; double speedY = body.vy;
+        if (ghost) { body.x += (body.vx + toX) / 2 * dt; body.y += (body.vy + toY) / 2 * dt; body.z += (body.vz + toZ) / 2 * dt; body.vx = toX; body.vy = toY; body.vz = toZ; body.onGround = false; head(w, dt, false, false, 0, 0); return; }
         boolean hit = body.glide(w, toX, toY, toZ, dt);
         double rise = body.y - from; head(w, dt, swim, stood, rise, speedY);
         if (swim && wish.jump && hit) body.vy = 7; // climb out onto the bank
@@ -92,6 +95,7 @@ final class Player {
     }
 
     void push(ToClient.Explosion e) {
+        if (ghost) return;
         double dx = body.x - e.x(), dy = body.y + .9 - e.y(), dz = body.z - e.z(), d = Math.max(.6, Math.sqrt(dx * dx + dy * dy + dz * dz)), range = e.power() * 2.2;
         if (d > range) return;
         double f = 17 * (1 - d / range) / d;

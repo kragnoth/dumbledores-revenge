@@ -136,6 +136,8 @@ public final class GameServer implements AutoCloseable {
             s.x = x; s.y = y; s.z = z;
         }
     }
+    /** Their client has dug this away already, and here it waits for its time. */
+    private static boolean dugSoon(Session s, long cell) { for (Late l : s.queue) if (l.what instanceof ToServer.Break b && Gears.key(b.x(), b.y(), b.z()) == cell) return true; return false; }
     private static final double CUT_SECONDS = .15;
     /** Cutting with a chisel gives pieces, so it cannot go faster than a hand does it. Taking back a whole row of cuts at once is fine. */
     private boolean cuts(Session s, ToServer.Carve c) {
@@ -185,12 +187,12 @@ public final class GameServer implements AutoCloseable {
                 s.x = p[0]; s.y = p[1]; s.z = p[2]; s.yaw = (float) p[3]; s.pitch = (float) p[4];
                 s.link.send(new ToClient.Welcome(s.id, s.x, s.y, s.z, s.yaw, s.pitch)); showBag(s); s.link.send(new ToClient.Mode(s.mode)); s.footing.reset(s.x, s.y, s.z, now());
             }
-            // Movement is trusted for now; check speed and collisions here before allowing strangers to connect.
+            // Speed, and jumps past a wall in one step, are still trusted; check them here before allowing strangers to connect.
             case ToServer.Move m -> {
                 if (!Double.isFinite(m.x()) || !Double.isFinite(m.y()) || !Double.isFinite(m.z())) return;
                 // Just put somewhere: what was sent before the client knew does not count.
                 if (now() - s.placedAt < 1) { if (sq(m.x() - s.x) + sq(m.y() - s.y) + sq(m.z() - s.z) > 16) return; s.placedAt = -9; }
-                if (s.mode == Mode.SURVIVAL && !s.footing.allows(world, m.x(), m.y(), m.z(), now(), s.known.contains(Chunk.key((int) Math.floor(m.x()) >> 4, (int) Math.floor(m.z()) >> 4)))) { if (now() - s.pulledBack > .4) { s.pulledBack = now(); put(s, s.footing.x, s.footing.y, s.footing.z); } return; }
+                if (s.mode == Mode.SURVIVAL && !s.footing.allows(world, m.x(), m.y(), m.z(), now(), s.known.contains(Chunk.key((int) Math.floor(m.x()) >> 4, (int) Math.floor(m.z()) >> 4)), cell -> dugSoon(s, cell))) { if (now() - s.pulledBack > .4) { s.pulledBack = now(); put(s, s.footing.x, s.footing.y, s.footing.z); } return; }
                 { s.x = m.x(); s.y = m.y(); s.z = m.z(); s.yaw = m.yaw(); s.pitch = m.pitch(); }
             }
             case ToServer.Dig d -> { } // only counts in survival
@@ -713,7 +715,7 @@ public final class GameServer implements AutoCloseable {
         double cx = t.body.x, cy = t.body.y + .5, cz = t.body.z;
         int r = (int) Math.ceil(Rules.TNT_POWER);
         broadcast(t.body, new ToClient.Explosion(t.id, cx, cy, cz, Rules.TNT_POWER));
-        for (Session s : sessions) if (sq(s.x - cx) + sq(s.y + .9 - cy) + sq(s.z - cz) < 14 * 14) s.footing.blast(now());
+        for (Session s : sessions) if (sq(s.x - cx) + sq(s.y + .9 - cy) + sq(s.z - cz) < 14 * 14) s.footing.blast();
         int bx = (int) Math.floor(cx), by = (int) Math.floor(cy), bz = (int) Math.floor(cz);
         Map<Long, Integer> cut = new LinkedHashMap<>(); Set<Long> stood = new LinkedHashSet<>();
         for (int y = by - r; y <= by + r + 1; y++) for (int z = bz - r; z <= bz + r; z++) for (int x = bx - r; x <= bx + r; x++) { int s = world.shape(x, y, z); if (Shapes.grown(s) && (s & 1) != 0 && ground(x, y - 1, z)) stood.add(Gears.key(x, y, z)); }

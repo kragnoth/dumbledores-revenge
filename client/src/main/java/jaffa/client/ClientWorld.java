@@ -37,6 +37,8 @@ final class ClientWorld implements AutoCloseable {
     final List<Long> gone = new ArrayList<>();
     final List<ToClient.Explosion> explosions = new ArrayList<>();
     ToClient.Welcome welcome;
+    /** What this player may do; the server decides. */
+    Mode mode = Mode.CREATIVE;
     /** Set when the server moved us; cleared once done. */
     ToClient.Teleport teleport;
     private final Set<Long> dirty = new LinkedHashSet<>();
@@ -59,6 +61,7 @@ final class ClientWorld implements AutoCloseable {
                 pool.execute(() -> { try { o.mesh = Mesher.tree(f.cells(), biome); } catch (Throwable t) { failure = t; } });
             }
             case ToClient.Machine m2 -> { Block b = world.get(m2.x(), m2.y(), m2.z()); if (b.machine()) { Machine was = machine(m2.x(), m2.y(), m2.z()), now = new Machine(b, m2.axis(), m2.speed(), m2.item()); if (was != null && (b != Block.CRAFTER || m2.item() != 0)) now.work = was.work; place(m2.x(), m2.y(), m2.z(), now); } }
+            case ToClient.Mode k -> mode = k.mode();
             case ToClient.Work w -> { Machine q = machine(w.x(), w.y(), w.z()); if (q != null) q.work = 1e-4f; }
             case ToClient.Bag b -> { bagItems = b.items(); bagCounts = b.counts(); bagChanged = true; }
             case ToClient.Chest c -> chests.add(c);

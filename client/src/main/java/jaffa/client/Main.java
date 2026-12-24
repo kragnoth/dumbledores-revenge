@@ -54,7 +54,7 @@ public final class Main {
     private final Player player = new Player(); private Renderer renderer; private long window; private Style style;
     private final Screen screen; private final Console console = new Console(GameServer.COMMANDS); private final Minimap map = new Minimap();
     /** With bag set, placing and throwing use up what the player carries; otherwise it is free. */
-    private boolean bag, screenOpen, hover = true; private int tourLand = -1, tourBiome = -1, lastHeld; private double heldAt = -9; private String place = "";
+    private boolean bag, builderBag, stale, screenOpen, hover = true; private Mode mode = Mode.CREATIVE; private int tourLand = -1, tourBiome = -1, lastHeld; private double heldAt = -9; private String place = "";
     private final Swing swing = new Swing(); private final Mining mining = new Mining(); private boolean wasLeft;
     private double nextBreak, nextPlace, mouseX, mouseY; private boolean grabbed, fresh = true, spawned;
 
@@ -106,7 +106,7 @@ public final class Main {
             double now = glfwGetTime(), dt = Math.min(.1, now - last); last = now;
             step(dt, wish()); if (grabbed && spawned && !console.open()) act(now, dt); else if (spawned) strike(dt, false);
             if (opt.smoke > 0) {
-                total++;
+                if (spawned && total++ == 0 && opt.say != null) say(opt.say);
                 if (now - start > opt.smoke) { System.out.printf("smoke ok: %d frames, %d robot actions%n", total, robot); return; }
                 if (spawned && now - start > 1 && robot < (now - start - 1) * 5) robot(robot++);
             }
@@ -126,13 +126,14 @@ public final class Main {
             if (cw.welcome == null) return;
             var s = cw.welcome; player.body.x = s.x(); player.body.y = s.y(); player.body.z = s.z(); player.yaw = s.yaw(); player.pitch = s.pitch(); spawned = true;
         }
+        if (cw.mode != mode) enter(cw.mode);
         if (cw.teleport != null) {
             var t = cw.teleport; cw.teleport = null; player.body.x = t.x(); player.body.y = t.y(); player.body.z = t.z(); player.body.vx = player.body.vy = player.body.vz = 0;
-            player.yaw = t.yaw(); player.pitch = t.pitch(); player.fly = true; place = " - " + t.place().toLowerCase(Locale.ROOT).replace('_', ' ');
+            player.yaw = t.yaw(); player.pitch = t.pitch(); player.fly = mode.flies(); place = " - " + t.place().toLowerCase(Locale.ROOT).replace('_', ' ');
         }
         if (cw.bagChanged) { cw.bagChanged = false; screen.bag(cw.bagItems, cw.bagCounts); }
         for (String n : cw.notes) { console.add(n); screen.note(n); }
-        cw.notes.clear();
+        cw.notes.clear(); mining.look(cw.world);
         for (var e : cw.explosions) {
             player.push(e);
             double d = Math.sqrt(Math.pow(e.x() - player.body.x, 2) + Math.pow(e.y() - player.body.y, 2) + Math.pow(e.z() - player.body.z, 2));
@@ -152,11 +153,20 @@ public final class Main {
         cw.schedule(player.body.x, player.body.z);
     }
 
+    /** Another mode begins: whatever was going on ends, and a button that is down counts for nothing until it is let go. */
+    private void enter(Mode to) {
+        if (to == Mode.SURVIVAL) { builderBag = bag; bag = true; } else if (mode == Mode.SURVIVAL) bag = builderBag;
+        mode = to; player.ghost = to == Mode.SPECTATOR; player.fly = to == Mode.SPECTATOR || player.fly && to.flies();
+        stale = true; swing.calm(); mining.forget(); laying.release(); undo.clear(); filled.clear(); sweep = null; if (screenOpen && opt.shot == null) openScreen(false);
+    }
+    /** What is in the hand and really there: in survival a hotbar may still show things that are used up. */
+    private int owned() { return mode == Mode.SURVIVAL && screen.count(held()) == 0 ? 0 : held(); }
+
     private void frame(double dt) {
         int[] w = new int[1], h = new int[1]; glfwGetFramebufferSize(window, w, h);
         if (w[0] == 0 || h[0] == 0) return;
         preview();
-        renderer.draw(cw, player, style, opt.view, screenOpen ? null : target(), screenOpen ? new int[0] : screen.hotbars[screen.row], screen.shapes(), bag && !screenOpen ? Arrays.stream(screen.hotbars[screen.row]).map(screen::count).toArray() : null, screen.slot, w[0], h[0], dt, ui -> overlay(ui, dt)); renderer.present(style, w[0], h[0]);
+        renderer.draw(cw, player, style, opt.view, screenOpen ? null : target(), screenOpen || !mode.touches() ? new int[0] : screen.hotbars[screen.row], screen.shapes(), bag && !screenOpen ? Arrays.stream(screen.hotbars[screen.row]).map(screen::count).toArray() : null, screen.slot, w[0], h[0], dt, ui -> overlay(ui, dt)); renderer.present(style, w[0], h[0]);
     }
 
     private void overlay(Ui ui, double dt) {
@@ -171,10 +181,11 @@ public final class Main {
         console.draw(ui, now);
     }
 
-    private World.Hit target() { return cw.world.raycast(player.body.x, player.eyeY(), player.body.z, player.lookX(), player.lookY(), player.lookZ(), Rules.REACH); }
+    private World.Hit target() { return !mode.touches() ? null : cw.world.raycast(player.body.x, player.eyeY(), player.body.z, player.lookX(), player.lookY(), player.lookZ(), Rules.REACH); }
 
     private void act(double now, double dt) {
         boolean left = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS, right = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS;
+        if (stale) { stale = left || right; left = right = false; }
         if (!left) nextBreak = 0;
         if (left && !wasLeft && held() != CHISEL && !shaping()) swing.press(); wasLeft = left;
         if (!right) { nextPlace = 0; laying.release(); }
@@ -191,25 +202,26 @@ public final class Main {
     }
     /** Moves the arm on. At a block it keeps the beat of digging, and quicker when building for free; in the open air each tool has its own weight. */
     private void strike(double dt, boolean held) {
+        if (!mode.touches()) { renderer.swing = null; renderer.cracks = 0; return; }
         World.Hit t = target(); boolean at = t != null && cw.world.get(t.x(), t.y(), t.z()).breakable();
-        if (swing.update(dt, held, Swing.Kind.of(held()), !at ? 0 : bag ? Digging.SWING : REPEAT) && t != null) blow(t);
-        renderer.swing = screenOpen ? null : swing; renderer.inHand = held(); double now = glfwGetTime();
+        if (swing.update(dt, held, Swing.Kind.of(owned()), !at ? 0 : bag ? Digging.SWING : REPEAT) && t != null) blow(t);
+        renderer.swing = screenOpen ? null : swing; renderer.inHand = owned(); double now = glfwGetTime();
         renderer.cracks = t == null ? 0 : mining.cracks(t.x(), t.y(), t.z(), cw.world.get(t.x(), t.y(), t.z()), now); if (t != null) { renderer.crackX = t.x(); renderer.crackY = t.y(); renderer.crackZ = t.z(); }
     }
     /** The moment a tool lands: chips, a crack or the break, all at once. */
     private void blow(World.Hit t) {
         Block b = cw.world.get(t.x(), t.y(), t.z()); if (b == Block.AIR) return;
-        if (!mining.blow(t.x(), t.y(), t.z(), b, held(), !bag, glfwGetTime())) { renderer.chips(b, t, 6); return; }
+        if (!mining.blow(t.x(), t.y(), t.z(), b, owned(), !bag, glfwGetTime())) { if (mining.began()) link.send(new ToServer.Dig(t.x(), t.y(), t.z())); renderer.chips(b, t, 6); return; }
         if (bag) swing.rest(Digging.pause(mining.blows() * Digging.SWING));
         renderer.chips(b, t, 6); renderer.burst(b, t.x() + .5, t.y() + .5, t.z() + .5, bag ? 22 : 10, 1.5);
-        cw.set(t.x(), t.y(), t.z(), Block.AIR); link.send(new ToServer.Break(t.x(), t.y(), t.z()));
+        cw.set(t.x(), t.y(), t.z(), Block.AIR); link.send(new ToServer.Break(t.x(), t.y(), t.z(), owned()));
     }
     private final Laying laying = new Laying();
     /** Whether the button may lay a block here now. Unlike opening a chest this is asked again in every frame. */
     private boolean lays(World.Hit t, int x, int y, int z) {
         nextPlace = glfwGetTime(); if (robot) laying.release(); int axis = t.nx() != 0 ? 0 : t.ny() != 0 ? 1 : 2; boolean wet = player.eyesIn(cw.world).liquid();
         if (!laying.may(glfwGetTime(), axis, x, y, z, player.fly ? 0 : Math.hypot(player.body.vx, player.body.vz), !player.fly && !wet && !player.body.onGround)) return false;
-        laying.laid(glfwGetTime(), x, y, z); mining.laid(x, y, z, glfwGetTime()); renderer.poke = 0; return true;
+        laying.laid(glfwGetTime(), x, y, z); if (cw.world.get(x, y, z).replaceable()) mining.laid(x, y, z, Items.block(held()), glfwGetTime()); renderer.poke = 0; return true;
     }
     private boolean robot;
     private void use() {
@@ -344,7 +356,7 @@ public final class Main {
         String s = Ui.nice(now.name()) + (exact ? ", exact" : ""); ui.text(s, (ui.width() - Ui.width(s)) / 2, y + 22, 0xFFE9E2D2); ui.layer();
     }
     private int held() { return screen.hotbars[screen.row][screen.slot]; }
-    private void toss(int n) { if (held() != 0) link.send(new ToServer.Throw(held(), n, bag)); }
+    private void toss(int n) { if (held() != 0 && mode.touches()) link.send(new ToServer.Throw(held(), n, bag)); }
 
     private void openScreen(boolean open) { screenOpen = open; if (open) screen.open(); else saveHotbars(); if (opt.shot == null && opt.smoke == 0) grab(!open); }
     /** Places the mouse in interface pixels. */
@@ -354,7 +366,7 @@ public final class Main {
         String[] w = text.split("\\s+", 2);
         switch (w[0].toLowerCase(Locale.ROOT)) {
             case "" -> { }
-            case "/fly" -> { player.fly = !player.fly; console.add(player.fly ? "Flying." : "Walking."); }
+            case "/fly" -> { if (!mode.flies() || !mode.touches()) { console.add(mode.says); return; } player.fly = !player.fly; console.add(player.fly ? "Flying." : "Walking."); }
             case "/bob" -> { player.bob = !player.bob; console.add(player.bob ? "The view bobs while walking." : "The view stays level while walking."); }
             case "/recipe" -> { int item = Items.named(w.length > 1 ? w[1].trim() : ""); if (item == 0) console.add("There is no such item."); else { openScreen(true); screen.show(item, false); } }
             default -> link.send(new ToServer.Say(text));
@@ -371,7 +383,7 @@ public final class Main {
             return;
         }
         if (n % 7 == 6) toss(1);
-        if (n % 20 == 19) { bag = !bag; map.zoom(); say(n % 40 == 19 ? "/what" : "/give water 5"); }
+        if (n % 20 == 19) { if (mode == Mode.CREATIVE) bag = !bag; map.zoom(); say(n % 40 == 19 ? "/what" : "/give water 5"); }
         if (Items.block(held()).shapeable()) screen.families[screen.row][screen.slot] = r.nextInt(9);
         if (held() == CHISEL) { robotShapes = true; if (r.nextInt(3) == 0) shape(r.nextInt(9), 0); else if (r.nextBoolean()) shape(-1, 1); else carve(r.nextInt(3) > 0, true); if (r.nextInt(5) == 0) undo(); return; }
         robotShapes = n % 5 == 0; filled.clear();
@@ -428,10 +440,10 @@ public final class Main {
             else if (k == GLFW_KEY_X) { exact = !exact; console.add(exact ? "Exact: nothing joins or turns by itself." : "Blocks join and turn by themselves."); }
             else if (k == GLFW_KEY_ESCAPE) { if (grabbed) grab(false); else glfwSetWindowShouldClose(window, true); }
             else if (k == GLFW_KEY_F1) style = style.next();
-            else if (k == GLFW_KEY_F2) { player.fly = !player.fly; }
+            else if (k == GLFW_KEY_F2) say("/fly");
             else if (k == GLFW_KEY_F3) { tourLand = (tourLand + 1) % Landmark.Kind.values().length; link.send(new ToServer.Visit(Landmark.Kind.values()[tourLand].name())); }
             else if (k == GLFW_KEY_F4) { tourBiome = (tourBiome + 1) % Biome.values().length; link.send(new ToServer.Visit(Biome.of(tourBiome).name())); }
-            else if (k == GLFW_KEY_B) { bag = !bag; console.add(bag ? "Using what is in your bag." : "Building for free."); }
+            else if (k == GLFW_KEY_B) { if (mode != Mode.CREATIVE) { console.add(mode.says); return; } bag = !bag; console.add(bag ? "Using what is in your bag." : "Building for free."); }
             else if (k == GLFW_KEY_G || k == GLFW_KEY_Q) toss(shift ? 16 : 1);
             else if (k == GLFW_KEY_E) openScreen(true);
             else if (k == GLFW_KEY_TAB) screen.row = Math.floorMod(screen.row + (shift ? -1 : 1), Screen.ROWS);
