@@ -63,11 +63,12 @@ public final class Walker {
             if (flies || climbing) vy = Math.max(-1, Math.min(1, up / DT / speed)) * speed * (flies ? 1 : .6);
             else if (blocked && body.onGround && d > .1) { double high = p.obstacle(body.x, body.y, body.z, dx, dz); if (high > 0) body.vy = Math.sqrt(2 * Rules.GRAVITY * (high + .35)); } // walked against it, so it is no step
         }
+        boolean cloud = !flies && Clouds.holds(w, body);
         double grip = flies ? .3 : body.onGround || climbing ? .6 : .35; // a push from a hit is felt for a moment
         body.vx += (vx - body.vx) * grip; body.vz += (vz - body.vz) * grip;
         boolean wet = w.get((int) Math.floor(body.x), (int) Math.floor(body.y + Math.min(.6, body.height / 2)), (int) Math.floor(body.z)).liquid();
-        if (flies || climbing) body.vy = vy; else if (wet) body.vy += (2.5 - body.vy) * .3; else body.vy = Math.max(-55, body.vy - Rules.GRAVITY * DT);
-        double wx = body.vx, wz = body.vz; body.move(w, DT); blocked = body.vx != wx || body.vz != wz;
+        if (flies || climbing) body.vy = vy; else if (wet) body.vy += (2.5 - body.vy) * .3; else if (cloud) body.vy += (-Clouds.sinks(w, body) - Math.max(-Clouds.SOFTEST, body.vy)) * .3 + Math.max(0, -Clouds.SOFTEST - body.vy); else body.vy = Math.max(-55, body.vy - Rules.GRAVITY * DT);
+        double wx = body.vx, wz = body.vz, from = body.y; body.move(w, DT); if (!flies && !cloud) Clouds.caught(w, body, from); blocked = body.vx != wx || body.vz != wz;
         if (wet && !flies && blocked) body.vy = 7; // out onto the bank, as a player does
     }
     private static double height(Paths p, Cell c) { double f = p.feet(c); return f < 0 ? c.y() : f; }

@@ -45,23 +45,28 @@ final class Player {
         int bx = (int) Math.floor(body.x), bz = (int) Math.floor(body.z);
         if (w.chunkAt(bx, bz) == null) return; // do not fall through land that has not arrived
         if (raft != null && !fly) { ride(w, wish, dt); return; }
+        // Cloud is thin and a fall is fast, so long frames are cut up there.
+        if (!fly && dt > 1 / 100.0 && Clouds.near(w, body, dt)) { int n = (int) Math.ceil(dt * 120); for (int i = 0; i < n; i++) update(w, wish, dt / n); return; }
+        boolean cloud = !fly && Clouds.holds(w, body);
         Block in = w.get(bx, (int) Math.floor(body.y + .6), bz);
         boolean swim = in.liquid() && !fly;
         double s = Math.sin(Math.toRadians(yaw)), c = Math.cos(Math.toRadians(yaw));
         double wx = s * wish.forward + c * wish.right, wz = -c * wish.forward + s * wish.right, len = Math.hypot(wx, wz);
-        double speed = fly ? (wish.run ? 45 : 14) : (wish.run ? RUN : WALK) * (!swim ? 1 : in.fluid() == Block.WATER ? .6 : .3);
+        double speed = fly ? (wish.run ? 45 : 14) : (wish.run ? RUN : WALK) * (cloud && !swim ? .55 : !swim ? 1 : in.fluid() == Block.WATER ? .6 : .3);
         if (len > 0) { wx *= speed / len; wz *= speed / len; }
         // Quick to respond on the ground, floaty in the air; explosions can still throw the player.
         if (!fly && body.onGround) { wx += beltX; wz += beltZ; }
-        double grip = 1 - Math.exp(-dt * (fly ? 9 : body.onGround ? 14 : swim ? 6 : len > 0 ? 4 : 1));
+        double grip = 1 - Math.exp(-dt * (fly ? 9 : body.onGround ? 14 : swim || cloud ? 6 : len > 0 ? 4 : 1));
         if (swim) { double[] push = Fluids.current(w, bx, (int) Math.floor(body.y + .6), bz); wx += push[0] * 1.6; wz += push[1] * 1.6; }
         double toX = body.vx + (wx - body.vx) * grip, toY, toZ = body.vz + (wz - body.vz) * grip;
         if (fly) { double up = (wish.jump ? 1 : 0) - (wish.down ? 1 : 0); toY = body.vy + (up * (wish.run ? 30 : 11) - body.vy) * (1 - Math.exp(-dt * 9)); }
         else if (swim) toY = body.vy + ((wish.jump ? 4.5 : -2.2) - body.vy) * (1 - Math.exp(-dt * 5));
+        else if (cloud) { body.vy = Math.max(-Clouds.SOFTEST, body.vy); toY = body.vy + ((wish.jump ? Clouds.RISE : -Clouds.sinks(w, body)) - body.vy) * (1 - Math.exp(-dt * Clouds.GRIP)); }
         else { if (wish.jump && body.onGround) body.vy = Rules.JUMP_SPEED; toY = Math.max(-Rules.TOP_FALL, body.vy - Rules.GRAVITY * dt); }
         body.step = fly ? 0 : Rules.PLAYER_STEP; double from = body.y; boolean stood = body.onGround; double speedY = body.vy;
         boolean hit = body.glide(w, toX, toY, toZ, dt);
-        double rise = body.y - from; head(w, dt, swim, stood, rise, speedY);
+        boolean soft = cloud || !fly && !swim && Clouds.caught(w, body, from);
+        double rise = body.y - from; head(w, dt, swim || soft, stood, rise, speedY);
         if (swim && wish.jump && hit) body.vy = 7; // climb out onto the bank
     }
 

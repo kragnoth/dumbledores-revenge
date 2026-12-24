@@ -28,6 +28,7 @@ R = {k: [rgb(c) for c in v.split()] for k, v in {
  "air": "#9C940E #C3BA12 #ECE231 #F4E285 #FFFAD0", "fire": "#5E1A06 #A8300B #F06420 #F5996C #FFD9B8", "aqua": "#0C3F80 #1172E6 #3AA1F0 #86C5F6 #DCF0FF", "earth": "#205A1B #33912C #4EB838 #80D36F #D2F5C6",
  "shimmer": "#72AAC4 #A4C9D9 #C8E2E8 #E5F1F4 #FFFFFF", "blood": "#3A0508 #5E0A0E #7E1115 #A01B1D #D0423A",
  "shale": "#3F3A36 #574F49 #6E655D #857A70 #9C9084", "limestone": "#8F8167 #AFA082 #C6B697 #D6C8AB #E6DBC2", "claystone": "#6B3E29 #8A5338 #A3694A #B87E5B #CC9672", "belt": "#141416 #232327 #323237 #45454C #62626B",
+ "cloud": "#B9C6DA #CBD6E6 #DDE5F0 #EEF3F9 #FFFFFF",
  "wheat": "#6E4A12 #A87820 #D2A238 #E8C460 #F6E09A", "wool": "#A79C8C #C9C0B0 #E2DBCD #F1ECE2 #FFFFFF",
  "meteor": "#1A1210 #33231E #4E382F #6B5042 #8A6B58"}.items()}
 paint = lambda idx, ramp: np.array(ramp, np.uint8)[idx]
@@ -527,6 +528,12 @@ def shears():
         for a in range(0, 360, 6):
             for r, c in ((5, 0), (4, 3), (3, 1)): dot(img, 16 - side*5.5 + r*math.cos(math.radians(a))*.85, 25 + r*math.sin(math.radians(a)), b[c])
     dot(img, 15, 18, q[4]); dot(img, 16, 18, q[0]); return img
+def cloud():
+    """Round lumps lit from the upper left, no outline; where three of them meet one looks through. Tiles on every side."""
+    i, dx, dy, gap = cells(11, 88, 2); d = np.hypot(dx, dy); lean = dx + dy
+    a = np.where(lean < -4, 4, np.where(lean > 5.5, 1, np.where(lean > 2, 2, 3))); a[(gap < 1.1) & (lean > 0)] = 1
+    img = ramped(a, "cloud"); j = junctions(i); hole = (j | np.roll(j, 1, 0)) & (d > 4.5); alpha = np.where(hole, 0, 255).astype(np.uint8)
+    return np.dstack([img, alpha])
 def raft():
     """Seen from above and the side: five logs with their rings at the front, two planks across."""
     img = clear(); b, w, p = R["bark"], R["wood"], R["plank"]
@@ -593,7 +600,7 @@ def build():
      "greatwood_side": ramped(log_side(), "great"), "greatwood_end": log_end("great"), "greatwood_leaves": leaves("great_leaf"), "shimmerleaf": shimmerleaf(),
      "shale": ramped(strata((2, 7, 15, 20, 28), 3), "shale"), "limestone": ramped(strata((4, 14, 19, 29), 8), "limestone"), "claystone": ramped(strata((1, 10, 16, 25), 5), "claystone"),
      "belt": ramped(belt(), "belt"), "funnel": machine("steel", "brass", "brass"), "chest_top": chest(False), "chest_side": chest(True),
-     "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel")) for k in ("pickaxe", "axe", "shovel", "sword", "hammer")}, "item_stick": stick(), "item_raft": raft(), "wheat_crop": wheat_crop(), "item_wheat": sheaf(), "item_wool": wool(), "item_shears": shears(), "item_chisel": tool("chisel", "steel"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(), "motor_hole": machine("wheel", "brass", "brass"),
+     "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel")) for k in ("pickaxe", "axe", "shovel", "sword", "hammer")}, "item_stick": stick(), "item_raft": raft(), "cloud": cloud(), "wheat_crop": wheat_crop(), "item_wheat": sheaf(), "item_wool": wool(), "item_shears": shears(), "item_chisel": tool("chisel", "steel"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(), "motor_hole": machine("wheel", "brass", "brass"),
      "air_crystal": crystals("air"), "fire_crystal": crystals("fire"), "water_crystal": crystals("aqua"), "earth_crystal": crystals("earth"),
      "amber_stone": ore(s, R["amber"], [(5,5,7,0),(19,9,8,2),(9,20,8,1),(24,23,6,3)], [(15,3),(28,17)], False), "rune": rune(), "blood": paint(np.array([1, 2, 3, 4])[water_index()], R["blood"])}
     side = ramped(d, "slime_dirt").copy(); m = over[..., 3] > 0; col = over[..., :3].copy()

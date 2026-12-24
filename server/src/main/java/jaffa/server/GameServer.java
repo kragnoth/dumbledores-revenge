@@ -522,7 +522,7 @@ public final class GameServer implements AutoCloseable {
             if (!b.onGround) { broadcast(b, falling(f)); continue; }
             falls.remove(f); int y = (int) Math.round(b.y); broadcast(b, new ToClient.Landed(f.id, speed));
             Block there = world.get(x, y, z);
-            if (Math.abs(b.y - y) < .02 && there.replaceable() && world.carries(x, y - 1, z)) { if (there.target()) dug(there, 0, b.x, b.y + .3, b.z); set(x, y, z, f.block, f.shape); }
+            if (Math.abs(b.y - y) < .02 && (there.replaceable() || there == Block.CLOUD) && world.carries(x, y - 1, z)) { if (there.target()) dug(there, 0, b.x, b.y + .3, b.z); set(x, y, z, f.block, f.shape); }
             else dug(f.block, f.shape, b.x, b.y + .3, b.z); // on something it cannot lie on
         }
     }

@@ -113,4 +113,39 @@ class PlayerTest {
         Player held = new Player(); held.board(1, .5, 11.725, .5, 0); for (int i = 0; i < 20; i++) held.update(w, JUMP, .02); assertNotNull(held.raft, "a key still down from before does not throw you off");
         Player blown = new Player(); blown.board(1, .5, 11.725, .5, 0); blown.push(new ToClient.Explosion(1, 3.5, 12, .5, 4)); for (int i = 0; i < 30; i++) blown.update(w, STILL, .05); assertNotNull(blown.raft, "a blast pushes the raft"); assertTrue(blown.body.x < -1);
     }
+
+    // ---- clouds: from y 40 up, the ground far below ----
+    private void cloud(int layers) { for (int x = -32; x < 48; x++) for (int z = -96; z < 48; z++) for (int y = 40; y < 60; y++) w.set(x, y, z, y < 40 + layers ? Block.CLOUD : Block.AIR); }
+    private Player falling(double from, double speed) { Player p = new Player(); p.body.x = p.body.z = .5; p.body.y = from; p.body.vy = -speed; return p; }
+
+    @Test void standingInACloudSinksSlowlyAndTheLastLayerLetsGoSlowly() {
+        cloud(3); double[] first = null;
+        for (int fps : RATES) {
+            Player p = falling(43.4, 0); double t = 0, touch = -1, out = -1, free = -1, eye = p.eyeY();
+            while (free < 0 && t < 20) { p.update(w, STILL, 1.0 / fps); t += 1.0 / fps; double y = p.body.y; if (touch < 0 && y < 43) touch = t; if (out < 0 && y < 40) out = t; if (free < 0 && p.body.vy < -2 && out > 0) free = t; assertTrue(p.eyeY() - p.body.y > Rules.EYE - .001, "no nod on landing"); }
+            assertEquals((3 - (Clouds.SOFTEST - Clouds.SINK) / Clouds.GRIP) / Clouds.SINK, out - touch, .15, fps + " fps through three layers, after pressing in on landing"); assertTrue(free - out >= .9 && free - out < 1.4, fps + " fps: a second to hop, " + (free - out));
+            if (first == null) first = new double[] { out, free }; assertEquals(first[0], out, .1, fps + " fps"); assertEquals(first[1], free, .12, fps + " fps");
+        }
+    }
+    @Test void aFallFromAnyHeightIsSoftInOneLayer() {
+        cloud(1);
+        for (int fps : RATES) for (double height : new double[] { 41.2, 45, 60, 90, 120 }) for (double speed : new double[] { 0, 20, 55 }) {
+            Player p = falling(height, speed); double t = 0, held = 0, fast = 0; while (p.body.y > 39 && t < 20) { boolean was = Clouds.holds(w, p.body); double y = p.body.y; p.update(w, STILL, 1.0 / fps); t += 1.0 / fps; if (was) { held += 1.0 / fps; fast = Math.max(fast, (y - p.body.y) * fps); } }
+            String what = fps + " fps from " + height + " at " + speed; assertTrue(held > 1.4 && held < 2.9, what + ": held for " + held); assertTrue(fast < Clouds.SOFTEST + .05, what + ": " + fast);
+        }
+    }
+    @Test void hoppingKeepsYouUpAndCarriesYouAcross() {
+        cloud(1);
+        for (int fps : RATES) {
+            Player p = falling(41.5, 0); for (int i = 0; i < 10 * fps; i++) { p.update(w, JUMP, 1.0 / fps); assertTrue(p.body.y > 40, fps + " fps at " + p.body.y); assertTrue(p.body.y < 41.6); }
+            p = falling(41.5, 0); double z = p.body.z; for (int i = 0; i < 8 * fps; i++) p.update(w, new Player.Wish(1, 0, true, false, false), 1.0 / fps); assertTrue(p.body.y > 40, fps + " fps"); assertTrue(z - p.body.z > 16 && z - p.body.z < 37, fps + " fps went " + (z - p.body.z));
+            // at the last moment, hanging out below
+            p = falling(41.1, 0); while (p.body.y > 39.3) p.update(w, STILL, 1.0 / fps); for (int i = 0; i < 2 * fps; i++) p.update(w, JUMP, 1.0 / fps); assertTrue(p.body.y > 40, fps + " fps: still in time");
+        }
+        cloud(6); double up = 0; for (int fps : RATES) { Player p = falling(40.2, 0); for (int i = 0; i < fps; i++) p.update(w, JUMP, 1.0 / fps); if (up == 0) up = p.body.y; assertEquals(up, p.body.y, .03, fps + " fps rising"); assertTrue(p.body.y > 42); }
+    }
+    @Test void flyingAndRidingDoNotCareAndLowCloudIsOnlySlow() {
+        cloud(3); Player p = falling(42, 0); p.fly = true; for (int i = 0; i < 60; i++) p.update(w, STILL, .016); assertEquals(42, p.body.y, 1e-6);
+        for (int x = -3; x < 4; x++) for (int z = -30; z < 3; z++) w.set(x, 11, z, Block.CLOUD); for (int fps : RATES) { p = at(11, .5); for (int i = 0; i < 2 * fps; i++) p.update(w, WALK, 1.0 / fps); assertEquals(11, p.body.y, 1e-6); assertEquals(.5 - 5.0, p.body.z, .4, fps + " fps"); }
+    }
 }

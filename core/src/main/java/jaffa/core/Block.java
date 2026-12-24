@@ -30,9 +30,11 @@ public enum Block {
     BELT("belt", 2, MACHINE, NONE), FUNNEL_IN("funnel", 2, MACHINE, NONE), FUNNEL_OUT("funnel", 2, MACHINE, NONE), CHEST("chest_top", "chest_side", "chest_top", 2),
     // Layers of rock, seen in cliffs and craters.
     SHALE("shale", 3), LIMESTONE("limestone", 3), CLAYSTONE("claystone", 2.5f), GRAVEL("gravel", .8f),
-    WHEAT_CROP("wheat_crop", 0, CROSS, NONE);
+    WHEAT_CROP("wheat_crop", 0, CROSS, NONE),
+    /** Holds nobody up for long, see {@link Clouds}. */
+    CLOUD("cloud", .2f, Shape.CLOUD, NONE);
 
-    public enum Shape { CUBE, LIQUID, /** two crossed cards */ CROSS, /** flat on water */ PAD, /** flat against walls */ VINE, /** drawn as a moving model, see {@link Gears} */ MACHINE }
+    public enum Shape { CUBE, LIQUID, /** two crossed cards */ CROSS, /** flat on water */ PAD, /** flat against walls */ VINE, /** drawn as a moving model, see {@link Gears} */ MACHINE, /** drawn like a cube, but nothing rests on it */ CLOUD }
     /** Which biome colour is mixed in. */
     public enum Tint { NONE, GRASS, FOLIAGE, WATER }
 
@@ -78,8 +80,8 @@ public enum Block {
     static Block flow(Block kind, int level) { return kind == WATER ? level == 0 ? WATER_FALL : ALL[WATER_7.ordinal() + 7 - level] : level == 0 ? LAVA_FALL : ALL[LAVA_3.ordinal() + 3 - level]; }
     /** Can be pointed at. */
     public boolean target() { return this != AIR && !liquid(); }
-    /** Can be built over. */
-    public boolean replaceable() { return !solid(); }
+    /** Can be built over. Cloud cannot, or it would be lost under what is put there. */
+    public boolean replaceable() { return !solid() && this != CLOUD; }
     /** Lies only on something, and falls when that goes. */
     public boolean loose() { return this == SAND || this == GRAVEL; }
     /** Can be built and cut in other shapes than a whole block. */

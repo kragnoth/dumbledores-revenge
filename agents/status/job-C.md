@@ -1,3 +1,3 @@
-state: done
-now: The raft (first step) is finished on agent/raft and in a pull request.
-waiting: review
+state: working
+now: Clouds are in a pull request; next agent/herds takes in agent/farming.
+waiting: nothing

@@ -124,8 +124,8 @@ final class Renderer implements Ui {
         resize(Math.max(1, Math.round((float) winW / winH * style.lines)), style.lines);
         double ex = p.body.x, ey = p.eyeY(), ez = p.body.z;
         air(cw.world, ex, ez, dt);
-        Block in = p.eyesIn(cw.world); boolean under = in.liquid();
-        float murk = in.fluid() == Block.WATER ? 22 : 3; float[] inside = in.fluid() == Block.LAVA ? rgb(0xD8560C) : in == Block.OIL ? rgb(0x08080A) : in == Block.BLOOD ? rgb(0x4A070B) : deep;
+        Block in = p.eyesIn(cw.world); boolean under = in.liquid() || in == Block.CLOUD;
+        float murk = in.fluid() == Block.WATER ? 22 : in == Block.CLOUD ? 7 : 3; float[] inside = in.fluid() == Block.LAVA ? rgb(0xD8560C) : in == Block.OIL ? rgb(0x08080A) : in == Block.BLOOD ? rgb(0x4A070B) : in == Block.CLOUD ? rgb(0xE6ECF4) : deep;
         shake = Math.max(0, shake - dt * 1.6);
         float jolt = (float) (shake * shake * 3);
         Matrix4f proj = new Matrix4f().perspective(Math.toRadians(70f), (float) w / h, .05f, viewRadius * 16 * 1.8f);

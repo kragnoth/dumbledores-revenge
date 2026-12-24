@@ -43,7 +43,8 @@ public final class Raft {
         if (afloat) {
             double y = body.y; body.vy = 0; body.y += (level - y) * (1 - Math.exp(-BOB * dt)); if (body.collides(w)) body.y = y;
             glide(w, nx, 0, nz, dt);
-        } else glide(w, nx, Math.max(-Rules.TOP_FALL, body.vy - Rules.GRAVITY * dt), nz, dt);
+        } else if (Clouds.holds(w, body)) { body.vy = Math.max(-Clouds.SOFTEST, body.vy); glide(w, nx, body.vy + (-Clouds.sinks(w, body) - body.vy) * (1 - Math.exp(-Clouds.GRIP * dt)), nz, dt); }
+        else { double from = body.y; glide(w, nx, Math.max(-Rules.TOP_FALL, body.vy - Rules.GRAVITY * dt), nz, dt); Clouds.caught(w, body, from); }
         // It turns to where it goes, or is pushed to go.
         double dx = body.x - x, dz = body.z - z, way = Math.hypot(dx, dz);
         if (way > .3 * dt) { double want = Math.toDegrees(Math.atan2(dx, -dz)), turn = Math.IEEEremainder(want - yaw, 360); yaw = Math.IEEEremainder(yaw + turn * (1 - Math.exp(-Math.min(2, way / dt * .8) * dt)), 360); }
