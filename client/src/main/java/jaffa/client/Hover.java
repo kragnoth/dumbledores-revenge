@@ -53,7 +53,7 @@ final class Hover {
     static List<String> stove(int note, boolean fire) {
         List<String> out = new ArrayList<>(); boolean pan = Cookware.kind(note) == Cookware.Kind.PAN; int n = Cookware.count(note); Cooking.Dish d = Cookware.dish(note); out.add(pan ? "pan" : "pot");
         if (d != null) out.add(Ui.nice(d.name()) + (Cookware.done(note) ? ", " + n + (n == 1 ? " bowl" : " bowls") : ""));
-        if (n == 0) out.add(pan ? "right click with fruit or greens" : "right click with 2 to 4 kinds of food");
+        if (n == 0) out.add(pan ? "right click with fruit or greens" : "right click with 2 to 4 pieces of food");
         else if (Cookware.done(note)) out.add("right click to take");
         else if (!pan && n < Cookware.LEAST) out.add("wants one more thing");
         else if (Cookware.working(note) && !fire) out.add("the furnace wants fuel");

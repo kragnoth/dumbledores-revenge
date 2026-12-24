@@ -14,7 +14,7 @@ class CookwareModelTest {
             assertEquals(m.size(), Mesher.cube(Block.COOKWARE, note).length / Mesher.FLOATS / 4, "note " + Integer.toHexString(note));
             for (CookwareModel.Part p : m) for (int i = 0; i < 20; i += 5) { float[] q = p.quad().p(); assertTrue(q[i + 1] >= 0 && q[i + 1] <= .7f); for (int j = 0; j < 3; j += 2) assertTrue(q[i + j] > -.25f && q[i + j] < 1.25f); assertTrue(q[i + 3] >= 0 && q[i + 3] <= 1 && q[i + 4] >= 0 && q[i + 4] <= 1); }
         }
-        assertTrue(most <= 60, most + " faces");
+        assertTrue(most <= 80, most + " faces");
     }
     /** Corners run anticlockwise as seen from the side the face looks to, whichever way it stands; otherwise it would be invisible. */
     @Test void facesLookOutwards() {

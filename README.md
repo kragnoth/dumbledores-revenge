@@ -120,6 +120,7 @@ What you dig drops as an item; walk over it to put it in the bag. Things left ly
 - **Press**: needs a turning shaft. Stamps items lying in the space right below it, one per cycle (iron ingot to plate).
 - **Crushing wheels**: two, with one empty block between, turning inwards and in opposite directions. Drop ore in from above; it comes out below.
 - **Furnace**: smelts by itself, also when you are away. Coal does eight things, a log three, planks one. Shift+click things in from the bag, or use funnels: they put things where they belong and take only what is done.
+- **Pan and pot**: put them on top of a furnace. Fruit or greens in the pan are done in eight seconds; right click once they brown and they turn golden. The pot takes two to four pieces of food and shows what it will become. An empty hand takes the food out.
 - **Smelting without one**: leave items on a solid block that has lava right under it (crushed iron or ore to ingot).
 - **Crafters**: build them side by side in the shape of the recipe, without spare ones, and drive one with a cog. They start when all are full.
   To build another crafter against one, hold a crafter; to put a crafter in as an ingredient, hold left Shift too.

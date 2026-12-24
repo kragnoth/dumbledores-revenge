@@ -1,23 +1,28 @@
-# Cooking: the part that needs no block
+# Cooking with pan and pot
 
-From job D to the main session. Branch `agent/cooking`, on top of `agent/job-D`.
+From job D to the main session. Branch `agent/cooking`, on top of `main` at b610e87.
 
-**It cannot be played yet.** Pan and pot can be crafted, but not put down: the block and what lies in it wait for the note beside a block (`agent/trellis`).
+**How it plays.** Right click with a pan or pot on the top of a furnace puts it there; the sides still open the furnace. Food in hand goes in, one piece a click. An empty hand takes out what is done, or a raw piece before the fire has touched it. A click between 4 and 6 seconds flips the pan and makes it golden. Pointing at it says what it will be and what it wants next.
 
-What is there:
-- `Cooking`: kinds of food, the dish rule, bowls, what the pan makes. A new crop needs one line in `type`.
-- `Cookware`: one pan or pot: put, flip, tick, take, spill. Pure rules, no world. `Storage.loadCookware/saveCookware` keep it in `cookware.bin`; the server does not call them yet.
-- `Furnace.tick(above)`: burns fuel for cookware that has work. `GameServer` still calls `tick()`, so nothing changes in the game.
-- Both recipes, eight items with pictures of our own.
+**How it is built**
+- One block, COOKWARE, at the end of the list. `World.note` says kind, way, working, how many, how they look, done, greens. `Cookware.note` is the only place that writes it.
+- What is really inside is kept by the server in `cookware.bin`, like the furnaces.
+- `GameServer.set` is the one place where it comes off: itself once, its contents once.
+- `Block.grows()` is new: the plants among the noted blocks. Fields ask that now, or a pot would have been taken for a crop.
+- `Mesher` asks for the note before it looks for shapes: some notes look like "whole block" or "leafy branch" as a number and were lost or drawn as leaves.
+- `Cooking.type` has one line for each kind of food; new crops go there.
 
-Measured by tests [M]: all 120 mixes of two to four kinds give the dish of the design's table, and 18 mixes of four are odd broth; a flip counts from 4.0 to 6.0 s and not at 3.9 or 6.1; one coal cooks two pots and smelts beside them; an empty pan burns nothing; 400 random runs lose nothing and make nothing; 90 pans and pots saved at different moments go on exactly as if never stopped.
+**Measured by tests [M]**
+- All 120 mixes of two to four kinds give the dish of the design's table; 18 mixes of four are odd broth.
+- A flip counts from 4.0 to 6.0 s, not at 3.9 or 6.1. One coal cooks two pots and smelts beside them; an empty pan burns nothing.
+- Dug up, furnace dug away, water, building into it, raw and cooked: pot and contents came back exactly once each time.
+- Saved in mid work with nobody near: done on time after the restart. Two players at one bowl: one gets it.
+- Every note is drawn, 74 faces at most. The design hoped for 26; eight sides cost that. A row of pots is still far less than a row of fences.
 
-Where I had to choose:
-- Ember stew and hearty stew are in the rule, but have no item: no spice and no vegetable exists yet. The pot refuses what would lead there.
+**Where I had to choose**
+- Golden fried greens are an item of their own, as the baked apple has one.
+- One bowl for each thing that went in, so cooking makes no extra items.
 - A piece added to a pan starts its eight seconds again; after a flip nothing more goes in.
-- Before the fire has worked on it, an empty hand gets the last piece back. Once it cooks, only digging it up does, and then everything comes out as it went in.
-- One bowl per thing that went in, so cooking makes no extra items.
+- Ember stew is in the rule but has no item: there is no spice yet.
 
-**Same recipe twice:** trellis (27) and ladder (9) are both `/ /`, `///`, `/ /`, found by a trial merge. `FittingsTest` checks for this. My advice: the ladder keeps it, the trellis becomes `/ /`, ` / `, `/ /` for 3.
-
-Still to do, once the note is there: types for the new crops (cabbage, tomato, pumpkin: veg; beans: hearty; grapes: fruit) with fried greens for the pan and hearty stew for the pot, the COOKWARE block and its shape, contents in the note and back after a restart, top face of the furnace for cookware and front for the furnace, digging up either of the two, the dish's name when pointing at the pot, eating, funnels last.
+**Not there yet:** eating (no food can be eaten in the game so far), funnels at the pot, sounds, steam, popcorn.
