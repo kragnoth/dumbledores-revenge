@@ -30,4 +30,11 @@ class SwingTest {
         m = new Mining(); m.laid(1, 2, 3, 0); assertTrue(m.blow(1, 2, 3, Block.STONE, 0, false, 20), "laid just now"); m = new Mining(); m.laid(1, 2, 3, 0); assertFalse(m.blow(1, 2, 3, Block.STONE, 0, false, 40));
         assertEquals(1, m.cracks(1, 2, 3, Block.STONE, 40)); assertEquals(0, m.cracks(1, 2, 4, Block.STONE, 40)); assertEquals(0, m.cracks(1, 2, 3, Block.STONE, 50), "healed"); assertFalse(m.blow(1, 2, 3, Block.BEDROCK, pick, false, 50));
     }
+    @Test void clickingFastDigsNoFasterThanHolding() {
+        for (int fps : new int[]{30, 60, 144}) for (Swing.Kind k : Swing.Kind.values()) {
+            int held = contacts(fps, 12, k, Digging.SWING).size(), clicked = 0; Swing s = new Swing();
+            for (int i = 0; i < 12 * fps; i++) { boolean down = i % 4 < 2; if (i % 4 == 0) s.press(); if (s.update(1.0 / fps, down, k, Digging.SWING)) clicked++; }
+            assertTrue(clicked <= held + 1, k + " at " + fps + ": " + clicked + " against " + held);
+        }
+    }
 }
