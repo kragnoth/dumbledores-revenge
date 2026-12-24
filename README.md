@@ -24,10 +24,15 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 | Hold C with a block in hand | choose its shape with 1-9 or the wheel: block, slab, upright slab, stair, slope, gentle slope, strip, post, fence |
 | Chisel in hand | left takes a corner off, right puts one back; keep the button down and sweep to repeat it. Hold C: wheel turns the block, 1-9 gives it that shape |
 | Ctrl+Z | undo a change made with the chisel |
+| V | placing: by itself, precise, quick |
 | X | exact building: nothing joins or turns by itself |
 | B | switch between building for free and using up your bag |
 | Q or G, with Shift | throw one, or sixteen, of the thing in hand |
-| Right mouse on a chest | open it |
+| Right mouse on a chest or furnace | open it |
+| Right mouse on a door | open or close it |
+| Right mouse on a bed | come back here with `/home` |
+| Right mouse with a bucket | fill it from still water or lava, or pour it out; one click each |
+| Walk or jump at a ladder | climb; left Shift holds on |
 | Right mouse on a funnel | let only the thing in hand through; again to clear |
 | Right mouse on a belt, empty hand | pick up what lies there |
 | Right mouse on a crafter | put the thing in hand in, or take out what is there |
@@ -44,6 +49,11 @@ For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch |
 
 `--shape 1..9` holds C with that shape in a picture.
 
+## Placing
+- **By itself** (normal): a click lays one block. Keep the button down and it fills, but only the row, floor or wall you began. Running, jumping, falling or clicking fast makes it quick, for a wall between you and whatever is coming.
+- **Precise:** one block for each click, never more, with an outline of what comes. A second click within a blink on the block just laid is ignored.
+- **Quick:** keep the button down and blocks pour out, ten a second.
+
 ## Shapes and falling
 - Every solid building material comes in nine shapes, with no recipes. Using up your bag, a shape costs what it holds: a slab is four pieces, and eight pieces are a block. Two halves of the same material in one place join into a block.
 - Stairs and slopes make corners by themselves, clicking the tread of a stair builds the next step up, and fences join their neighbours.
@@ -51,6 +61,33 @@ For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch |
 - For 30 seconds, and for your last 32 actions, building costs nothing to take back: a block you laid from your bag comes back as itself (stone as stone), and an undone cut uses the pieces it gave.
 - You walk up half steps, stairs and slopes without jumping.
 - Sand and gravel fall when nothing holds them. On something they cannot lie on, such as a low slab, they break into an item. Nothing else falls.
+
+## Trees
+- Trees grow as real wood: a trunk that gets thinner, limbs, side arms and roots, each kind with its own habit. Living wood is always cut whole; the chisel does not work on it.
+- Cut the trunk and everything above it topples away from you, with its leaves and vines, and leaves its logs along the ground. Cut a limb and only that limb drops. Trunks several blocks wide fall once they are cut all the way round. Blasts fell trees too.
+- If three or more blocks you built lean on the tree, the cut only warns you. Stop for a moment and cut again to fell it.
+- Leaves a player puts up stay for good.
+- `--fell SECONDS` with `--shot` takes a picture that long after cutting the nearest tall tree.
+
+## Sloping ground
+Plains, snow, deserts and beaches roll in slopes; woods stay blocky. A slope gives a whole block when dug, and anything heavy put on it levels the ground beneath.
+
+## Hands and tools
+- The hand shows what you hold. Every tool has its own stroke: wind-up, a quick strike, a short stop on contact, and the way back. Hammers are slow in the open air, swords sweep, shovels stab.
+- Digging from the bag takes strokes. The right tool and better material need fewer; hands break everything, slowly. Cracks grow with each blow and heal after five seconds.
+- Building for free, everything comes off in one quick stroke, and so does whatever you laid in the last 30 seconds.
+- For pictures: `--hold ITEM`, and `--swing SECONDS` holds the button down that long.
+
+## Tools and what they are for
+- Every block is tagged with what it is made of (`Digging.matter`). Each matter has one right tool, and some have others that help about half as much: axes for wood, woodwork and leaves; pickaxes for rock and metal, and a little for gravel; shovels for earth, sand and snow; hoes for leaves and soil.
+- A new block does not compile until somebody has tagged it.
+
+## Farming
+- Wild wheat grows in plains and forests, wild barley in plains, snowy land and redwoods, in small patches. Digging it up gives grain and seeds.
+- Right click with a hoe tills dirt or grass. Right click with seeds sows. Right click with a hoe on a ripe crop reaps it and sows it again.
+- Water within five blocks, level with the soil or one lower, keeps it wet. Wheat takes about seven minutes on wet soil and is slow on dry or cold land; barley minds neither much. Crops need the sky or something that glows close by, and grow only while a player is near.
+- Cabbages and pumpkins grow in fields and are their own seed. Beans, tomatoes and grapes climb a trellis: stand it on farmland, up to three high, and plant at its foot. Right click picks ripe fruit, and the plant bears again. All of them also grow wild in the lands they like.
+- Nothing tramples fields. Three sheaves of one grain make bread; eating comes with health.
 
 ## Inventory
 Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the recipe. Right: everything, with search and "can make".
@@ -62,7 +99,7 @@ Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the r
 
 `/what` (or `/wits`) names the structure you look at, or the nearest one.
 
-Commands: `/help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /time /weather /star /clear` (`/clear` empties your bag).
+Commands: `/help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /time /weather /star /bob /volume 0..10 /clear /home` (`/clear` empties your bag, `/bob` turns the swaying view off or on).
 
 ## Sky
 A day takes 20 minutes and starts at eight in the morning. `/time` tells the hour, `/time set dusk` or `/time set 18:30` changes it, `/time stop` and `/time run` hold and free the clock.
@@ -90,7 +127,8 @@ New parts line up with the machine you click; hold left Shift to follow the clic
 What you dig drops as an item; walk over it to put it in the bag. Things left lying disappear after five minutes.
 - **Press**: needs a turning shaft. Stamps items lying in the space right below it, one per cycle (iron ingot to plate).
 - **Crushing wheels**: two, with one empty block between, turning inwards and in opposite directions. Drop ore in from above; it comes out below.
-- **Smelting**: leave items on a solid block that has lava right under it (crushed iron or ore to ingot).
+- **Furnace**: smelts by itself, also when you are away. Coal does eight things, a log three, planks one. Shift+click things in from the bag, or use funnels: they put things where they belong and take only what is done.
+- **Smelting without one**: leave items on a solid block that has lava right under it (crushed iron or ore to ingot).
 - **Crafters**: build them side by side in the shape of the recipe, without spare ones, and drive one with a cog. They start when all are full.
   To build another crafter against one, hold a crafter; to put a crafter in as an ingredient, hold left Shift too.
 - **Belts**: run the way you look when placing them. Drive one by its shaft; belts side by side or in a row turn together. They carry items and you.
@@ -102,7 +140,7 @@ What you dig drops as an item; walk over it to put it in the bag. Things left ly
 - `core/` rules both sides share: blocks, terrain from a seed, physics, and the messages (`ToServer`, `ToClient`)
 - `server/` owns the world: edits, TNT, falling sand, saving. Never depends on the client
 - `client/` window, input, drawing. Looks are in `Style.java`, shaders in `src/main/resources/shaders`
-- `art/` textures, drawn by `tools/draw_textures.py` (edit that, not the PNGs)
+- `art/` textures, drawn by `tools/draw_textures.py` (edit that, not the PNGs); sounds, made by `tools/make_sounds.py` (`--check` compares)
 - `research/` episode notes, block catalogue, style guide, ideas from other games
 - `agents/` who is doing what, and notes between agents; `tools/studio/` shows them live
 - `NOTICES.md` credit for the rotation rules
@@ -113,4 +151,4 @@ version, other players need drawing, and the server must start checking movement
 
 ## Not in yet
 Power limits for machines. Next: see `agents/BOARD.md`.
-Mobs, sound, torches, other worlds, online play.
+Mobs, other worlds, online play.

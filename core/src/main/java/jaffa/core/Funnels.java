@@ -7,7 +7,7 @@ public final class Funnels {
     private Funnels() {}
     /** Index into SIDES, or -1 if there is nothing to serve. Only funnels that fill can serve a crafter. */
     public static int faces(World w, int x, int y, int z, Block funnel) {
-        for (Block want : new Block[]{Block.CHEST, Block.CRAFTER}) if (want == Block.CHEST || funnel == Block.FUNNEL_IN)
+        for (Block want : new Block[]{Block.CHEST, Block.FURNACE, Block.CRAFTER}) if (want != Block.CRAFTER || funnel == Block.FUNNEL_IN)
             for (int i = 0; i < 6; i++) if (w.get(x + SIDES[i][0], y + SIDES[i][1], z + SIDES[i][2]) == want) return i;
         return -1;
     }

@@ -4,12 +4,22 @@ import jaffa.core.*;
 
 /** The local player's movement. Runs here at once so controls feel instant; the server is told where we end up. */
 final class Player {
-    private static final double WALK = 4.6, RUN = 7, JUMP = 8.6;
+    private static final double WALK = 4.6, RUN = 7, CLIMB = 3;
+    // The camera. Times are in seconds, lengths in blocks.
+    private static final double STEP_EASE = .05, STAIRS_EASE = .07, STAIRS_GAP = .3, MAX_LAG = .8;
+    private static final double DIP_DOWN = .08, DIP_BACK = .15, DIP_LEAST = .01, DIP_MOST = .3;
+    private static final double BOB_DEPTH = .035, BOB_STRIDE = 1.65, BOB_FADE = .1;
     final Body body = new Body(Rules.PLAYER_WIDTH, Rules.PLAYER_HEIGHT);
     { body.step = Rules.PLAYER_STEP; }
     float yaw, pitch;
     /** How far the eyes still have to follow the feet up or down a step. */
-    private double lag;
+    private double lag, ease = STEP_EASE, sinceStep = 9;
+    /** The nod after a landing: how deep it goes, from where it started, and how long ago. */
+    private double dip, dipFrom, dipTime = 9;
+    /** How far into a stride, and how much of the bob shows, 0 to 1. */
+    private double stride, bobbing;
+    /** Whether the head moves with the steps. */
+    boolean bob = true;
     /** Speed of the belt underfoot. */
     double beltX, beltZ;
     boolean fly;
@@ -18,7 +28,13 @@ final class Player {
 
     /** What the player's eyes are in. */
     Block eyesIn(World w) { return w.get((int) Math.floor(body.x), (int) Math.floor(eyeY()), (int) Math.floor(body.z)); }
-    double eyeY() { return body.y + Rules.EYE - lag; }
+    /** How far the hand sways: sideways, then down. One way for each foot. */
+    double[] sway() { double a = Math.PI * stride / BOB_STRIDE; return bob ? new double[]{bobbing * .022 * Math.sin(a), bobbing * -.028 * Math.abs(Math.sin(a))} : new double[2]; }
+    double eyeY() { return body.y + Rules.EYE - lag - nod() - (bob ? BOB_DEPTH * bobbing * (1 - Math.cos(2 * Math.PI * stride / BOB_STRIDE)) / 2 : 0); }
+    private double nod() {
+        if (dipTime < DIP_DOWN) return dipFrom + (dip - dipFrom) * Math.sin(Math.PI / 2 * dipTime / DIP_DOWN);
+        return dipTime < DIP_DOWN + DIP_BACK ? dip * (1 + Math.cos(Math.PI * (dipTime - DIP_DOWN) / DIP_BACK)) / 2 : 0;
+    }
     double lookX() { return Math.sin(Math.toRadians(yaw)) * Math.cos(Math.toRadians(pitch)); }
     double lookY() { return -Math.sin(Math.toRadians(pitch)); }
     double lookZ() { return -Math.cos(Math.toRadians(yaw)) * Math.cos(Math.toRadians(pitch)); }
@@ -36,16 +52,48 @@ final class Player {
         if (!fly && body.onGround) { wx += beltX; wz += beltZ; }
         double grip = 1 - Math.exp(-dt * (fly ? 9 : body.onGround ? 14 : swim ? 6 : len > 0 ? 4 : 1));
         if (swim) { double[] push = Fluids.current(w, bx, (int) Math.floor(body.y + .6), bz); wx += push[0] * 1.6; wz += push[1] * 1.6; }
-        body.vx += (wx - body.vx) * grip; body.vz += (wz - body.vz) * grip;
-        if (fly) { double up = (wish.jump ? 1 : 0) - (wish.down ? 1 : 0); body.vy += (up * (wish.run ? 30 : 11) - body.vy) * (1 - Math.exp(-dt * 9)); }
-        else if (swim) { body.vy += ((wish.jump ? 4.5 : -2.2) - body.vy) * (1 - Math.exp(-dt * 5)); }
-        else { body.vy = Math.max(-55, body.vy - Rules.GRAVITY * dt); if (wish.jump && body.onGround) body.vy = JUMP; }
-        body.step = fly ? 0 : Rules.PLAYER_STEP; double from = body.y; boolean stood = body.onGround;
-        boolean blocked = body.onGround || swim; double vx = body.vx, vz = body.vz;
-        body.move(w, dt);
-        double rise = body.y - from; lag *= Math.exp(-dt * 14); if (stood && body.onGround && Math.abs(rise) > .2) lag = Math.max(-.6, Math.min(.6, lag + rise));
-        if (swim && wish.jump && blocked && (body.vx != vx || body.vz != vz)) body.vy = 7; // climb out onto the bank
+        double toX = body.vx + (wx - body.vx) * grip, toY, toZ = body.vz + (wz - body.vz) * grip;
+        if (fly) { double up = (wish.jump ? 1 : 0) - (wish.down ? 1 : 0); toY = body.vy + (up * (wish.run ? 30 : 11) - body.vy) * (1 - Math.exp(-dt * 9)); }
+        else if (swim) toY = body.vy + ((wish.jump ? 4.5 : -2.2) - body.vy) * (1 - Math.exp(-dt * 5));
+        else { if (wish.jump && body.onGround) body.vy = Rules.JUMP_SPEED; toY = Math.max(-Rules.TOP_FALL, body.vy - Rules.GRAVITY * dt); if (onLadder(w)) toY = body.vy = climb(wish, toY); }
+        body.step = fly ? 0 : Rules.PLAYER_STEP; double from = body.y; boolean stood = body.onGround; double speedY = body.vy;
+        boolean hit = body.glide(w, toX, toY, toZ, dt);
+        double rise = body.y - from; head(w, dt, swim, stood, rise, speedY);
+        if (swim && wish.jump && hit) body.vy = 7; // climb out onto the bank
     }
+
+    /** Lets the eyes follow the feet. Everything here goes by time or by the way covered, never by the number of frames. */
+    private void head(World w, double dt, boolean swim, boolean stood, double rise, double speedY) {
+        lag *= Math.exp(-dt / ease); dipTime += dt; sinceStep += dt;
+        boolean walks = body.onGround && !fly && !swim;
+        // A slope is already smooth; only steps need easing.
+        if (walks && stood && Math.abs(rise) > 1e-3 && !onSlope(w)) {
+            ease = sinceStep < STAIRS_GAP ? STAIRS_EASE : STEP_EASE; sinceStep = 0;
+            lag = Math.max(-MAX_LAG, Math.min(MAX_LAG, lag + rise));
+        }
+        if (lag < 0) { // going down, the eyes are above the head for a moment: keep them out of the ceiling
+            double eye = body.y + Rules.EYE; int x = (int) Math.floor(body.x), y = (int) Math.floor(eye - lag), z = (int) Math.floor(body.z);
+            if (y > (int) Math.floor(eye) && w.get(x, y, z).solid()) lag = Math.min(0, eye - y + .05);
+        }
+        if (walks && !stood) {
+            // The speed on contact, from the height lost in this frame, so that long frames do not change it.
+            double v = Math.min(Rules.TOP_FALL, Math.sqrt(Math.max(0, speedY * speedY - 2 * Rules.GRAVITY * rise)));
+            if (v > 2) { dipFrom = nod(); dip = Math.max(dipFrom, Math.max(DIP_LEAST, Math.min(DIP_MOST, .012 * (v - 6)))); dipTime = 0; }
+        }
+        if (fly || swim) dipTime = 9;
+        double speed = walks ? Math.hypot(body.vx - beltX, body.vz - beltZ) : 0, want = speed < .3 ? 0 : Math.min(1, speed / WALK), change = dt / BOB_FADE;
+        bobbing += Math.max(-change, Math.min(change, want - bobbing));
+        stride = bobbing < 1e-9 ? 0 : (stride + speed * dt) % (2 * BOB_STRIDE);
+    }
+    private boolean onSlope(World w) {
+        double r = body.width / 2; int y = (int) Math.floor(body.y - .01);
+        for (int by = y - 1; by <= y + 1; by++) for (int z = (int) Math.floor(body.z - r); z <= (int) Math.floor(body.z + r); z++) for (int x = (int) Math.floor(body.x - r); x <= (int) Math.floor(body.x + r); x++) if (Shapes.slope(w.shape(x, by, z))) return true;
+        return false;
+    }
+
+    private boolean onLadder(World w) { return w.get((int) Math.floor(body.x), (int) Math.floor(body.y + .1), (int) Math.floor(body.z)) == Block.LADDER; }
+    /** Speed on a ladder, the same at every frame rate: up when walking or jumping, holding on with down, else slowly down. */
+    private static double climb(Wish wish, double vy) { return wish.down ? 0 : wish.forward > 0 || wish.jump ? CLIMB : Math.max(-CLIMB, vy); }
 
     void push(ToClient.Explosion e) {
         double dx = body.x - e.x(), dy = body.y + .9 - e.y(), dz = body.z - e.z(), d = Math.max(.6, Math.sqrt(dx * dx + dy * dy + dz * dz)), range = e.power() * 2.2;

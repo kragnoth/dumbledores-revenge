@@ -1,6 +1,7 @@
 package jaffa.core;
 
-import java.util.Random;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** Builds the landmarks: first {@link #shape} bends the ground, then {@link #build} adds what stands on it. */
 final class Structures {
@@ -33,8 +34,8 @@ final class Structures {
                 Random r = new Random(m.seed()); double ax = m.x(), az = m.z(), size = 19, deep = 13;
                 for (int i = 0; i < 6; i++) {
                     double e = Math.hypot(x - ax, z - az), k = e / size;
-                    if (k < 1) { c.height = Math.max(8, c.height - (int) (deep * (1 - k * k))); c.top = c.under = Block.DIRT; c.dry = true; return; }
-                    if (k < 1.22) { c.height += (int) Math.round(2.2 * (1 - Math.abs(k - 1.1) / .12)); c.top = Block.SNOW; }
+                    if (k < 1) { c.height = Math.max(8, c.height - (int) (deep * (1 - k * k))); c.top = c.under = Block.DIRT; c.dry = c.height >= SEA || !floods(t, m, i, ax, az, size); return; }
+                    if (k < 1.22 && c.height > SEA) { c.height += (int) Math.round(2.2 * (1 - Math.abs(k - 1.1) / .12)); c.top = Block.SNOW; }
                     double a = i * 1.26 + r.nextDouble() * .5, far = 40 + r.nextInt(26); ax = m.x() + Math.cos(a) * far; az = m.z() + Math.sin(a) * far; size = 6 + r.nextInt(5); deep = 4 + r.nextInt(3);
                 }
             }
@@ -42,6 +43,17 @@ final class Structures {
             case OBSIDIAN_ALTAR, BLOOD_SHRINE -> { if (d < m.kind().radius - 1) c.height = m.ground(); }
             default -> { }
         }
+    }
+
+    private record Bowl(Landmark mark, int index) {}
+    private static final Map<Bowl, Boolean> FLOODED = new ConcurrentHashMap<>();
+    /** Whether the sea reaches the edge of a crater, so that it fills up to sea level. */
+    private static boolean floods(Terrain t, Landmark m, int i, double ax, double az, double size) {
+        Bowl b = new Bowl(m, i); Boolean known = FLOODED.get(b); if (known != null) return known;
+        boolean wet = false; int n = (int) (size * 7);
+        // Just outside the bowl, where the land is not dug away.
+        for (int j = 0; j < n && !wet; j++) { double a = j * 2 * Math.PI / n, r = size + 1; wet = t.height((int) Math.round(ax + Math.cos(a) * r), (int) Math.round(az + Math.sin(a) * r)) < SEA; }
+        FLOODED.put(b, wet); return wet;
     }
 
     static void build(Terrain t, Canvas c, Landmark m) {
@@ -151,7 +163,8 @@ final class Structures {
         int px = r.nextInt(7) - 3, pz = r.nextInt(7) - 3;
         for (int dx = -17; dx <= 17; dx++) for (int dz = -17; dz <= 17; dz++) {
             double e = dx * dx / (rx * rx) + dz * dz / (rz * rz) + t.rough.at((x + dx) / 7.0, .5, (z + dz) / 7.0) * .25; if (e >= 1) continue;
-            int deep = 2 + (int) ((1 - e) * 9), top = e < .45 ? 1 : 0; boolean pond = Math.hypot(dx - px, dz - pz) < 3.2;
+            int deep = 2 + (int) ((1 - e) * 9), top = 0; boolean pond = Math.hypot(dx - px, dz - pz) < 3.2;
+            if (e < .45 && !pond) top = 1; // the pond lies lower than its bank
             for (int k = -deep; k <= top; k++) c.put(x + dx, y + k, z + dz, k == top ? (pond ? Block.WATER : Block.SLIMY_GRASS) : Block.SLIME_DIRT);
             if (!pond && t.chance(x + dx, 9, z + dz) < .2) c.soft(x + dx, y + top + 1, z + dz, Block.SLIMY_TUFT);
         }

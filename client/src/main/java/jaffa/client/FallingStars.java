@@ -34,6 +34,8 @@ final class FallingStars {
         }
         return shake;
     }
+    /** Size of a puff that high up: thin between the stones, and small near the eye, so that whoever stands in the crater sees them. */
+    static double puff(double up, double far) { return (.7 + 2.6 * Math.min(1, up / 10) + up * .12) * Math.max(.15, Math.min(1, (far - 1) / 9)); }
     /** How bright the flash of a hit is, 0 to 1. */
     double flash() { double f = 0; for (Seen s : seen.values()) if (s.sinceHit < 1.2) f = Math.max(f, Math.pow(1 - s.sinceHit / 1.2, 2)); return f; }
     /** Where the head of the streak is, seen from the ground it falls to; it comes in flat and fast. */
@@ -72,7 +74,7 @@ final class FallingStars {
                     double x = s.x + up * .28 + Math.sin(i * 2.4 + way * 5) * (.6 + up * .05) - ex, y = s.y - 2 + up - ey, z = s.z + up * .12 + Math.cos(i * 1.7 + way * 4) * (.6 + up * .05) - ez, far = Math.sqrt(x * x + y * y + z * z), near = Math.min(1, reach * 1.6 / far);
                     if (far < 1.5) continue;
                     double glow = Math.max(0, 1 - up / 9) * Math.max(0, Math.min(1, (420 - s.age) / 120));
-                    world.set("uLit", 1, (float) glow).set("uScale", (float) ((3 + up * .12) * near)).set("uTurn", new Matrix3f().rotateY((float) Math.atan2(-x, -z))).set("uOffset", (float) (x * near), (float) (y * near), (float) (z * near)); card.accept(1 + Math.min(3, (int) (way * 4)));
+                    world.set("uLit", 1, (float) glow).set("uScale", (float) (puff(up, far) * near)).set("uTurn", new Matrix3f().rotateY((float) Math.atan2(-x, -z))).set("uOffset", (float) (x * near), (float) (y * near), (float) (z * near)); card.accept(1 + Math.min(3, (int) (way * 4)));
                 }
             }
         }

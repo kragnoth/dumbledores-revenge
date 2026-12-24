@@ -21,6 +21,8 @@ public sealed interface ToClient {
     record DropGone(int id) implements ToClient {}
     /** What is in a chest. Open is set when the player just asked to look inside. */
     record Chest(int x, int y, int z, int[] items, int[] counts, boolean open) implements ToClient {}
+    /** What is in a furnace: what goes in, fuel, what came out. Fire is what is left of the last fuel and done how far the next thing is, 0 to 1. */
+    record Furnace(int x, int y, int z, int[] items, int[] counts, float fire, float done, boolean open) implements ToClient {}
     /** A line of text for the player. */
     record Note(String text) implements ToClient {}
     /** Everything in this player's bag. */
@@ -29,6 +31,14 @@ public sealed interface ToClient {
     record Falling(int id, byte block, int shape, double x, double y, double z) implements ToClient {}
     /** It landed, at this speed, or broke up. */
     record Landed(int id, double speed) implements ToClient {}
+    /**
+     * Part of a tree comes down; its blocks are already gone from the world. Cells are x, y, z from the hinge, block and shape, five numbers each.
+     * It turns towards yaw until it reaches stop degrees, or with stop 0 drops by that many blocks.
+     */
+    record Fell(double x, double y, double z, int[] cells, double yaw, double stop, double drop, double seconds) implements ToClient {
+        /** How far it has come after some seconds, 0 to 1: slow at first, then faster and faster. */
+        public double progress(double t) { double k = Math.max(0, Math.min(1, t / seconds)); return stop > 0 ? Math.pow(k, 2.5) : k * k; }
+    }
     /** A lit TNT block, sent every tick while it exists. */
     record Tnt(int id, double x, double y, double z, int fuse) implements ToClient {}
     record Explosion(int tntId, double x, double y, double z, float power) implements ToClient {}

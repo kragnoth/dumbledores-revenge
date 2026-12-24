@@ -6,13 +6,18 @@ def natives = 'natives-' + (os.isWindows() ? 'windows' : os.isMacOsX() ? 'macos'
 dependencies {
     implementation project(':server')
     implementation platform('org.lwjgl:lwjgl-bom:3.4.3')
-    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl'].each {
+    ['lwjgl', 'lwjgl-glfw', 'lwjgl-opengl', 'lwjgl-openal'].each {
         implementation "org.lwjgl:$it"
         runtimeOnly "org.lwjgl:$it::$natives"
     }
     implementation 'org.joml:joml:1.10.9'
 }
-processResources { from(rootProject.file('art/textures/blocks')) { into 'textures' } }
+processResources {
+    from(rootProject.file('art/textures/blocks')) { into 'textures' }
+    from(rootProject.file('art/sounds')) { into 'sounds' }
+}
+// Tests play into nothing, so they are quiet and need no sound card.
+test { environment 'ALSOFT_DRIVERS', 'null' }
 application {
     mainClass = 'jaffa.client.Main'
     applicationDefaultJvmArgs = ['-Djava.awt.headless=true'] + (os.isMacOsX() ? ['-XstartOnFirstThread'] : [])
