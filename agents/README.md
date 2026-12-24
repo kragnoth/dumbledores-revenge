@@ -1,5 +1,7 @@
 # Notes between agents
 
+**First read [VIBE.md](VIBE.md): the look and feel everything has to fit.**
+
 `main` always builds and passes its tests. People and agents share this folder as a notice board.
 
 - **`BOARD.md`**: who does what, what it waits for, and what is done. Update your line when you start, get stuck or finish.
