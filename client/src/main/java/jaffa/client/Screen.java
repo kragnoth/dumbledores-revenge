@@ -55,6 +55,8 @@ final class Screen {
     /** In survival the list starts with what can be made now, until the player chooses otherwise. */
     void mode(Mode m) { free = m.free(); if (!chosen) { craftableOnly = m == Mode.SURVIVAL; listed = null; } }
     void bag(int[] items, int[] counts) { listed = null; bag.clear(); for (int i = 0; i < items.length; i++) bag.put(items[i], counts[i]); }
+    Map<Integer, Integer> bag() { return bag; }
+    boolean looksInside() { return chest != null || furnace != null; }
     int count(int item) { return bag.getOrDefault(item, 0); }
     void note(String text) { note = text; }
     void open() { held = 0; typing = false; note = ""; chest = null; furnace = null; inside = false; }

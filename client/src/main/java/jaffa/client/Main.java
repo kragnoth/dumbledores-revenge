@@ -67,7 +67,7 @@ public final class Main {
 
     private final Options opt; private final GameServer server; private final Link<ToClient, ToServer> link; private final ClientWorld cw = new ClientWorld();
     private final Player player = new Player(); private final Stage stage; private final Renderer renderer; private final long window;
-    private final Screen screen; private final Console console = new Console(java.util.stream.Stream.concat(GameServer.COMMANDS.stream(), java.util.stream.Stream.of("/volume 0..10", "/interface small", "/hidden (draw hidden caves, or not)")).toList()); private final Minimap map = new Minimap(); private final Hud hud = new Hud(); private final Settings settings; private final Sounds sounds; private final Cues cues; private final WeatherSounds weather;
+    private final Screen screen; private final Console console = new Console(java.util.stream.Stream.concat(GameServer.COMMANDS.stream(), java.util.stream.Stream.of("/volume 0..10", "/interface small, large, tips or fill", "/hidden (draw hidden caves, or not)")).toList()); private final Minimap map = new Minimap(); private final Hud hud = new Hud(); private final Settings settings; private final Sounds sounds; private final Cues cues; private final WeatherSounds weather;
     /** With bag set, placing and throwing use up what the player carries; otherwise it is free. */
     private boolean bag, builderBag, stale, screenOpen, hover = true; private Mode mode = Mode.CREATIVE; private int tourLand = -1, tourBiome = -1, lastHeld = -1; private String place = "";
     private final Swing swing = new Swing(); private final Mining mining = new Mining(); private boolean wasLeft;
@@ -80,7 +80,7 @@ public final class Main {
         this.opt = opt; this.stage = stage; renderer = stage.renderer; window = stage.window; settings = stage.settings; sounds = stage.sounds; cues = new Cues(sounds); weather = new WeatherSounds(sounds);
         server = new GameServer(opt.flight > 0 || opt.check > 0 ? Files.createTempDirectory("jaffa-flight") : SAVES.resolve(opt.world), opt.seed);
         Link.Pair pair = Link.pair(); link = pair.client(); server.connect(pair.server());
-        link.send(new ToServer.Join("player", opt.view)); if (opt.mode != null) link.send(new ToServer.Say("/" + opt.mode.name().toLowerCase(Locale.ROOT))); screen = new Screen(loadHotbars(), link::send); for (int r = 0; r < Screen.ROWS; r++) System.arraycopy(savedFamilies[r], 0, screen.families[r], 0, Screen.COLUMNS);
+        link.send(new ToServer.Join("player", opt.view)); if (opt.mode != null) link.send(new ToServer.Say("/" + opt.mode.name().toLowerCase(Locale.ROOT))); free = loadHotbars(); screen = new Screen(Bars.of(free.items, free.families).items, link::send); free.show(screen); start = new Start(settings, hud);
     }
 
     public static void main(String[] args) throws IOException {
@@ -108,20 +108,32 @@ public final class Main {
     }
     private static void loading(Ui ui) { String s = "Making the land..."; float w = Ui.width(s) + 24, x = (float) Math.floor((ui.width() - w) / 2), y = (float) Math.floor(ui.height() / 2) - 10; Theme.frame(ui, x, y, w, 21); ui.text(s, x + 12, y + 7, Theme.GOLD); ui.layer(); }
 
-    private final int[][] savedFamilies = new int[Screen.ROWS][Screen.COLUMNS];
     private static final int CHISEL = Items.of(Items.Material.CHISEL);
-    private int[][] loadHotbars() {
+    private Bars loadHotbars() {
         int[][] h = {ids(FIRST), ids(MACHINES), MORE.clone(), {Items.of(Block.BELT), Items.of(Block.FUNNEL_IN), Items.of(Block.FUNNEL_OUT), Items.of(Block.CHEST), Items.of(Items.Material.IRON_PICKAXE), Items.of(Items.Material.IRON_AXE), Items.of(Items.Material.IRON_SHOVEL), Items.of(Block.GRAVEL), CHISEL}};
-        if (opt.shot == null && opt.smoke == 0) try {
-            if (Files.exists(HOTBARS)) { List<String> lines = Files.readAllLines(HOTBARS); for (int r = 0; r < Math.min(h.length, lines.size()); r++) { String[] n = lines.get(r).split(" ", -1); for (int i = 0; i < Math.min(Screen.COLUMNS, n.length); i++) { String[] p = n[i].split(":"); h[r][i] = Items.named(p[0]); if (p.length > 1 && p[1].matches("[0-8]")) savedFamilies[r][i] = p[1].charAt(0) - '0'; } } }
-        } catch (IOException e) { System.err.println("Could not read " + HOTBARS + ": " + e.getMessage()); }
-        return h;
+        Bars b = Bars.of(h, new int[Screen.ROWS][Screen.COLUMNS]); if (opt.shot == null && opt.smoke == 0) try { if (Files.exists(HOTBARS)) b.read(Files.readAllLines(HOTBARS)); } catch (IOException e) { System.err.println("Could not read " + HOTBARS + ": " + e.getMessage()); }
+        return b;
     }
     private void saveHotbars() {
-        if (opt.shot != null || opt.smoke > 0) return;
-        try { Files.createDirectories(HOTBARS.getParent()); Files.write(HOTBARS, java.util.stream.IntStream.range(0, Screen.ROWS).mapToObj(r -> String.join(" ", java.util.stream.IntStream.range(0, Screen.COLUMNS).mapToObj(i -> Items.name(screen.hotbars[r][i]) + (screen.families[r][i] == 0 ? "" : ":" + screen.families[r][i])).toArray(String[]::new))).toList()); }
-        catch (IOException e) { System.err.println("Could not write " + HOTBARS + ": " + e.getMessage()); }
+        if (!own) free = Bars.of(screen); if (opt.shot != null || opt.smoke > 0) return;
+        try { Files.createDirectories(HOTBARS.getParent()); Files.write(HOTBARS, free.lines()); } catch (IOException e) { System.err.println("Could not write " + HOTBARS + ": " + e.getMessage()); }
     }
+    /** The bars for building for free, the same in all worlds, and those of survival, which belong to the player in this world. */
+    private Bars free, mine; private boolean own; private String told = ""; private final Start start;
+    /** Survival has bars of its own; a spectator keeps what was there. */
+    private void swapBars(Mode to) {
+        boolean now = to == Mode.SURVIVAL || to == Mode.SPECTATOR && own; if (now == own) return; if (own) mine = Bars.of(screen); else free = Bars.of(screen); own = now; lastHeld = -1;
+        if (own && mine == null) mine = cw.bars == null ? free : new Bars().read(List.of(cw.bars.bars().split("/"))); (own ? mine : free).show(screen);
+    }
+    /** Tells the server when something in survival's bars has changed. */
+    private void tellBars() { if (!own) return; String b = String.join("/", Bars.of(screen).lines()), k = String.join(" ", start.known); if ((b + k).equals(told)) return; told = b + k; link.send(new ToServer.Bars(b, k)); }
+    /** The bag is as the server says; tells of what is new in it. */
+    private void newBag() {
+        Map<Integer, Integer> was = new HashMap<>(screen.bag()); screen.bag(cw.bagItems, cw.bagCounts); if (firstBag) { firstBag = false; return; }
+        if (bag && !screenOpen) for (var e : screen.bag().entrySet()) { int more = e.getValue() - was.getOrDefault(e.getKey(), 0); if (more > 0) hud.found(e.getKey(), more, glfwGetTime()); }
+        start.bag(screen.bag(), screen.hotbars, screen.families, screenOpen && screen.looksInside());
+    }
+    private boolean firstBag = true;
 
     private Menu.End run() throws IOException {
         boolean hidden = stage.hidden; renderer.sight.on = !opt.drawAll; if (opt.shot != null) { shoot(); return Menu.End.QUIT; }
@@ -163,7 +175,7 @@ public final class Main {
             if (player.raft != null) { player.getOff(); link.send(new ToServer.Leave()); } player.decks.forget();
             player.yaw = t.yaw(); player.pitch = t.pitch(); player.fly = mode.flies(); place = " - " + t.place().toLowerCase(Locale.ROOT).replace('_', ' ');
         }
-        if (cw.bagChanged) { cw.bagChanged = false; cues.bag(cw); screen.bag(cw.bagItems, cw.bagCounts); }
+        if (cw.bagChanged) { cw.bagChanged = false; cues.bag(cw); newBag(); }
         for (String n : cw.notes) { console.add(n); screen.note(n); }
         cw.notes.clear(); mining.look(cw.world);
         for (var e : cw.explosions) {
@@ -191,15 +203,17 @@ public final class Main {
         if (player.sprung != null) { Springs.Flight f = player.sprung; player.sprung = null; ClientWorld.Machine m = cw.machine(f.x, f.y, f.z); if (m != null) m.work = 1e-4f; cues.worked(cw, new ToClient.Work(f.x, f.y, f.z)); }
         player.rest(cw.lies, dt); cw.herd.update(dt); cues.animals(cw.herd, dt); for (Creatures.Look l : cw.herd.munches()) { renderer.burst(Block.WHEAT_CROP, l.x + Math.sin(l.facing) * .7, l.front(.7) + .1, l.z + Math.cos(l.facing) * .7, 3, .4); cues.munched(l); } cues.around(cw, player, dt); weather.update(cw.world, cw.sky, player, dt);
         link.send(new ToServer.Move(player.body.x, player.body.y, player.body.z, player.yaw, player.pitch));
-        renderer.log.mark(FrameLog.Part.PLAY); cw.schedule(player.body.x, player.body.z); renderer.log.mark(FrameLog.Part.ORDER);
+        renderer.log.mark(FrameLog.Part.PLAY); cw.schedule(player.body.x, player.body.z); renderer.log.mark(FrameLog.Part.ORDER); start.update(dt, glfwGetTime(), screenOpen || console.open()); if (told.isEmpty() || (beat += dt) > .5) { beat = 0; tellBars(); }
     }
+    private double beat;
 
     /** Another mode begins: whatever was going on ends, and a button that is down counts for nothing until it is let go. */
     private void enter(Mode to) {
         if (to == Mode.SURVIVAL) { builderBag = bag; bag = true; } else if (mode == Mode.SURVIVAL) bag = builderBag;
-        mode = to; screen.mode(to); player.letGo(); player.ghost = to == Mode.SPECTATOR; player.fly = to == Mode.SPECTATOR || player.fly && to.flies();
+        swapBars(to); if (to == Mode.SURVIVAL) start.begin(cw.bars == null ? null : cw.bars.known(), bagNow()); else start.end(); mode = to; screen.mode(to); player.letGo(); player.ghost = to == Mode.SPECTATOR; player.fly = to == Mode.SPECTATOR || player.fly && to.flies();
         stale = true; swing.calm(); mining.forget(); laying.release(); undo.clear(); filled.clear(); sweep = null; if (screenOpen && opt.shot == null) openScreen(false);
     }
+    private Map<Integer, Integer> bagNow() { Map<Integer, Integer> m = new HashMap<>(); if (cw.bagItems != null) for (int i = 0; i < cw.bagItems.length; i++) m.put(cw.bagItems[i], cw.bagCounts[i]); return m; }
     /** What is in the hand and really there: in survival a hotbar may still show things that are used up. */
     private int owned() { return mode == Mode.SURVIVAL && screen.count(held()) == 0 ? 0 : held(); }
 
@@ -225,7 +239,7 @@ public final class Main {
             case Menu.Act.Play p -> { } case Menu.Act.Create c -> { } case Menu.Act.Delete d -> { } case Menu.Act.Quit q -> { }
         }
     }
-    private void save(Menu.End then) { saveHotbars(); after = then; saving = server.saveNow(); }
+    private void save(Menu.End then) { saveHotbars(); tellBars(); after = then; saving = server.saveNow(); }
     private void saved() {
         Future<Void> f = saving; saving = null;
         try { f.get(); if (after != null) end = after; else { menu.open(Menu.Page.PAUSE); menu.note("Saved."); } }
@@ -322,7 +336,7 @@ public final class Main {
         if (bag) swing.rest(Digging.pause(mining.blows() * Digging.SWING));
         renderer.chips(b, t, 6); cues.broke(b, t.x(), t.y(), t.z());
         for (int[] c : nine) { renderer.burst(cw.world.get(c[0], c[1], c[2]), c[0] + .5, c[1] + .5, c[2] + .5, 7, 1.5); cw.set(c[0], c[1], c[2], Block.AIR); }
-        link.send(new ToServer.Crush(t.x(), t.y(), t.z(), way(t), owned())); undo.push(new int[]{t.x(), t.y(), t.z(), CRUSHED, -1, -1, (int) glfwGetTime()}); if (undo.size() > Rules.TAKE_BACK_COUNT) undo.removeLast();
+        link.send(new ToServer.Crush(t.x(), t.y(), t.z(), way(t), owned())); undo.push(new int[]{t.x(), t.y(), t.z(), CRUSHED, -1, -1, (int) glfwGetTime()}); if (undo.size() > Rules.TAKE_BACK_COUNT) undo.removeLast(); start.broke();
     }
     /** Instead of a block, in what can be undone. */
     private static final int CRUSHED = -1;
@@ -547,8 +561,8 @@ public final class Main {
                 console.add("Volume " + Math.round(sounds.volume() * 10) + " of 10" + (sounds.on() ? "." : ", but there is no sound device."));
             }
             case "/interface" -> {
-                switch (w.length > 1 ? w[1].trim() : "") { case "small" -> settings.small = true; case "large" -> settings.small = false; case "tips" -> settings.tips = !settings.tips; default -> { console.add("Use it like this: /interface small, large or tips"); return; } }
-                settings.save(); console.add("Letters are " + (settings.small ? "small" : "large") + ", tips are " + (settings.tips ? "on." : "off."));
+                switch (w.length > 1 ? w[1].trim() : "") { case "small" -> settings.small = true; case "large" -> settings.small = false; case "tips" -> settings.tips = !settings.tips; case "fill" -> settings.fill = !settings.fill; default -> { console.add("Use it like this: /interface small, large, tips or fill"); return; } }
+                settings.save(); console.add("Letters are " + (settings.small ? "small" : "large") + ", tips are " + (settings.tips ? "on" : "off") + ", new things " + (settings.fill ? "go" : "do not go") + " into the bar.");
             }
             case "/fly" -> { if (!mode.flies() || !mode.touches()) { console.add(mode.says); return; } player.fly = !player.fly; console.add(player.fly ? "Flying." : "Walking."); }
             case "/hidden" -> { renderer.sight.on = !renderer.sight.on; console.add(renderer.sight.on ? "Caves that nobody can see are left out." : "Everything is drawn, also hidden caves."); }
@@ -633,7 +647,7 @@ public final class Main {
             else if (k == GLFW_KEY_F4) { tourBiome = (tourBiome + 1) % Biome.values().length; link.send(new ToServer.Visit(Biome.of(tourBiome).name())); }
             else if (k == GLFW_KEY_B) { if (!mode.free()) { console.add(mode.says); return; } bag = !bag; console.add(bag ? "Using what is in your bag." : "Building for free."); }
             else if (k == GLFW_KEY_G || k == GLFW_KEY_Q) toss(shift ? 16 : 1);
-            else if (k == GLFW_KEY_E) openScreen(true);
+            else if (k == GLFW_KEY_E) { openScreen(true); start.opened(); }
             else if (k == GLFW_KEY_TAB) screen.row = Math.floorMod(screen.row + (shift ? -1 : 1), Screen.ROWS);
             else if (k == GLFW_KEY_M) map.zoom();
             else if (k == GLFW_KEY_H) hover = !hover;

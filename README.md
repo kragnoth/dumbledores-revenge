@@ -101,7 +101,7 @@ Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the r
 - Shift+click in the list puts 64 in your bag (sandbox).
 - Green and red frames in a recipe show what you have and what is missing. In a chest, "Put more of these" puts in only what already lies there.
 - "Make one / all" crafts from the bag by hand, up to 3x3. "Fill crafters" lays the ingredients out in empty crafters of that shape within 12 blocks.
-- Hotbars are kept in `config/hotbars.txt`.
+- Hotbars for building for free are kept in `config/hotbars.txt`. Survival has its own, kept with the player in each world and empty at first: a kind of thing that comes into your bag for the first time takes the first free place of the first bar, a better tool the place of the lesser one; nothing else is moved. `/interface fill` switches that off, `/interface tips` the help and the word of new recipes.
 
 `/what` (or `/wits`) names the structure you look at, or the nearest one.
 
