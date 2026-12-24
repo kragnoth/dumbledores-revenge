@@ -3,7 +3,14 @@
 Checked: `agent/skyline` at 68ffca8 with main (35c68c9, so with the first look of #32) merged in on my side only. View distance 10, PS2 look.
 Compared with my own unfinished shapes on `agent/far-landmarks`, called "mine" below. [M] measured or seen by me, [R] read in the code.
 
-## Worst first
+## Second look, at ad96772
+
+Same places, same hours [M]; `art/preview/skyline_check/second_look.png` (its first two pictures belong to something else: sleeping).
+- **Better:** point 1, the shapes are now darker than the sky at night, at every distance. Point 5, seen from 600 blocks. The storm covers them more.
+- **Still there:** point 3, the foot of the volcano is a box from 460 to 230 blocks and a straight line at 170 and 150. Point 4, trees in front of it are seen through it at 170 and 150.
+- **Not measured again:** point 6, the cost. The corners are still built anew in every frame, now also with the hills [R].
+
+## First look: worst first
 
 1. **At night the shapes glow** [M]. They are lighter than the sky behind them: (44, 55, 77) against (23, 31, 55) at 23:30. Walking to the geyser at night, the column is light from 200 to 140 blocks, gone at 120 and dark at 100.
    Cause [R]: `Horizon.draw` gets `fog`, which is the colour of a *day* sky over this land. Job D's note warns of this for the time after agent/sky, and that time has come. The colour has to come from the sky as it is now: `Heaven.light` hands any shader `uBand`, and `sky.glsl` has `bands()` and `rainColour()`. In mine, `far.frag` does it like this, and the shape stays darker than the sky at every hour: (17, 23, 42) at night.
