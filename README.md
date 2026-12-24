@@ -21,6 +21,11 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 | R / U | recipe / uses of what you look at |
 | T, / | type a line / a command (Tab completes, arrows recall) |
 | M / H | map size or off / hover text on or off |
+| Hold C with a block in hand | choose its shape with 1-9 or the wheel: block, slab, upright slab, stair, slope, gentle slope, strip, post, fence |
+| Chisel in hand | left takes a corner off, right puts one back; keep the button down and sweep to repeat it. Hold C: wheel turns the block, 1-9 gives it that shape |
+| Ctrl+Z | undo a change made with the chisel |
+| V | placing: by itself, precise, quick |
+| X | exact building: nothing joins or turns by itself |
 | B | switch between building for free and using up your bag |
 | Q or G, with Shift | throw one, or sixteen, of the thing in hand |
 | Right mouse on a chest | open it |
@@ -37,6 +42,21 @@ Options: `--world NAME --seed N --view 3..16 --style ps2|n64|3ds`.
 For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch | --visit VOLCANO] [--blast SECONDS]`; `--wait SECONDS` lets the world run first, `--page N` picks a hotbar (-1 uses the bag),
 `--screen ITEM` opens the inventory on it, `--say LINE` types something.
 `--smoke SECONDS` plays by itself, hidden.
+
+`--shape 1..9` holds C with that shape in a picture.
+
+## Placing
+- **By itself** (normal): a click lays one block. Keep the button down and it fills, but only the row, floor or wall you began. Running, jumping, falling or clicking fast makes it quick, for a wall between you and whatever is coming.
+- **Precise:** one block for each click, never more, with an outline of what comes. A second click within a blink on the block just laid is ignored.
+- **Quick:** keep the button down and blocks pour out, ten a second.
+
+## Shapes and falling
+- Every solid building material comes in nine shapes, with no recipes. Using up your bag, a shape costs what it holds: a slab is four pieces, and eight pieces are a block. Two halves of the same material in one place join into a block.
+- Stairs and slopes make corners by themselves, clicking the tread of a stair builds the next step up, and fences join their neighbours.
+- Only the chisel (an iron ingot on a stick) reshapes what stands, in stone, wood and earth alike, and it never digs. Pickaxe, axe and shovel never reshape. What comes off goes to your bag as digging would give it, so stone gives cobblestone; undoing takes the same pieces back.
+- For 30 seconds, and for your last 32 actions, building costs nothing to take back: a block you laid from your bag comes back as itself (stone as stone), and an undone cut uses the pieces it gave.
+- You walk up half steps, stairs and slopes without jumping.
+- Sand and gravel fall when nothing holds them. On something they cannot lie on, such as a low slab, they break into an item. Nothing else falls.
 
 ## Inventory
 Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the recipe. Right: everything, with search and "can make".

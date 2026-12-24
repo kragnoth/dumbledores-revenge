@@ -18,14 +18,22 @@ public final class World {
         return c == null ? Block.AIR : c.get(x & 15, y, z & 15);
     }
 
-    /** @return whether the block was changed */
-    public boolean set(int x, int y, int z, Block b) {
+    /** 0 for whole blocks, see {@link Shapes}. */
+    public int shape(int x, int y, int z) { if (y < 0 || y >= Chunk.HEIGHT) return 0; Chunk c = chunkAt(x, z); return c == null ? 0 : c.shape(x & 15, y, z & 15); }
+
+    /** @return whether anything changed */
+    public boolean set(int x, int y, int z, Block b) { return set(x, y, z, b, 0); }
+    public boolean set(int x, int y, int z, Block b, int shape) {
         if (y < 0 || y >= Chunk.HEIGHT) return false;
         Chunk c = chunkAt(x, z);
-        if (c == null || c.get(x & 15, y, z & 15) == b) return false;
-        c.set(x & 15, y, z & 15, b);
+        if (c == null || c.get(x & 15, y, z & 15) == b && c.shape(x & 15, y, z & 15) == shape) return false;
+        c.set(x & 15, y, z & 15, b, shape);
         return true;
     }
+    /** Whether a loose block on top of this cell would stay. */
+    public boolean carries(int x, int y, int z) { int s = shape(x, y, z); return get(x, y, z).solid() && (s == 0 || Shapes.cover(s, 1) != 0); }
+    /** Whether the block could be in that cell, going by what is below it. */
+    public boolean stands(Block b, int x, int y, int z) { int s = shape(x, y - 1, z); return b.standsOn(get(x, y - 1, z)) && (s == 0 || b.solid() || b.shape != Block.Shape.CROSS || Shapes.cover(s, 1) == 15); }
 
     /** First block that can be pointed at along a ray, or null. The normal points out of the face that was hit. */
     public Hit raycast(double ox, double oy, double oz, double dx, double dy, double dz, double reach) {
@@ -37,7 +45,12 @@ public final class World {
         double tx = first(ox, dx), ty = first(oy, dy), tz = first(oz, dz), t = 0;
         int nx = 0, ny = 0, nz = 0;
         while (t <= reach) {
-            if (get(x, y, z).target()) return new Hit(x, y, z, nx, ny, nz);
+            if (get(x, y, z).target()) {
+                int s = shape(x, y, z);
+                if (s == 0) return new Hit(x, y, z, nx, ny, nz, ox + dx * t, oy + dy * t, oz + dz * t);
+                double[] h = Shapes.ray(s, ox - x, oy - y, oz - z, dx, dy, dz);
+                if (h != null && h[0] <= reach) return new Hit(x, y, z, (int) h[1], (int) h[2], (int) h[3], ox + dx * h[0], oy + dy * h[0], oz + dz * h[0]);
+            }
             nx = ny = nz = 0;
             if (tx <= ty && tx <= tz) { t = tx; tx += Math.abs(1 / dx); x += sx; nx = -sx; }
             else if (ty <= tz) { t = ty; ty += Math.abs(1 / dy); y += sy; ny = -sy; }
@@ -52,5 +65,9 @@ public final class World {
         return (d > 0 ? 1 - f : f) / Math.abs(d);
     }
 
-    public record Hit(int x, int y, int z, int nx, int ny, int nz) {}
+    /** @param px and py, pz: the exact spot */
+    public record Hit(int x, int y, int z, int nx, int ny, int nz, double px, double py, double pz) {
+        /** In the middle of a face. */
+        public Hit(int x, int y, int z, int nx, int ny, int nz) { this(x, y, z, nx, ny, nz, x + .5 + nx * .5, y + .5 + ny * .5, z + .5 + nz * .5); }
+    }
 }
