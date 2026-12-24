@@ -1,3 +1,3 @@
-state: done
-now: research/feel/OPEN_BLOCK_GAME_FEEL.md is finished, with measured numbers and ranked recommendations.
-waiting: review of the pull request
+state: working
+now: Sounds and the sound player are built and tested; the calls main should connect are in agents/notes/2026-12-24-sound-to-main-calls.md. Item pictures come next.
+waiting: nothing

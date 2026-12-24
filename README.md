@@ -93,7 +93,7 @@ What you dig drops as an item; walk over it to put it in the bag. Things left ly
 - `core/` rules both sides share: blocks, terrain from a seed, physics, and the messages (`ToServer`, `ToClient`)
 - `server/` owns the world: edits, TNT, falling sand, saving. Never depends on the client
 - `client/` window, input, drawing. Looks are in `Style.java`, shaders in `src/main/resources/shaders`
-- `art/` textures, drawn by `tools/draw_textures.py` (edit that, not the PNGs)
+- `art/` textures, drawn by `tools/draw_textures.py` (edit that, not the PNGs); sounds, made by `tools/make_sounds.py` (`--check` compares)
 - `research/` episode notes, block catalogue, style guide, ideas from other games
 - `agents/` who is doing what, and notes between agents; `tools/studio/` shows them live
 - `NOTICES.md` credit for the rotation rules

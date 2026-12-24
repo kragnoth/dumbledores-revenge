@@ -49,7 +49,7 @@ public final class Main {
 
     private final Options opt; private final GameServer server; private final Link<ToClient, ToServer> link; private final ClientWorld cw = new ClientWorld();
     private final Player player = new Player(); private Renderer renderer; private long window; private Style style;
-    private final Screen screen; private final Console console = new Console(GameServer.COMMANDS); private final Minimap map = new Minimap();
+    private final Screen screen; private final Console console = new Console(GameServer.COMMANDS); private final Minimap map = new Minimap(); private final Sounds sounds = new Sounds();
     /** With bag set, placing and throwing use up what the player carries; otherwise it is free. */
     private boolean bag, screenOpen, hover = true; private int tourLand = -1, tourBiome = -1, lastHeld; private double heldAt = -9; private String place = "";
     private double nextBreak, nextPlace, mouseX, mouseY; private boolean grabbed, fresh = true, spawned;
@@ -65,7 +65,7 @@ public final class Main {
         Options o;
         try { o = new Options(args); } catch (IllegalArgumentException | ArrayIndexOutOfBoundsException e) { System.err.println(e.getMessage()); System.exit(2); return; }
         Main m = new Main(o);
-        try (m.server; m.cw) { m.server.start(); m.run(); } finally { glfwTerminate(); }
+        try (m.server; m.cw; m.sounds) { m.server.start(); m.run(); } finally { glfwTerminate(); }
     }
 
     private final int[][] savedFamilies = new int[Screen.ROWS][Screen.COLUMNS];
@@ -95,12 +95,12 @@ public final class Main {
         glfwMakeContextCurrent(window); GL.createCapabilities(); glfwSwapInterval(hidden ? 0 : 1);
         renderer = new Renderer();
         if (opt.shot != null) { shoot(); return; }
-        listen(); grab(!hidden);
+        listen(); grab(!hidden); if (!hidden) sounds.start();
         double last = glfwGetTime(), titleAt = last, start = last; int frames = 0, total = 0, robot = 0;
         while (!glfwWindowShouldClose(window)) {
             glfwPollEvents();
             double now = glfwGetTime(), dt = Math.min(.1, now - last); last = now;
-            step(dt, wish()); if (grabbed && spawned && !console.open()) act(now);
+            step(dt, wish()); sounds.listen(player); if (grabbed && spawned && !console.open()) act(now);
             if (opt.smoke > 0) {
                 total++;
                 if (now - start > opt.smoke) { System.out.printf("smoke ok: %d frames, %d robot actions%n", total, robot); return; }
