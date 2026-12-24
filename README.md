@@ -88,6 +88,7 @@ Plains, snow, deserts and beaches roll in slopes; woods stay blocky. A slope giv
 - Wild wheat grows in plains and forests, wild barley in plains, snowy land and redwoods, in small patches. Digging it up gives grain and seeds.
 - Right click with a hoe tills dirt or grass. Right click with seeds sows. Right click with a hoe on a ripe crop reaps it and sows it again.
 - Water within five blocks, level with the soil or one lower, keeps it wet. Wheat takes about seven minutes on wet soil and is slow on dry or cold land; barley minds neither much. Crops need the sky or something that glows close by, and grow only while a player is near.
+- Cabbages and pumpkins grow in fields and are their own seed. Beans, tomatoes and grapes climb a trellis: stand it on farmland, up to three high, and plant at its foot. Right click picks ripe fruit, and the plant bears again. All of them also grow wild in the lands they like.
 - Nothing tramples fields. Three sheaves of one grain make bread; eating comes with health.
 
 ## Inventory
@@ -100,7 +101,7 @@ Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the r
 
 `/what` (or `/wits`) names the structure you look at, or the nearest one.
 
-Commands: `/help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /bob /clear /home` (`/clear` empties your bag, `/bob` turns the swaying view off or on).
+Commands: `/help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /bob /volume 0..10 /clear /home` (`/clear` empties your bag, `/bob` turns the swaying view off or on).
 
 ## Water and lava
 Water runs 7 blocks, lava 3 and slower. Streams drain when their spring is built over. Two springs side by side make a third.
@@ -144,4 +145,4 @@ version, other players need drawing, and the server must start checking movement
 
 ## Not in yet
 Power limits for machines. Next: see `agents/BOARD.md`.
-Mobs, sound, day and night, other worlds, online play.
+Mobs, day and night, other worlds, online play.

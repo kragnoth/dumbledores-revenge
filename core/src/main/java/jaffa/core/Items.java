@@ -9,7 +9,7 @@ public final class Items {
         WOODEN_PICKAXE, WOODEN_AXE, WOODEN_SHOVEL, WOODEN_SWORD, WOODEN_HAMMER, STONE_PICKAXE, STONE_AXE, STONE_SHOVEL, STONE_SWORD, STONE_HAMMER, IRON_PICKAXE, IRON_AXE, IRON_SHOVEL, IRON_SWORD, IRON_HAMMER,
         /** Changes the shape of blocks and does nothing else, so that digging never reshapes by accident. */
         CHISEL,
-        WOODEN_HOE, STONE_HOE, IRON_HOE, WHEAT, WHEAT_SEEDS, BARLEY, BARLEY_SEEDS, BREAD,
+        WOODEN_HOE, STONE_HOE, IRON_HOE, WHEAT, WHEAT_SEEDS, BARLEY, BARLEY_SEEDS, BREAD, CABBAGE, PUMPKIN, BEANS, TOMATO, GRAPES,
         COPPER_LUMP, TIN_LUMP, BRONZE_LUMP, DIAMOND_LUMP, COPPER_INGOT, TIN_INGOT, BRONZE_INGOT, DIAMOND, BUCKET, BUCKET_WATER, BUCKET_LAVA, APPLE, COOKED_MEAT,
         IRON_HELMET, IRON_CHESTPLATE, IRON_LEGGINGS, IRON_BOOTS,
         BRONZE_PICKAXE, BRONZE_AXE, BRONZE_SHOVEL, BRONZE_SWORD, BRONZE_HAMMER, DIAMOND_PICKAXE, DIAMOND_AXE, DIAMOND_SHOVEL, DIAMOND_SWORD, DIAMOND_HAMMER,
@@ -59,7 +59,7 @@ public final class Items {
     /** What digging a block up gives; 0 for nothing. */
     public static int dugUp(Block b) {
         if (b.leafy()) return 0;
-        return switch (b) { case GRASS, SNOWY_GRASS, FARMLAND, WET_FARMLAND -> of(Block.DIRT); case WHEAT_CROP, BARLEY_CROP -> Farming.grain(b); case SLIMY_GRASS -> of(Block.SLIME_DIRT); case STONE -> of(Block.COBBLESTONE); case COAL_ORE -> of(Material.COAL); case COPPER_ORE -> of(Material.COPPER_LUMP); case TIN_ORE -> of(Material.TIN_LUMP); case DIAMOND_ORE -> of(Material.DIAMOND_LUMP); case TALL_GRASS, SLIMY_TUFT, DEAD_BUSH -> 0; default -> of(b); };
+        return switch (b) { case GRASS, SNOWY_GRASS, FARMLAND, WET_FARMLAND -> of(Block.DIRT); case WHEAT_CROP, BARLEY_CROP -> Farming.grain(b); case CROP -> 0; case SLIMY_GRASS -> of(Block.SLIME_DIRT); case STONE -> of(Block.COBBLESTONE); case COAL_ORE -> of(Material.COAL); case COPPER_ORE -> of(Material.COPPER_LUMP); case TIN_ORE -> of(Material.TIN_LUMP); case DIAMOND_ORE -> of(Material.DIAMOND_LUMP); case TALL_GRASS, SLIMY_TUFT, DEAD_BUSH -> 0; default -> of(b); };
     }
 
     private static final Map<Integer, Integer> PRESS = Map.of(of(Material.IRON_INGOT), of(Material.IRON_PLATE), of(Block.SAND), of(Block.SANDSTONE), of(Block.GRASS), of(Block.DIRT));
@@ -129,6 +129,7 @@ public final class Items {
         craft(of(Material.STICK), 4, "P", "P");
         craft(of(Material.CHISEL), 1, "I", "/");
         craft(of(Material.BREAD), 1, "WWW"); craft(of(Material.BREAD), 1, "YYY");
+        craft(Block.TRELLIS, 4, "///", "/ /", "///");
         String heads = "POIZD";
         for (int t = 0; t < heads.length(); t++) {
             String h = heads.substring(t, t + 1); int first = t < 3 ? of(Material.WOODEN_PICKAXE) + t * 5 : of(Material.BRONZE_PICKAXE) + (t - 3) * 5;
