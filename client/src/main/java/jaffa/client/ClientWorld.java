@@ -19,7 +19,7 @@ final class ClientWorld implements AutoCloseable {
     final Map<Integer, Fall> falls = new HashMap<>(); final List<Fall> landings = new ArrayList<>();
     static final class Tnt { double x, y, z, px, py, pz; int fuse; double age; }
 
-    final World world = new World();
+    final World world = new World(); final Sky sky = new Sky();
     /** Chunks whose look from above may have changed. */
     final Set<Long> mapDirty = new HashSet<>();
     final List<ToClient.Chest> chests = new ArrayList<>();
@@ -52,6 +52,7 @@ final class ClientWorld implements AutoCloseable {
             case ToClient.Falling f -> { Fall o = falls.get(f.id()); if (o == null) { o = new Fall(); o.block = Block.of(f.block()); o.shape = f.shape(); o.x = f.x(); o.y = f.y(); o.z = f.z(); falls.put(f.id(), o); } o.px = o.x; o.py = o.y; o.pz = o.z; o.x = f.x(); o.y = f.y(); o.z = f.z(); o.age = 0; }
             case ToClient.Landed l -> { Fall o = falls.get(l.id()); if (o != null && o.landed == 0) { o.landed = Math.max(1, l.speed()); landings.add(o); } }
             case ToClient.Machine m2 -> { Block b = world.get(m2.x(), m2.y(), m2.z()); if (b.machine()) { Machine was = machine(m2.x(), m2.y(), m2.z()), now = new Machine(b, m2.axis(), m2.speed(), m2.item()); if (was != null && (b != Block.CRAFTER || m2.item() != 0)) now.work = was.work; place(m2.x(), m2.y(), m2.z(), now); } }
+            case ToClient.Sky s -> sky.hear(s);
             case ToClient.Work w -> { Machine q = machine(w.x(), w.y(), w.z()); if (q != null) q.work = 1e-4f; }
             case ToClient.Bag b -> { bagItems = b.items(); bagCounts = b.counts(); bagChanged = true; }
             case ToClient.Chest c -> chests.add(c);

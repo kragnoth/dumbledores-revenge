@@ -422,7 +422,7 @@ public final class Main {
         }
         if (opt.page < 0) bag = true; else screen.row = opt.page % Screen.ROWS;
         if (opt.shape >= 0) { robotShapes = true; screen.slot = 8; screen.families[screen.row][8] = opt.shape % 9; }
-        if (opt.say != null) say(opt.say);
+        if (opt.say != null) for (String line : opt.say.split(";")) say(line.trim());
         if (opt.screen != null) { openScreen(true); screen.show(Items.named(opt.screen), false); }
         if (opt.after > 0) {
             double last = glfwGetTime(), end = last + opt.after;
