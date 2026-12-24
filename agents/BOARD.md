@@ -19,7 +19,13 @@
 | JOB C, second part: loot core as pure rules | agent C | done, waiting for review | | `core/src/main/java/jaffa/core/loot`, `agents/notes/2026-12-24-job-C-to-main-loot-core.md` |
 | JOB C, third part: ten creatures, path finding, simple states | agent C | done | | `research/design/CREATURES.md`, `core/src/main/java/jaffa/core/creature` |
 | JOB C: steady frames (hidden caves left out, sending within a time budget) | agent C | waiting for review | | `client/src/main/java/jaffa/client/Sight.java`, `agents/notes/2026-12-24-job-C-to-main-steady-frames.md` |
-| Movement feel; block breaking times | job A | in review | shaped blocks (#4) | branches `agent/movement`, `agent/digging` |
 | JOB C, fourth part: cows, sheep, pigs and chickens on the server; paths over shapes | agent C | done, waiting for review | drawing by job B | branch `agent/herds`, `agents/notes/2026-12-24-job-C-to-job-B-animals.md` |
 | JOB C, fifth part: the raft, first step (one raft, one player) | agent C | done, waiting for review | | branch `agent/raft`, `agents/notes/2026-12-24-job-C-to-main-raft.md` |
 | JOB C, sixth part: cloud, the block you sink into | agent C | done, waiting for review | banks need `Terrain` (main) | branch `agent/clouds`, `agents/notes/2026-12-24-job-C-to-main-clouds.md` |
+| Movement feel; block breaking times | job A | done | shaped blocks (#4) | branches `agent/movement`, `agent/digging` |
+| Day, night and weather | job A | done | shaped blocks (#4) | branch `agent/sky` (#18) |
+| Falling stars | job A | done | the sky (#18) | branch `agent/falling-star` (#23) |
+| Game modes: creative, survival, spectator | job A | done | farming (#24) | branch `agent/modes` (#28) |
+| Firelight at night and in caves | job A | done | the sky (#18) | branch `agent/fire-light` (#30) |
+| Sleeping until dawn; 3x3 hammer | job A | in review | #21 and #25 before #40 | branches `agent/sleep` (#40), `agent/hammer` (#41) |
+| 16-bit block numbers and one home for contents; then two people in one world | job A | planned | #43, `agent/ruins-in-land` | `agents/notes/2026-12-24-jobA-plan-block-numbers.md` |
