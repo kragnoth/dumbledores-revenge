@@ -162,6 +162,19 @@ class GameServerTest {
         int now = 8 * a.bag.getOrDefault(Items.of(b), 0) + a.bag.getOrDefault(Items.pieces(b), 0); for (Drop d : s.drops()) now += d.item == Items.of(b) ? 8 * d.count : d.item == Items.pieces(b) ? d.count : 0;
         for (int k = 0; k < cells; k++) if (s.world().get(x + k, y, z) == b) now += Shapes.volume(s.world().shape(x + k, y, z)); return now;
     }
+    @Test void oldStairsThatTurnIntoCornersGiveCobblestone() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 5, y = o[1], z = o[2] + 5, seen = 0; int[] stairs = {0xAF, 0x5F, 0xCF, 0x3F};
+            a.link.send(new ToServer.Give(Items.of(Block.STONE), 64)); run(s, 1, a);
+            for (int old : stairs) for (int mine : stairs) for (int side = 0; side < 2; side++) {
+                int nx = x + side, nz = z + 1 - side; s.world().set(x, y, z, Block.STONE, old); s.world().set(nx, y, nz, Block.AIR); int stone = eighths(s, a, Block.STONE, x, y, z, 0), rough = eighths(s, a, Block.COBBLESTONE, x, y, z, 0);
+                a.link.send(new ToServer.Place(nx, y, nz, Block.STONE.id(), (byte) 1, true, mine)); run(s, 1, a); if (Shapes.volume(s.world().shape(x, y, z)) < 6) seen++; a.link.send(new ToServer.Break(nx, y, nz)); run(s, 1, a);
+                assertTrue(eighths(s, a, Block.STONE, x, y, z, 0) <= stone, "stone out of old stairs"); if (Shapes.volume(s.world().shape(x, y, z)) < 6) assertTrue(eighths(s, a, Block.COBBLESTONE, x, y, z, 0) > rough);
+                s.world().set(x, y, z, Block.AIR);
+            }
+            assertTrue(seen > 0, "no corner was made");
+        }
+    }
     @Test void whatWasJustLaidComesBackAsItself() throws Exception {
         try (GameServer s = new GameServer(dir, 42)) {
             Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 5, y = o[1], z = o[2] + 5, chisel = Items.of(Items.Material.CHISEL); Random r = new Random(3);
