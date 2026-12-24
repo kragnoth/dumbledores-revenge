@@ -26,15 +26,15 @@ final class Swing {
         double[] pose(double k) { double[] to = k < 0 ? wound : hit, out = new double[6]; for (int i = 0; i < 6; i++) out[i] = rest[i] + (to[i] - rest[i]) * Math.abs(k); return out; }
     }
 
-    private Kind kind = Kind.HAND; private double t = -1, rate = 1, rest; private boolean queued, blow;
+    private Kind kind = Kind.HAND; private double t = -1, rate = 1, rest; private boolean queued, blow, digs;
 
-    /** A click. It is remembered during a stroke, and cuts the last third of the return short. */
+    /** A click. It is remembered during a stroke, and cuts the last third of the return short in the open air; digging keeps its beat, or fast clicking would dig faster. */
     void press() { queued = true; }
     /** Starts a stroke that only shows, such as a tap with the chisel. */
     void tap(Kind k) { if (t < 0 || t > kind.contact()) { start(k, 0); blow = false; } }
     /** No new stroke for a while. */
     void rest(double seconds) { rest = seconds; }
-    private void start(Kind k, double seconds) { kind = k; t = 0; rate = seconds > 0 ? k.total() / seconds : 1; queued = false; blow = true; }
+    private void start(Kind k, double seconds) { kind = k; t = 0; rate = seconds > 0 ? k.total() / seconds : 1; queued = false; blow = true; digs = seconds > 0; }
 
     /**
      * @param held whether the button is down  @param seconds for a whole stroke at a block, or 0 for the natural time in the open air
@@ -45,7 +45,7 @@ final class Swing {
         boolean wants = (held || queued) && rest == 0;
         if (t < 0) { if (wants) start(now, seconds); return false; }
         double before = t; t += dt * rate; boolean contact = blow && before < kind.contact() && t >= kind.contact();
-        if (t >= kind.total() || queued && rest == 0 && t > kind.total() - kind.back / 3) {
+        if (t >= kind.total() || queued && !digs && rest == 0 && t > kind.total() - kind.back / 3) {
             // Goes on without a jump, and keeps the beat when frames are uneven.
             double over = Math.max(0, t - kind.total()) / rate; if (wants) { start(now, seconds); t = Math.min(over * rate, kind.contact() * .5); } else t = -1;
         }

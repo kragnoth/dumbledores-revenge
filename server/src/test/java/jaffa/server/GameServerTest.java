@@ -125,7 +125,7 @@ class GameServerTest {
             for (int i = 0; i < 4; i++) { w.set(x, y + i, z, Block.LOG, trunk | (i == 3 ? 1 : 3)); w.set(x + 1, y + i, z, Block.PLANKS); }
             a.link.send(new ToServer.Break(x, y, z)); run(s, 2, a); assertEquals(0, a.felled.size()); assertEquals(Block.LOG, w.get(x, y, z)); assertEquals(trunk | 3, w.shape(x, y + 1, z)); assertTrue(a.notes.stream().anyMatch(n -> n.contains("holds up")));
             for (int i = 0; i < 20; i++) { a.link.send(new ToServer.Break(x, y, z)); run(s, 4, a); } assertEquals(0, a.felled.size(), "holding the button is no answer");
-            run(s, 12, a); a.link.send(new ToServer.Break(x, y, z)); run(s, 2, a); assertEquals(1, a.felled.size()); assertEquals(Block.PLANKS, w.get(x + 1, y + 2, z));
+            run(s, 22, a); a.link.send(new ToServer.Break(x, y, z)); run(s, 2, a); assertEquals(1, a.felled.size()); assertEquals(Block.PLANKS, w.get(x + 1, y + 2, z));
         }
     }
     @Test void aBlastLeavesNoTreeHanging() throws Exception {

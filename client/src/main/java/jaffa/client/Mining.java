@@ -25,7 +25,7 @@ final class Mining {
         long k = Gears.key(x, y, z); if (k != cell || b != block || now - last > HEALS) { cell = k; block = b; blows = 0; }
         need = need(k, b, item, free, now); if (need == 0) return false;
         last = now; if (++blows < need) return false;
-        cell = -1; laid.remove(k); broken = k; brokenAt = now; return true;
+        cell = -1; laid.remove(k); broken = b.name().endsWith("LOG") ? k : -1; brokenAt = now; return true;
     }
     int blows() { return need; }
     /** Which picture of cracks lies on this block, 0 for none, up to {@link #STAGES}. */
