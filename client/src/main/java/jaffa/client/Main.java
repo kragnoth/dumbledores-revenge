@@ -122,7 +122,7 @@ public final class Main {
 
     private Menu.End run() throws IOException {
         boolean hidden = stage.hidden; renderer.sight.on = !opt.drawAll; if (opt.shot != null) { shoot(); return Menu.End.QUIT; }
-        if (opt.flight > 0) { flight(); return Menu.End.QUIT; } if (opt.check > 0) { checkHidden(); return Menu.End.QUIT; }
+        if (opt.flight > 0 || opt.check > 0) { hover = false; Trial t = new Trial(cw, player, stage, link, opt.view, dt -> step(dt, new Player.Wish(0, 0, false, false, false)), this::frame); if (opt.flight > 0) t.flight(opt.flight); else t.checkHidden(opt.check); return Menu.End.QUIT; }
         stale = true; // the click that chose the world is no blow
         listen(); grab(!hidden); screen.clicked = cues::clicked; player.pads = (x, y, z) -> { ClientWorld.Machine m = cw.machine(x, y, z); return m == null || m.kind != Block.SPRING_PAD ? 0 : m.item; };
         double last = glfwGetTime(), titleAt = last, start = last; int frames = 0, total = 0, robot = 0;
@@ -180,9 +180,9 @@ public final class Main {
         cw.landings.clear();
         ClientWorld.Machine belt = cw.machine((int) Math.floor(player.body.x), (int) Math.floor(player.body.y - .1), (int) Math.floor(player.body.z)); double run = belt == null || belt.kind != Block.BELT ? 0 : Rules.beltSpeed(belt.speed);
         player.beltX = belt == null || belt.axis == 0 ? 0 : -run; player.beltZ = belt == null || belt.axis != 0 ? 0 : run;
-        for (double left = dt; left > 0; left -= 1 / 60.0) player.update(cw.world, wish, Math.min(left, 1 / 60.0));
+        for (double left = dt; left > 0; left -= 1 / 60.0) { double part = Math.min(left, 1 / 60.0); player.update(cw.world, wish, part); cues.moved(cw.world, player, part); }
         if (player.sprung != null) { Springs.Flight f = player.sprung; player.sprung = null; ClientWorld.Machine m = cw.machine(f.x, f.y, f.z); if (m != null) m.work = 1e-4f; cues.worked(cw, new ToClient.Work(f.x, f.y, f.z)); }
-        cues.moved(cw.world, player, dt); cues.around(cw, player, dt); weather.update(cw.world, cw.sky, player, dt);
+        cw.herd.update(dt); cues.animals(cw.herd, dt); for (Creatures.Look l : cw.herd.munches()) { renderer.burst(Block.WHEAT_CROP, l.x + Math.sin(l.facing) * .7, l.front(.7) + .1, l.z + Math.cos(l.facing) * .7, 3, .4); cues.munched(l); } cues.around(cw, player, dt); weather.update(cw.world, cw.sky, player, dt);
         link.send(new ToServer.Move(player.body.x, player.body.y, player.body.z, player.yaw, player.pitch));
         renderer.log.mark(FrameLog.Part.PLAY); cw.schedule(player.body.x, player.body.z); renderer.log.mark(FrameLog.Part.ORDER);
     }
@@ -200,7 +200,7 @@ public final class Main {
         int[] w = new int[1], h = new int[1]; glfwGetFramebufferSize(window, w, h);
         if (w[0] == 0 || h[0] == 0) return;
         preview(); arcs();
-        renderer.draw(cw, player, stage.style, opt.view, screenOpen || menu != null ? null : target(), screenOpen || menu != null || !mode.touches() ? new int[0] : screen.hotbars[screen.row], screen.shapes(), bag && !screenOpen && menu == null ? Arrays.stream(screen.hotbars[screen.row]).map(screen::count).toArray() : null, screen.slot, w[0], h[0], dt, ui -> overlay(ui, dt)); cw.music.play(cw, player, renderer.clock(), sounds); renderer.present(stage.style, w[0], h[0]);
+        renderer.draw(cw, player, stage.style, opt.view, screenOpen || menu != null || animal() != null ? null : target(), screenOpen || menu != null || !mode.touches() ? new int[0] : screen.hotbars[screen.row], screen.shapes(), bag && !screenOpen && menu == null ? Arrays.stream(screen.hotbars[screen.row]).map(screen::count).toArray() : null, screen.slot, w[0], h[0], dt, ui -> overlay(ui, dt)); cw.music.play(cw, player, renderer.clock(), sounds); renderer.present(stage.style, w[0], h[0]);
     }
 
     /** Stops the game behind a menu, or lets it go on. */
@@ -227,7 +227,7 @@ public final class Main {
         if (!spawned) loading(ui); if (menu != null) { menu.draw(ui); return; } if (!spawned) return;
         double now = glfwGetTime(); boolean fresh = map.update(cw, player.body.x, player.body.z, dt);
         if (screenOpen) { screen.draw(ui); return; }
-        if (hover) Hover.draw(ui, Hover.about(cw, Hover.look(cw.world, player, target())));
+        if (hover) { Herd.Hit a = animal(); Hover.draw(ui, a != null ? Hover.about(a.beast(), held(), !bag || screen.count(held()) > 0) : Hover.about(cw, Hover.look(cw.world, player, target()))); }
         int x = (int) Math.floor(player.body.x), z = (int) Math.floor(player.body.z); Chunk c = cw.world.chunkAt(x, z);
         renderer.minimap(map, fresh, player.yaw, x + " " + (int) Math.floor(player.body.y) + " " + z, c == null ? "" : Ui.nice(Biome.of(c.biomes[(z & 15) << 4 | x & 15]).name()));
         if (held() != lastHeld) { lastHeld = held(); heldAt = now; link.send(new ToServer.Hold(lastHeld)); }
@@ -240,13 +240,23 @@ public final class Main {
 
     private World.Hit target() { return !mode.touches() ? null : cw.world.raycast(player.body.x, player.eyeY(), player.body.z, player.lookX(), player.lookY(), player.lookZ(), Rules.REACH); }
 
+    /** The animal pointed at, or null. */
+    private Herd.Hit animal() { return mode.touches() ? cw.herd.pointed(player) : null; }
+    /** The button went down on an animal, so until it is let go it neither digs nor lays. */
+    private boolean petting;
+
     private void act(double now, double dt) {
         boolean left = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS, right = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS;
         if (stale) { stale = left || right; left = right = false; }
         if (!left) nextBreak = 0;
-        if (left && !wasLeft && held() != CHISEL && !shaping()) swing.press(); wasLeft = left;
+        boolean pressed = left && !wasLeft; if (pressed && held() != CHISEL && !shaping()) swing.press(); wasLeft = left;
         if (!right) { nextPlace = 0; laying.release(); }
-        if (!left && !right) { filled.clear(); sweep = null; }
+        if (!left && !right) { filled.clear(); sweep = null; petting = false; }
+        if ((left || right) && !petting) {
+            Herd.Hit a = animal();
+            if (a != null && pressed) { link.send(new ToServer.Strike(a.id())); petting = true; } else if (a != null && right && nextPlace == 0 && bag && screen.count(held()) == 0 && Hover.helps(a.beast(), held())) { console.add(Hover.missing(held())); petting = true; } else if (a != null && right && nextPlace == 0) { link.send(new ToServer.Tend(a.id(), owned(), bag)); petting = true; if (held() == Items.of(Items.Material.WHEAT)) cw.herd.offer(a.id()); } else if (a != null) { strike(dt, false); return; }
+        }
+        if (petting) { strike(dt, false); return; }
         if (held() == CHISEL) {
             World.Hit t = target(); boolean first = left ? nextBreak == 0 : nextPlace == 0;
             // It still opens chests and turns motors, but never digs.
@@ -260,7 +270,8 @@ public final class Main {
     /** Moves the arm on. At a block it keeps the beat of digging, and quicker when building for free; in the open air each tool has its own weight. */
     private void strike(double dt, boolean held) {
         if (!mode.touches()) { renderer.swing = null; renderer.cracks = 0; return; }
-        World.Hit t = target(); boolean at = t != null && cw.world.get(t.x(), t.y(), t.z()).breakable();
+        // An arm swung at an animal must not dig what is behind it.
+        World.Hit t = petting || animal() != null ? null : target(); boolean at = t != null && cw.world.get(t.x(), t.y(), t.z()).breakable();
         boolean contact = swing.update(dt, held, Swing.Kind.of(owned()), !at ? 0 : bag ? Digging.SWING : REPEAT); cues.swung(swing, contact, t != null, player); if (contact && t != null) blow(t);
         renderer.swing = screenOpen ? null : swing; renderer.inHand = owned(); double now = glfwGetTime();
         renderer.cracks = t == null ? 0 : mining.cracks(t.x(), t.y(), t.z(), cw.world.get(t.x(), t.y(), t.z()), now); if (t != null) { renderer.crackX = t.x(); renderer.crackY = t.y(); renderer.crackZ = t.z(); }
@@ -457,7 +468,7 @@ public final class Main {
     }
     /** Shows what the next click would make. */
     private void preview() {
-        World.Hit t = screenOpen ? null : target(); cw.music.aimed = hole(t); if (t == null || !spawned) return;
+        World.Hit t = screenOpen || animal() != null ? null : target(); cw.music.aimed = hole(t); if (t == null || !spawned) return;
         Block b = Items.block(held());
         if (b.shapeable()) { int on = cw.world.shape(t.x(), t.y(), t.z()); if (!laying.outline() && family() == Placing.Family.BLOCK && (on == 0 || Shapes.fitting(on))) return; Placing.Plan p = plan(t, b); if (p != null) renderer.marks.add(new Renderer.Mark(p.x(), p.y(), p.z(), p.shape(), 0xD0FFFFFF)); return; }
         if (held() != CHISEL || !cw.world.get(t.x(), t.y(), t.z()).shapeable()) return;
@@ -594,66 +605,6 @@ public final class Main {
         double wait = glfwGetTime() + 5; while (cw.felled.isEmpty() && glfwGetTime() < wait) { step(0, still); frame(0); } if (cw.felled.isEmpty()) throw new IllegalStateException("the tree did not fall");
     }
     private boolean trunk(int x, int y, int z) { return cw.world.get(x, y, z).name().endsWith("LOG") && Shapes.grown(cw.world.shape(x, y, z)); }
-
-    /** Flies the same way over new land every time, in a world of its own, and tells how steady the frames were. */
-    private void flight() {
-        Player.Wish still = new Player.Wish(0, 0, false, false, false); player.fly = true; hover = false;
-        do { step(0, still); pilot(0); frame(0); } while (!spawned || !renderer.covers(player.body.x, player.body.z, opt.view) || !cw.settled() || !renderer.settled());
-        cw.meshed = renderer.log.meshing::add; renderer.log.start(); double start = glfwGetTime(), last = start;
-        while (last - start < opt.flight) {
-            double now = glfwGetTime(), dt = Math.min(.1, now - last); last = now;
-            renderer.log.begin(); step(dt, still); pilot(now - start); frame(dt); glFinish(); glfwSwapBuffers(window); renderer.log.mark(FrameLog.Part.CARD); renderer.log.end();
-        }
-        System.out.printf("flight of %.0f s, view %d, %s%n%s", opt.flight, opt.view, stage.style.label, renderer.log.report(8));
-    }
-    /** Where the test flight is after some seconds: twenty blocks a second, in wide bends, high enough for hills. */
-    private void pilot(double t) {
-        double turn = .7 * Math.sin(t / 17); player.body.x = 20 * t + 90 * Math.sin(t / 23); player.body.z = -60 - 14 * t - 120 * Math.sin(t / 31); player.body.y = 88 + 8 * Math.sin(t / 9);
-        player.body.vx = player.body.vy = player.body.vz = 0; player.yaw = (float) (55 + Math.toDegrees(turn)); player.pitch = (float) (14 + 10 * Math.sin(t / 7));
-    }
-
-    /**
-     * Goes to many places, digs shafts, tunnels and rooms there or blasts craters, and looks from everywhere: on the ground, high up, down the holes, in caves.
-     * Every view is drawn with and without leaving out what is hidden. Both pictures must be the same to the last pixel.
-     * No eye is closer than 1/50 to the edge of a block: from there faces are seen edge-on, and single specks of what lies behind shine through between them when all is drawn.
-     */
-    private void checkHidden() throws IOException {
-        Random r = new Random(opt.check); player.fly = true; player.bob = false; int views = 0, wrong = 0; long drawn = 0, all = 0; int[] w = new int[1], h = new int[1]; glfwGetFramebufferSize(window, w, h);
-        do rest(0); while (!spawned);
-        for (int p = 0; p < opt.check; p++) {
-            stage.style = Style.values()[p % Style.values().length]; int x = r.nextInt(6000) - 3000, z = r.nextInt(6000) - 3000; look(x + .5, 100, z + .5, 0, 0); rest(0); int g = top(x, z); List<double[]> eyes = new ArrayList<>(); double way = r.nextDouble() * 2 * Math.PI, wait = .5; String what;
-            switch (p % 5) {
-                case 0 -> { what = "a shaft"; for (int y = g; y > 5; y--) { eyes.add(new double[]{x + .5, y + .6, z + .5}); hit(x, y, z); if (y % 9 == 0) for (int i = 1; i < 4; i++) hit(x + i, y, z); } }
-                case 1 -> { what = "a tunnel"; for (int i = 0; i < 44; i++) { int tx = x + (int) Math.round(Math.cos(way) * i), tz = z + (int) Math.round(Math.sin(way) * i), y = g - i; if (y < 4) break; eyes.add(new double[]{tx + .5, y + 1.6, tz + .5}); hit(tx, y + 1, tz); hit(tx, y, tz); hit(tx + 1, y + 1, tz); hit(tx, y + 1, tz + 1); } }
-                case 2 -> { what = "craters"; wait = Rules.FUSE_TICKS / 20.0 + 5; for (int i = 0; i < 6; i++) { int tx = x + r.nextInt(30) - 15, tz = z + r.nextInt(30) - 15, y = top(tx, tz) + 1; link.send(new ToServer.Move(tx + 2, y + 2, tz, 0, 0)); link.send(new ToServer.Place(tx, y, tz, Block.TNT.id())); link.send(new ToServer.Ignite(tx, y, tz)); eyes.add(new double[]{tx + .5, y - 1.5, tz + .5}); } }
-                case 3 -> { what = "a room"; for (int dy = -3; dy < 3; dy++) for (int dz = -4; dz <= 4; dz++) for (int dx = -4; dx <= 4; dx++) hit(x + dx, g - 12 + dy, z + dz); for (int y = g; y > g - 10; y--) hit(x + 2, y, z); for (int i = 0; i < 8; i++) eyes.add(new double[]{x + r.nextDouble() * 7 - 3, g - 14 + r.nextDouble() * 4, z + r.nextDouble() * 7 - 3}); eyes.add(new double[]{x + 2.5, g - 4, z + .5}); }
-                default -> what = "nothing dug";
-            }
-            player.body.y = g + 30; rest(wait); renderer.shake = 0; Collections.shuffle(eyes, r); while (eyes.size() > 12) eyes.remove(12); int cave = 0;
-            eyes.add(new double[]{x + .5, g + 2.6, z + .5, 88}); eyes.add(new double[]{x + 1.5, g + 9, z + .5, 70}); eyes.add(new double[]{x + .5, g + 60, z + .5, 85});
-            for (int i = 0; i < 6; i++) { int ex = x + r.nextInt(80) - 40, ez = z + r.nextInt(80) - 40; eyes.add(new double[]{ex + .5, top(ex, ez) + 2.62, ez + .5}); eyes.add(new double[]{ex + r.nextDouble(), g + 8 + r.nextDouble() * 80, ez + r.nextDouble(), 5 + r.nextInt(80)}); }
-            for (int i = 0; i < 4000 && cave < 8; i++) { int ex = x + r.nextInt(80) - 40, ez = z + r.nextInt(80) - 40, ey = 4 + r.nextInt(Math.max(1, g - 8)); if (cw.world.get(ex, ey, ez) == Block.AIR) { eyes.add(new double[]{ex + r.nextDouble(), ey + r.nextDouble(), ez + r.nextDouble()}); cave++; } }
-            for (double[] e : eyes) {
-                for (int i = 0; i < 3; i++) e[i] = Math.floor(e[i]) + Math.max(.02, Math.min(.98, e[i] - Math.floor(e[i])));
-                look(e[0], e[1] - Rules.EYE, e[2], r.nextInt(360), e.length > 3 ? (float) e[3] : r.nextInt(121) - 60); int[][] seen = new int[2][];
-                for (int k = 0; k < 2; k++) { renderer.sight.on = k == 0; picture(w[0], h[0]); if (k == 0) { drawn += renderer.log.faces; all += renderer.log.facesAll; } java.awt.image.BufferedImage image = Renderer.capture(w[0], h[0]); seen[k] = image.getRGB(0, 0, w[0], h[0], null, 0, w[0]); }
-                int other = 0, one = 0; for (int i = 0; i < seen[0].length; i++) if (seen[0][i] != seen[1][i]) { other++; one = i; } views++;
-                if (other > 0) { wrong++; System.out.printf(Locale.ROOT, "NOT THE SAME: %d pixels, place %d (%s), --seed 42 --at %.3f,%.3f,%.3f,%.0f,%.0f %s; one at %d,%d is %06X, should be %06X, left of it %06X, above %06X%n", other, p, what, player.body.x, player.body.y, player.body.z, player.yaw, player.pitch, stage.style, one % w[0], one / w[0], seen[0][one] & 0xFFFFFF, seen[1][one] & 0xFFFFFF, seen[1][Math.max(0, one - 12)] & 0xFFFFFF, seen[1][Math.max(0, one - 12 * w[0])] & 0xFFFFFF); }
-            }
-            renderer.sight.on = true;
-        }
-        System.out.printf(Locale.ROOT, "%d places, %d views, %d not the same with and without hidden land; %.0f%% of the faces left out%n", opt.check, views, wrong, 100 - 100.0 * drawn / all); if (wrong > 0) throw new IllegalStateException("something that can be seen is left out");
-    }
-    private void look(double x, double y, double z, float yaw, float pitch) { player.body.x = x; player.body.y = y; player.body.z = z; player.yaw = yaw; player.pitch = pitch; }
-    private int top(int x, int z) { int y = Chunk.HEIGHT - 1; while (y > 0 && (!cw.world.get(x, y, z).opaque() || cw.world.get(x, y, z).leafy())) y--; return y; }
-    /** Digs a block away from close by. */
-    private void hit(int x, int y, int z) { link.send(new ToServer.Move(x + .5, y + 1, z + .5, 0, 0)); link.send(new ToServer.Break(x, y, z)); }
-    private void picture(int w, int h) { renderer.draw(cw, player, stage.style, opt.view, null, new int[0], new int[0], new int[0], 0, w, h, 0, ui -> { }); renderer.present(stage.style, w, h); }
-    /** Lets the world run for some seconds, and then until all land around is there and drawn. */
-    private void rest(double seconds) {
-        long end = System.nanoTime() + (long) (seconds * 1e9); int[] w = new int[1], h = new int[1]; glfwGetFramebufferSize(window, w, h);
-        do { step(0, new Player.Wish(0, 0, false, false, false)); picture(w[0], h[0]); } while (System.nanoTime() < end || !renderer.covers(player.body.x, player.body.z, opt.view) || !cw.settled() || !renderer.settled());
-    }
 
     /** Loads the whole view, optionally sets off TNT ahead of the player, and writes one picture. */
     private void shoot() throws IOException {

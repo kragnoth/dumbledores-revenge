@@ -21,6 +21,8 @@ final class ClientWorld implements AutoCloseable {
     final Map<Integer, Fall> falls = new HashMap<>(); final List<Fall> landings = new ArrayList<>();
     /** An animal in view. p.. is where it was one message ago, age the seconds since, as for {@link Pile}. */
     static final class Beast { jaffa.core.creature.Animal kind; jaffa.core.creature.Animal.Pose pose; int look; double x, y, z, px, py, pz, age; float yaw, pyaw; }
+    /** The animals as they are drawn. */
+    final Herd herd = new Herd(this);
     final Map<Integer, Beast> animals = new HashMap<>();
     /** A tree or limb on its way down. The picture is made by the workers. */
     static final class Felled { ToClient.Fell what; volatile float[] mesh; double age; boolean thudded; }
@@ -58,8 +60,11 @@ final class ClientWorld implements AutoCloseable {
     /** Always in the order of the server. If much new land comes at once, the rest is left for the next frame. */
     private ToClient next(Link<ToClient, ToServer> link, long end) { if (more && System.nanoTime() > end) return null; more = false; return link.poll(); }
     void receive(Link<ToClient, ToServer> link) {
-        long end = System.nanoTime() + LAND_NANOS; more = false;
-        for (ToClient m; (m = next(link, end)) != null; ) switch (m) {
+        long end = System.nanoTime() + LAND_NANOS; more = false; for (ToClient m; (m = next(link, end)) != null; ) receive(m);
+    }
+    void receiveAll(ToClient... messages) { for (ToClient m : messages) receive(m); }
+    private void receive(ToClient message) {
+        switch (message) {
             case ToClient.Welcome w -> welcome = w;
             case ToClient.ChunkData c -> { world.put(new Chunk(c.cx(), c.cz(), c.blocks(), c.biomes()).unpack(c.shapes())); machines.remove(Chunk.key(c.cx(), c.cz())); mapDirty.add(Chunk.key(c.cx(), c.cz())); touch(c.cx(), c.cz()); more = true; }
             case ToClient.Teleport t -> teleport = t;
