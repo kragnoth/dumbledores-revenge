@@ -14,7 +14,7 @@ public final class Placing {
     /** Octants on one side of the cell, side as in {@link Funnels#SIDES}. */
     static int half(int side) { return new int[]{0x0F, 0xF0, 0xAA, 0x55, 0xCC, 0x33}[side]; }
     /** A slope that is high at one side (2 to 5). */
-    static int ramp(int side, int low, int high, int base) { int[] h = new int[4]; for (int i = 0; i < 4; i++) h[i] = (half(side) >> i & 1) != 0 ? high : low; return Shapes.slope(base, h[0], h[1], h[2], h[3]); }
+    public static int ramp(int side, int low, int high, int base) { int[] h = new int[4]; for (int i = 0; i < 4; i++) h[i] = (half(side) >> i & 1) != 0 ? high : low; return Shapes.slope(base, h[0], h[1], h[2], h[3]); }
     private static int side(double x, double z) { return Math.abs(x) > Math.abs(z) ? x > 0 ? 2 : 3 : z > 0 ? 4 : 5; }
 
     /** Null if it does not fit there. With exact set nothing joins and no corners are made. */

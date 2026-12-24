@@ -187,6 +187,13 @@ final class Mesher {
     /** The light of a second cell, for slopes, which reach from one into the other. */
     private final float[] lit2 = new float[4], warm2 = new float[4], shade2 = new float[4];
 
+    /** Whether the end of a post or rail is hidden by the post in the cell on that side. */
+    private static boolean meets(int s, int next, int side) {
+        if (!Shapes.post(next)) return false;
+        if (Shapes.fence(next)) return side < 2 ? Shapes.fence(s) || Shapes.width(s) <= 4 : Shapes.fence(s) && (next >> (side ^ 1) & 1) != 0;
+        // A fence's rails reach up to 15/16.
+        return Shapes.axis(next) == (side < 2 ? 1 : side < 4 ? 0 : 2) && Shapes.width(next) >= (Shapes.fence(s) && side > 1 ? 14 : Shapes.width(s));
+    }
     private void shaped(Block b, int s, int x, int y, int z) {
         if (Shapes.slope(s)) { slope(b, s, x, y, z); return; }
         float[][] boxes = Shapes.post(s) ? Shapes.drawn(s) : null;
@@ -203,7 +210,7 @@ final class Mesher {
                     if (boxes == null) { int[] q = QUARTERS[bits][i]; p = rect(axis, border ? high : .5f, q[0] / 2f, q[1] / 2f, q[2] / 2f, q[3] / 2f); }
                     else {
                         float[] k = boxes[i]; float plane = k[axis + 3 * high]; if ((plane == high) != border) continue;
-                        if (border && (there == 15 || ny >= 0 && ny < H && Shapes.post(shape[ny * LAYER + nz * W + nx]) && (axis != 1 || shape[ny * LAYER + nz * W + nx] == s || Shapes.fence(s)))) continue;
+                        if (border && (there == 15 || ny >= 0 && ny < H && meets(s, shape[ny * LAYER + nz * W + nx], side))) continue;
                         if (!border && i > 0 && Shapes.fence(s) && axis == (k[0] == 0 || k[3] == 1 ? 0 : 2)) continue; // inside the post
                         int a = axis == 0 ? 2 : 0, c = axis == 1 ? 2 : 1; p = rect(axis, plane, k[a], k[c], k[a + 3], k[c + 3]);
                     }

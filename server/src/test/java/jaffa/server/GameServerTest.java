@@ -116,6 +116,25 @@ class GameServerTest {
         }
     }
 
+    @Test void cornersNeitherMakeNorLosePieces() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); Random r = new Random(5); int planks = Items.of(Block.PLANKS), bits = Items.pieces(Block.PLANKS); int[] stairs = {0xAF, 0x5F, 0xCF, 0x3F, Placing.ramp(2, 0, 2, 0), Placing.ramp(4, 0, 2, 0), Placing.ramp(3, 0, 2, 0), Placing.ramp(5, 0, 2, 0)};
+            a.link.send(new ToServer.Give(planks, 40)); run(s, 1, a); int all = 320;
+            for (int i = 0; i < 400; i++) { int x = o[0] + 5 + r.nextInt(3), z = o[2] + 6 + r.nextInt(3); a.link.send(s.world().get(x, o[1], z) == Block.AIR ? new ToServer.Place(x, o[1], z, Block.PLANKS.id(), (byte) 1, true, stairs[r.nextInt(8)]) : new ToServer.Break(x, o[1], z)); run(s, 1, a);
+                int now = a.bag.getOrDefault(planks, 0) * 8 + a.bag.getOrDefault(bits, 0); for (Drop d : s.drops()) now += d.item == planks ? 8 * d.count : d.item == bits ? d.count : 0;
+                for (int k = 0; k < 9; k++) { int bx = o[0] + 5 + k % 3, bz = o[2] + 6 + k / 3; if (s.world().get(bx, o[1], bz) == Block.PLANKS) now += Shapes.volume(s.world().shape(bx, o[1], bz)); } assertEquals(all, now, "after " + i); }
+        }
+    }
+    @Test void sandInTheAirSurvivesACrashAndAQuit() throws Exception {
+        int x, y, z; Path copy = dir.resolve("crash");
+        GameServer s = new GameServer(dir.resolve("a"), 42);
+        Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); x = o[0] + 2; y = o[1]; z = o[2] + 2;
+        a.link.send(new ToServer.Place(x, y + 4, z, Block.PLANKS.id())); a.link.send(new ToServer.Place(x, y + 5, z, Block.SAND.id())); a.link.send(new ToServer.Break(x, y + 4, z)); run(s, 1, a); assertEquals(Block.SAND, s.world().get(x, y + 5, z), "still waiting"); s.close();
+        s = new GameServer(dir.resolve("a"), 42); a = new Fake(s, "a"); ready(s, a); run(s, 40, a); assertNotEquals(Block.SAND, s.world().get(x, y + 5, z), "it falls after loading"); s.close();
+        s = new GameServer(dir.resolve("b"), 42); a = new Fake(s, "a"); ready(s, a); o = room(s, a); a.link.send(new ToServer.Place(x, y + 5, z, Block.SAND.id())); run(s, 6, a); assertFalse(a.falling.isEmpty()); assertTrue(a.landed.isEmpty()); s.save();
+        try (var files = java.nio.file.Files.walk(dir.resolve("b"))) { for (Path f : files.toList()) { Path to = copy.resolve(dir.resolve("b").relativize(f)); if (java.nio.file.Files.isDirectory(f)) java.nio.file.Files.createDirectories(to); else java.nio.file.Files.copy(f, to); } }
+        s.close(); try (GameServer t = new GameServer(copy, 42)) { assertEquals(1, t.drops().stream().filter(d -> d.item == Items.of(Block.SAND)).mapToInt(d -> d.count).sum(), "after a crash it lies there"); }
+    }
     @Test void shapesCostWhatTheyHoldAndSurviveARestart() throws Exception {
         int x, y, z; int stone = Items.of(Block.STONE), bits = Items.pieces(Block.STONE), pick = Items.of(Items.Material.IRON_PICKAXE), chisel = Items.of(Items.Material.CHISEL);
         try (GameServer s = new GameServer(dir, 42)) {

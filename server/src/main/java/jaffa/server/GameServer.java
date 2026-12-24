@@ -116,7 +116,7 @@ public final class GameServer implements AutoCloseable {
                 int cost = adds ? Shapes.volume(shape) - Shapes.volume(was) : Shapes.volume(shape);
                 boolean fits = block.placeable() && (shape == 0 || block.shapeable() && Shapes.legal(shape) && (!block.loose() || Placing.lies(shape))) && inReach(s, p.x(), p.y(), p.z()) && (adds || there.replaceable() && world.stands(block, p.x(), p.y(), p.z())) && !(block.solid() && occupied(p.x(), p.y(), p.z(), shape));
                 if (fits && (!p.bag() || pay(s, block, cost))) {
-                    set(p.x(), p.y(), p.z(), block, shape); adjust(p.x(), p.y(), p.z(), true);
+                    set(p.x(), p.y(), p.z(), block, shape); adjust(p.x(), p.y(), p.z(), true, p.bag() ? s : null);
                     if (block.machine() && !install(p, block) && p.bag()) drop(p.block(), 1, p.x() + .5, p.y() + .35, p.z() + .5);
                 } else correct(s, p.x(), p.y(), p.z());
             }
@@ -127,7 +127,7 @@ public final class GameServer implements AutoCloseable {
                 int more = Shapes.volume(c.after()) - Shapes.volume(c.before());
                 if (!may || c.bag() && more > 0 && !pay(s, b, more)) { correct(s, c.x(), c.y(), c.z()); return; }
                 if (c.bag() && more < 0) { Items.gain(s.bag, Items.pieces(b), -more); showBag(s); }
-                set(c.x(), c.y(), c.z(), b, c.after()); adjust(c.x(), c.y(), c.z(), false);
+                set(c.x(), c.y(), c.z(), b, c.after()); adjust(c.x(), c.y(), c.z(), false, null);
             }
             case ToServer.Stow w -> {
                 long key = Gears.key(w.x(), w.y(), w.z()); Chest c = chests.get(key);
@@ -280,9 +280,14 @@ public final class GameServer implements AutoCloseable {
     /** Uses up eighths of a block from the bag. */
     private boolean pay(Session s, Block b, int eighths) { if (!(b.shapeable() ? Items.pay(s.bag, b, eighths) : take(s, Items.of(b)))) return false; showBag(s); return true; }
     /** Drops what a dug block leaves: the thing itself, or as many pieces as there was of it. */
+    private static int[] loot(Block b, int shape) {
+        int item = Items.dugUp(b); if (item == 0) return null;
+        return shape == 0 ? new int[]{item, 1} : new int[]{Items.pieces(Items.block(item).shapeable() ? Items.block(item) : b), Shapes.volume(shape)};
+    }
+    private static Drop still(int item, int count, double x, double y, double z) { Drop d = new Drop(0, item, count); d.body.x = x; d.body.y = y; d.body.z = z; return d; }
     private void dug(Block b, int shape, double x, double y, double z) {
         int item = Items.dugUp(b); if (item == 0) return;
-        if (shape == 0) drop(item, 1, x, y, z); else drop(Items.pieces(Items.block(item).shapeable() ? Items.block(item) : b), Shapes.volume(shape), x, y, z);
+        int[] n = loot(b, shape); drop(n[0], n[1], x, y, z);
     }
     private boolean take(Session s, int item) {
         int n = s.bag.getOrDefault(item, 0); if (n == 0) return false;
@@ -306,7 +311,7 @@ public final class GameServer implements AutoCloseable {
             Block in = world.get(x, y, z);
             if (in.fluid() == Block.LAVA) { lose(d); continue; }
             if (in.liquid()) { double[] c = Fluids.current(world, x, y, z); b.vx += c[0] * .45; b.vz += c[1] * .45; }
-            Gears.Part belt = b.onGround ? gears.get(x, y - 1, z) : null; boolean carried = belt != null && belt.kind == Block.BELT;
+            Gears.Part belt = b.onGround ? gears.get(x, (int) Math.floor(b.y - .1), z) : null; boolean carried = belt != null && belt.kind == Block.BELT;
             if (carried && belt.speed != 0) {
                 double v = Rules.beltSpeed(belt.speed), mid = belt.axis == 0 ? z + .5 - b.z : x + .5 - b.x; Gears.Part press = gears.get(x, y + 1, z);
                 // A working press holds what it can stamp until it is done.
@@ -460,9 +465,14 @@ public final class GameServer implements AutoCloseable {
         set(x, y, z, b);
     }
 
-    /** Fences beside a change join or let go; next to something new, stairs and slopes may turn into corners. */
-    private void adjust(int x, int y, int z, boolean corners) {
-        for (int side = 2; side < 6; side++) { int nx = x + Funnels.SIDES[side][0], nz = z + Funnels.SIDES[side][2], was = world.shape(nx, y, nz); if (was == 0) continue; int now = Placing.adjusted(world, nx, y, nz, corners); if (now != was) set(nx, y, nz, world.get(nx, y, nz), now); }
+    /** Fences beside a change join or let go; next to something new, stairs and slopes may turn into corners. Whoever builds from a bag pays for what a corner holds more and gets what it holds less; without the pieces it stays straight. */
+    private void adjust(int x, int y, int z, boolean corners, Session payer) {
+        for (int side = 2; side < 6; side++) { int nx = x + Funnels.SIDES[side][0], nz = z + Funnels.SIDES[side][2], was = world.shape(nx, y, nz); if (was == 0) continue; int now = Placing.adjusted(world, nx, y, nz, corners); if (now == was) continue;
+            Block b = world.get(nx, y, nz); int more = Shapes.volume(now) - Shapes.volume(was);
+            if (payer != null && more > 0 && !pay(payer, b, more)) continue;
+            if (payer != null && more < 0) { Items.gain(payer.bag, Items.pieces(b), -more); showBag(payer); }
+            set(nx, y, nz, b, now);
+        }
     }
 
     /** Lets loose blocks go that lost their hold, and moves those in the air. */
@@ -555,7 +565,11 @@ public final class GameServer implements AutoCloseable {
 
     private Chunk load(int cx, int cz) throws IOException {
         Chunk c = world.chunk(cx, cz);
-        if (c == null) { c = storage.loadChunk(cx, cz); if (c == null) c = terrain.generate(cx, cz); world.put(c); }
+        if (c == null) {
+            c = storage.loadChunk(cx, cz); boolean stored = c != null; if (!stored) c = terrain.generate(cx, cz); world.put(c);
+            // Sand that was about to fall when the game was closed.
+            if (stored) for (int i = 256; i < Chunk.VOLUME; i++) if (Block.of(c.blocks[i]).loose()) { int x = cx * 16 + (i & 15), y = i >> 8, z = cz * 16 + (i >> 4 & 15); if (!world.carries(x, y - 1, z)) shaky.putIfAbsent(Gears.key(x, y, z), ticks + FALL_DELAY); }
+        }
         return c;
     }
 
@@ -571,14 +585,14 @@ public final class GameServer implements AutoCloseable {
         return new double[]{.5, Chunk.HEIGHT, .5, 0, 0};
     }
 
-    private void save() throws IOException {
-        // What is in the air is saved as things lying there.
-        if (!running) for (Fall f : falls) dug(f.block, f.shape, f.body.x, f.body.y, f.body.z);
-        if (!running) falls.clear();
+    void save() throws IOException {
         for (Iterator<Long> it = unsaved.iterator(); it.hasNext(); ) {
             long k = it.next(); storage.saveChunk(world.chunk(Chunk.keyX(k), Chunk.keyZ(k))); it.remove();
         }
-        storage.saveMachines(gears, drops, chests);
+        // What is in the air is written as things lying there, in case nothing is saved after it lands.
+        List<Drop> lying = new ArrayList<>(drops);
+        for (Fall f : falls) { int[] y = loot(f.block, f.shape); if (y != null) lying.add(still(y[0], y[1], f.body.x, f.body.y, f.body.z)); }
+        storage.saveMachines(gears, lying, chests);
         for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.x, s.y, s.z, s.yaw, s.pitch);
     }
 
