@@ -46,8 +46,8 @@ final class Cues {
     /** The inventory was closed; that also shuts the chest, if one was open. */
     void closed() { if (open != null) out.play("chest_close", open.x() + .5, open.y() + .5, open.z() + .5, 1); open = null; }
 
-    /** A press that starts to work. */
-    void worked(ClientWorld cw, ToClient.Work w) { ClientWorld.Machine m = cw.machine(w.x(), w.y(), w.z()); if (m != null && m.kind == Block.PRESS) out.play("press", w.x() + .5, w.y() + .5, w.z() + .5, 1); }
+    /** A press that starts to work, or a spring pad that throws something. */
+    void worked(ClientWorld cw, ToClient.Work w) { ClientWorld.Machine m = cw.machine(w.x(), w.y(), w.z()); if (m != null && m.kind == Block.SPRING_PAD) out.play("spring_" + (Springs.strength(m.item) + 1), w.x() + .5, w.y() + .5, w.z() + .5, 1); if (m != null && m.kind == Block.PRESS) out.play("press", w.x() + .5, w.y() + .5, w.z() + .5, 1); }
 
     /** The bag changed: remembers what there is more of. */
     void bag(ClientWorld cw) {

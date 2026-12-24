@@ -7,7 +7,7 @@ import org.joml.Math;
 
 /** Machine shapes, made of a few boxes each. All are drawn round the origin with their shaft along Y; sizes are in sixteenths of a block. */
 final class Models {
-    enum Part { SHAFT, HALF_UP, HALF_DOWN, COG, LARGE_COG, WHEEL, CHAIN_CASE, GEARBOX_CASE, MOTOR_CASE, PRESS_CASE, PRESS_HEAD, CRUSHER, CRAFTER_CASE, CRAFTER_GEAR, BELT, FUNNEL_IN, FUNNEL_OUT, ARM }
+    enum Part { SHAFT, HALF_UP, HALF_DOWN, COG, LARGE_COG, WHEEL, CHAIN_CASE, GEARBOX_CASE, MOTOR_CASE, PRESS_CASE, PRESS_HEAD, CRUSHER, CRAFTER_CASE, CRAFTER_GEAR, BELT, FUNNEL_IN, FUNNEL_OUT, ARM, SPRING_BASE, SPRING_COIL, SPRING_PLATE, SPRING_ARROW }
 
     private static final int[][] N = {{0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}, {1, 0, 0}, {-1, 0, 0}};
     private static final int STEEL = Textures.layer(Block.SHAFT, 1), GEAR = Textures.layer(Block.COG, 1), WOOD = Textures.layer(Block.WATER_WHEEL, 1), CASE = Textures.layer(Block.GEARBOX, 1), MOTOR = Textures.layer(Block.MOTOR, 1), CRUSHER = Textures.layer(Block.CRUSHING_WHEEL, 1), WINDOW = Textures.layer(Block.CRAFTER, 1);
@@ -36,6 +36,7 @@ final class Models {
             case CRUSHING_WHEEL -> { m.base = towards(2); m.add(Part.CRUSHER); size = .55f; }
             case CRAFTER -> { m.base = towards(2); m.add(Part.CRAFTER_CASE); m.add(Part.CRAFTER_GEAR); size = .92f; }
             case BELT -> { m.add(Part.BELT); size = .95f; }
+            case SPRING_PAD -> { for (Part p : new Part[]{Part.SPRING_BASE, Part.SPRING_COIL, Part.SPRING_ARROW}) { int from = m.n; m.add(p); float up = p == Part.SPRING_BASE ? -5 / 16f : p == Part.SPRING_COIL ? -1 / 16f : 4 / 16f; for (int i = from; i < m.n; i += Mesher.FLOATS) m.v[i + 1] += up; } size = .95f; }
             case FUNNEL_IN, FUNNEL_OUT -> { m.add(b == Block.FUNNEL_IN ? Part.FUNNEL_IN : Part.FUNNEL_OUT); size = .9f; }
             default -> { m.base = towards(2); m.add(Part.MOTOR_CASE); }
         }
@@ -107,6 +108,11 @@ final class Models {
             // The chest is above: things go in at the wide mouth, or come out of the narrow spout.
             case FUNNEL_IN -> { box(-5, 1, -5, 5, 8, 5, 0, STEEL, STEEL); box(-7.5f, -7.5f, -7.5f, 7.5f, 1, 7.5f, 0, FUNNEL, FUNNEL); }
             case FUNNEL_OUT -> { box(-7.5f, 0, -7.5f, 7.5f, 8, 7.5f, 0, FUNNEL, FUNNEL); box(-4, -7.5f, -4, 4, 0, 4, 0, STEEL, Textures.CASING_HOLE); }
+            // Each lies with its middle at the origin; the renderer puts them where the spring is now.
+            case SPRING_BASE -> box(-6.5f, -.7f, -6.5f, 6.5f, .7f, 6.5f, 0, STEEL, CRUSHER);
+            case SPRING_COIL -> { for (int i = 0; i < 4; i++) box(3.4f, -.8f - i % 2 * .03f, -4.8f, 4.8f, .8f + i % 2 * .03f, 4.8f, i * 90, STEEL, STEEL); }
+            case SPRING_PLATE -> box(-7.6f, -.9f, -7.6f, 7.6f, .9f, 7.6f, 0, Textures.SPRING_RIM, Textures.SPRING_TOP);
+            case SPRING_ARROW -> box(-7.6f, -.9f, -7.6f, 7.6f, .9f, 7.6f, 0, Textures.SPRING_RIM, Textures.layer(Block.SPRING_PAD, 0));
             case MOTOR_CASE -> box(-8, -8, -8, 8, 8, 8, 0, MOTOR, Textures.MOTOR_HOLE);
         }
     }

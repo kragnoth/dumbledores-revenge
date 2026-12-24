@@ -99,7 +99,7 @@ public final class Main {
         glfwMakeContextCurrent(window); GL.createCapabilities(); glfwSwapInterval(hidden ? 0 : 1);
         renderer = new Renderer();
         if (opt.shot != null) { shoot(); return; }
-        listen(); grab(!hidden); screen.clicked = cues::clicked; if (!hidden) sounds.start();
+        listen(); grab(!hidden); screen.clicked = cues::clicked; player.pads = (x, y, z) -> { ClientWorld.Machine m = cw.machine(x, y, z); return m == null || m.kind != Block.SPRING_PAD ? 0 : m.item; }; if (!hidden) sounds.start();
         double last = glfwGetTime(), titleAt = last, start = last; int frames = 0, total = 0, robot = 0;
         while (!glfwWindowShouldClose(window)) {
             glfwPollEvents();
@@ -152,6 +152,7 @@ public final class Main {
         ClientWorld.Machine belt = cw.machine((int) Math.floor(player.body.x), (int) Math.floor(player.body.y - .1), (int) Math.floor(player.body.z)); double run = belt == null || belt.kind != Block.BELT ? 0 : Rules.beltSpeed(belt.speed);
         player.beltX = belt == null || belt.axis == 0 ? 0 : -run; player.beltZ = belt == null || belt.axis != 0 ? 0 : run;
         for (double left = dt; left > 0; left -= 1 / 60.0) player.update(cw.world, wish, Math.min(left, 1 / 60.0));
+        if (player.sprung != null) { Springs.Flight f = player.sprung; player.sprung = null; ClientWorld.Machine m = cw.machine(f.x, f.y, f.z); if (m != null) m.work = 1e-4f; cues.worked(cw, new ToClient.Work(f.x, f.y, f.z)); }
         cues.moved(cw.world, player, dt); cues.around(cw, player, dt); weather.update(cw.world, cw.sky, player, dt);
         link.send(new ToServer.Move(player.body.x, player.body.y, player.body.z, player.yaw, player.pitch));
         cw.schedule(player.body.x, player.body.z);
@@ -160,7 +161,7 @@ public final class Main {
     private void frame(double dt) {
         int[] w = new int[1], h = new int[1]; glfwGetFramebufferSize(window, w, h);
         if (w[0] == 0 || h[0] == 0) return;
-        preview();
+        preview(); arcs();
         renderer.draw(cw, player, style, opt.view, screenOpen ? null : target(), screenOpen ? new int[0] : screen.hotbars[screen.row], screen.shapes(), bag && !screenOpen ? Arrays.stream(screen.hotbars[screen.row]).map(screen::count).toArray() : null, screen.slot, w[0], h[0], dt, ui -> overlay(ui, dt)); renderer.present(style, w[0], h[0]);
     }
 
@@ -250,6 +251,7 @@ public final class Main {
         if (!sneak && Laying.opens(over, Items.block(held()))) { if (!laying.touches()) return; link.send(new ToServer.Use(t.x(), t.y(), t.z(), held(), bag)); nextPlace = Double.MAX_VALUE; return; }
         if (cw.world.get(t.x(), t.y(), t.z()) == Block.TNT && !sneak) { if (!laying.touches()) return; link.send(new ToServer.Ignite(t.x(), t.y(), t.z())); nextPlace += .3; return; }
         if (cw.world.get(t.x(), t.y(), t.z()) == Block.MOTOR && !sneak) { if (!laying.touches()) return; link.send(new ToServer.Use(t.x(), t.y(), t.z(), 0, false)); nextPlace += .2; return; }
+        if (cw.world.get(t.x(), t.y(), t.z()) == Block.SPRING_PAD && Items.tool(held()) == Items.Tool.HAMMER) { nextPlace = Double.MAX_VALUE; link.send(sneak ? new ToServer.Turn(t.x(), t.y(), t.z()) : new ToServer.Use(t.x(), t.y(), t.z(), held(), bag)); return; }
         if (cw.world.get(t.x(), t.y(), t.z()) == Block.CRAFTER && sneak == (held() == Items.of(Block.CRAFTER))) { if (!laying.touches()) return; link.send(new ToServer.Use(t.x(), t.y(), t.z(), held(), bag)); nextPlace += .1; return; }
         Block at = cw.world.get(t.x(), t.y(), t.z()), mine = Items.block(held()); boolean funnel = mine == Block.FUNNEL_IN || mine == Block.FUNNEL_OUT;
         // Funnels go onto chests, so only they need no sneaking there.
@@ -280,6 +282,8 @@ public final class Main {
                 axis = on.axis;
             }
             if (b == Block.CRAFTER && (on == null || on.kind != b)) axis = look; // its window faces the player
+            // Away from the wall or down from the ceiling it is put on; on the floor, the way you look.
+            if (b == Block.SPRING_PAD) axis = t.ny() < 0 ? Springs.DOWN : t.nx() != 0 ? t.nx() > 0 ? Springs.EAST : Springs.WEST : t.nz() != 0 ? t.nz() > 0 ? Springs.SOUTH : Springs.NORTH : look == 0 ? player.lookX() > 0 ? Springs.EAST : Springs.WEST : player.lookZ() > 0 ? Springs.SOUTH : Springs.NORTH;
             if (b == Block.BELT && on == null) axis = 2 - look; // runs the way you look
             if (axis == 1 && (b == Block.BELT || b == Block.WATER_WHEEL || b == Block.PRESS || b == Block.CRUSHING_WHEEL)) axis = 2 - look;
         }
@@ -289,7 +293,7 @@ public final class Main {
         }
         if (y >= Chunk.HEIGHT || !cw.world.get(x, y, z).replaceable() || !cw.world.stands(b, x, y, z) || b.solid() && player.body.overlaps(x, y, z) || !b.standsOn(cw.world.get(x, y - 1, z))) return;
         if (!lays(t, x, y, z)) return;
-        cw.set(x, y, z, b, b == Block.TRELLIS && axis == 2 ? Farming.ALONG_Z : 0); cues.placed(b, x, y, z); if (b.machine()) cw.place(x, y, z, new ClientWorld.Machine(b, axis, 0, 0));
+        cw.set(x, y, z, b, b == Block.TRELLIS && axis == 2 ? Farming.ALONG_Z : 0); cues.placed(b, x, y, z); if (b.machine()) cw.place(x, y, z, b == Block.SPRING_PAD ? new ClientWorld.Machine(b, 0, 0, Springs.item(axis, 0)) : new ClientWorld.Machine(b, axis, 0, 0));
         link.send(new ToServer.Place(x, y, z, b.id(), (byte) axis, bag));
     }
 
@@ -361,6 +365,17 @@ public final class Main {
         if (t == null) return;
         int s = cw.world.shape(t.x(), t.y(), t.z()), axis = t.nx() != 0 ? 0 : t.nz() != 0 ? 2 : 1;
         reshape(t.x(), t.y(), t.z(), digit >= 0 ? Placing.facing(cw.world, t.x(), t.y(), t.z(), Placing.Family.of(digit), player.lookX(), player.lookZ()) : Shapes.turn(s, axis, turn > 0), true);
+    }
+    /** With a hammer or a pad in the hand: dotted lines that show where the nearest pads throw you. */
+    private void arcs() {
+        if (screenOpen || !spawned || Items.tool(held()) != Items.Tool.HAMMER && Items.block(held()) != Block.SPRING_PAD) return;
+        int cx = (int) Math.floor(player.body.x) >> 4, cz = (int) Math.floor(player.body.z) >> 4; List<int[]> pads = new ArrayList<>();
+        for (int z = cz - 1; z <= cz + 1; z++) for (int x = cx - 1; x <= cx + 1; x++) { var here = cw.machines.get(Chunk.key(x, z)); if (here != null) for (var e : here.entrySet()) if (e.getValue().kind == Block.SPRING_PAD) { int i = e.getKey(); pads.add(new int[]{(x << 4) + (i & 15), i >> 8, (z << 4) + (i >> 4 & 15), e.getValue().item}); } }
+        pads.sort(Comparator.comparingDouble(p -> Math.pow(p[0] + .5 - player.body.x, 2) + Math.pow(p[1] - player.body.y, 2) + Math.pow(p[2] + .5 - player.body.z, 2)));
+        for (int[] p : pads.subList(0, Math.min(5, pads.size()))) {
+            List<double[]> way = Springs.path(cw.world, p[0], p[1], p[2], p[3], Rules.PLAYER_WIDTH, Rules.PLAYER_HEIGHT);
+            for (int i = 1; i < way.size(); i++) { double[] d = way.get(i); boolean end = i == way.size() - 1; renderer.dots.add(new double[]{d[0], d[1] + (end ? .12 : .1), d[2], end ? .24 : .09}); }
+        }
     }
     /** Shows what the next click would make. */
     private void preview() {
