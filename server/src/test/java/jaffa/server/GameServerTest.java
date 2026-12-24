@@ -122,7 +122,19 @@ class GameServerTest {
             Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 7, y = o[1], z = o[2] + 4; World w = s.world(); int trunk = Shapes.NATURAL | Shapes.POST | 7 << 6;
             for (int i = 0; i < 4; i++) { w.set(x, y + i, z, Block.LOG, trunk | (i == 3 ? 1 : 3)); w.set(x + 1, y + i, z, Block.PLANKS); }
             a.link.send(new ToServer.Break(x, y, z)); run(s, 2, a); assertEquals(0, a.felled.size()); assertEquals(Block.LOG, w.get(x, y, z)); assertEquals(trunk | 3, w.shape(x, y + 1, z)); assertTrue(a.notes.stream().anyMatch(n -> n.contains("holds up")));
-            a.link.send(new ToServer.Break(x, y, z)); run(s, 2, a); assertEquals(1, a.felled.size()); assertEquals(Block.PLANKS, w.get(x + 1, y + 2, z));
+            for (int i = 0; i < 20; i++) { a.link.send(new ToServer.Break(x, y, z)); run(s, 4, a); } assertEquals(0, a.felled.size(), "holding the button is no answer");
+            run(s, 12, a); a.link.send(new ToServer.Break(x, y, z)); run(s, 2, a); assertEquals(1, a.felled.size()); assertEquals(Block.PLANKS, w.get(x + 1, y + 2, z));
+        }
+    }
+    @Test void aBlastLeavesNoTreeHanging() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 7, y = o[1], z = o[2] + 4; World w = s.world(); int trunk = Shapes.NATURAL | Shapes.POST | 7 << 6;
+            for (int side = 1; side < 3; side++) {
+                for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) { w.set(x + dx, y - 1, z + dz, Block.DIRT); w.set(x + dx, y - 2, z + dz, Block.DIRT); }
+                for (int i = 0; i < 9; i++) w.set(x, y + i, z, Block.LOG, trunk | (i == 8 ? 1 : 3));
+                w.set(x + side, y, z, Block.TNT); a.link.send(new ToServer.Ignite(x + side, y, z)); run(s, 200, a);
+                assertNotEquals(Block.DIRT, w.get(x, y - 1, z), "the blast took the ground"); for (int i = 0; i < 9; i++) assertEquals(Block.AIR, w.get(x, y + i, z), "wood left at " + i);
+            }
         }
     }
 

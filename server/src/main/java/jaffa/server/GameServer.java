@@ -289,13 +289,15 @@ public final class GameServer implements AutoCloseable {
     private void dig(Session s, int x, int y, int z) {
         Block was = world.get(x, y, z); int shape = world.shape(x, y, z);
         if (!Shapes.grown(shape)) { if (fresh(s, Gears.key(x, y, z), was)) back(was, shape, x + .5, y + .35, z + .5); else dug(was, shape, x + .5, y + .35, z + .5); set(x, y, z, Block.AIR); return; }
+        // Whoever keeps digging has not read the warning yet: it takes a pause to confirm it.
+        if (s.warned == Gears.key(x, y, z) && ticks - s.warnedAt < 10) { s.warnedAt = ticks; correct(s, x, y, z); return; }
         Map<Long, Integer> gone = Map.of(Gears.key(x, y, z), shape); world.set(x, y, z, Block.AIR);
         List<int[]> arms = new ArrayList<>(); List<Felling.Part> parts = Felling.cut(world, gone, (ax, ay, az, b, to) -> { arms.add(new int[]{ax, ay, az, world.shape(ax, ay, az)}); world.set(ax, ay, az, b, to); });
         int carried = 0; for (Felling.Part p : parts) carried += Felling.carried(world, p);
-        boolean warn = carried >= 3 && !(s.warned == Gears.key(x, y, z) && ticks - s.warnedAt < 60);
+        boolean warn = carried >= 3 && !(s.warned == Gears.key(x, y, z) && ticks - s.warnedAt < 200);
         for (int[] a : arms) { Block b = world.get(a[0], a[1], a[2]); int to = world.shape(a[0], a[1], a[2]); world.set(a[0], a[1], a[2], b, a[3]); if (!warn) set(a[0], a[1], a[2], b, to); }
         world.set(x, y, z, was, shape);
-        if (warn) { s.warned = Gears.key(x, y, z); s.warnedAt = ticks; correct(s, x, y, z); s.link.send(new ToClient.Note("This holds up your building. Dig again to fell it.")); return; }
+        if (warn) { s.warned = Gears.key(x, y, z); s.warnedAt = ticks; correct(s, x, y, z); s.link.send(new ToClient.Note("This holds up your building. Stop, then dig again to fell it.")); return; }
         dug(was, shape, x + .5, y + .35, z + .5); set(x, y, z, Block.AIR); for (Felling.Part p : parts) fell(p, x, y, z, s.x, s.z);
     }
 
@@ -590,7 +592,8 @@ public final class GameServer implements AutoCloseable {
         int r = (int) Math.ceil(Rules.TNT_POWER);
         broadcast(t.body, new ToClient.Explosion(t.id, cx, cy, cz, Rules.TNT_POWER));
         int bx = (int) Math.floor(cx), by = (int) Math.floor(cy), bz = (int) Math.floor(cz);
-        Map<Long, Integer> cut = new LinkedHashMap<>();
+        Map<Long, Integer> cut = new LinkedHashMap<>(); Set<Long> stood = new LinkedHashSet<>();
+        for (int y = by - r; y <= by + r + 1; y++) for (int z = bz - r; z <= bz + r; z++) for (int x = bx - r; x <= bx + r; x++) { int s = world.shape(x, y, z); if (Shapes.grown(s) && (s & 1) != 0 && ground(x, y - 1, z)) stood.add(Gears.key(x, y, z)); }
         for (int y = by - r; y <= by + r; y++) for (int z = bz - r; z <= bz + r; z++) for (int x = bx - r; x <= bx + r; x++) {
             Block b = world.get(x, y, z);
             if (!b.breakable()) continue;
@@ -598,8 +601,9 @@ public final class GameServer implements AutoCloseable {
             if (d > Rules.TNT_POWER - b.resistance * .28 - random.nextDouble() * .9) continue;
             if (b == Block.TNT) light(x, y, z, CHAIN_FUSE + random.nextInt(CHAIN_FUSE)); else { if (Shapes.grown(world.shape(x, y, z))) cut.put(Gears.key(x, y, z), world.shape(x, y, z)); set(x, y, z, Block.AIR); }
         }
-        // Lowest first in the map, so a felled trunk turns round its foot.
-        if (!cut.isEmpty()) { long at = cut.keySet().iterator().next(); for (Felling.Part p : Felling.cut(world, cut, this::set)) fell(p, Felling.x(at), Felling.y(at), Felling.z(at), cx, cz); }
+        stood.removeIf(k -> ground(Felling.x(k), Felling.y(k) - 1, Felling.z(k)));
+        // Each tree turns round its own foot.
+        if (!cut.isEmpty() || !stood.isEmpty()) for (Felling.Part p : Felling.cut(world, cut, stood, this::set)) { long at = Collections.min(p.wood(), Comparator.comparingInt(Felling::y)); fell(p, Felling.x(at), Felling.y(at) - 1, Felling.z(at), cx, cz); }
         for (LitTnt o : lit) {
             double dx = o.body.x - cx, dy = o.body.y + .5 - cy, dz = o.body.z - cz, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (d < .01 || d > 2 * Rules.TNT_POWER) continue;
@@ -608,6 +612,8 @@ public final class GameServer implements AutoCloseable {
         }
     }
 
+    /** Something a tree can stand on. */
+    private boolean ground(int x, int y, int z) { return world.get(x, y, z).solid() && !Shapes.grown(world.shape(x, y, z)); }
     private static double sq(double v) { return v * v; }
 
     private void broadcast(Body at, ToClient m) {
