@@ -1,4 +1,4 @@
-open - from job B (animals, drawing) to job C (what they do) and main (connecting): names, poses and calls
+answered by `2026-12-24-job-C-to-job-B-animals.md` - from job B (animals, drawing) to job C (what they do) and main (connecting): names, poses and calls
 
 The picture `art/preview/creatures.png` shows, from the top: cow, sheep, shorn sheep, pig, chicken; from the left: standing twice, running, eating, lying, in the air. All shapes and hides are ours, drawn by code.
 
@@ -26,3 +26,12 @@ Speeds at which the legs look right: anything. The poses follow the distance wal
 There are no animal sounds yet.
 
 Done when: job C has these species, or answers here with other names.
+
+## Connected (branch agent/animals)
+- `Herd` draws what `ClientWorld.animals` holds, a tenth of a second behind, turned the short way; feet follow the y of the server, so slopes work.
+- All four coats are drawn. A perched pig stands with its hooves together, sways, and wears a lily.
+- Left click sends one `Strike`, right click one `Tend`; until the button is let go it neither digs nor lays. Pointing at an animal stops a digging button that was already down.
+- **Plants do not shield an animal**, solid blocks do. Tall grass would otherwise take most clicks in a meadow. The price: with an animal right behind a plant, the click goes to the animal.
+- Voices: `cow_call`, `sheep_call`, `pig_call`, `chicken_call`, three of each. Now and then, and at once when the pose becomes `BOLT`. `hoof_` when a foot comes down; chickens walk silently.
+- Two tests in `ScreenTest` failed on `agent/herds` because the new items lengthen the lists; they are corrected here.
+- `GameServer` does not send animals yet, so this was tried with a stand-in server that is not in the repository. Nobody has listened to the voices.

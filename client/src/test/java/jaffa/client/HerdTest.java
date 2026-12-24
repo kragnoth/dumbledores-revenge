@@ -27,10 +27,10 @@ class HerdTest {
         for (Animal.Pose q : Animal.Pose.values()) { cw.receiveAll(new ToClient.AnimalPose(1, (byte) q.ordinal(), (byte) 0)); cw.herd.update(.3); assertNotNull(only().act); }
     }
     @Test void theNearestInFrontOfTheBlockIsPointedAt() {
-        comes(1, Animal.COW, 0, Animal.Pose.STAND, 0, 10, -4, 0); cw.herd.update(.3); p.yaw = 0; p.pitch = 5; assertEquals(1, cw.herd.pointed(p, null).id()); assertEquals(3.55, cw.herd.pointed(p, null).distance(), .05);
-        comes(2, Animal.CHICKEN, 0, Animal.Pose.STAND, 0, 10, -2, 0); cw.herd.update(.3); assertEquals(1, cw.herd.pointed(p, null).id(), "over the chicken"); p.pitch = 35; assertEquals(2, cw.herd.pointed(p, null).id());
-        p.pitch = 5; p.yaw = 90; assertNull(cw.herd.pointed(p, null)); p.yaw = 0; cw.world.set(0, 11, -3, Block.STONE); cw.world.set(-1, 11, -3, Block.STONE); p.body.x = .1; World.Hit wall = cw.world.raycast(p.body.x, p.eyeY(), p.body.z, p.lookX(), p.lookY(), p.lookZ(), Rules.REACH); assertNotNull(wall); assertNull(cw.herd.pointed(p, wall), "behind a wall");
-        cw.receiveAll(new ToClient.AnimalGone(1)); comes(3, Animal.COW, 0, Animal.Pose.STAND, .1, 10, -7, 0); cw.herd.update(.3); assertNull(cw.herd.pointed(p, null), "too far");
+        comes(1, Animal.COW, 0, Animal.Pose.STAND, 0, 10, -4, 0); cw.herd.update(.3); p.yaw = 0; p.pitch = 5; assertEquals(1, cw.herd.pointed(p).id()); assertEquals(3.55, cw.herd.pointed(p).distance(), .05);
+        comes(2, Animal.CHICKEN, 0, Animal.Pose.STAND, 0, 10, -2, 0); cw.herd.update(.3); assertEquals(1, cw.herd.pointed(p).id(), "over the chicken"); p.pitch = 35; assertEquals(2, cw.herd.pointed(p).id());
+        p.pitch = 5; p.yaw = 90; assertNull(cw.herd.pointed(p)); p.yaw = 0; cw.world.set(0, 11, -3, Block.STONE); cw.world.set(-1, 11, -3, Block.STONE); p.body.x = .1; assertNull(cw.herd.pointed(p), "behind a wall"); for (int x = -1; x <= 0; x++) cw.world.set(x, 11, -3, Block.TALL_GRASS); assertEquals(1, cw.herd.pointed(p).id(), "through the grass"); cw.world.set(0, 11, -3, Block.AIR);
+        cw.receiveAll(new ToClient.AnimalGone(1)); comes(3, Animal.COW, 0, Animal.Pose.STAND, .1, 10, -7, 0); cw.herd.update(.3); assertNull(cw.herd.pointed(p), "too far");
     }
     @Test void whatTheHandCouldDo() {
         comes(1, Animal.SHEEP, 0, Animal.Pose.STAND, 0, 10, 0, 0); ClientWorld.Beast b = cw.animals.get(1); int shears = Items.of(Items.Material.SHEARS);

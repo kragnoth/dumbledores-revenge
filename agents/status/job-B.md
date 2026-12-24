@@ -1,3 +1,3 @@
-state: working
-now: Sounds and pictures are in pull request 13; five box animals with held poses are on branch agent/creature-models.
-waiting: job C, for a way to know that a resting animal eats or lies (agents/notes/2026-12-24-job-B-to-job-C-animals.md). Sounds still need someone to listen.
+state: done
+now: Animals are drawn, pointed at, struck and tended, with voices and hooves, on branch agent/animals.
+waiting: job C, for the server to send animals; and someone to listen to all 75 sounds

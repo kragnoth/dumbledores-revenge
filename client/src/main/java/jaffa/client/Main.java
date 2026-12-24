@@ -172,8 +172,8 @@ public final class Main {
 
     private World.Hit target() { return cw.world.raycast(player.body.x, player.eyeY(), player.body.z, player.lookX(), player.lookY(), player.lookZ(), Rules.REACH); }
 
-    /** The animal in front of whatever block is there, or null. */
-    private Herd.Hit animal() { return cw.herd.pointed(player, target()); }
+    /** The animal pointed at, or null. */
+    private Herd.Hit animal() { return cw.herd.pointed(player); }
     /** The button went down on an animal, so until it is let go it neither digs nor lays. */
     private boolean petting;
 

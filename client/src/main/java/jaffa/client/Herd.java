@@ -45,14 +45,24 @@ final class Herd {
     /** The short way round, in degrees. */
     private static double turn(double by) { return by - 360 * Math.floor((by + 180) / 360); }
 
-    /** The nearest animal the player points at, if it is within reach and before the block there; otherwise null. */
-    Hit pointed(Player p, World.Hit block) {
-        double ex = p.body.x, ey = p.eyeY(), ez = p.body.z, far = block == null ? Rules.REACH : Math.sqrt((block.px() - ex) * (block.px() - ex) + (block.py() - ey) * (block.py() - ey) + (block.pz() - ez) * (block.pz() - ez)); Hit best = null;
+    /** The nearest animal the player points at, if it is within reach and no solid block is before it; otherwise null. Grass and flowers do not hide it, or no animal in a meadow could be touched. */
+    Hit pointed(Player p) {
+        double ex = p.body.x, ey = p.eyeY(), ez = p.body.z, far = free(p); Hit best = null;
         for (var e : cw.animals.entrySet()) {
             Seen s = seen.get(e.getKey()); if (s == null) continue; Animal a = e.getValue().kind; double r = a.width / 2, d = enter(ex, ey, ez, p.lookX(), p.lookY(), p.lookZ(), s.look.x - r, s.look.y, s.look.z - r, s.look.x + r, s.look.y + a.height, s.look.z + r);
             if (d < far) { far = d; best = new Hit(e.getKey(), e.getValue(), d); }
         }
         return best;
+    }
+    /** How far the player can see past plants, up to the reach. */
+    private double free(Player p) {
+        double dx = p.lookX(), dy = p.lookY(), dz = p.lookZ(), gone = 0;
+        while (gone < Rules.REACH) {
+            World.Hit h = cw.world.raycast(p.body.x + dx * gone, p.eyeY() + dy * gone, p.body.z + dz * gone, dx, dy, dz, Rules.REACH - gone); if (h == null) return Rules.REACH;
+            double x = h.px() - p.body.x, y = h.py() - p.eyeY(), z = h.pz() - p.body.z; gone = Math.max(gone, Math.sqrt(x * x + y * y + z * z)); if (cw.world.get(h.x(), h.y(), h.z()).solid()) return gone;
+            do gone += .05; while (Math.floor(p.body.x + dx * gone) == h.x() && Math.floor(p.eyeY() + dy * gone) == h.y() && Math.floor(p.body.z + dz * gone) == h.z());
+        }
+        return Rules.REACH;
     }
     /** How far along a ray a box begins; infinite when it misses. */
     static double enter(double ox, double oy, double oz, double dx, double dy, double dz, double x0, double y0, double z0, double x1, double y1, double z1) {
