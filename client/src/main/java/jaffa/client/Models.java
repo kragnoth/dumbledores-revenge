@@ -8,7 +8,7 @@ import org.joml.Math;
 
 /** Machine shapes, made of a few boxes each. All are drawn round the origin with their shaft along Y; sizes are in sixteenths of a block. */
 final class Models {
-    enum Part { SHAFT, HALF_UP, HALF_DOWN, COG, LARGE_COG, WHEEL, CHAIN_CASE, GEARBOX_CASE, MOTOR_CASE, PRESS_CASE, PRESS_HEAD, CRUSHER, CRAFTER_CASE, CRAFTER_GEAR, BELT, FUNNEL_IN, FUNNEL_OUT, ARM, SPRING_BASE, SPRING_COIL, SPRING_PLATE, SPRING_ARROW, PEG_DRUM, CHIME }
+    enum Part { SHAFT, HALF_UP, HALF_DOWN, COG, LARGE_COG, WHEEL, CHAIN_CASE, GEARBOX_CASE, MOTOR_CASE, PRESS_CASE, PRESS_HEAD, CRUSHER, CRAFTER_CASE, CRAFTER_GEAR, BELT, FUNNEL_IN, FUNNEL_OUT, ARM, SPRING_BASE, SPRING_COIL, SPRING_PLATE, SPRING_ARROW, PEG_DRUM, CHIME, /** not a machine: underside at 0, pointing to -Z */ RAFT }
 
     static final int[][] N = {{0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}, {1, 0, 0}, {-1, 0, 0}};
     private static final int STEEL = Textures.layer(Block.SHAFT, 1), GEAR = Textures.layer(Block.COG, 1), WOOD = Textures.layer(Block.WATER_WHEEL, 1), CASE = Textures.layer(Block.GEARBOX, 1), MOTOR = Textures.layer(Block.MOTOR, 1), CRUSHER = Textures.layer(Block.CRUSHING_WHEEL, 1), WINDOW = Textures.layer(Block.CRAFTER, 1);
@@ -117,6 +117,12 @@ final class Models {
             // The chest is above: things go in at the wide mouth, or come out of the narrow spout.
             case FUNNEL_IN -> { box(-5, 1, -5, 5, 8, 5, 0, STEEL, STEEL); box(-7.5f, -7.5f, -7.5f, 7.5f, 1, 7.5f, 0, FUNNEL, FUNNEL); }
             case FUNNEL_OUT -> { box(-7.5f, 0, -7.5f, 7.5f, 8, 7.5f, 0, FUNNEL, FUNNEL); box(-4, -7.5f, -4, 4, 0, 4, 0, STEEL, Textures.CASING_HOLE); }
+            case RAFT -> {
+                int bark = Textures.layer(Block.LOG, 1), rings = Textures.layer(Block.LOG, 0), planks = Textures.layer(Block.PLANKS, 1); Matrix3f was = base; base = towards(2);
+                for (int i = 0; i < 5; i++) { float x = -12 + i * 4.8f, out = i % 2 == 0 ? 0 : 1.2f; box(x + .1f, -14 + out, -4.4f, x + 4.7f, 14 - out, 0, 0, bark, rings); }
+                base = was; for (int s = -1; s <= 1; s += 2) box(-12.6f, 4.3f, s * 8 - 2, 12.6f, 5.6f, s * 8 + 2, 0, planks, planks);
+                box(9.2f, 4, 11, 10.8f, 22, 12.6f, 0, bark, rings);
+            }
             // Each lies with its middle at the origin; the renderer puts them where the spring is now.
             case SPRING_BASE -> box(-6.5f, -.7f, -6.5f, 6.5f, .7f, 6.5f, 0, STEEL, CRUSHER);
             case SPRING_COIL -> { for (int i = 0; i < 4; i++) box(3.4f, -.8f - i % 2 * .03f, -4.8f, 4.8f, .8f + i % 2 * .03f, 4.8f, i * 90, STEEL, STEEL); }
