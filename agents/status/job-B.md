@@ -1,3 +1,3 @@
 state: done
-now: The sounds of the weather are up for review (agent/sky-sounds).
-waiting: the word that swing-sounds and job-B are free again, then the newest herds for 17; someone to listen to the sounds
+now: Weather sounds (agent/sky-sounds) have main with sky in them, tests pass, ready for a look.
+waiting: animals wait for agent/herds with main; nobody has listened to the sounds yet

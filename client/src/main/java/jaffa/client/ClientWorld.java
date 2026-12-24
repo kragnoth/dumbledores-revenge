@@ -26,6 +26,7 @@ final class ClientWorld implements AutoCloseable {
     /** Chunks whose look from above may have changed. */
     final Set<Long> mapDirty = new HashSet<>();
     final List<ToClient.Chest> chests = new ArrayList<>();
+    final List<ToClient.Furnace> furnaces = new ArrayList<>();
     final List<String> notes = new ArrayList<>();
     /** Machines by chunk, then by block index. */
     final Map<Long, Map<Integer, Machine>> machines = new HashMap<>();
@@ -65,6 +66,7 @@ final class ClientWorld implements AutoCloseable {
             case ToClient.Work w -> { Machine q = machine(w.x(), w.y(), w.z()); if (q != null) q.work = 1e-4f; works.add(w); }
             case ToClient.Bag b -> { bagItems = b.items(); bagCounts = b.counts(); bagChanged = true; }
             case ToClient.Chest c -> chests.add(c);
+            case ToClient.Furnace f -> furnaces.add(f);
             case ToClient.Note n -> notes.add(n.text());
             case ToClient.DropGone d -> { Pile p = piles.remove(d.id()); if (p != null) taken.add(p); }
             case ToClient.Drop d -> {
