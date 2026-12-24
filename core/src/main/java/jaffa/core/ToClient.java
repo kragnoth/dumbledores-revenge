@@ -27,5 +27,12 @@ public sealed interface ToClient {
     record Landed(int id, double speed) implements ToClient {}
     /** A lit TNT block, sent every tick while it exists. */
     record Tnt(int id, double x, double y, double z, int fuse) implements ToClient {}
+    /** An animal comes into view. Kind, pose and look as in {@link jaffa.core.creature.Animal}; yaw in degrees as a player's. */
+    record Animal(int id, byte kind, byte look, byte pose, double x, double y, double z, float yaw) implements ToClient {}
+    /** It moved or turned. */
+    record AnimalMove(int id, double x, double y, double z, float yaw) implements ToClient {}
+    record AnimalPose(int id, byte pose, byte look) implements ToClient {}
+    /** It went out of view. */
+    record AnimalGone(int id) implements ToClient {}
     record Explosion(int tntId, double x, double y, double z, float power) implements ToClient {}
 }

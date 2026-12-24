@@ -14,16 +14,16 @@ class CreaturesTest {
         return b;
     }
     @Test void everyPoseIsWholeAndStaysNearItsPlace() {
-        for (var k : Creatures.Kind.values()) for (var a : Creatures.Act.values()) for (int p = 0; p < a.poses; p++) {
-            float[] v = Creatures.mesh(k, a, p), b = bounds(v); String who = k + " " + a + " " + p;
+        assertEquals(Creatures.COATS, jaffa.core.creature.Animal.COATS + 1); for (var k : Creatures.Kind.values()) for (var a : Creatures.Act.values()) for (int p = 0; p < a.poses; p++) {
+            float[] v = Creatures.mesh(k, a, p, 0), b = bounds(v); String who = k + " " + a + " " + p;
             assertEquals(0, v.length % (24 * Mesher.FLOATS), who); assertTrue(v.length > 10 * 24 * Mesher.FLOATS, who); assertTrue(b[1] > -.16 && b[4] < 2.1, who + " from " + b[1] + " to " + b[4]);
         }
     }
     @Test void feetStandOnTheGroundAndSizesMakeSense() {
         Map<Creatures.Kind, Float> tall = new EnumMap<>(Creatures.Kind.class);
-        for (var k : Creatures.Kind.values()) { float[] b = bounds(Creatures.mesh(k, Creatures.Act.STAND, 0)); assertEquals(0, b[1], .02, k + " floats or sinks"); assertEquals(-b[0], b[3], .13, k + " is lopsided"); assertTrue(b[5] > -b[2] * .8, k + " looks along +Z"); tall.put(k, b[4]); }
+        for (var k : Creatures.Kind.values()) { float[] b = bounds(Creatures.mesh(k, Creatures.Act.STAND, 0, 0)); assertEquals(0, b[1], .02, k + " floats or sinks"); assertEquals(-b[0], b[3], .13, k + " is lopsided"); assertTrue(b[5] > -b[2] * .8, k + " looks along +Z"); tall.put(k, b[4]); }
         assertTrue(tall.get(Creatures.Kind.COW) > tall.get(Creatures.Kind.SHEEP) && tall.get(Creatures.Kind.SHEEP) > tall.get(Creatures.Kind.CHICKEN));
-        assertTrue(bounds(Creatures.mesh(Creatures.Kind.SHORN_SHEEP, Creatures.Act.STAND, 0))[4] < tall.get(Creatures.Kind.SHEEP));
+        assertTrue(bounds(Creatures.mesh(Creatures.Kind.SHORN_SHEEP, Creatures.Act.STAND, 0, 0))[4] < tall.get(Creatures.Kind.SHEEP));
     }
     @Test void posesAreHeldAndLegsKeepStepWithTheGround() {
         for (int fps : new int[]{30, 60, 144}) {

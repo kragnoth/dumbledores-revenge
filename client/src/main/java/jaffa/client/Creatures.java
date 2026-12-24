@@ -11,19 +11,21 @@ final class Creatures {
     enum Kind { COW, SHEEP, SHORN_SHEEP, PIG, CHICKEN }
     /** What a creature is seen doing, and in how many poses. FLAP is for the air: chickens beat their wings, the others kick. */
     enum Act {
-        STAND(4), WALK(8), RUN(8), EAT(6), LIE(2), HURT(1), FLAP(4);
+        STAND(4), WALK(8), RUN(8), EAT(6), LIE(2), HURT(1), FLAP(4), /** a pig on a lily pad */ PERCH(4);
         final int poses; Act(int poses) { this.poses = poses; }
     }
-    static final List<String> HIDES = List.of("hide_cow", "hide_sheep", "hide_shorn", "hide_pig", "hide_chicken", "hide_parts");
+    static final int COATS = 4;
+    static final List<String> HIDES = hides();
+    private static List<String> hides() { List<String> h = new ArrayList<>(); for (String a : List.of("cow", "sheep", "pig", "chicken")) for (int i = 0; i < COATS; i++) h.add("hide_" + a + "_" + i); h.add("hide_shorn"); h.add("hide_parts"); return List.copyOf(h); }
     /** New poses per second. */
     static final double RATE = 10;
-    private static final int COW = 0, WOOL = 1, SHORN = 2, PIG = 3, FEATHER = 4;
+    private static final int COW = 0, WOOL = 4, PIG = 8, FEATHER = 12, SHORN = 16;
     /** Squares of hide_parts, given as -1 - square. */
-    private static final int EYE = -1, HORN = -2, HOOF = -3, SNOUT = -4, BEAK = -5, COMB = -6, DARK = -7, LEG = -9, HOLE = -10, MOUTH = -11, EAR = -12, TUFT = -13;
+    private static final int EYE = -1, HORN = -2, HOOF = -3, SNOUT = -4, BEAK = -5, COMB = -6, DARK = -7, LEG = -9, HOLE = -10, MOUTH = -11, EAR = -12, TUFT = -13, PETAL = -8;
 
     /** One creature as it is seen. Whoever knows the creature sets place, turn, act and light; {@link #advance} picks the pose. */
     static final class Look {
-        final Kind kind; Act act = Act.STAND; int pose;
+        Kind kind; Act act = Act.STAND; int pose, coat; /** a foot came down since the last frame */ boolean stepped;
         double x, y, z; /** The angle whose sine is x and whose cosine is z. */ double facing;
         /** Light from the sky and from blocks, 0 to 1. */
         float sky = 1, warm;
@@ -31,10 +33,11 @@ final class Creatures {
         Look(Kind kind) { this.kind = kind; }
         /** Once a frame. @param walked blocks gone since the last call: the feet keep step with the ground */
         void advance(double dt, double walked) {
-            phase += switch (act) { case WALK, RUN -> walked / stride(kind, act); case EAT -> dt * RATE / act.poses * .8; case FLAP -> dt * RATE / act.poses; default -> dt / 2.4; };
+            stepped = false; phase += switch (act) { case WALK, RUN -> walked / stride(kind, act); case EAT -> dt * RATE / act.poses * .8; case FLAP -> dt * RATE / act.poses; default -> dt / 2.4; };
             if (act != was) { was = act; phase = 0; held = 1 / RATE; }
             if ((held += dt) < 1 / RATE) return;
-            held %= 1 / RATE; pose = (int) Math.floor((phase - Math.floor(phase)) * act.poses);
+            held %= 1 / RATE; int before = pose; pose = (int) Math.floor((phase - Math.floor(phase)) * act.poses);
+            stepped = (act == Act.WALK || act == Act.RUN) && before / 4 != pose / 4;
         }
     }
     /** Blocks covered by one round of the legs. */
@@ -54,10 +57,10 @@ final class Creatures {
     private float[] v = new float[1 << 13]; private int n; private final Matrix4fStack at = new Matrix4fStack(8);
     /** Swings from -1 to 1 through one round of poses. */
     private float swing(float shift) { return Math.sin((t + shift) * 2 * Math.PI_f); }
-    private float t; private Act act;
+    private float t; private Act act; private int coat;
 
-    static float[] mesh(Kind kind, Act act, int pose) {
-        Creatures c = new Creatures(); c.act = act; c.t = java.lang.Math.floorMod(pose, act.poses) / (float) act.poses;
+    static float[] mesh(Kind kind, Act act, int pose, int coat) {
+        Creatures c = new Creatures(); c.act = act; c.coat = coat; c.t = java.lang.Math.floorMod(pose, act.poses) / (float) act.poses;
         switch (kind) { case COW -> c.cow(); case SHEEP -> c.sheep(true); case SHORN_SHEEP -> c.sheep(false); case PIG -> c.pig(); case CHICKEN -> c.chicken(); }
         return Arrays.copyOf(c.v, c.n);
     }
@@ -118,14 +121,16 @@ final class Creatures {
     /** A barrel on short legs, all snout and ears. */
     private void pig() {
         float down = lies() ? -4 : 0, graze = act == Act.EAT ? 1 : 0;
-        legs(5.5f, 3, 5.2f, -5, 1.5f, PIG, 1.4f);
-        joint(0, bob(.5f) + down, 0, act == Act.RUN ? swing(.1f) * 6 : 0, 0, act == Act.WALK ? swing(.25f) * 2.5f : 0, () -> {
+        boolean perch = act == Act.PERCH; legs(5.5f, perch ? 1.6f : 3, perch ? 2.4f : 5.2f, perch ? -2 : -5, 1.5f, PIG, 1.4f);
+        joint(0, bob(.5f) + down, 0, act == Act.RUN ? swing(.1f) * 6 : 0, 0, act == Act.WALK || perch ? swing(.25f) * 2.5f : 0, () -> {
             box(-5, 4, -7.5f, 5, 13, 6.5f, PIG); box(-4.2f, 3, -5.5f, 4.2f, 13.8f, 5, PIG); box(-4, 5, -8.6f, 4, 12.2f, -7, PIG);
             joint(0, 10.8f, -8.5f, swing(.2f) * 14, swing(0) * 20, 0, () -> { box(-.6f, -.6f, -1.8f, .6f, .6f, 0, PIG); box(-.6f, 0, -2.6f, 1.6f, 1.1f, -1.4f, PIG); box(.6f, .8f, -3.2f, 1.6f, 2.4f, -2.2f, PIG); });
             joint(0, 9.6f, 6, graze * (34 + swing(0) * 12) + (act == Act.HURT ? -26 : swing(.1f) * 3), act == Act.STAND ? swing(.5f) * 8 : graze * swing(.25f) * 10, 0, () -> {
                 box(-3.9f, -4, -.5f, 3.9f, 3.8f, 5.5f, PIG); box(-2.9f, -4, 5, 2.9f, 1, 7.6f, PIG); box(-2.3f, -3.3f, 7, 2.3f, .5f, 9.4f, SNOUT); box(-2, -4.4f, 5.4f, 2, -3.7f, 8, MOUTH);
                 for (int k = -1; k <= 1; k += 2) { int s = k; box(k * 1 - .45f, -2, 9.3f, k * 1 + .45f, -.8f, 9.55f, HOLE); joint(k * 2.9f, 3.9f, 3.4f, 112 + swing(.4f) * 9, 0, s * -16, () -> { box(-1.7f, 0, -.5f, 1.7f, 2.8f, .4f, PIG); box(-1.1f, 2.6f, -.45f, 1.1f, 4, .35f, EAR); }); }
                 eyes(3.95f, .8f, 3.4f, 1.1f);
+                // It wears one of the lilies.
+                if (perch) joint(2.6f, 4, 2, 0, 20, -14, () -> { for (int i = 0; i < 4; i++) joint(0, .4f, 0, 0, i * 90 + 45, 0, () -> joint(0, 0, .5f, -34, 0, 0, () -> box(-.9f, 0, 0, .9f, .5f, 2.6f, PETAL))); box(-.7f, .2f, -.7f, .7f, 1.5f, .7f, LEG); });
             });
         });
     }
@@ -151,7 +156,7 @@ final class Creatures {
 
     /** A hide runs on over the box, 32 dots to a block; a square of hide_parts is stretched over every face. */
     private void box(float x0, float y0, float z0, float x1, float y1, float z1, int hide) {
-        float[] lo = {x0, y0, z0}, hi = {x1, y1, z1}; Vector3f p = new Vector3f(); int square = -1 - hide; float layer = Textures.HIDES[hide < 0 ? HIDES.size() - 1 : hide];
+        float[] lo = {x0, y0, z0}, hi = {x1, y1, z1}; Vector3f p = new Vector3f(); int square = -1 - hide; float layer = Textures.HIDES[hide < 0 ? HIDES.size() - 1 : hide == SHORN ? hide : hide + coat];
         if (n + 24 * Mesher.FLOATS > v.length) v = Arrays.copyOf(v, v.length * 2);
         for (int[] d : Models.N) {
             int nx = d[0], ny = d[1], nz = d[2], ux = 0, uy = ny == 0 ? 1 : 0, uz = -ny, rx = uy * nz - uz * ny, ry = uz * nx - ux * nz, rz = ux * ny - uy * nx;

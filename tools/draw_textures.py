@@ -24,13 +24,14 @@ R = {k: [rgb(c) for c in v.split()] for k, v in {
  "gear": "#33241A #55402C #7A5C3D #9A7850 #B8956A", "wheel": "#2A1C14 #45301F #63462C #7E5C3A #9A744B", "steel": "#2E3134 #54595C #7D8385 #A3A9A8 #C9CDC9", "brass": "#4A3010 #7C5418 #B0812A #D6AB48 #F0D58A",
  "copper": "#5A2410 #9A4420 #CC6A34 #EA9258 #FFC494", "tin": "#4E565E #87929A #B4BEC4 #D6DEE2 #F6FAFB", "bronze": "#43290F #7C5220 #AE7B34 #D3A353 #F2D08C", "diamond": "#125A66 #2C98A6 #5CCBD4 #9BE8EA #E6FFFF",
  "flame": "#A8300B #E8641A #F9A02C #FFD65A #FFF6C4", "bedding": "#4A0C10 #7E161B #B3262A #D2413F #EC7468", "linen": "#7C7768 #B9B3A2 #DDD8C8 #F0ECE0 #FFFFFF", "crust": "#4F2A0C #8A4F1B #BD7B31 #DDA354 #F4CC86", "meat": "#3F190D #6E301A #9A4C2A #BF6C40 #E0996A", "apple": "#4E0B10 #8E1519 #C42625 #E04A3C #F79A84",
- "shag": "#3A1A0C #5E2E14 #86451E #AB622E #CF8A4A", "wool": "#8C8371 #B5AC98 #D8D0BD #ECE6D7 #FBF8EF", "shorn": "#8A6A5C #B89383 #D6B4A2 #E6CBBB #F4E2D6", "pig": "#7E3F3C #B26A62 #D48D82 #E6AA9E #F5CDC3", "feather": "#7A5A34 #B08A54 #DDBE88 #F0DDB4 #FCF3DC",
+ "shorn": "#8A6A5C #B89383 #D6B4A2 #E6CBBB #F4E2D6",
  "coalitem": "#0D0D0F #1D1D21 #2F3036 #474950 #7B7F88", "crushed": "#4A3226 #7A543F #A67A5F #C9A48A #E8D2C0",
  "obsidian": "#0E0A16 #160F22 #1D1630 #281F43 #332755", "silver": "#718699 #9AAAB7 #B8C5CC #D0D8DD #E7ECEE", "silver_leaf": "#213B48 #3A667D #4A8CA0 #5EA1B5 #9CC4D4",
  "great": "#211913 #34271D #4A3C2A #5F4C36 #745D42", "great_leaf": "#1B2610 #2A3B19 #415424 #546B2E #668338", "amber": "#8C5209 #CF790E #F3B946 #FFE09A",
  "air": "#9C940E #C3BA12 #ECE231 #F4E285 #FFFAD0", "fire": "#5E1A06 #A8300B #F06420 #F5996C #FFD9B8", "aqua": "#0C3F80 #1172E6 #3AA1F0 #86C5F6 #DCF0FF", "earth": "#205A1B #33912C #4EB838 #80D36F #D2F5C6",
  "shimmer": "#72AAC4 #A4C9D9 #C8E2E8 #E5F1F4 #FFFFFF", "blood": "#3A0508 #5E0A0E #7E1115 #A01B1D #D0423A",
  "shale": "#3F3A36 #574F49 #6E655D #857A70 #9C9084", "limestone": "#8F8167 #AFA082 #C6B697 #D6C8AB #E6DBC2", "claystone": "#6B3E29 #8A5338 #A3694A #B87E5B #CC9672", "belt": "#141416 #232327 #323237 #45454C #62626B",
+ "wheat": "#6E4A12 #A87820 #D2A238 #E8C460 #F6E09A", "wool": "#A79C8C #C9C0B0 #E2DBCD #F1ECE2 #FFFFFF",
  "meteor": "#1A1210 #33231E #4E382F #6B5042 #8A6B58"}.items()}
 paint = lambda idx, ramp: np.array(ramp, np.uint8)[idx]
 wrapd = lambda d: (d + N/2) % N - N/2
@@ -609,7 +610,7 @@ def shag():
                 for j in np.arange(-w, w + .1, .5): a[int(y0 + t) % N, int(c + j) % N] = 0 if abs(j) > w - .5 and t > 3 else 3 if j < -w * .2 else 2 if j < w * .5 else 1
             for t in range(2, 6): a[int(y0 + t) % N, int(x0 - 1) % N] = 4 if (k + row) % 3 == 0 else 3
     return a
-def wool():
+def curls():
     """Tight curls: small round tufts, lit from the upper left."""
     i, dx, dy, gap = cells(40, 31, 3); a = np.full((N, N), 3); lean = dx + dy; r = np.hypot(dx, dy)
     a[lean > 1] = 2; a[borders(i) & (lean > .5)] = 1; a[junctions(i) & (i % 3 == 0)] = 0; a[(np.hypot(dx + 1, dy + 1) < 1.1) & (i % 2 == 0)] = 4; a[(r < .8) & (i % 2 == 1)] = 2; return a
@@ -634,6 +635,15 @@ def feathers():
             row = (y + 4) // 8; dx = (x + 4 * (row % 2)) % 8 - 3.5; t = (y + 4) % 8; edge = 7.2 - dx * dx * .32
             a[y, x] = 0 if abs(t - edge) < .8 else 1 if t > edge else 4 if t == 1 and abs(dx) < 1 else 3 if dx < -.5 else 2
     return a
+def spots(a, skin, patch):
+    """Large patches of another colour, straight-sided like everything here."""
+    i, dx, dy, gap = cells(7, 63, 1); dark = i % 3 == 0; img = paint(a, ramp(skin)).copy(); img[dark] = paint(a, ramp(patch))[dark]; img[dark & borders(i)] = ramp(patch)[0]; return img
+ramp = lambda c: [rgb(h) for h in c.split()]
+# Four coats of each animal, the usual one first.
+COATS = (("cow", shag, ("#3A1A0C #5E2E14 #86451E #AB622E #CF8A4A", "#0F0D10 #1E1A1E #302A2E #463E42 #655A5C", "#7A6444 #A88F66 #CDB68A #E2D0AA #F4E9CC", "#33291F #54452F #766346 #96825F #B7A27C")),
+ ("sheep", curls, ("#8C8371 #B5AC98 #D8D0BD #ECE6D7 #FBF8EF", "#55544F #787770 #9B9A92 #B9B8AF #D6D5CC", "#3A2A1E #57412F #775B43 #967659 #B79676", "#1E1B1D #312D30 #474247 #5E585D #7C757A")),
+ ("pig", pig, ("#7E3F3C #B26A62 #D48D82 #E6AA9E #F5CDC3", "#7E3F3C #B26A62 #D48D82 #E6AA9E #F5CDC3", "#26201F #3B3231 #524645 #6B5C5A #8A7874", "#5A2A12 #8A481F #B4652F #CF8546 #E8AC70")),
+ ("chicken", feathers, ("#7A5A34 #B08A54 #DDBE88 #F0DDB4 #FCF3DC", "#8E8C88 #BDBBB6 #E2E0DB #F3F2EE #FFFFFF", "#14141C #22242F #343845 #4A505F #6B7384", "#4A1E0E #743216 #A04C22 #C26A34 #E29858")))
 def hide_parts():
     """Sixteen plain squares for the small things: eyes, horns, hooves, snouts and beaks."""
     img = np.zeros((N, N, 3), np.uint8); c = "#14110F #D9C79A #2B211B #C4756C #F0A02C #C62A24 #2E2622 #FFFFFF #E2B23A #7E3F3C #8C2B26 #E8A79C #CF8A4A #F6EBD0 #5E2E14 #4A3F38".split()
@@ -660,6 +670,42 @@ def tool(kind, ramp):
 def stick():
     img = tool("sword", "wood"); yy, xx = np.mgrid[:N, :N]; s = xx - yy; t = abs(xx + yy - 31); img = clear(); r = [np.append(c, 255) for c in R["wood"]]; m = (t < 4) & (abs(s) < 21)
     img[m] = r[2]; img[m & (xx + yy < 31)] = r[3]; img[m & (t > 2)] = r[0]; return img
+def ear(img, x, y, p):
+    """One head of corn: grains in pairs, a light edge at the upper left."""
+    for k in range(5):
+        for dx in (-2, -1, 0, 1, 2): dot(img, x + dx, y + 2*k, p[0] if abs(dx) == 2 else p[4] if dx == -1 else p[2])
+        for dx in (-1, 0, 1): dot(img, x + dx, y + 2*k + 1, p[1])
+    dot(img, x, y - 1, p[3]); dot(img, x, y - 2, p[3])
+def wheat_plant():
+    img = clear(); p = R["wheat"]
+    for x, y, foot in ((7, 9, 11), (13, 5, 14), (20, 7, 17), (25, 11, 20)):
+        for t in range(y + 9, 32): dot(img, foot + (x - foot)*(31 - t)/(22 - y), t, p[1] if t % 6 else p[0])
+        ear(img, x, y, p)
+    for d in (40, 140): blade(img, 16, 31, math.radians(d), 9, p)
+    return img
+def sheaf():
+    img = clear(); p = R["wheat"]
+    for x, foot in ((7, 12), (12, 14), (20, 17), (25, 19)):
+        for t in range(12, 31): dot(img, foot + (x - foot)*abs(20 - t)/9, t, p[2] if (x + t) % 3 else p[1]); dot(img, foot + 1 + (x - foot)*abs(20 - t)/9, t, p[1])
+        ear(img, x, 3 if 9 < x < 22 else 5, p)
+    for y in (19, 20, 21):
+        for x in range(11, 21): dot(img, x, y, R["bark"][0 if y == 21 else 2])
+    return img
+def wool():
+    img = clear(); p = R["wool"]; yy, xx = np.mgrid[:N, :N]; m = np.zeros((N, N), int)
+    for cx, cy, r in ((10, 13, 6), (18, 10, 6), (23, 17, 6), (15, 20, 7), (8, 20, 4)):
+        d = np.hypot(xx - cx, yy - cy); a = (xx - cx) + (yy - cy); in_ = d <= r; m[in_] = np.where(d > r - 1.2, 1, np.where(a < -r*.5, 5, np.where(a > r*.5, 2, 3)))[in_]
+    for k in range(1, 6): img[m == k] = np.append(p[k - 1], 255)
+    e = (m > 0) & ~((np.roll(m, 1, 0) > 0) & (np.roll(m, -1, 0) > 0) & (np.roll(m, 1, 1) > 0) & (np.roll(m, -1, 1) > 0)); img[e] = np.append(p[0], 255); return img
+def shears():
+    img = clear(); q = R["steel"]; b = R["bark"]
+    for side in (-1, 1):
+        for t in range(18):
+            w = 2 if t > 4 else 1
+            for k in range(-w, w + 1): dot(img, 16 + side*(5.5 - t*.36) + k, 3 + t, q[0] if abs(k) == w else q[4] if k == -1 else q[2])
+        for a in range(0, 360, 6):
+            for r, c in ((5, 0), (4, 3), (3, 1)): dot(img, 16 - side*5.5 + r*math.cos(math.radians(a))*.85, 25 + r*math.sin(math.radians(a)), b[c])
+    dot(img, 15, 18, q[4]); dot(img, 16, 18, q[0]); return img
 def gravel():
     i, dx, dy, _ = cells(90, 77, 1); a = np.where(dx + dy < -.6, 3, np.where(dx + dy > .9, 1, 2)) + (i % 6 == 0) - (i % 5 == 1); a[borders(i) & (dx + dy > 0)] = 0; return np.clip(a, 0, 4)
 def obsidian():
@@ -692,7 +738,7 @@ def chest(side):
     return img
 
 # Drawings that stand alone, so tiling checks do not apply.
-LOOSE = {"hide_parts", "furnace_front", "furnace_front_lit", "belt", "funnel", "chest_top", "chest_side", "crusher", "crafter", "casing", "casing_hole", "chain", "shaft", "cog", "wheel_wood", "motor", "motor_hole", "log_end", "silverwood_end", "greatwood_end", "rune", "meteor", "redwood_end", "grass_side", "snowy_grass_side", "slimy_grass_side", "tnt_side", "tnt_top", "tnt_bottom", "sandstone_side", "sandstone_top", "cactus_side", "cactus_top", "screen_wall", "congealed_slime", "roof_tile"}
+LOOSE = {"hide_parts", "hide_pig_1", "furnace_front", "furnace_front_lit", "belt", "funnel", "chest_top", "chest_side", "crusher", "crafter", "casing", "casing_hole", "chain", "shaft", "cog", "wheel_wood", "motor", "motor_hole", "log_end", "silverwood_end", "greatwood_end", "rune", "meteor", "redwood_end", "grass_side", "snowy_grass_side", "slimy_grass_side", "tnt_side", "tnt_top", "tnt_bottom", "sandstone_side", "sandstone_top", "cactus_side", "cactus_top", "screen_wall", "congealed_slime", "roof_tile"}
 
 def build():
     d, s = dirt(), stone(); side, over = grass_side(d)
@@ -713,12 +759,12 @@ def build():
      "greatwood_side": ramped(log_side(), "great"), "greatwood_end": log_end("great"), "greatwood_leaves": leaves("great_leaf"), "shimmerleaf": shimmerleaf(),
      "shale": ramped(strata((2, 7, 15, 20, 28), 3), "shale"), "limestone": ramped(strata((4, 14, 19, 29), 8), "limestone"), "claystone": ramped(strata((1, 10, 16, 25), 5), "claystone"),
      "belt": ramped(belt(), "belt"), "funnel": machine("steel", "brass", "brass"), "chest_top": chest(False), "chest_side": chest(True),
-     "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel")) for k in ("pickaxe", "axe", "shovel", "sword", "hammer")}, "item_stick": stick(), "item_chisel": tool("chisel", "steel"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(),
+     "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel")) for k in ("pickaxe", "axe", "shovel", "sword", "hammer")}, "item_stick": stick(), "wheat_plant": wheat_plant(), "item_wheat": sheaf(), "item_wool": wool(), "item_shears": shears(), "item_chisel": tool("chisel", "steel"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(),
      "torch": torch(), "lantern": lantern(), "furnace_front": furnace(False), "furnace_front_lit": furnace(True), "door": door(), "ladder": ladder(), "bed": bed(), "glass": glass(),
      "item_bucket": bucket(), "item_bucket_water": bucket("#234F86 #2C6199 #3873AC #6FA6D0"), "item_bucket_lava": bucket("#8E2A08 #D8560C #F79A24 #FFE07A"), "item_bread": bread(), "item_apple": apple(), "item_cooked_meat": cooked_meat(), **{f"item_iron_{k}": armour(k) for k in ("helmet", "chestplate", "leggings", "boots")},
      "copper_ore": ore(s, R["copper"], SPOTS, [(14,9),(29,18)], False, KIDNEY), "tin_ore": ore(s, R["tin"], SPOTS, [(14,9),(29,18)], False, SQUARE), "diamond_ore": ore(s, R["diamond"], SPOTS, [(14,9),(29,18)], False, HEXAGON),
      **{f"item_{k}_lump": lump(k, seed) for k, seed in (("copper", 9), ("tin", 5), ("bronze", 2), ("diamond", 30))}, **{f"item_{k}_ingot": ingot(k) for k in ("copper", "tin", "bronze")}, "item_diamond": diamond(),
-     "hide_cow": ramped(shag(), "shag"), "hide_sheep": ramped(wool(), "wool"), "hide_shorn": ramped(shorn(), "shorn"), "hide_pig": ramped(pig(), "pig"), "hide_chicken": ramped(feathers(), "feather"), "hide_parts": hide_parts(), "motor_hole": machine("wheel", "brass", "brass"),
+     **{f"hide_{n}_{i}": paint(f(), ramp(c)) for n, f, coats in COATS for i, c in enumerate(coats)}, "hide_pig_1": spots(pig(), "#7E3F3C #B26A62 #D48D82 #E6AA9E #F5CDC3", "#1E1614 #33272A #473A3C #5C4C4D #77645F"), "hide_shorn": ramped(shorn(), "shorn"), "hide_parts": hide_parts(), "motor_hole": machine("wheel", "brass", "brass"),
      "air_crystal": crystals("air"), "fire_crystal": crystals("fire"), "water_crystal": crystals("aqua"), "earth_crystal": crystals("earth"),
      "amber_stone": ore(s, R["amber"], [(5,5,7,0),(19,9,8,2),(9,20,8,1),(24,23,6,3)], [(15,3),(28,17)], False), "rune": rune(), "blood": paint(np.array([1, 2, 3, 4])[water_index()], R["blood"])}
     side = ramped(d, "slime_dirt").copy(); m = over[..., 3] > 0; col = over[..., :3].copy()

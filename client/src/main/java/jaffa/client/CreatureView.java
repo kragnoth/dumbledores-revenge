@@ -6,7 +6,7 @@ import org.joml.Matrix3f;
 
 /** Draws {@link Creatures} with the world's shader, turned and lit like machine parts. Each pose goes to the graphics card when it is first seen. */
 final class CreatureView {
-    private record Pose(Creatures.Kind kind, Creatures.Act act, int pose) {}
+    private record Pose(Creatures.Kind kind, Creatures.Act act, int pose, int coat) {}
     private record Shape(int vao, int corners) {}
     private final Map<Pose, Shape> shapes = new HashMap<>();
 
@@ -14,7 +14,7 @@ final class CreatureView {
     void draw(Shader world, Collection<Creatures.Look> looks, double ex, double ey, double ez) {
         world.set("uModel", true).set("uScale", 1);
         for (Creatures.Look c : looks) {
-            Shape s = shapes.computeIfAbsent(new Pose(c.kind, c.act, c.pose), k -> upload(Creatures.mesh(k.kind, k.act, k.pose)));
+            Shape s = shapes.computeIfAbsent(new Pose(c.kind, c.act, c.pose, c.coat), k -> upload(Creatures.mesh(k.kind, k.act, k.pose, k.coat)));
             world.set("uOffset", (float) (c.x - ex), (float) (c.y - ey), (float) (c.z - ez)).set("uLit", c.sky, c.warm).set("uTurn", new Matrix3f().rotateY((float) c.facing)).set("uFlash", c.act == Creatures.Act.HURT ? .25f : 0);
             glBindVertexArray(s.vao); glDrawElements(GL_TRIANGLES, s.corners, GL_UNSIGNED_INT, 0);
         }

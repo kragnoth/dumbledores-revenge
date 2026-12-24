@@ -17,6 +17,11 @@ final class ClientWorld implements AutoCloseable {
     /** A block on its way down. landed is the speed it hit the ground with, 0 before that; it stays in view until the ground is redrawn. */
     static final class Fall { Block block; int shape; double x, y, z, px, py, pz, age, landed, after; }
     final Map<Integer, Fall> falls = new HashMap<>(); final List<Fall> landings = new ArrayList<>();
+    /** An animal in view. p.. is where it was one message ago, age the seconds since, as for {@link Pile}. */
+    static final class Beast { jaffa.core.creature.Animal kind; jaffa.core.creature.Animal.Pose pose; int look; double x, y, z, px, py, pz, age; float yaw, pyaw; }
+    /** The animals as they are drawn. */
+    final Herd herd = new Herd(this);
+    final Map<Integer, Beast> animals = new HashMap<>();
     static final class Tnt { double x, y, z, px, py, pz; int fuse; double age; }
 
     final World world = new World();
@@ -44,8 +49,10 @@ final class ClientWorld implements AutoCloseable {
     private final ThreadPoolExecutor pool = new ThreadPoolExecutor(workers, workers, 0, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), r -> { Thread t = new Thread(r, "mesher"); t.setDaemon(true); return t; });
     private volatile Throwable failure;
 
-    void receive(Link<ToClient, ToServer> link) {
-        for (ToClient m; (m = link.poll()) != null; ) switch (m) {
+    void receive(Link<ToClient, ToServer> link) { for (ToClient m; (m = link.poll()) != null; ) receive(m); }
+    void receiveAll(ToClient... messages) { for (ToClient m : messages) receive(m); }
+    private void receive(ToClient message) {
+        switch (message) {
             case ToClient.Welcome w -> welcome = w;
             case ToClient.ChunkData c -> { world.put(new Chunk(c.cx(), c.cz(), c.blocks(), c.biomes()).unpack(c.shapes())); machines.remove(Chunk.key(c.cx(), c.cz())); mapDirty.add(Chunk.key(c.cx(), c.cz())); touch(c.cx(), c.cz()); }
             case ToClient.Teleport t -> teleport = t;
@@ -64,6 +71,10 @@ final class ClientWorld implements AutoCloseable {
                 if (p == null) { p = new Pile(); p.x = d.x(); p.y = d.y(); p.z = d.z(); piles.put(d.id(), p); }
                 p.px = p.x; p.py = p.y; p.pz = p.z; p.x = d.x(); p.y = d.y(); p.z = d.z(); p.item = d.item(); p.count = d.count(); p.age = 0;
             }
+            case ToClient.Animal a -> { Beast o = new Beast(); o.kind = jaffa.core.creature.Animal.values()[a.kind()]; o.pose = jaffa.core.creature.Animal.Pose.values()[a.pose()]; o.look = a.look(); o.x = o.px = a.x(); o.y = o.py = a.y(); o.z = o.pz = a.z(); o.yaw = o.pyaw = a.yaw(); animals.put(a.id(), o); }
+            case ToClient.AnimalMove a -> { Beast o = animals.get(a.id()); if (o != null) { o.px = o.x; o.py = o.y; o.pz = o.z; o.pyaw = o.yaw; o.x = a.x(); o.y = a.y(); o.z = a.z(); o.yaw = a.yaw(); o.age = 0; } }
+            case ToClient.AnimalPose a -> { Beast o = animals.get(a.id()); if (o != null) { o.pose = jaffa.core.creature.Animal.Pose.values()[a.pose()]; o.look = a.look(); } }
+            case ToClient.AnimalGone a -> animals.remove(a.id());
             case ToClient.Explosion e -> { tnt.remove(e.tntId()); explosions.add(e); }
             case ToClient.Tnt t -> {
                 Tnt o = tnt.get(t.id());

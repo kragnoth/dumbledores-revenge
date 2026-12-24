@@ -8,7 +8,9 @@ public final class Items {
     public enum Material { COAL, CRUSHED_IRON, IRON_INGOT, IRON_PLATE, STICK,
         WOODEN_PICKAXE, WOODEN_AXE, WOODEN_SHOVEL, WOODEN_SWORD, WOODEN_HAMMER, STONE_PICKAXE, STONE_AXE, STONE_SHOVEL, STONE_SWORD, STONE_HAMMER, IRON_PICKAXE, IRON_AXE, IRON_SHOVEL, IRON_SWORD, IRON_HAMMER,
         /** Changes the shape of blocks and does nothing else, so that digging never reshapes by accident. */
-        CHISEL }
+        CHISEL,
+        /** Animals follow it. */
+        WHEAT, WOOL, /** for sheep */ SHEARS }
     public enum Tool { NONE, PICKAXE, AXE, SHOVEL, SWORD, HAMMER }
     /** What kind of tool this is. */
     public static Tool tool(int item) { int i = item - FIRST_MATERIAL - Material.WOODEN_PICKAXE.ordinal(); return i < 0 || i >= 15 ? Tool.NONE : Tool.values()[1 + i % 5]; }
@@ -48,7 +50,7 @@ public final class Items {
     /** What digging a block up gives; 0 for nothing. */
     public static int dugUp(Block b) {
         if (b.leafy()) return 0;
-        return switch (b) { case GRASS, SNOWY_GRASS -> of(Block.DIRT); case SLIMY_GRASS -> of(Block.SLIME_DIRT); case STONE -> of(Block.COBBLESTONE); case COAL_ORE -> of(Material.COAL); case TALL_GRASS, SLIMY_TUFT, DEAD_BUSH -> 0; default -> of(b); };
+        return switch (b) { case GRASS, SNOWY_GRASS -> of(Block.DIRT); case SLIMY_GRASS -> of(Block.SLIME_DIRT); case STONE -> of(Block.COBBLESTONE); case COAL_ORE -> of(Material.COAL); case WHEAT_PLANT -> of(Material.WHEAT); case TALL_GRASS, SLIMY_TUFT, DEAD_BUSH -> 0; default -> of(b); };
     }
 
     private static final Map<Integer, Integer> PRESS = Map.of(of(Material.IRON_INGOT), of(Material.IRON_PLATE), of(Block.SAND), of(Block.SANDSTONE), of(Block.GRASS), of(Block.DIRT));
@@ -105,6 +107,7 @@ public final class Items {
         craft(Block.BELT, 4, "S#S"); craft(Block.CHEST, 1, "PPP", "P P", "PPP"); craft(Block.FUNNEL_IN, 2, "P", "#"); craft(Block.FUNNEL_OUT, 2, "#", "P");
         craft(of(Material.STICK), 4, "P", "P");
         craft(of(Material.CHISEL), 1, "I", "/");
+        craft(of(Material.SHEARS), 1, " I", "I ");
         String heads = "POI";
         for (int t = 0; t < 3; t++) {
             String h = heads.substring(t, t + 1); int first = of(Material.WOODEN_PICKAXE) + t * 5;

@@ -9,7 +9,7 @@ class CuesTest {
     /** Writes down what was asked for, and lets no wrong name pass. */
     private static final class Paper implements Cues.Output {
         final List<String> once = new ArrayList<>(); final List<Double> loud = new ArrayList<>(); final Map<String, double[]> loops = new HashMap<>();
-        public void play(String n, double x, double y, double z, double l) { assertTrue(Sounds.names().contains(n) || n.endsWith("_step") && Sounds.names().contains(n + 1), n); assertFalse(Sounds.LOOPS.contains(n), n); once.add(n); loud.add(l); }
+        public void play(String n, double x, double y, double z, double l) { assertTrue(Sounds.names().contains(n) || (n.endsWith("_step") || n.endsWith("_call") || n.endsWith("_")) && Sounds.names().contains(n + 1), n); assertFalse(Sounds.LOOPS.contains(n), n); once.add(n); loud.add(l); }
         public void here(String n) { play(n, 0, 0, 0, 1); }
         public void loop(String n, double x, double y, double z, double l, double p) { assertTrue(Sounds.LOOPS.contains(n), n); loops.put(n, new double[]{x, y, z, l, p}); }
         List<String> heard() { List<String> h = List.copyOf(once); once.clear(); return h; }
@@ -63,6 +63,13 @@ class CuesTest {
         assertEquals(Set.of("water", "lava", "cog", "fuse"), paper.loops.keySet()); assertEquals(5.5, paper.loops.get("water")[0], "running water is louder than still water");
         assertArrayEquals(new double[]{-2.5, 11.5, -1.5, .5, 2}, paper.loops.get("cog"), 1e-6);
         paper.loops.clear(); cw.tnt.clear(); cues.around(cw, p, .01); assertFalse(paper.loops.containsKey("fuse")); p.body.x = 40; paper.loops.clear(); cues.around(cw, p, 1); assertTrue(paper.loops.isEmpty(), "out of earshot");
+    }
+    @Test void animalsCallNowAndThenAndAtOnceWhenFrightened() {
+        cw.receiveAll(new ToClient.Animal(1, (byte) 1, (byte) 0, (byte) 0, 2, 10, 2, 0), new ToClient.Animal(2, (byte) 3, (byte) 0, (byte) 0, 4, 10, 2, 0));
+        for (int i = 0; i < 60 * 60; i++) { cw.herd.update(1 / 60.0); cues.animals(cw.herd, 1 / 60.0); } List<String> h = paper.heard(); assertEquals(Set.of("sheep_call", "chicken_call"), Set.copyOf(h)); assertTrue(h.size() >= 3 && h.size() <= 18, "calls in a minute: " + h.size());
+        cw.receiveAll(new ToClient.AnimalPose(1, (byte) 4, (byte) 0)); double z = 2;
+        for (int i = 0; i < 60; i++) { if (i % 6 == 0) cw.receiveAll(new ToClient.AnimalMove(1, 2, 10, z += .48, 180)); cw.herd.update(1 / 60.0); cues.animals(cw.herd, 1 / 60.0); }
+        h = paper.heard(); assertEquals(1, Collections.frequency(h, "sheep_call")); int hooves = Collections.frequency(h, "hoof_"); assertTrue(hooves >= 3 && hooves <= 7, "hooves in a second: " + hooves);
     }
     @Test void menusClickOnlyWhereSomethingIs() {
         int[] n = {0}; Screen s = new Screen(new int[4][9], m -> { }); s.clicked = () -> n[0]++;

@@ -1,6 +1,7 @@
 package jaffa.client;
 
 import jaffa.core.*;
+import jaffa.core.creature.Animal;
 import java.util.*;
 
 /** Decides which sound goes with what happens, and hands it to whatever plays it. Knows no sound device, so tests can listen in. */
@@ -68,6 +69,21 @@ final class Cues {
         for (double[] d : new double[][]{{0, 0}, {-r, -r}, {r, -r}, {-r, r}, {r, r}}) { Block k = w.get((int) Math.floor(b.x + d[0]), (int) Math.floor(b.y - .05), (int) Math.floor(b.z + d[1])); if (k.solid()) return k; }
         return null;
     }
+
+    /** Hooves and voices. Once a frame, after the herd. A frightened animal calls at once; otherwise now and then, and never two in the same breath. */
+    void animals(Herd herd, double dt) {
+        quiet -= dt;
+        herd.each((beast, look) -> {
+            String who = beast.kind.name().toLowerCase(Locale.ROOT); boolean fright = beast.pose == Animal.Pose.BOLT;
+            if (look.stepped && beast.kind != Animal.CHICKEN) out.play("hoof_", look.x, look.y, look.z, (look.act == Creatures.Act.RUN ? .8 : .35) * (beast.kind == Animal.COW ? 1 : .7));
+            Double left = calls.get(beast); if (left == null) left = 2 + random.nextDouble() * 20; left -= dt;
+            if (fright && !scared.contains(beast)) { scared.add(beast); left = random.nextDouble() * .25; quiet = Math.min(quiet, .1); } else if (!fright) scared.remove(beast);
+            if (left <= 0 && quiet <= 0 && beast.pose != Animal.Pose.PERCH) { out.play(who + "_call", look.x, look.y + .5, look.z, fright ? 1 : .7); quiet = fright ? .12 : 1.5; left = 8 + random.nextDouble() * 22; }
+            calls.put(beast, left);
+        });
+        if (calls.size() > herd.looks().size()) { calls.keySet().removeIf(b -> !herd.has(b)); scared.removeIf(b -> !herd.has(b)); }
+    }
+    private final Map<ClientWorld.Beast, Double> calls = new HashMap<>(); private final Set<ClientWorld.Beast> scared = new HashSet<>(); private double quiet; private final Random random = new Random(5);
 
     /** Keeps the steady sounds of the surroundings going. Once a frame; looks around only four times a second. */
     void around(ClientWorld cw, Player p, double dt) {

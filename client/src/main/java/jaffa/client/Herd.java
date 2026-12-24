@@ -1,0 +1,66 @@
+package jaffa.client;
+
+import jaffa.core.*;
+import jaffa.core.creature.Animal;
+import java.util.*;
+import java.util.function.BiConsumer;
+
+/** Turns the animals the server tells about into what is drawn, a tenth of a second behind, and finds the one that is pointed at. */
+final class Herd {
+    record Hit(int id, ClientWorld.Beast beast, double distance) {}
+    /** Seconds between two places from the server, and how long without a new one until an animal counts as standing. */
+    private static final double BETWEEN = .1, STOPPED = .22, RUNS = 1.5;
+    private static final class Seen { final Creatures.Look look; double light, speed; boolean fresh = true; Seen(Creatures.Look l) { look = l; } }
+
+    private final ClientWorld cw; private final Map<Integer, Seen> seen = new HashMap<>(); private final List<Creatures.Look> looks = new ArrayList<>();
+    Herd(ClientWorld cw) { this.cw = cw; }
+
+    Collection<Creatures.Look> looks() { return looks; }
+    boolean has(ClientWorld.Beast b) { return cw.animals.containsValue(b); }
+    void each(BiConsumer<ClientWorld.Beast, Creatures.Look> f) { cw.animals.forEach((id, b) -> { Seen s = seen.get(id); if (s != null) f.accept(b, s.look); }); }
+
+    static Creatures.Kind kind(ClientWorld.Beast b) {
+        return switch (b.kind) { case COW -> Creatures.Kind.COW; case SHEEP -> (b.look & Animal.SHORN) != 0 ? Creatures.Kind.SHORN_SHEEP : Creatures.Kind.SHEEP; case PIG -> Creatures.Kind.PIG; case CHICKEN -> Creatures.Kind.CHICKEN; };
+    }
+    /** From degrees where 0 is north and 90 east, to the angle whose sine is x and whose cosine is z. */
+    static double facing(double yaw) { return Math.PI - Math.toRadians(yaw); }
+
+    /** Once a frame, after the messages of the server. */
+    void update(double dt) {
+        seen.keySet().retainAll(cw.animals.keySet()); looks.clear();
+        cw.animals.forEach((id, b) -> {
+            Seen s = seen.computeIfAbsent(id, k -> new Seen(new Creatures.Look(kind(b)))); Creatures.Look l = s.look; b.age += dt; double k = Math.min(1, b.age / BETWEEN), ox = l.x, oz = l.z;
+            l.x = b.px + (b.x - b.px) * k; l.y = b.py + (b.y - b.py) * k; l.z = b.pz + (b.z - b.pz) * k; l.facing = facing(b.pyaw + turn(b.yaw - b.pyaw) * k);
+            double walked = s.fresh ? 0 : Math.hypot(l.x - ox, l.z - oz); s.speed = b.age > STOPPED ? 0 : Math.hypot(b.x - b.px, b.z - b.pz) / BETWEEN; s.fresh = false;
+            l.kind = kind(b); l.coat = b.look & Animal.COATS; l.act = act(b, s.speed); l.advance(dt, walked);
+            if ((s.light -= dt) <= 0) { s.light = .25; float[] lit = Creatures.light(cw.world, l.x, l.y, l.z); l.sky = lit[0]; l.warm = lit[1]; }
+            looks.add(l);
+        });
+    }
+    private Creatures.Act act(ClientWorld.Beast b, double speed) {
+        if (b.age < STOPPED && (b.y - b.py) / BETWEEN < -3 && !cw.world.get((int) Math.floor(b.x), (int) Math.floor(b.y - .6), (int) Math.floor(b.z)).solid()) return Creatures.Act.FLAP;
+        if (speed > .05) return speed > RUNS ? Creatures.Act.RUN : Creatures.Act.WALK;
+        return switch (b.pose) { case GRAZE -> Creatures.Act.EAT; case LIE -> Creatures.Act.LIE; case PERCH -> Creatures.Act.PERCH; case STAND, LOOK, BOLT -> Creatures.Act.STAND; };
+    }
+    /** The short way round, in degrees. */
+    private static double turn(double by) { return by - 360 * Math.floor((by + 180) / 360); }
+
+    /** The nearest animal the player points at, if it is within reach and before the block there; otherwise null. */
+    Hit pointed(Player p, World.Hit block) {
+        double ex = p.body.x, ey = p.eyeY(), ez = p.body.z, far = block == null ? Rules.REACH : Math.sqrt((block.px() - ex) * (block.px() - ex) + (block.py() - ey) * (block.py() - ey) + (block.pz() - ez) * (block.pz() - ez)); Hit best = null;
+        for (var e : cw.animals.entrySet()) {
+            Seen s = seen.get(e.getKey()); if (s == null) continue; Animal a = e.getValue().kind; double r = a.width / 2, d = enter(ex, ey, ez, p.lookX(), p.lookY(), p.lookZ(), s.look.x - r, s.look.y, s.look.z - r, s.look.x + r, s.look.y + a.height, s.look.z + r);
+            if (d < far) { far = d; best = new Hit(e.getKey(), e.getValue(), d); }
+        }
+        return best;
+    }
+    /** How far along a ray a box begins; infinite when it misses. */
+    static double enter(double ox, double oy, double oz, double dx, double dy, double dz, double x0, double y0, double z0, double x1, double y1, double z1) {
+        double[] o = {ox, oy, oz}, d = {dx, dy, dz}, lo = {x0, y0, z0}, hi = {x1, y1, z1}; double in = 0, out = Double.POSITIVE_INFINITY;
+        for (int i = 0; i < 3; i++) {
+            if (Math.abs(d[i]) < 1e-9) { if (o[i] < lo[i] || o[i] > hi[i]) return Double.POSITIVE_INFINITY; continue; }
+            double a = (lo[i] - o[i]) / d[i], b = (hi[i] - o[i]) / d[i]; in = Math.max(in, Math.min(a, b)); out = Math.min(out, Math.max(a, b));
+        }
+        return in <= out ? in : Double.POSITIVE_INFINITY;
+    }
+}

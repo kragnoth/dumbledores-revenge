@@ -29,7 +29,8 @@ public enum Block {
     WATER_FALL("water", 100, LIQUID, Tint.WATER), LAVA_3("lava", "lava", "lava", 100, LIQUID, NONE, 15), LAVA_2("lava", "lava", "lava", 100, LIQUID, NONE, 15), LAVA_1("lava", "lava", "lava", 100, LIQUID, NONE, 15), LAVA_FALL("lava", "lava", "lava", 100, LIQUID, NONE, 15),
     BELT("belt", 2, MACHINE, NONE), FUNNEL_IN("funnel", 2, MACHINE, NONE), FUNNEL_OUT("funnel", 2, MACHINE, NONE), CHEST("chest_top", "chest_side", "chest_top", 2),
     // Layers of rock, seen in cliffs and craters.
-    SHALE("shale", 3), LIMESTONE("limestone", 3), CLAYSTONE("claystone", 2.5f), GRAVEL("gravel", .8f);
+    SHALE("shale", 3), LIMESTONE("limestone", 3), CLAYSTONE("claystone", 2.5f), GRAVEL("gravel", .8f),
+    WHEAT_PLANT("wheat_plant", 0, CROSS, NONE);
 
     public enum Shape { CUBE, LIQUID, /** two crossed cards */ CROSS, /** flat on water */ PAD, /** flat against walls */ VINE, /** drawn as a moving model, see {@link Gears} */ MACHINE }
     /** Which biome colour is mixed in. */
