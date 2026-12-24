@@ -218,13 +218,13 @@ Triangles. "Now" is counted by building our own meshes [M] unless marked. Target
 
 ## 5. The sheet
 
-`/home/kragnoth/projects/Jaffa/research/art/expert_polygon_before_after.png`, left before, right after:
+`research/art/expert_polygon_before_after.png`, left before, right after:
 1 sun side and cool shade (blood shrine) · 2 crowns with volume (magic forest) · 3 surf (beach) · 4 fist and held block · 5 chest and door · 6 cogs and press.
 
 - Each sketch shows only its own change. Rows 1 to 4 are drawn at 212 lines, coarser than our PS2 look (448).
 - The sun in row 1 stands at a fixed place, chosen to show the effect.
 - Lights and fog follow the older shader of the built client.
-- Source with all exact corner positions: `/home/kragnoth/tmp/claude-1000/s/700981784233/scratchpad/expert_polygon/rig/jaffa/client/Rig.java` (methods `chest`, `door`, `arm`, `cog`, `large`, `press`, `crowns`, `shore`, `shade`). That is a scratch folder and may be cleared; copy the file if it is wanted. The game pictures are in the folder above it.
+- Source with all exact corner positions: `research/art/trials/Rig.java` (methods `chest`, `door`, `arm`, `cog`, `large`, `press`, `crowns`, `shore`, `shade`). That is a scratch folder and may be cleared; copy the file if it is wanted. The game pictures are in the folder above it.
 
 ## 6. Not checked
 - Nothing here has run in the game itself. Frame costs are estimates.
