@@ -21,8 +21,9 @@ final class Sight {
      * @param joins for each slice six numbers: which sides can be reached from each side
      * @param gaps  for each slice and side the box round its open cells: first along, first up, last along, last up; -1 for a closed side
      * @param top   the highest slice with anything in it, or -1
+     * @param sunk  a bit for each slice with something that reaches out of it below
      */
-    record Openings(long[] open, byte[] joins, byte[] gaps, int top) {
+    record Openings(long[] open, byte[] joins, byte[] gaps, int top, int sunk) {
         boolean open(int x, int y, int z) { int i = Chunk.index(x, y, z); return (open[i >> 6] >> i & 1) != 0; }
     }
 
@@ -32,7 +33,7 @@ final class Sight {
     private final int[] stack = new int[CELLS]; private final boolean[] been = new boolean[CELLS];
     private static final ThreadLocal<Sight> LOCAL = ThreadLocal.withInitial(Sight::new);
 
-    static Openings openings(long[] open, int top) {
+    static Openings openings(long[] open, int top, int sunk) {
         Sight s = LOCAL.get(); byte[] joins = new byte[SLICES * SIDES], gaps = new byte[SLICES * SIDES * 4]; Arrays.fill(gaps, (byte) -1);
         for (int j = 0; j < SLICES; j++) {
             Arrays.fill(s.been, false);
@@ -41,7 +42,7 @@ final class Sight {
                 for (int a = 0; a < SIDES; a++) if ((sides >> a & 1) != 0) joins[j * SIDES + a] |= (byte) sides;
             }
         }
-        return new Openings(open, joins, gaps, top);
+        return new Openings(open, joins, gaps, top, sunk);
     }
     private static boolean isOpen(long[] open, int slice, int c) { int i = slice * CELLS + c; return (open[i >> 6] >> i & 1) != 0; }
     /** All open cells joined to this one: returns the sides they touch and widens the gaps there. Cells count y, z, x like blocks. */
@@ -90,7 +91,7 @@ final class Sight {
     /** The slices of this chunk that can be seen, as bits. */
     int visible(int cx, int cz) {
         int x = cx - eyeX + far, z = cz - eyeZ + far; if (all || x < 0 || z < 0 || x >= wide || z >= wide) return -1;
-        int bits = -1 << sky, at = z * wide + x; for (int j = 0; j < sky; j++) if (seen[j * wide * wide + at]) bits |= 1 << j; return bits;
+        int bits = -1 << sky, at = z * wide + x; for (int j = 0; j < sky; j++) if (seen[j * wide * wide + at]) bits |= 1 << j; return grid[at] == null ? bits : bits | bits << 1 & grid[at].sunk;
     }
 
     /**

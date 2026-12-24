@@ -15,9 +15,7 @@ final class Mesher {
     private static final ThreadLocal<Mesher> LOCAL = ThreadLocal.withInitial(Mesher::new);
 
     /** @param slices for each {@link Sight} slice where its faces begin, solid ones then water, with the ends last: faces are built from the bottom up */
-    record Mesh(float[] solid, float[] water, java.util.Map<Integer, float[]> lit, int[] slices, Sight.Openings openings) {}
-    /** Sky light and glow at each machine, by block index. */
-    private java.util.Map<Integer, float[]> lights;
+    record Mesh(float[] solid, float[] water, byte[] light, int[] slices, Sight.Openings openings) {}
 
     private final byte[] blocks = new byte[LAYER * H], sky = new byte[LAYER * H], glow = new byte[LAYER * H];
     /** {@link Shapes} of each cell; mostly 0. */
@@ -43,10 +41,10 @@ final class Mesher {
         notes.clear();
         if (shaped) for (int i = 0; i < shape.length; i++) if (shape[i] != 0) { if (Shapes.leafy(shape[i])) blocks[i] = Shapes.leaves(Block.of(blocks[i]), shape[i]).id(); else if (Block.of(blocks[i]).noted()) { notes.put(i, shape[i] & 0xFFFF); shape[i] = 0; } }
         daylight(); blocklight(); mixTints(biomes);
-        solidN = waterN = 0; lights = new java.util.HashMap<>();
-        int[] slices = new int[2 * (Sight.SLICES + 1)]; long[] open = new long[Chunk.VOLUME / 64]; int top = -1;
+        solidN = waterN = 0;
+        int[] slices = new int[2 * (Sight.SLICES + 1)]; long[] open = new long[Chunk.VOLUME / 64]; int top = -1; sunk = 0;
         for (int y = 0; y < H; y++) for (int z = 16; z < 32; z++) for (int x = 16; x < 32; x++) {
-            if (y % Sight.TALL == 0 && z == 16 && x == 16) { slices[y / Sight.TALL] = solidN / FLOATS / 4; slices[Sight.SLICES + 1 + y / Sight.TALL] = waterN / FLOATS / 4; }
+            if (y % Sight.TALL == 0 && z == 16 && x == 16) { from = y; slices[y / Sight.TALL] = solidN / FLOATS / 4; slices[Sight.SLICES + 1 + y / Sight.TALL] = waterN / FLOATS / 4; }
             int cell = y * LAYER + z * W + x; if (!OPAQUE[blocks[cell]] || shape[cell] != 0) { int i = Chunk.index(x & 15, y, z & 15); open[i >> 6] |= 1L << i; }
             Block b = Block.of(blocks[cell]); if (b != Block.AIR) top = y / Sight.TALL;
             int s = shaped ? shape[cell] : 0; if (Shapes.fitting(s)) { fitting(b, s, x, y, z); continue; } if (s != 0 && !b.leafy()) { shaped(b, s, x, y, z); continue; }
@@ -63,13 +61,18 @@ final class Mesher {
                 case PAD -> { float t = y + .03f; card(b, x, y, z, 0, t, 1, 1, t, 1, 1, t, 0, 0, t, 0); }
                 case VINE -> vine(b, x, y, z);
                 case FITTING -> { }
-                case MACHINE -> lights.put(Chunk.index(x & 15, y, z & 15), new float[]{sky(x, y, z) / 15f, glow(x, y, z) / 15f});
+                case MACHINE -> { } // drawn as a model
             }
         }
         slices[Sight.SLICES] = solidN / FLOATS / 4; slices[2 * Sight.SLICES + 1] = waterN / FLOATS / 4;
-        return new Mesh(Arrays.copyOf(solid, solidN), Arrays.copyOf(water, waterN), lights, slices, Sight.openings(open, top));
+        return new Mesh(Arrays.copyOf(solid, solidN), Arrays.copyOf(water, waterN), lights(), slices, Sight.openings(open, top, sunk));
     }
 
+    /** Light in each cell of the chunk, by block index: from the sky in the upper four bits, from fire in the lower. For all that is not part of the mesh. */
+    private byte[] lights() {
+        byte[] l = new byte[Chunk.VOLUME]; for (int y = 0; y < H; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) { int i = y * LAYER + (z + 16) * W + x + 16; l[y << 8 | z << 4 | x] = (byte) (sky[i] << 4 | glow[i]); }
+        return l;
+    }
     private Block at(int x, int y, int z) { return y < 0 ? Block.BEDROCK : y >= H ? Block.AIR : Block.of(blocks[y * LAYER + z * W + x]); }
 
     /** Plain white: half of the range, because the shader doubles it. The top byte keeps the bits a valid float. */
@@ -412,7 +415,10 @@ final class Mesher {
         if (!any) cross(b, x, y, z);
     }
 
+    /** Where the slice begins that is being built, and which slices have something that reaches out below: a plant on a slope stands half a block lower. */
+    private int from, sunk;
     private void put(boolean w, float... v) {
+        if (v[1] < from - .03f) sunk |= 1 << from / Sight.TALL;
         if (w) { if (waterN + FLOATS > water.length) water = Arrays.copyOf(water, water.length * 2); System.arraycopy(v, 0, water, waterN, FLOATS); waterN += FLOATS; }
         else { if (solidN + FLOATS > solid.length) solid = Arrays.copyOf(solid, solid.length * 2); System.arraycopy(v, 0, solid, solidN, FLOATS); solidN += FLOATS; }
     }

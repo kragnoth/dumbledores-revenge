@@ -33,6 +33,8 @@ final class Swing {
     void press() { queued = true; }
     /** Starts a stroke that only shows, such as a tap with the chisel. */
     void tap(Kind k) { if (t < 0 || t > kind.contact()) { start(k, 0); blow = false; } }
+    /** Forgets a click, and lets the stroke that is under way hit nothing. */
+    void calm() { queued = false; blow = false; }
     /** No new stroke for a while. */
     void rest(double seconds) { rest = seconds; }
     private void start(Kind k, double seconds) { kind = k; t = 0; rate = seconds > 0 ? k.total() / seconds : 1; queued = false; blow = true; digs = seconds > 0; }

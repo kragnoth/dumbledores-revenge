@@ -1,3 +1,3 @@
 state: done
-now: Spring pads (agent/spring-pads) have main in them, tests pass, ready for a look.
-waiting: animals wait for agent/herds with main, weather sounds for agent/sky with main; nobody has listened to the sounds yet
+now: Weather sounds (agent/sky-sounds) have main with sky in them, tests pass, ready for a look.
+waiting: animals wait for agent/herds with main; nobody has listened to the sounds yet

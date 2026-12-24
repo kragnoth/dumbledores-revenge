@@ -13,7 +13,7 @@ class SightTest {
     private static boolean closed(World w, int x, int y, int z) { int s = w.shape(x, y, z); return w.get(x, y, z).opaque() && (s == 0 || Shapes.whole(s)); }
     static long[] mask(Chunk c) { long[] open = new long[Chunk.VOLUME / 64]; for (int i = 0; i < Chunk.VOLUME; i++) { int s = c.shape(i & 15, i >> 8, i >> 4 & 15); if (!Block.of(c.blocks[i]).opaque() || s != 0 && !Shapes.whole(s)) open[i >> 6] |= 1L << i; } return open; }
     private static int top(Chunk c) { int i = Chunk.VOLUME - 1; while (i >= 0 && c.blocks[i] == 0) i--; return i < 0 ? -1 : (i >> 8) / Sight.TALL; }
-    private void refresh() { openings.clear(); for (var e : w.chunks.entrySet()) openings.put(e.getKey(), Sight.openings(mask(e.getValue()), top(e.getValue()))); }
+    private void refresh() { openings.clear(); for (var e : w.chunks.entrySet()) openings.put(e.getKey(), Sight.openings(mask(e.getValue()), top(e.getValue()), 0)); }
     private void land(long seed, int cx, int cz) { w.chunks.clear(); Terrain t = new Terrain(seed); for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) w.put(t.generate(cx + x, cz + z)); }
 
     /** Follows a line like the drawing would, and checks every slice on the way. Returns how many it passed. */
@@ -89,14 +89,19 @@ class SightTest {
         for (int y = 24; y < 64; y++) w.set(3, y, 3, Block.AIR); refresh(); s.look(openings, R, 3.5, 66, 3.5, 255, null); assertNotEquals(0, s.visible(0, 0) & cave, "down the shaft"); assertEquals(0, s.visible(3, 3) & cave, "but not far into the cave"); s.look(openings, R, 40, 66, 40, 255, null); assertEquals(0, s.visible(0, 0) & cave, "nor from the side");
         s.on = false; s.look(openings, R, 40, 66, 40, 255, null); assertEquals(-1, s.visible(0, 0)); s.on = true; s.look(openings, R, .5, 65.6, .5, 255, null); assertEquals(0, s.visible(0, 0) & cave); s.look(openings, R, .5, 64.05, .5, 255, null); assertEquals(-1, s.visible(0, 0), "so close to the ground that the picture cuts it open"); s.look(openings, R, .5, 40.5, .5, 255, null); assertEquals(-1, s.visible(0, 0), "in doubt everything");
     }
+    @Test void whatReachesDownIsDrawnWithTheSliceBelow() {
+        for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) { Chunk c = new Chunk(x, z); Arrays.fill(c.blocks, 0, 100 * 256, Block.STONE.id()); w.put(c); }
+        for (int x = -20; x < 20; x++) for (int z = -20; z < 20; z++) for (int y = 56; y < 62; y++) w.set(x, y, z, Block.AIR); refresh(); Sight s = new Sight(); int above = 1 << 64 / Sight.TALL; s.look(openings, R, .5, 58.5, .5, 255, null); assertEquals(0, s.visible(0, 0) & above);
+        long home = Chunk.key(0, 0); openings.put(home, Sight.openings(mask(w.chunk(0, 0)), top(w.chunk(0, 0)), above)); s.look(openings, R, .5, 58.5, .5, 255, null); assertNotEquals(0, s.visible(0, 0) & above); assertEquals(0, s.visible(1, 0) & above);
+    }
     @Test void theSlicesOfAMeshHoldAllItsFacesAndFitItsOpenings() {
-        land(7, 30, 30); int quads = 0;
+        land(7, 30, 30); int quads = 0; w.set(485, 103, 485, Block.SAND, Shapes.NATURAL | Shapes.slope(0, 0, 2, 0, 2)); w.set(485, 104, 485, Block.TALL_GRASS); boolean low = false;
         for (int cx = 29; cx <= 31; cx++) {
             byte[][] around = new byte[9][], biomes = new byte[9][]; int[][] shapes = new int[9][]; for (int i = 0; i < 9; i++) { Chunk c = w.chunk(cx + i % 3 - 1, 30 + i / 3 - 1); around[i] = c.blocks; biomes[i] = c.biomes; shapes[i] = c.packed(); }
             Mesher.Mesh m = Mesher.build(around, biomes, shapes); assertArrayEquals(mask(w.chunk(cx, 30)), m.openings().open()); assertEquals(top(w.chunk(cx, 30)), m.openings().top()); int at = 0;
             for (float[] v : new float[][] { m.solid(), m.water() }) { assertEquals(0, m.slices()[at]); assertEquals(v.length / Mesher.FLOATS / 4, m.slices()[at + Sight.SLICES]);
-                for (int j = 0; j < Sight.SLICES; j++) for (int q = m.slices()[at + j]; q < m.slices()[at + j + 1]; q++, quads++) for (int k = 0; k < 4; k++) { float y = v[(q * 4 + k) * Mesher.FLOATS + 1]; assertTrue(y >= j * Sight.TALL - .01 && y <= (j + 1) * Sight.TALL + .01, "y " + y + " in slice " + j); } at = Sight.SLICES + 1; }
+                for (int j = 0; j < Sight.SLICES; j++) for (int q = m.slices()[at + j]; q < m.slices()[at + j + 1]; q++, quads++) for (int k = 0; k < 4; k++) { float y = v[(q * 4 + k) * Mesher.FLOATS + 1]; boolean sunk = (m.openings().sunk() >> j & 1) != 0; low |= sunk && y < j * Sight.TALL - .3; assertTrue(y >= j * Sight.TALL - (sunk ? .51 : .031) && y <= (j + 1) * Sight.TALL + .01, "y " + y + " in slice " + j); float x = v[(q * 4 + k) * Mesher.FLOATS], z = v[(q * 4 + k) * Mesher.FLOATS + 2]; assertTrue(Math.min(x, z) > -.031 && Math.max(x, z) < 16.031, x + " " + z); } at = Sight.SLICES + 1; }
         }
-        assertTrue(quads > 3000);
+        assertTrue(quads > 3000); assertTrue(low, "the grass on the slope stands in the slice below");
     }
 }

@@ -79,4 +79,9 @@ class MesherTest {
         for (int item : Items.all()) { int p = Textures.picture(item); Block b = Items.block(item); assertEquals(b == Block.AIR || b.shape == Block.Shape.FITTING, p >= 0, Items.name(item)); if (p >= 0) assertTrue(Models.thick(p).length > Models.card(p).length, Items.name(item) + " cannot be held"); }
         assertEquals(-1, Textures.picture(0)); assertEquals(-1, Textures.picture(Items.pieces(Block.STONE)));
     }
+    @Test void everyCellRemembersItsLight() {
+        Chunk c = new Chunk(0, 0); for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) for (int y = 0; y < 30; y++) if (x < 2 || x > 13 || z < 2 || z > 13 || y < 5 || y > 9) c.set(x, y, z, Block.STONE); c.set(4, 5, 4, Block.TORCH, Fittings.of(Block.TORCH, 0));
+        byte[][] b = new byte[9][Chunk.VOLUME]; b[4] = c.blocks; int[][] s = new int[9][0]; s[4] = c.packed(); byte[] l = Mesher.build(b, new byte[9][256], s).light();
+        assertEquals(15 << 4, l[Chunk.index(4, 31, 4)] & 255, "open sky"); assertEquals(14, l[Chunk.index(4, 5, 4)] & 255); assertEquals(13, l[Chunk.index(5, 5, 4)] & 255); assertEquals(14 - 8, l[Chunk.index(8, 5, 8)] & 255); assertEquals(0, l[Chunk.index(4, 15, 4)] & 255, "in the rock");
+    }
 }
