@@ -164,7 +164,7 @@ final class Renderer implements Ui {
         drawn = seen.size();
         for (var e : seen) { offset(e.getKey(), ex, ey, ez); e.getValue().solid.draw(); }
 
-        if (!under) { horizon.draw(cw.skyline, vp, ex, ey, ez, fog, reach * style.fogStart, reach * style.fogEnd); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, textures); worldShader.use(); }
+        if (!under) { horizon.draw(cw.skyline, vp, ex, ey, ez, heaven, reach * style.fogStart, reach * style.fogEnd); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, textures); worldShader.use(); }
         clock += dt;
         machines(cw, seen, ex, ey, ez, dt); piles(cw, ex, ey, ez, dt);
         for (ClientWorld.Tnt t : cw.tnt.values()) {

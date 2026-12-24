@@ -7,13 +7,14 @@ import org.joml.Matrix4f;
 
 /** Draws tall places beyond the loaded land as flat dark shapes, the right size and in the right place, and lets them go as the real thing comes out of the haze. */
 final class Horizon {
-    private final Shader flat = new Shader("flat.vert", "flat.frag");
+    private static final int FLOATS = 5;
+    private final Shader flat = new Shader("far.vert", "far.frag");
     private final int vao = glGenVertexArrays(), vbo = glGenBuffers();
-    private float[] data = new float[7 * 1024]; private int n;
+    private float[] data = new float[FLOATS * 1024]; private int n;
 
     Horizon() {
         glBindVertexArray(vao); glBindBuffer(GL_ARRAY_BUFFER, vbo);
-        glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, false, 28, 0); glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_FLOAT, false, 28, 12);
+        glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, false, 4 * FLOATS, 0); glEnableVertexAttribArray(1); glVertexAttribPointer(1, 2, GL_FLOAT, false, 4 * FLOATS, 12);
     }
 
     /** How dark a shape stands before the haze: nothing where the land itself is clear, and nothing at the end of sight. Haze begins and ends at these distances. */
@@ -23,7 +24,7 @@ final class Horizon {
     }
 
     /** Call after the land and before the water, with the depth of the land still there. */
-    void draw(List<Skyline.Tall> places, Matrix4f vp, double ex, double ey, double ez, float[] haze, double hazeFrom, double hazeTo) {
+    void draw(List<Skyline.Tall> places, Matrix4f vp, double ex, double ey, double ez, Heaven heaven, double hazeFrom, double hazeTo) {
         n = 0;
         for (int i = places.size() - 1; i >= 0; i--) { // farthest first
             Skyline.Tall t = places.get(i); double d = t.distance(ex, ez); float a = strength(d, hazeFrom, hazeTo); if (a <= 0) continue;
@@ -31,20 +32,20 @@ final class Horizon {
             // A little nearer and smaller, so that it looks the same but lies before its own real blocks, not before the hills on the way.
             double near = Math.max(.3, (d - t.kind().radius - 8) / d); List<Skyline.Band> bands = Skyline.outline(t);
             // Its foot fades into the haze, but not where the real ground or sea is there already.
-            float foot = a * (float) Math.max(0, Math.min(1, (d - hazeTo) / 40)); if (!Skyline.floats(t.kind()) && foot > 0) { Skyline.Band b = bands.getFirst(); band(d, dx, dz, near, b.y0() - 24 - ey, b.y0() - ey, b.low(), b.low(), haze, 0, foot); }
-            for (Skyline.Band b : bands) band(d, dx, dz, near, b.y0() - ey, b.y1() - ey, b.low(), b.high(), haze, a, a);
+            float foot = a * (float) Math.max(0, Math.min(1, (d - hazeTo) / 40)); if (!Skyline.floats(t.kind()) && foot > 0) { Skyline.Band b = bands.getFirst(); band(d, dx, dz, near, b.y0() - 24 - ey, b.y0() - ey, b.low(), b.low(), 0, foot); }
+            for (Skyline.Band b : bands) band(d, dx, dz, near, b.y0() - ey, b.y1() - ey, b.low(), b.high(), a, a);
         }
         if (n == 0) return;
         glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDisable(GL_CULL_FACE); glDepthMask(false); glEnable(GL_DEPTH_CLAMP);
-        flat.use().set("uMatrix", vp); glBindVertexArray(vao); glBindBuffer(GL_ARRAY_BUFFER, vbo); glBufferData(GL_ARRAY_BUFFER, Arrays.copyOf(data, n), GL_STREAM_DRAW); glDrawArrays(GL_TRIANGLES, 0, n / 7);
+        heaven.tint(flat.use()).set("uMatrix", vp); glBindVertexArray(vao); glBindBuffer(GL_ARRAY_BUFFER, vbo); glBufferData(GL_ARRAY_BUFFER, Arrays.copyOf(data, n), GL_STREAM_DRAW); glDrawArrays(GL_TRIANGLES, 0, n / FLOATS);
         glDisable(GL_DEPTH_CLAMP); glDepthMask(true); glEnable(GL_CULL_FACE); glDisable(GL_BLEND);
     }
-    private void band(double d, double dx, double dz, double near, double y0, double y1, double low, double high, float[] haze, float a0, float a1) {
+    private void band(double d, double dx, double dz, double near, double y0, double y1, double low, double high, float a0, float a1) {
         double[][] c = {{-low, y0}, {low, y0}, {high, y1}, {-low, y0}, {high, y1}, {-high, y1}};
         for (double[] p : c) {
-            if (n + 7 > data.length) data = Arrays.copyOf(data, data.length * 2);
-            float a = p[1] == y0 ? a0 : a1; float[] v = {(float) ((dx * d - dz * p[0]) * near), (float) (p[1] * near), (float) ((dz * d + dx * p[0]) * near), haze[0] * .3f, haze[1] * .32f, haze[2] * .38f, a};
-            System.arraycopy(v, 0, data, n, 7); n += 7;
+            if (n + FLOATS > data.length) data = Arrays.copyOf(data, data.length * 2);
+            float a = p[1] == y0 ? a0 : a1; float[] v = {(float) ((dx * d - dz * p[0]) * near), (float) (p[1] * near), (float) ((dz * d + dx * p[0]) * near), a, (float) d};
+            System.arraycopy(v, 0, data, n, FLOATS); n += FLOATS;
         }
     }
 

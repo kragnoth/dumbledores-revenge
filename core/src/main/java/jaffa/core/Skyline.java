@@ -8,7 +8,7 @@ import java.util.*;
  */
 public final class Skyline {
     /** How far they are seen, and how far the server looks for them, which allows for some walking between two lists. */
-    public static final int RANGE = 500, LISTED = 560, MOVED = 48;
+    public static final int RANGE = 600, LISTED = 660, MOVED = 48;
     /** @param ground height it stands on  @param size half widths of a slime island east to west and, times 256, north to south; else 0 */
     public record Tall(Landmark.Kind kind, int x, int z, int ground, int size) {
         public double distance(double px, double pz) { return Math.hypot(x + .5 - px, z + .5 - pz); }
