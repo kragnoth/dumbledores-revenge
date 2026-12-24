@@ -165,7 +165,10 @@ final class Storage {
     }
 
     /** Survival for new players, creative for those saved before there were modes. */
-    jaffa.core.Mode loadMode(String name) throws IOException { if (!Files.exists(playerFile(name))) return jaffa.core.Mode.SURVIVAL; jaffa.core.Mode m = jaffa.core.Mode.named(read(playerFile(name)).getProperty("mode")); return m == null ? jaffa.core.Mode.CREATIVE : m; }
+    jaffa.core.Mode loadMode(String name) throws IOException { if (!Files.exists(playerFile(name))) return jaffa.core.Mode.SURVIVAL; return mode(read(playerFile(name))); }
+    boolean knows(String name) { return Files.exists(playerFile(name)); }
+    /** Creative if there is no word about it, as before there were modes; a word that is damaged gives nobody more than survival, and neither does an empty file. */
+    static jaffa.core.Mode mode(Properties p) { String s = p.getProperty("mode"); if (s == null && !p.isEmpty()) return jaffa.core.Mode.CREATIVE; jaffa.core.Mode m = jaffa.core.Mode.named(s); return m == null ? jaffa.core.Mode.SURVIVAL : m; }
 
     /** The hotbars and what is known, or null if they were never kept. */
     String[] loadBars(String name) throws IOException { Properties p = read(playerFile(name)); return p.containsKey("bars") ? new String[]{p.getProperty("bars"), p.getProperty("known", "")} : null; }

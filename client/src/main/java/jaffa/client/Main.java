@@ -83,7 +83,7 @@ public final class Main {
         this.opt = opt; this.stage = stage; renderer = stage.renderer; window = stage.window; settings = stage.settings; sounds = stage.sounds; cues = new Cues(sounds); weather = new WeatherSounds(sounds);
         renderer.camera = opt.camera; server = new GameServer(opt.flight > 0 || opt.check > 0 ? Files.createTempDirectory("jaffa-flight") : SAVES.resolve(opt.world), opt.seed);
         Link.Pair pair = Link.pair(); link = pair.client(); server.connect(pair.server());
-        link.send(new ToServer.Join("player", opt.view)); if (opt.mode != null) link.send(new ToServer.Say("/" + opt.mode.name().toLowerCase(Locale.ROOT))); free = loadHotbars(); screen = new Screen(cw, Bars.of(free.items, free.families).items, link::send); free.show(screen); start = new Start(settings, hud);
+        link.send(new ToServer.Join("player", opt.view, opt.mode)); free = loadHotbars(); screen = new Screen(cw, Bars.of(free.items, free.families).items, link::send); free.show(screen); start = new Start(settings, hud);
     }
 
     public static void main(String[] args) throws IOException {
