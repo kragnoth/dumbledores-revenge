@@ -20,4 +20,4 @@
 | Falling stars | job A | done | the sky (#18) | branch `agent/falling-star` (#23) |
 | Game modes: creative, survival, spectator | job A | done | farming (#24) | branch `agent/modes` (#28) |
 | Firelight at night and in caves | job A | done | the sky (#18) | branch `agent/fire-light` (#30) |
-| Sleeping until dawn; 3x3 hammer | job A | working | nothing | branches `agent/sleep`, then `agent/hammer` |
+| Sleeping until dawn; 3x3 hammer | job A | in review | #21 and #25 before #40 | branches `agent/sleep` (#40), `agent/hammer` (#41) |
