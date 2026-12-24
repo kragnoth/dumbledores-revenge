@@ -38,7 +38,7 @@ class LandTest {
             if (ours) for (int up = y + 1; up <= h + 1; up++) assertEquals(Block.AIR, d.at(x, up, z), at + ": something hangs over the mouth at " + up);
             else in |= h <= y + 1 && h >= y - 1 && (d.at(x + 1, y + 1, z) != null || d.at(x - 1, y + 1, z) != null || d.at(x, y + 1, z + 1) != null || d.at(x, y + 1, z - 1) != null);
         }
-        assertTrue(in || y == Terrain.SEA, at + ": no way in at height " + y);
+        assertTrue(in, at + ": no way in at height " + y);
     }
 
     @Test void inRealChunksOneWalksInAndNothingIsLeftHanging() {
@@ -53,5 +53,28 @@ class LandTest {
             assertTrue(steps >= 4, at); for (int y = o[1] + 1; y <= d.sky(); y++) for (int x = o[0] - 2; x <= o[0] + 2; x++) for (int z = o[2] - 2; z <= o[2] + 2; z++) assertEquals(Block.AIR, w.get(x, y, z), at);
         }
         assertTrue(tried > 12, "only " + tried);
+    }
+
+    /** In the land as it is really made: nothing liquid beside the open shaft, over it or in it, all the way down to the first floor. */
+    @Test void noWaterOrLavaTouchesTheOpenShaft() {
+        int[] tried = new int[Landmark.Kind.values().length];
+        LongStream.range(0, 60).parallel().forEach(n -> {
+            long seed = n * 13 + 1; Terrain land = new Terrain(seed);
+            for (Landmark.Kind k : Landmark.Kind.values()) {
+                Landmark m = land.find(k.name(), 0, 0); Dungeon d = m == null ? null : Dungeon.under(land, m, 5, 0); if (d == null) continue;
+                int[] o = d.mouth(); World w = new World(); for (int cx = o[0] - 8 >> 4; cx <= o[0] + 8 >> 4; cx++) for (int cz = o[2] - 8 >> 4; cz <= o[2] + 8 >> 4; cz++) { Chunk c = land.generate(cx, cz); d.build(c); w.put(c); }
+                synchronized (tried) { tried[k.ordinal()]++; }
+                for (int x = o[0] - 6; x <= o[0] + 6; x++) for (int z = o[2] - 6; z <= o[2] + 6; z++) for (int y = d.site().ground() - 12; y <= d.sky(); y++) {
+                    if (d.at(x, y, z) != Block.AIR || y <= d.site().ground() - 5 && d.roomAt(x, y, z) != d.rooms().getFirst()) continue;
+                    for (int[] s : Funnels.SIDES) { Block b = w.get(x + s[0], y + s[1], z + s[2]); assertFalse(b.liquid(), "seed " + seed + " " + m + ": " + b + " beside the shaft at " + (x + s[0]) + " " + (y + s[1]) + " " + (z + s[2])); }
+                }
+            }
+        });
+        for (Landmark.Kind k : new Landmark.Kind[]{Landmark.Kind.CRATER_FIELD, Landmark.Kind.VOLCANO, Landmark.Kind.OIL_POOL, Landmark.Kind.BLOOD_SHRINE, Landmark.Kind.OBSIDIAN_ALTAR, Landmark.Kind.OIL_SEEP}) assertTrue(tried[k.ordinal()] >= 50, k + " only " + tried[k.ordinal()]);
+    }
+
+    @Test void eachIsWorkedOutOnce() {
+        Terrain land = new Terrain(5); Dungeons all = new Dungeons(land, 5, m -> 2); Landmark m = land.find("VOLCANO", 0, 0); Dungeon d = all.under(m); assertNotNull(d); assertSame(d, all.under(new Landmark(m.kind(), m.x(), m.z(), m.ground(), m.seed()))); assertEquals(2, d.site().tier());
+        assertNull(all.under(land.find("SEA_PAGODA", 0, 0)));
     }
 }

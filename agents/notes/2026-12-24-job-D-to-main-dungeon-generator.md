@@ -1,7 +1,8 @@
 for main: how to connect the dungeon generator (`core/src/main/java/jaffa/core/dungeon`)
 
 **Make one**: `Dungeon.under(terrain, landmark, floors, tier)`. It takes the ground from the lowest land over the rooms, has fewer floors where that is needed, and ends its stairs level with the lowest land beside the mouth, cut open to the sky.
-It only asks `Terrain.height`, never throws, and gives null where there is no dungeon. Keep the answer in a map, null included, as `Terrain` does with landmarks: it asks for up to 3,600 heights.
+**Ask through `Dungeons`, one for each world**: `new Dungeons(terrain, floors, tier).under(landmark)`. Working one out takes about 4 ms and at worst tens, so it must happen once for each landmark and never once for each chunk; `Dungeons` keeps the answer, null included, and may be asked from any thread.
+It asks only for heights and `Terrain.wet`, a new question for liquid on the ground, and never throws. The mouth keeps two blocks away from water and lava and out of the middle of small landmarks; where it would not, the rooms are laid out anew.
 - **Under the sea it gives null for now** (pagoda, giant tree island), until there is a wall round the mouth.
 - Natural slopes need nothing special as long as `height` counts them as ground: `build` replaces whole cells, shape included, and clears two blocks more than the highest land over the mouth.
 - Trees are made after it and may still grow over the mouth: keep them off the 7 x 7 blocks round `mouth()`.

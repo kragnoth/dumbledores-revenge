@@ -72,25 +72,34 @@ public final class Dungeon {
     public static Dungeon under(Terrain land, Landmark mark, int most, int tier) {
         Theme theme = mark.kind() == null ? null : Theme.under(mark.kind()); if (theme == null || theme == Theme.UNDERCROFT || theme == Theme.ROOT_CELLAR) return null;
         int[][] known = new int[SIZE][];
-        for (int floors = Math.min(MAX_FLOORS, most); floors > 0; floors--) {
-            Planner p = layout(new Site(mark.x(), mark.z(), LOWEST + ROOF - 1 + FLOOR * floors, theme, floors, Math.max(0, Math.min(3, tier)), mark.seed()), RoomSet.standard()); if (p == null) continue;
+        for (int floors = Math.min(MAX_FLOORS, most); floors > 0; floors--) for (int spot = 0; spot < SPOTS; spot++) {
+            // Where the mouth would open into water or lava, or into the landmark itself, another layout puts it elsewhere.
+            long seed = mark.seed() + spot * 0x5DEECE66DL;
+            Planner p = layout(new Site(mark.x(), mark.z(), LOWEST + ROOF - 1 + FLOOR * floors, theme, floors, Math.max(0, Math.min(3, tier)), seed), RoomSet.standard()); if (p == null) continue;
+            Room entry = p.rooms.getFirst(); if (!dry(land, mark, entry)) continue;
             // Lower floors may lie under lower land, by as much as they are deeper.
             int low = Chunk.HEIGHT - 5;
             for (Room r : p.rooms) for (int x = 0; x < CELL; x++) for (int z = 0; z < CELL; z++) low = Math.min(low, height(land, mark, known, r.cx * CELL + x, r.cz * CELL + z) + FLOOR * (r.floor - 1));
             if (floorsUnder(low) < floors) continue;
-            Dungeon d = new Dungeon(new Site(mark.x(), mark.z(), low, theme, floors, p.site.tier, mark.seed()), p.rooms, p.joins, low, 0); Room entry = p.rooms.getFirst();
+            Site site = new Site(mark.x(), mark.z(), low, theme, floors, p.site.tier, seed);
             // Level with the lowest land beside the mouth, corners apart, so that there is a way in, and open to the sky up to the highest.
             int beside = Chunk.HEIGHT, top = 0;
             for (int i = 4; i <= 10; i++) for (int k = -1; k <= 5; k++) { int[] s = spot(entry, i, k); int h = height(land, mark, known, entry.cx * CELL + 1 + s[0], entry.cz * CELL + 1 + s[1]); top = Math.max(top, h); if ((i == 4 || i == 10) != (k == -1 || k == 5)) beside = Math.min(beside, h); }
-            int[] m = d.mouth(); boolean crater = theme == Theme.STAR_PIT && Math.hypot(m[0] - mark.x(), m[2] - mark.z()) < DRY;
-            if (!crater) beside = Math.max(beside, Terrain.SEA); // never below the water beside it
-            if (beside < d.roof() + 4 || Math.max(beside, top) >= Chunk.HEIGHT - 4) continue;
-            return new Dungeon(d.site, p.rooms, p.joins, beside, top + 2);
+            if (beside < low - ROOF + 4 || Math.max(beside, top) >= Chunk.HEIGHT - 4) continue;
+            return new Dungeon(site, p.rooms, p.joins, beside, top + 2);
         }
         return null;
     }
-    /** No water stands this near the middle of a crater field, however deep it is. */
-    private static final int DRY = 16;
+    private static final int SPOTS = 12;
+    /** Whether the mouth of this entry and two blocks round it are free of liquids and of what stands or lies in the middle of a small landmark. */
+    private static boolean dry(Terrain land, Landmark mark, Room entry) {
+        boolean small = mark.kind().radius < 15;
+        for (int i = 3; i <= 11; i++) for (int k = -2; k <= 6; k++) {
+            int[] s = spot(entry, i, k); int x = mark.x() - REACH + entry.cx * CELL + 1 + s[0], z = mark.z() - REACH + entry.cz * CELL + 1 + s[1];
+            if (small && Math.hypot(x - mark.x(), z - mark.z()) <= mark.kind().radius || land.wet(x, z)) return false;
+        }
+        return true;
+    }
     private static int height(Terrain land, Landmark mark, int[][] known, int x, int z) {
         if (known[x] == null) { known[x] = new int[SIZE]; Arrays.fill(known[x], -1); }
         return known[x][z] >= 0 ? known[x][z] : (known[x][z] = land.height(mark.x() - REACH + x, mark.z() - REACH + z));

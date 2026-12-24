@@ -37,6 +37,8 @@ public final class Terrain {
     /** Y of the highest ground block, before caves. */
     public int height(int x, int z) { return column(x, z).height; }
     public Biome biome(int x, int z) { return column(x, z).biome; }
+    /** Whether a liquid lies on the ground here: the sea, a flooded crater or a stream of lava. Pools that landmarks dig are not counted. */
+    public boolean wet(int x, int z) { Column c = column(x, z); return c.top.liquid() || c.height < SEA && !c.dry; }
 
     static double smooth(double t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
     private static double lerp(double t, double a, double b) { return a + t * (b - a); }
