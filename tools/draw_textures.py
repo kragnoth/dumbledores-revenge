@@ -75,6 +75,22 @@ def stone():
     a[np.roll(b, (1, 1), (0, 1)) & ~b & (lean < -7) & (i % 2 == 0)] = 4
     a[junctions(i) & (i % 2 == 1)] = 0
     return a
+def field(kind, seed):
+    """Stone and dirt over two by two blocks, so that walls show no grid. The game picks the quarter by the place of the block, see Textures.field."""
+    M = 64; n, sx = {"stone": (26, 1.35), "dirt": (32, 1.)}[kind]; rng = np.random.default_rng(seed); p = rng.random((n, 2))*M; yy, xx = np.mgrid[:M, :M] + .5; w = lambda d: (d + M/2) % M - M/2
+    for k in range(5):
+        dx = w(xx[..., None] - p[:, 0]); dy = w(yy[..., None] - p[:, 1])*sx; i = np.hypot(dx, dy).argmin(-1)
+        if k < 4:
+            for c in range(n):
+                m = i == c
+                if m.any(): p[c] = (p[c] + .8*np.array([dx[..., c][m].mean(), dy[..., c][m].mean()/sx])) % M
+    dx = np.take_along_axis(dx, i[..., None], -1)[..., 0]; dy = np.take_along_axis(dy, i[..., None], -1)[..., 0]
+    b = borders(i); j = junctions(i); a = np.full((M, M), 2)
+    if kind == "stone":
+        lean = dx + dy*1.3; a[lean < -5] = 3; keep = (xx*3 + yy*2).astype(int) % 23 > 3; a[b & keep] = 1; a[np.roll(b, (1, 1), (0, 1)) & ~b & (lean < -7) & (i % 2 == 0)] = 4; a[j & (i % 2 == 1)] = 0
+    else:
+        lean = dx + dy*1.2; a[lean < -3.5] = 3; a[lean > 4] = 1; a[np.roll(b, (1, 1), (0, 1)) & ~b & (lean < -5) & (i % 2 == 0)] = 4; a[b] = 0; a[np.roll(j, 1, 1)] = 0
+    a = paint(a, R[kind]); return {f"{kind}_{k}": a[k//2*N:k//2*N + N, k % 2*N:k % 2*N + N] for k in range(4)}
 def cobble():
     i, dx, dy, gap = cells(15, 8, 1)
     tone = np.array([2, 3, 2, 1, 2, 2, 3, 2, 1, 2, 2, 3, 2, 1, 2])[i]
@@ -992,7 +1008,7 @@ def keep(a, path):
     if old is None or old.shape != a.shape or (old != a).any(): Image.fromarray(a).save(path)
 def build():
     d, s = dirt(), stone(); side, over = grass_side(d)
-    t = {"grass_top": paint(grass_top(), R["grass"]), "grass_side": side, "dirt": paint(d, R["dirt"]), "stone": paint(s, R["stone"]),
+    t = {"grass_top": paint(grass_top(), R["grass"]), "grass_side_overlay": over, **field("dirt", 6), **field("stone", 14),
      "cobblestone": paint(cobble(), R["cobble"]), "sand": paint(sand(), R["sand"]), "log_side": paint(log_side(), R["bark"]), "log_end": log_end(),
      "leaves": leaves(), "planks": paint(planks(), R["plank"]),
      "coal_ore": ore(s, R["coal"], [(4,3,8,0),(17,1,6,2),(25,9,7,1),(12,13,8,3),(1,18,6,0),(20,21,8,2),(8,26,7,1)], [(14,8),(29,20)]),
@@ -1021,23 +1037,25 @@ def build():
      "amber_stone": ore(s, R["amber"], [(5,5,7,0),(19,9,8,2),(9,20,8,1),(24,23,6,3)], [(15,3),(28,17)]), "rune": rune(), "hot_meteor": hot_meteor(cobble()), "star_trail": star_trail(), **{f"smoke_{k}": smoke(k) for k in range(4)}, "sun": lamp("#EE9A2E #F8C24A #FFE38A #FFF7D6", [], [(14, 26), (10, 18), (6, 10)]),
      "moon": lamp("#8E9BB8 #B9C4DA #DCE4F0 #7F8CAB #A3AFC9", [(11, 11, 5, 4), (10, 10, 3, 3), (21, 18, 6, 4), (22, 17, 4, 3), (12, 23, 3, 4), (23, 7, 2, 4)], [(14, 27), (12.5, 22)]), "blood": paint(np.array([1, 2, 3, 4])[water_index()], R["blood"])}
     side = ramped(d, "slime_dirt").copy(); m = over[..., 3] > 0; col = over[..., :3].copy()
-    for a, b in zip(R["grass"], R["slime_grass"]): col[(over[..., :3] == a).all(-1)] = b
+    for a, b in zip(R["grass"] + R["dirt"], R["slime_grass"] + R["slime_dirt"]): col[(over[..., :3] == a).all(-1)] = b
     side[m] = col[m]; t["slimy_grass_side"] = side
     OUT.mkdir(parents=True, exist_ok=True); PRE.mkdir(parents=True, exist_ok=True)
     LOOSE.update(k for k, v in t.items() if v.shape[-1] == 4 and k not in ("leaves", "redwood_leaves", "pine_leaves", "slimy_leaves", "silverwood_leaves", "greatwood_leaves"))
-    for k, v in {**t, "grass_side_overlay": over}.items(): keep(v, OUT / f"{k}.png")
+    for k, v in t.items(): keep(v, OUT / f"{k}.png")
     return {k: Image.fromarray(v).convert("RGBA") for k, v in t.items()}
 
+def joined(t, k): im = Image.new("RGBA", (2*N, 2*N)); [im.paste(t[f"{k}_{i}"], (i % 2*N, i//2*N)) for i in range(4)]; return im
+FIELDS = ("dirt", "stone")
 def check(t):
-    bad = 0
-    for k, im in t.items():
+    bad = 0; quarter = {f"{k}_{i}" for k in FIELDS for i in range(4)}
+    for k, im in {**{k: v for k, v in t.items() if k not in quarter}, **{k: joined(t, k) for k in FIELDS}}.items():
         a = np.asarray(im).astype(float); lum = a[..., :3] @ [.299, .587, .114]; o = a[..., 3] > 0; errs = []
         n = len(set(map(tuple, np.asarray(im)[o])))
-        if im.size != (N, N): errs.append("size")
+        if im.size != ((2*N, 2*N) if k in FIELDS else (N, N)): errs.append("size")
         if n > 12 and k != "hide_parts": errs.append(f"{n} colours")
         inner = np.abs(np.diff(lum, axis=1)).mean(), np.abs(np.diff(lum, axis=0)).mean()
         seam = np.abs(lum[:, 0]-lum[:, -1]).mean(), np.abs(lum[0]-lum[-1]).mean()
-        quad = [lum[y:y+16, x:x+16][o[y:y+16, x:x+16]].mean()/2.55 for y in (0, 16) for x in (0, 16)]; spread = (max(quad)-min(quad))/2
+        quad = [lum[y:y+16, x:x+16][o[y:y+16, x:x+16]].mean()/2.55 for y in (0, 16) for x in (0, 16)] if k not in FIELDS else [np.asarray(t[f"{k}_{i}"]).astype(float)[..., :3].dot([.299, .587, .114]).mean()/2.55 for i in range(4)]; spread = (max(quad)-min(quad))/2
         if k not in LOOSE:
             if seam[0] > 2*inner[0]+4: errs.append("left/right seam")
             if seam[1] > 2*inner[1]+4 and k != "planks": errs.append("top/bottom seam")
@@ -1056,7 +1074,9 @@ def sheet(t):
     im = Image.new("RGB", (4*272+16, rows*294+16), "#20242B"); d = ImageDraw.Draw(im)
     for n, (k, v) in enumerate(t.items()):
         x, y = 16 + n % 4*272, 16 + n//4*294
-        for j in range(16): im.paste(v.resize((64, 64), 0), (x + j % 4*64, y + j//4*64), v.resize((64, 64), 0))
+        for j in range(16):
+            q = t[f"{k[:-2]}_{j % 2 + j//4 % 2*2}"] if k[:-2] in FIELDS else v
+            im.paste(q.resize((64, 64), 0), (x + j % 4*64, y + j//4*64), q.resize((64, 64), 0))
         d.text((x, y+260), k + " 4x4", fill="white", font_size=15)
     im.save(PRE / "tiled.png")
 
@@ -1086,7 +1106,8 @@ def scene(t):
     for p in ((3,6,8),(4,6,8),(5,6,8),(3,6,9),(3,7,8)): w[p] = "cobblestone"
     for p in ((9,6,6),(10,6,6),(10,6,5),(10,7,5)): w[p] = "planks"
     w[7, 6, 8] = "log"
-    f = {"grass": ("grass_top", "grass_side"), "log": ("log_end", "log_side")}
+    for k in range(4): t[f"grass_{k}"] = Image.alpha_composite(t[f"dirt_{k}"], t["grass_side_overlay"])
+    f = {"grass": ("grass_top", "grass"), "log": ("log_end", "log_side")}
     u = 32; W, H = G*u*2 + 80, G*u + 14*36 + 60; im = Image.new("RGBA", (W, H))
     px = im.load()
     for y in range(H):
@@ -1108,9 +1129,11 @@ def scene(t):
         return .78 if any((x, y+j, z) in w for j in range(1, 9)) else 1
     for x, y, z in sorted(w, key=lambda p: (p[0]+p[2], p[1])):
         n = w[x, y, z]; tp, sd = f.get(n, (n, n)); cx = W//2 + (x - z)*u; cy = H - 60 - G*u + (x + z)*u//2 - y*36 + 30
-        if clear((x, y+1, z), n): q = face(tp, "top", 1.0*ao(x, y, z)); im.alpha_composite(q, (cx - u, cy - u//2)) if cy >= u//2 else None
-        if clear((x, y, z+1), n): im.alpha_composite(face(sd, "left", .82), (cx - u, cy))
-        if clear((x+1, y, z), n): im.alpha_composite(face(sd, "right", .64), (cx, cy))
+        q = lambda c, r: f"{sd}_{c % 2 + r % 2*2}" if sd in ("grass", *FIELDS) else sd
+        top = f"{tp}_{x % 2 + z % 2*2}" if tp in FIELDS else tp
+        if clear((x, y+1, z), n): im.alpha_composite(face(top, "top", 1.0*ao(x, y, z)), (cx - u, cy - u//2)) if cy >= u//2 else None
+        if clear((x, y, z+1), n): im.alpha_composite(face(q(x, -y), "left", .82), (cx - u, cy))
+        if clear((x+1, y, z), n): im.alpha_composite(face(q(-z, -y), "right", .64), (cx, cy))
     im.convert("RGB").save(PRE / "landscape.png")
 if __name__ == "__main__":
     t = build(); check(t); sheet(t); scene(t)

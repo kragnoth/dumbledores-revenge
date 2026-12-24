@@ -13,6 +13,9 @@ final class Textures {
     /** Layer per block and face group: 0 top, 1 side, 2 bottom. Fixed after class load, so mesher threads may read it. */
     private static final int[][] LAYERS = new int[Block.values().length][3];
     private static final List<String> NAMES = new ArrayList<>();
+    /** Pictures that reach over two by two blocks, as four layers in a row: so walls show no grid. */
+    private static final Set<String> FIELDS = Set.of("stone", "dirt");
+    private static final BitSet WIDE = new BitSet();
     static {
         for (Block b : Block.values()) if (b != Block.AIR) { LAYERS[b.ordinal()] = new int[]{layer(b.top), layer(b.side), layer(b.bottom)}; }
     }
@@ -32,7 +35,10 @@ final class Textures {
     private static final Map<Integer, boolean[]> FILLED = new HashMap<>();
     static boolean[] filled(int layer) { if (!FILLED.containsKey(layer)) read(layer); return FILLED.get(layer); }
     static final int GRASS_FRINGE = layer("grass_side_overlay");
-    private static int layer(String n) { if (!NAMES.contains(n)) NAMES.add(n); return NAMES.indexOf(n); }
+    private static int layer(String n) { if (FIELDS.contains(n)) { int l = layer(n + "_0"); WIDE.set(l); for (int i = 1; i < 4; i++) layer(n + "_" + i); return l; } if (!NAMES.contains(n)) NAMES.add(n); return NAMES.indexOf(n); }
+    /** The layer for a face of the block at x, y, z: for wide pictures the quarter that belongs there. */
+    static int field(int layer, int face, int x, int y, int z) { return WIDE.get(layer) ? layer + ((face < 4 ? x : z) & 1) + 2 * ((face < 2 ? z : y) & 1) : layer; }
+    static int layers() { return NAMES.size(); }
     private static final int[] AVERAGE = new int[1024];
     /** Mean colour of a block seen from above; known once the textures are loaded. */
     static int average(Block b) { return AVERAGE[layer(b, 0)]; }
