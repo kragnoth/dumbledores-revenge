@@ -125,7 +125,7 @@ final class Storage {
     private Path chunkFile(int cx, int cz) { return dir.resolve("chunks").resolve(cx + "." + cz + ".bin"); }
     private Path playerFile(String name) { return dir.resolve("players").resolve(name.replaceAll("[^A-Za-z0-9_-]", "_") + ".properties"); }
 
-    private static Properties read(Path f) throws IOException {
+    static Properties read(Path f) throws IOException {
         Properties p = new Properties();
         if (Files.exists(f)) try (var r = Files.newBufferedReader(f)) { p.load(r); }
         return p;
