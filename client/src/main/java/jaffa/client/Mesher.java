@@ -14,7 +14,8 @@ final class Mesher {
     static { for (Block b : Block.values()) { OPAQUE[b.ordinal()] = b.opaque(); CLEAR[b.ordinal()] = b.replaceable() && !b.liquid() || b.machine(); } }
     private static final ThreadLocal<Mesher> LOCAL = ThreadLocal.withInitial(Mesher::new);
 
-    record Mesh(float[] solid, float[] water, java.util.Map<Integer, float[]> lit) {}
+    /** @param slices for each {@link Sight} slice where its faces begin, solid ones then water, with the ends last: faces are built from the bottom up */
+    record Mesh(float[] solid, float[] water, java.util.Map<Integer, float[]> lit, int[] slices, Sight.Openings openings) {}
     /** Sky light and glow at each machine, by block index. */
     private java.util.Map<Integer, float[]> lights;
 
@@ -40,8 +41,11 @@ final class Mesher {
         if (shaped) for (int i = 0; i < shape.length; i++) if (shape[i] != 0 && Shapes.leafy(shape[i])) blocks[i] = Shapes.leaves(Block.of(blocks[i]), shape[i]).id();
         daylight(); blocklight(); mixTints(biomes);
         solidN = waterN = 0; lights = new java.util.HashMap<>();
+        int[] slices = new int[2 * (Sight.SLICES + 1)]; long[] open = new long[Chunk.VOLUME / 64];
         for (int y = 0; y < H; y++) for (int z = 16; z < 32; z++) for (int x = 16; x < 32; x++) {
-            Block b = Block.of(blocks[y * LAYER + z * W + x]);
+            if (y % Sight.TALL == 0 && z == 16 && x == 16) { slices[y / Sight.TALL] = solidN / FLOATS / 4; slices[Sight.SLICES + 1 + y / Sight.TALL] = waterN / FLOATS / 4; }
+            int cell = y * LAYER + z * W + x; if (!OPAQUE[blocks[cell]] || shape[cell] != 0) { int i = Chunk.index(x & 15, y, z & 15); open[i >> 6] |= 1L << i; }
+            Block b = Block.of(blocks[cell]);
             int s = shaped ? shape[y * LAYER + z * W + x] : 0; if (s != 0 && !b.leafy()) { shaped(b, s, x, y, z); continue; }
             if (b.leafy()) { if (buried(x, y, z)) continue; if (s != 0 && (air(x, y - 1, z) || air(x + 1, y, z) || air(x - 1, y, z) || air(x, y, z + 1) || air(x, y, z - 1))) branch(wood(b), s, x, y, z); }
             switch (b.shape) {
@@ -57,7 +61,8 @@ final class Mesher {
                 case MACHINE -> lights.put(Chunk.index(x & 15, y, z & 15), new float[]{sky(x, y, z) / 15f, glow(x, y, z) / 15f});
             }
         }
-        return new Mesh(Arrays.copyOf(solid, solidN), Arrays.copyOf(water, waterN), lights);
+        slices[Sight.SLICES] = solidN / FLOATS / 4; slices[2 * Sight.SLICES + 1] = waterN / FLOATS / 4;
+        return new Mesh(Arrays.copyOf(solid, solidN), Arrays.copyOf(water, waterN), lights, slices, Sight.openings(open));
     }
 
     private Block at(int x, int y, int z) { return y < 0 ? Block.BEDROCK : y >= H ? Block.AIR : Block.of(blocks[y * LAYER + z * W + x]); }

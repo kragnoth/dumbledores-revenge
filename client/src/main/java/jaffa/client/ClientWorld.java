@@ -7,6 +7,8 @@ import java.util.concurrent.*;
 /** The client's copy of the world, built only from server messages, plus the queue of chunks that need new triangles. */
 final class ClientWorld implements AutoCloseable {
     record Built(long key, int version, Mesher.Mesh mesh) {}
+    /** Told how many milliseconds each mesh took. */
+    java.util.function.DoubleConsumer meshed = ms -> { };
     static final class Machine {
         final Block kind; final int axis; final float speed; final int item;
         /** Progress through a press or crafter cycle; 0 when idle. */
@@ -107,7 +109,7 @@ final class ClientWorld implements AutoCloseable {
             for (int i = 0; i < 9; i++) { Chunk c = world.chunk(Chunk.keyX(k) + i % 3 - 1, Chunk.keyZ(k) + i / 3 - 1); biomes[i] = c.biomes; shapes[i] = c.packed(); }
             dirty.remove(k);
             int version = versions.merge(k, 1, Integer::sum);
-            pool.execute(() -> { try { built.add(new Built(k, version, Mesher.build(around, biomes, shapes))); } catch (Throwable t) { failure = t; } });
+            pool.execute(() -> { try { long t = System.nanoTime(); Mesher.Mesh m = Mesher.build(around, biomes, shapes); meshed.accept((System.nanoTime() - t) / 1e6); built.add(new Built(k, version, m)); } catch (Throwable t) { failure = t; } });
             if (--room <= 0) return;
         }
     }

@@ -24,7 +24,7 @@ public final class Main {
      *  With smoke set, it plays the normal loop in a hidden window for that many seconds, digging and building by itself. */
     private static final class Options {
         String world = "world"; long seed = new Random().nextLong(); int view = 10; Style style = Style.PS2;
-        Path shot; String visit; double[] at; boolean blast, fell, swing; String hold; int page, shape = -1; String screen, say; double after = 0, smoke = 0, flight = 0;
+        Path shot; String visit; double[] at; boolean blast, fell, swing, drawAll; String hold; int page, shape = -1; String screen, say; double after = 0, smoke = 0, flight = 0;
         Options(String[] args) {
             for (int i = 0; i < args.length; i++) switch (args[i]) {
                 case "--world" -> world = args[++i];
@@ -44,6 +44,7 @@ public final class Main {
                 case "--screen" -> screen = args[++i];
                 case "--say" -> say = args[++i];
                 case "--flight" -> { flight = Double.parseDouble(args[++i]); seed = 42; }
+                case "--draw-all" -> drawAll = true;
                 case "--smoke" -> smoke = Double.parseDouble(args[++i]);
                 default -> throw new IllegalArgumentException("unknown option " + args[i] + " (see README.md)");
             }
@@ -98,7 +99,7 @@ public final class Main {
         window = glfwCreateWindow(1280, 720, "Jaffa", NULL, NULL);
         if (window == NULL) throw new IllegalStateException("cannot open a window with OpenGL 3.3");
         glfwMakeContextCurrent(window); GL.createCapabilities(); glfwSwapInterval(hidden ? 0 : 1);
-        renderer = new Renderer();
+        renderer = new Renderer(); renderer.sight.on = !opt.drawAll;
         if (opt.shot != null) { shoot(); return; }
         if (opt.flight > 0) { flight(); return; }
         listen(); grab(!hidden);
@@ -350,6 +351,7 @@ public final class Main {
         switch (w[0].toLowerCase(Locale.ROOT)) {
             case "" -> { }
             case "/fly" -> { player.fly = !player.fly; console.add(player.fly ? "Flying." : "Walking."); }
+            case "/hidden" -> { renderer.sight.on = !renderer.sight.on; console.add(renderer.sight.on ? "Caves that nobody can see are left out." : "Everything is drawn, also hidden caves."); }
             case "/bob" -> { player.bob = !player.bob; console.add(player.bob ? "The view bobs while walking." : "The view stays level while walking."); }
             case "/recipe" -> { int item = Items.named(w.length > 1 ? w[1].trim() : ""); if (item == 0) console.add("There is no such item."); else { openScreen(true); screen.show(item, false); } }
             default -> link.send(new ToServer.Say(text));
@@ -456,8 +458,8 @@ public final class Main {
     /** Flies the same way over new land every time, in a world of its own, and tells how steady the frames were. */
     private void flight() {
         Player.Wish still = new Player.Wish(0, 0, false, false, false); player.fly = true; hover = false;
-        do { step(0, still); pilot(0); frame(0); } while (!spawned || !renderer.covers(player.body.x, player.body.z, opt.view) || !cw.settled());
-        renderer.log.start(); double start = glfwGetTime(), last = start;
+        do { step(0, still); pilot(0); frame(0); } while (!spawned || !renderer.covers(player.body.x, player.body.z, opt.view) || !cw.settled() || !renderer.settled());
+        cw.meshed = renderer.log.meshing::add; renderer.log.start(); double start = glfwGetTime(), last = start;
         while (last - start < opt.flight) {
             double now = glfwGetTime(), dt = Math.min(.1, now - last); last = now;
             renderer.log.begin(); step(dt, still); pilot(now - start); frame(dt); glFinish(); glfwSwapBuffers(window); renderer.log.mark(FrameLog.Part.CARD); renderer.log.end();
@@ -479,7 +481,7 @@ public final class Main {
             if (spawned && opt.at != null) { player.body.x = opt.at[0]; player.body.y = opt.at[1]; player.body.z = opt.at[2]; player.yaw = (float) opt.at[3]; player.pitch = (float) opt.at[4]; }
             frame(0);
             if (System.nanoTime() > limit) throw new IllegalStateException("the view did not load within a minute");
-        } while (!spawned || opt.visit != null && place.isEmpty() || !renderer.covers(player.body.x, player.body.z, opt.view) || !cw.settled());
+        } while (!spawned || opt.visit != null && place.isEmpty() || !renderer.covers(player.body.x, player.body.z, opt.view) || !cw.settled() || !renderer.settled());
         if (opt.blast) {
             World.Hit t = target(); if (t == null) throw new IllegalStateException("nothing in reach to put TNT on");
             int x = t.x() + t.nx(), y = t.y() + t.ny(), z = t.z() + t.nz();
