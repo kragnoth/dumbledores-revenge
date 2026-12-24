@@ -19,7 +19,9 @@ public final class World {
     }
 
     /** 0 for whole blocks, see {@link Shapes}. */
-    public int shape(int x, int y, int z) { if (y < 0 || y >= Chunk.HEIGHT) return 0; Chunk c = chunkAt(x, z); if (c == null) return 0; int s = c.shape(x & 15, y, z & 15); return s != 0 && c.get(x & 15, y, z & 15).noted() ? 0 : s; }
+    public int shape(int x, int y, int z) { if (y < 0 || y >= Chunk.HEIGHT) return 0; Chunk c = chunkAt(x, z); if (c == null) return 0; int s = c.shape(x & 15, y, z & 15); Block b = c.get(x & 15, y, z & 15); return b == Block.SPRING_PAD ? PAD : s != 0 && b.noted() ? 0 : s; }
+    /** A spring pad is always half a block high; nothing is stored for that. */
+    private static final int PAD = 0x0F;
     /** What a crop or trellis remembers, 0 for everything else. It is kept where other blocks have their shape; the lowest two bits are the steps to ripe. */
     public int note(int x, int y, int z) { return get(x, y, z).noted() ? chunkAt(x, z).shape(x & 15, y, z & 15) : 0; }
     /** What can be pointed at: the shape, but only the lower half of a cell with a pan or pot. */
