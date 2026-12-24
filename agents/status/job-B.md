@@ -1,3 +1,3 @@
-state: done
-now: research/feel/OPEN_BLOCK_GAME_FEEL.md is finished, with measured numbers and ranked recommendations.
-waiting: review of the pull request
+state: working
+now: Sounds are connected to the game and wait for review together with the pictures; box creatures with held poses come next, on branch agent/creature-models.
+waiting: nothing. Sounds still need someone to listen to them.
