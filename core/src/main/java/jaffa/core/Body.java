@@ -26,6 +26,20 @@ public final class Body {
         }
     }
 
+    /**
+     * Moves while the speed changes evenly to the given one, so the way covered does not depend on how finely time is cut.
+     * Whatever hits something ends with no speed that way. Returns whether anything sideways was hit.
+     */
+    public boolean glide(World w, double toX, double toY, double toZ, double dt) {
+        double mx = vx = (vx + toX) / 2, my = vy = (vy + toY) / 2, mz = vz = (vz + toZ) / 2;
+        move(w, dt);
+        boolean hit = vx != mx || vz != mz;
+        if (vx == mx) vx = toX;
+        if (vy == my && !onGround) vy = toY;
+        if (vz == mz) vz = toZ;
+        return hit;
+    }
+
     /** Walks into something low by getting on top of it. */
     private boolean sideways(World w, double dx, double dz, boolean feet) {
         if (dx == 0 && dz == 0) return true;
@@ -55,7 +69,14 @@ public final class Body {
     private boolean step(World w, double dx, double dy, double dz) {
         double ox = x, oy = y, oz = z; x += dx; y += dy; z += dz;
         if (!collides(w)) return true;
-        if (dy < 0) { y = top(w); return false; }
+        // Landing never lifts it by a hair, or between a slope and a ceiling the head would creep into the ceiling.
+        if (dy < 0) {
+            y = top(w);
+            // Something small may have fallen past the thin end of a slope.
+            for (double top; y < oy && (top = top(w)) > y; ) y = top;
+            if (y > oy && y < oy + 3 * EPS) y = oy;
+            return false;
+        }
         // Halve the way until just before contact.
         double lo = 0, hi = 1; for (int i = 0; i < 24; i++) { double m = (lo + hi) / 2; x = ox + dx * m; y = oy + dy * m; z = oz + dz * m; if (collides(w)) hi = m; else lo = m; }
         x = ox + dx * lo; y = oy + dy * lo; z = oz + dz * lo;
