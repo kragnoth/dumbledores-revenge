@@ -72,6 +72,8 @@ public final class Paths {
         if (wall) for (int d = 0; d <= m.climb(); d++) if (ground(x, y - d, z)) return true;
         return false;
     }
+    /** A place on a wall with nothing under the feet. */
+    boolean hangs(Cell c) { return floorAt(c.x, c.y, c.z) < 0 && clings(c.x, c.y, c.z); }
     private boolean whole(int x, int y, int z) { return w.get(x, y, z).solid() && w.shape(x, y, z) == 0; }
     private boolean ground(int x, int y, int z) { for (int bz = z; bz < z + wide; bz++) for (int bx = x; bx < x + wide; bx++) if (w.get(bx, y - 1, bz).solid()) return true; return false; }
 

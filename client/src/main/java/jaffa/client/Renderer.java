@@ -51,7 +51,7 @@ final class Renderer implements Ui {
         glBindVertexArray(flatVao); glBindBuffer(GL_ARRAY_BUFFER, flatVbo);
         glEnableVertexAttribArray(0); glVertexAttribPointer(0, 3, GL_FLOAT, false, 28, 0);
         glEnableVertexAttribArray(1); glVertexAttribPointer(1, 4, GL_FLOAT, false, 28, 12);
-        for (Block b : Block.values()) if (b != Block.AIR) cubes.put(b, upload(b.machine() ? Models.icon(b) : Mesher.cube(b)));
+        for (Block b : Block.values()) if (b != Block.AIR) cubes.put(b, upload(b.machine() ? Models.icon(b) : b.shape == Block.Shape.FITTING ? Models.card(Textures.layer(b, 1)) : Mesher.cube(b)));
         for (Models.Part p : Models.Part.values()) models.put(p, upload(Models.build(p)));
         for (int layer : Textures.MATERIALS) materials.add(upload(Models.card(layer)));
         glEnable(GL_CULL_FACE); glDepthFunc(GL_LEQUAL); // the grass fringe is drawn exactly on top of its block
@@ -159,7 +159,7 @@ final class Renderer implements Ui {
 
         clock += dt;
         machines(cw, seen, ex, ey, ez, dt); piles(cw, ex, ey, ez, dt);
-        rafts(cw, p, ex, ey, ez, dt);
+        rafts(cw, p, ex, ey, ez);
         for (ClientWorld.Tnt t : cw.tnt.values()) {
             t.age += dt;
             double k = Math.min(1, t.age * Rules.TICKS_PER_SECOND), late = Math.max(0, 1 - t.fuse / 12.0);
@@ -206,7 +206,8 @@ final class Renderer implements Ui {
     }
     private void cracks(World w, double ex, double ey, double ez) {
         Block b = w.get(crackX, crackY, crackZ); if (!b.solid() || b.machine()) return; int s = w.shape(crackX, crackY, crackZ);
-        if (Shapes.whole(s) || Shapes.leafy(s)) s = 0; else if (Shapes.grown(s)) s = Shapes.pillar(Shapes.axis(s), Math.min(14, Shapes.width(s))); int shape = s & ~Shapes.NATURAL;
+        if (Shapes.fitting(s) && b != Block.FURNACE) return; // too thin for cracks
+        if (Shapes.whole(s) || b == Block.FURNACE || Shapes.leafy(s)) s = 0; else if (Shapes.grown(s)) s = Shapes.pillar(Shapes.axis(s), Math.min(14, Shapes.width(s))); int shape = s & ~Shapes.NATURAL;
         Drawable d = cracked.computeIfAbsent(cracks << 16 | shape, k -> { float[] v = Mesher.cube(Block.STONE, shape); for (int i = 0; i < v.length; i += Mesher.FLOATS) v[i + 5] = Textures.CRACKS + (k >> 16) - 1; return upload(v); });
         glEnable(GL_POLYGON_OFFSET_FILL); glPolygonOffset(-1, -2); worldShader.set("uScale", 1.002f).set("uOffset", (float) (crackX + .5 - ex), (float) (crackY + .5 - ey), (float) (crackZ + .5 - ez)); d.draw(); glDisable(GL_POLYGON_OFFSET_FILL);
     }
@@ -238,7 +239,7 @@ final class Renderer implements Ui {
         boolean flat = card(shown), tool = k != Swing.Kind.HAND || Items.tool(shown) != Items.Tool.NONE || flat && (shown == Items.of(Items.Material.STICK) || shown == Items.of(Items.Material.CHISEL)); float size = !flat ? shown >= Items.PIECES ? .22f : .26f : tool ? .68f : .36f; Vector3f grip;
         if (tool) { turn.rotateZ(Math.PI_OVER_2_f / 2); grip = new Vector3f(-.33f, -.33f, 0); } else { turn.rotateY(flat ? -.5f : .7f); grip = new Vector3f(0, flat ? -.36f : -.62f, 0); }
         turn.transform(grip).mul(size); worldShader.set("uOffset", o.x - grip.x, o.y - grip.y, o.z - grip.z).set("uScale", size).set("uTurn", turn);
-        (flat ? held.computeIfAbsent(shown, i -> upload(Models.thick(Textures.MATERIALS[i - Items.FIRST_MATERIAL]))) : item(shown)).draw();
+        (flat ? held.computeIfAbsent(shown, i -> upload(Models.thick(Textures.picture(i)))) : item(shown)).draw();
     }
     /** How much sky the player stands under, from a few looks straight up. */
     private static double daylight(World w, Player p) {
@@ -323,13 +324,13 @@ final class Renderer implements Ui {
     }
     private Drawable block(Block b, int shape) { return shape == 0 ? cubes.get(b) : shaped.computeIfAbsent(b.ordinal() << 16 | shape, k -> upload(Mesher.cube(b, shape))); }
     /** Shown as a flat picture. */
-    private static boolean card(int item) { return item >= Items.FIRST_MATERIAL && item < Items.PIECES; }
+    private static boolean card(int item) { return Textures.picture(item) >= 0; }
     private Drawable item(int id) { return id >= Items.PIECES ? shaped.computeIfAbsent(-id, k -> upload(Mesher.piece(Block.of(id - Items.PIECES)))) : id < Items.FIRST_MATERIAL ? cubes.get(Block.of(id)) : materials.get(id - Items.FIRST_MATERIAL); }
 
-    private void rafts(ClientWorld cw, Player p, double ex, double ey, double ez, double dt) {
+    private void rafts(ClientWorld cw, Player p, double ex, double ey, double ez) {
         worldShader.set("uModel", true).set("uScale", 1).set("uLit", 1, 0);
         for (Rafting.Craft c : cw.rafts.all.values()) {
-            c.age += dt; boolean mine = c.id == p.raftId; double x = mine ? p.raft.body.x : c.x(), y = mine ? p.raft.body.y : c.y(), z = mine ? p.raft.body.z : c.z(), yaw = mine ? p.raft.yaw : c.yaw();
+            boolean mine = c.id == p.raftId; double x = mine ? p.raft.body.x : c.x(), y = mine ? p.raft.body.y : c.y(), z = mine ? p.raft.body.z : c.z(), yaw = mine ? p.raft.yaw : c.yaw();
             worldShader.set("uOffset", (float) (x - ex), (float) (y + Math.sin(clock * 1.7 + c.id) * .015 - ey), (float) (z - ez)).set("uTurn", new Matrix3f().rotateY((float) -Math.toRadians(yaw))); models.get(Models.Part.RAFT).draw();
         }
         worldShader.set("uModel", false).set("uTurn", new Matrix3f()).set("uLit", -1, 0);

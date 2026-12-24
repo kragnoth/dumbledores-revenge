@@ -151,7 +151,7 @@ The worst hundredth took 3 ms for Shardmites, 5 ms for Cogbacks, 19 ms for Wicks
 So let at most two or three start a search in the same tick, and keep big bodies rare.
 
 **Not built yet**: Drip on the ceiling, Rattlepot standing still as a jar, the Wick's ember in flight, the common start and stop of Shardmites, pushing each other apart, health, drops, spawning.
-**Shapes**: `Paths` reads slabs, stairs and slopes as they are, and `Walker` walks up what `Body` can step on, so creatures jump only at whole blocks. Fences are never a floor: nothing on the ground gets over one, except climbers.
+**Shapes**: `Paths` reads slabs, stairs and slopes as they are, and `Walker` walks up what `Body` can step on, so creatures jump only at whole blocks. Fences are never a floor: nothing on the ground gets over one, except climbers. Eyes look past the open part of a slope or a slab. `ChaseTest` measures it: 60 hunts each for five kinds, on sloping land and on the same land in steps.
 
 ## 6. Which first
 Clodling (teaches the fight, needs nothing new), then Cogback and Plinth (a dungeon with one quick and one heavy opponent), then Wick and Rattlepot. Hush last: it needs sound to be fair.

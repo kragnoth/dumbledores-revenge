@@ -58,7 +58,7 @@ class HerdsTest {
         run(h, 11, 45, e); assertTrue(h.tend(e, s.id, WHEAT)); assertFalse(s.shorn, "two ears make wool, even where no grass grows"); h.strike(e, s.id); run(h, 56, 1, e); assertFalse(h.tend(e, s.id, WHEAT), "not while it runs");
     }
     @Test void aThousandBlowsAreOne() throws Exception {
-        Herds h = alone(land(Biome.PLAINS, Block.GRASS)); var b = h.add(Animal.COW, 1.5, 10, .5); var one = eye(1, 0, .5, 0); var two = eye(2, 0, .5, 0); run(h, 0, 11, one, two); for (int i = 0; i < 4000; i++) h.strike(one, b.id); assertTrue(Math.hypot(b.body.vx, b.body.vz) < 7, "" + b.body.vx);
+        Herds h = alone(land(Biome.PLAINS, Block.GRASS)); var b = h.add(Animal.COW, 1.5, 10, .5); var one = eye(1, 0, .5, 0); var two = eye(2, 0, .5, 0); run(h, 0, 11, one, two); double wx = b.body.vx, wz = b.body.vz; for (int i = 0; i < 4000; i++) h.strike(one, b.id); assertEquals(6, Math.hypot(b.body.vx - wx, b.body.vz - wz), 1e-6);
         double x = b.body.x; run(h, 11, 5, one, two); for (int i = 0; i < 4000; i++) h.strike(one, b.id); assertTrue(b.body.x - x < 3, "went " + (b.body.x - x)); double v = b.body.vx; h.strike(two, b.id); assertTrue(b.body.vx > v + 4, "another player may");
         run(h, 16, 1, one, two); b.body.x = 1.5; b.body.z = .5; run(h, 17, 3, one, two); v = b.body.vy; h.strike(one, b.id); assertEquals(4.5, b.body.vy, "and the same one a moment later");
     }

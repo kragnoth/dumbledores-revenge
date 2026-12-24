@@ -83,6 +83,15 @@ class MindTest {
         World w = PathsTest.flat(Block.STONE); PathsTest.fill(w, 4, 10, -32, 31, 14, 31, Block.STONE); Mind m = at(Species.COGBACK, 0.5, .5); Target t = new Target(7.5, 15, .5, 0);
         for (int i = 0; i < 300 && m.body.y < 15; i++) { m.hurt(7.5, 15, .5, false); m.tick(w, t); } assertTrue(m.body.y >= 15 && m.body.x > 3.4, m.body.x + " " + m.body.y);
     }
+    @Test void climbersGetUpALipFromBelow() {
+        World w = PathsTest.flat(Block.STONE); PathsTest.fill(w, 4, 11, -32, 31, 11, 31, Block.STONE); Mind m = at(Species.COGBACK, 0.5, .5); Target t = new Target(6.5, 12, .5, 0); // one block of air under the edge
+        for (int i = 0; i < 300 && m.body.y < 12; i++) { m.hurt(6.5, 12, .5, false); m.tick(w, t); assertFalse(m.body.collides(w)); } assertTrue(m.body.y >= 12, m.body.x + " " + m.body.y);
+    }
+    @Test void smallOnesSeeFromASlope() { // their eyes are in the cell of the ground they stand on
+        World w; int seen = 0;
+        for (int shape : new int[] { Shapes.normal(Shapes.slope(0, 1, 1, 1, 1)), Shapes.normal(Shapes.slope(0, 0, 2, 0, 2)) }) { w = PathsTest.flat(Block.STONE); PathsTest.fill(w, -6, 10, -6, 6, 10, 6, Block.SAND); for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) w.set(x, 10, z, Block.SAND, shape); Mind m = new Mind(Species.SHARDMITE, .5, 11, .5, 3); Target t = new Target(3.5, 10.6, .5, 0); for (int i = 0; i < 100; i++) { if (i == 0) m.hurt(3.5, 10.6, .5, false); if (m.tick(w, t) == Event.HIT) { seen++; break; } } }
+        assertEquals(2, seen);
+    }
     @Test void sandSwimmersNeverLeaveTheSandAndNothingIsBroken() {
         World w = PathsTest.flat(Block.SAND); PathsTest.fill(w, 4, 9, -32, 31, 9, 31, Block.PLANKS); Mind m = at(Species.SILTJAW, 0, 0); byte[] before = w.chunk(0, 0).blocks.clone();
         for (int i = 0; i < 1500; i++) { m.tick(w, still(5 + i % 3, 0)); if (m.state() == State.WANDER || m.state() == State.CHASE) assertTrue(m.body.x < 6.5, "" + m.body.x); } assertArrayEquals(before, w.chunk(0, 0).blocks);

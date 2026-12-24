@@ -10,6 +10,10 @@ final class Rafting {
         /** How far from the last place to this one it is drawn. The server speaks ten times a second. */
         private double part() { return Math.min(1, age * Rules.TICKS_PER_SECOND / 2); }
         double x() { return px + (x - px) * part(); } double y() { return py + (y - py) * part(); } double z() { return pz + (z - pz) * part(); }
+        /** Blocks per second. Without news it lies still. */
+        private double speed(double v) { return age > .25 ? 0 : Math.max(-8, Math.min(8, v)); }
+        private double vx, vz; double speedX() { return speed(vx); } double speedZ() { return speed(vz); }
+        void put(Raft r) { x = px = r.body.x; y = py = r.body.y; z = pz = r.body.z; yaw = pyaw = r.yaw; vx = r.body.vx; vz = r.body.vz; age = 0; }
         double yaw() { return pyaw + Math.IEEEremainder(yaw - pyaw, 360) * part(); }
     }
     final Map<Integer, Craft> all = new HashMap<>();
@@ -19,7 +23,7 @@ final class Rafting {
     int lost = -1;
 
     void appear(ToClient.Raft r, int me) { Craft c = new Craft(r.id()); c.x = c.px = r.x(); c.y = c.py = r.y(); c.z = c.pz = r.z(); c.yaw = c.pyaw = r.yaw(); c.rider = r.rider(); all.put(c.id, c); if (c.rider == me) boarded = c.id; }
-    void moved(ToClient.RaftMove r) { Craft c = all.get(r.id()); if (c == null) return; c.px = c.x(); c.py = c.y(); c.pz = c.z(); c.pyaw = c.yaw(); c.x = r.x(); c.y = r.y(); c.z = r.z(); c.yaw = r.yaw(); c.age = 0; }
+    void moved(ToClient.RaftMove r) { Craft c = all.get(r.id()); if (c == null) return; c.px = c.x(); c.py = c.y(); c.pz = c.z(); c.pyaw = c.yaw(); c.vx = (r.x() - c.x) * Rules.TICKS_PER_SECOND / 2; c.vz = (r.z() - c.z) * Rules.TICKS_PER_SECOND / 2; c.x = r.x(); c.y = r.y(); c.z = r.z(); c.yaw = r.yaw(); c.age = 0; }
     void rider(ToClient.RaftRider r, int me) { Craft c = all.get(r.id()); if (c == null) return; if (c.rider == me && r.rider() != me) lost = c.id; c.rider = r.rider(); if (c.rider == me) boarded = c.id; }
     void gone(int id) { all.remove(id); }
 
