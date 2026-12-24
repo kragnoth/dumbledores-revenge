@@ -4,6 +4,7 @@ import jaffa.core.Chunk;
 import java.io.*;
 import java.nio.file.*;
 import jaffa.core.Terrain;
+import jaffa.core.history.*;
 import java.util.Properties;
 import java.util.zip.*;
 
@@ -35,6 +36,19 @@ final class Storage {
         write(dir.resolve("level.properties"), p);
         return ifNew;
     }
+
+    /** Whether anything in this chunk was ever changed and saved. */
+    boolean stored(int cx, int cz) { return Files.exists(chunkFile(cx, cz)); }
+    /** The history follows from the seed, so a file that cannot be read is put aside and written anew. */
+    HistoryBook loadHistory(long seed, Annals.Land land) throws IOException {
+        Path f = dir.resolve("history.bin"); if (!Files.exists(f)) return new HistoryBook(seed, land);
+        try (var in = Files.newInputStream(f)) { return HistoryBook.read(in, seed, land); }
+        catch (IOException e) { Files.move(f, dir.resolve("history.unreadable"), StandardCopyOption.REPLACE_EXISTING); return new HistoryBook(seed, land); }
+    }
+    void saveHistory(HistoryBook b) throws IOException { if (!b.changed()) return; var out = new ByteArrayOutputStream(); b.write(out); replace(dir.resolve("history.bin"), out.toByteArray()); }
+
+    Properties loadSky() throws IOException { return read(dir.resolve("sky.properties")); }
+    void saveSky(Properties p) throws IOException { write(dir.resolve("sky.properties"), p); }
 
     Chunk loadChunk(int cx, int cz) throws IOException {
         Path f = chunkFile(cx, cz);
@@ -108,22 +122,21 @@ final class Storage {
         return bag;
     }
 
-    void savePlayer(String name, java.util.Map<Integer, Integer> bag, int[] bed, double... v) throws IOException {
-        Properties p = new Properties();
+    /** Survival for new players, creative for those saved before there were modes. */
+    jaffa.core.Mode loadMode(String name) throws IOException { if (!Files.exists(playerFile(name))) return jaffa.core.Mode.SURVIVAL; jaffa.core.Mode m = jaffa.core.Mode.named(read(playerFile(name)).getProperty("mode")); return m == null ? jaffa.core.Mode.CREATIVE : m; }
+
+    void savePlayer(String name, java.util.Map<Integer, Integer> bag, jaffa.core.Mode mode, int[] bed, double... v) throws IOException {
+        Properties p = new Properties(); p.setProperty("mode", mode.name());
         var s = new StringBuilder(); bag.forEach((item, n) -> s.append(item).append('x').append(n).append(' ')); p.setProperty("bag", s.toString().trim());
         if (bed != null) p.setProperty("bed", bed[0] + " " + bed[1] + " " + bed[2]);
         p.setProperty("position", v[0] + " " + v[1] + " " + v[2] + " " + v[3] + " " + v[4]);
         write(playerFile(name), p);
     }
 
-    /** A file of its own beside the others, or null. */
-    byte[] load(String name) throws IOException { Path f = dir.resolve(name); return Files.exists(f) ? Files.readAllBytes(f) : null; }
-    void save(String name, byte[] data) throws IOException { replace(dir.resolve(name), data); }
-
     private Path chunkFile(int cx, int cz) { return dir.resolve("chunks").resolve(cx + "." + cz + ".bin"); }
     private Path playerFile(String name) { return dir.resolve("players").resolve(name.replaceAll("[^A-Za-z0-9_-]", "_") + ".properties"); }
 
-    private static Properties read(Path f) throws IOException {
+    static Properties read(Path f) throws IOException {
         Properties p = new Properties();
         if (Files.exists(f)) try (var r = Files.newBufferedReader(f)) { p.load(r); }
         return p;
@@ -131,6 +144,10 @@ final class Storage {
     private void write(Path f, Properties p) throws IOException {
         var w = new StringWriter(); p.store(w, null); replace(f, w.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
+    /** A file of its own for a part of the game that writes its own format; null if there is none yet. */
+    byte[] load(String name) throws IOException { Path f = dir.resolve(name); return Files.exists(f) ? Files.readAllBytes(f) : null; }
+    void save(String name, byte[] data) throws IOException { replace(dir.resolve(name), data); }
+
     interface Work { void run() throws IOException; }
     /** Files of a save that is not complete yet; null outside of one. */
     private java.util.Map<Path, byte[]> waiting;

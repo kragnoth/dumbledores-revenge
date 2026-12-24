@@ -80,6 +80,30 @@ class RaftsTest {
         assertThrows(IOException.class, () -> s.together(() -> { s.save("b", new byte[] { 2 }); s.save("a", new byte[] { 2 }); })); assertArrayEquals(new byte[] { 1 }, s.load("a")); Files.delete(dir.resolve("b/full")); Files.delete(dir.resolve("b"));
         s.together(() -> s.save("c", new byte[] { 3 })); assertArrayEquals(new byte[] { 2 }, s.load("a")); assertArrayEquals(new byte[] { 2 }, s.load("b")); assertArrayEquals(new byte[] { 3 }, s.load("c"));
     }
+    @Test void everyModeMayDoWithRaftsWhatItMayDoElsewhere() throws Exception {
+        for (Mode mode : Mode.values()) for (boolean owns : new boolean[] { false, true }) try (GameServer s = new GameServer(dir.resolve(mode + "" + owns), 42)) {
+            var a = new GameServerTest.Fake(s, "a"); int[] p = pond(s, a); String what = mode + ", owns " + owns; if (owns) a.link.send(new ToServer.Give(RAFT, 1)); a.link.send(new ToServer.Say("/" + mode.name().toLowerCase())); step(s, 3, a); at(a, p[0] + .5, p[1] + .5); step(s, 1, a); assertEquals(mode, a.mode);
+            a.link.send(new ToServer.Launch(p[0] + 2, 100, p[1], 0, false)); step(s, 3, a); boolean may = mode == Mode.CREATIVE || mode == Mode.SURVIVAL && owns; assertEquals(may ? 1 : 0, s.rafts().all().size(), what); if (mode == Mode.SURVIVAL) assertFalse(a.bag.containsKey(RAFT), "it always comes out of the bag");
+            if (!may) s.rafts().launch(new Herds.Eye(77, p[0] + .5, 100, p[1] + .5, 0, Set.of(), m -> { }), p[0] + 2, 100, p[1], 0); step(s, 2, a); var c = s.rafts().all().iterator().next(); a.link.send(new ToServer.Board(c.id)); step(s, 2, a); assertEquals(mode == Mode.SPECTATOR ? 0 : a.me.playerId(), c.rider, what);
+            a.link.send(new ToServer.Leave()); step(s, 2, a); assertEquals(0, c.rider); a.link.send(new ToServer.TakeRaft(c.id)); step(s, 2, a); assertEquals(mode == Mode.SPECTATOR ? 1 : 0, s.rafts().all().size(), what);
+        }
+    }
+    @Test void whoeverBecomesASpectatorOrIsPutElsewhereGetsOff() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            var a = new GameServerTest.Fake(s, "a"); int[] p = pond(s, a); a.link.send(new ToServer.Launch(p[0] + 2, 100, p[1], 0, false)); step(s, 3, a); var c = s.rafts().all().iterator().next(); a.link.send(new ToServer.Board(c.id)); step(s, 2, a); assertEquals(a.me.playerId(), c.rider);
+            a.link.send(new ToServer.Say("/spectator")); step(s, 2, a); assertEquals(0, c.rider); assertEquals(0, a.rafts.get(c.id).rider(), "and is told so"); double x = c.body().x; at(a, p[0] - 2, p[1] + .5); step(s, 3, a); assertEquals(x, c.body().x, .8, "the raft stays, but for its drift");
+            a.link.send(new ToServer.Board(c.id)); step(s, 2, a); assertEquals(0, c.rider);
+        }
+        try (GameServer s = new GameServer(dir, 42)) { var a = new GameServerTest.Fake(s, "a", null); step(s, 3, a); assertEquals(Mode.SPECTATOR, a.mode); assertEquals(0, s.rafts().all().iterator().next().rider); }
+    }
+    @Test void inSurvivalARaftIsGroundButNoWing() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            var a = new GameServerTest.Fake(s, "a"); int[] p = pond(s, a); a.link.send(new ToServer.Launch(p[0] + 2, 100, p[1], 0, false)); step(s, 3, a); var c = s.rafts().all().iterator().next(); double deck = c.body().y + Raft.DECK, x = p[0] + 2.5, z = p[1] + .5; a.link.send(new ToServer.Move(x, deck, z, 0, 0)); a.link.send(new ToServer.Say("/survival")); step(s, 3, a); a.moved = null;
+            for (int i = 0; i < 160; i++) { a.link.send(new ToServer.Move(x, deck, z, 0, 0)); step(s, 1, a); } assertNull(a.moved, "standing on it");
+            a.link.send(new ToServer.Board(c.id)); for (int i = 0; i < 160; i++) { a.link.send(new ToServer.Move(x + 2 * Math.sin(i / 20.0), deck, z, 0, 0)); step(s, 1, a); } assertNull(a.moved, "riding"); assertEquals(a.me.playerId(), c.rider);
+            for (int i = 0; i < 160 && a.moved == null; i++) { a.link.send(new ToServer.Move(x, deck + Math.min(i * .1, 9), z, 0, 0)); step(s, 1, a); } assertNotNull(a.moved, "a raft does not fly"); assertEquals(0, c.rider, "sent back without it");
+        }
+    }
     private int copies; private Path copyOf(Path from) throws IOException { Path to = dir.resolve("copy" + copies++); copy(from, to); return to; }
 
     @Test void savedInMidRideAndFoundAgain() throws Exception {

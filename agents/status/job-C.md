@@ -1,3 +1,3 @@
 state: working
-now: 8, 16 and 21 are ready for a look; 25 takes the new raft next, then the steady frames on the new main.
+now: 16 and 21 are ready with the newest main; 25 follows on top, then the pull request of the steady frames, which are finished but for the newest main.
 waiting: nothing

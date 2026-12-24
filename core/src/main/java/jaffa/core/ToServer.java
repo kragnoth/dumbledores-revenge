@@ -4,7 +4,10 @@ package jaffa.core;
 public sealed interface ToServer {
     record Join(String name, int viewRadius) implements ToServer {}
     record Move(double x, double y, double z, float yaw, float pitch) implements ToServer {}
-    record Break(int x, int y, int z) implements ToServer {}
+    /** The first of several blows on a block has landed. */
+    record Dig(int x, int y, int z) implements ToServer {}
+    /** The last blow has landed. Item is what is in the hand, 0 for nothing. */
+    record Break(int x, int y, int z, int item) implements ToServer { public Break(int x, int y, int z) { this(x, y, z, 0); } }
     /** With bag set, the thing is taken from the player's bag; otherwise it is free, as this is a sandbox. Axis (0 x, 1 y, 2 z) only matters for machines. Shape is what the cell holds afterwards; it may add to a shape of the same block. */
     record Place(int x, int y, int z, byte block, byte axis, boolean bag, int shape) implements ToServer {
         public Place(int x, int y, int z, byte block, byte axis, boolean bag) { this(x, y, z, block, axis, bag, 0); }
@@ -39,5 +42,11 @@ public sealed interface ToServer {
     record Leave() implements ToServer {}
     /** Puts an empty raft back into the bag. */
     record TakeRaft(int id) implements ToServer {}
+    /** Turns a spring pad to throw the next way. {@link Use} with a hammer makes it stronger. */
+    record Turn(int x, int y, int z) implements ToServer {}
+    /** Puts a peg into a hole of a peg drum, or takes it out. */
+    record Peg(int x, int y, int z, byte step, byte note) implements ToServer {}
+    /** Turns a peg drum by hand, a quarter against its shaft. */
+    record Crank(int x, int y, int z) implements ToServer {}
     record Ignite(int x, int y, int z) implements ToServer {}
 }

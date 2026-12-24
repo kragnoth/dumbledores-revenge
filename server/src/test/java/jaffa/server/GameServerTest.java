@@ -13,8 +13,13 @@ class GameServerTest {
     /** A client without graphics: keeps its own copy of the world, built only from messages. */
     static final class Fake {
         final Map<Integer, ToClient.Animal> animals = new HashMap<>(); final Map<Integer, ToClient.Raft> rafts = new HashMap<>();
-        final Link<ToClient, ToServer> link; final World world = new World(); final List<ToClient.Explosion> bangs = new ArrayList<>(); ToClient.Welcome me; ToClient.Teleport moved; final Map<Long, Float> speeds = new HashMap<>(); final Map<Integer, Integer> bag = new HashMap<>(); final Map<Integer, ToClient.Drop> drops = new HashMap<>(); int cycles; final List<ToClient.Fell> felled = new ArrayList<>(); final Set<Integer> falling = new HashSet<>(), landed = new HashSet<>(); Map<Integer, Integer> chest; ToClient.Furnace furnace; final List<String> notes = new ArrayList<>();
-        Fake(GameServer s, String name) { var p = Link.pair(); link = p.client(); s.connect(p.server()); link.send(new ToServer.Join(name, 2)); }
+        final Link<ToClient, ToServer> link; final World world = new World(); final List<ToClient.Explosion> bangs = new ArrayList<>(); ToClient.Welcome me; ToClient.Teleport moved; final Map<Long, Tune> tunes = new HashMap<>(); final Map<Long, Integer> items = new HashMap<>(); final Map<Long, Float> speeds = new HashMap<>(); final Map<Integer, Integer> bag = new HashMap<>(); final Map<Integer, ToClient.Drop> drops = new HashMap<>(); int cycles; final List<ToClient.Fell> felled = new ArrayList<>(); final Set<Integer> falling = new HashSet<>(), landed = new HashSet<>(); Map<Integer, Integer> chest; ToClient.Furnace furnace; final List<String> notes = new ArrayList<>();
+        Mode mode;
+        ToClient.Sky sky; final List<ToClient.Star> stars = new ArrayList<>();
+        /** Builds for free, as most tests need it. */
+        Fake(GameServer s, String name) { this(s, name, Mode.CREATIVE); }
+        /** With null for the mode it starts as anybody does. */
+        Fake(GameServer s, String name, Mode start) { var p = Link.pair(); link = p.client(); s.connect(p.server()); link.send(new ToServer.Join(name, 2)); if (start != null) link.send(new ToServer.Say("/" + start.name().toLowerCase(Locale.ROOT))); }
         void read() {
             for (ToClient m; (m = link.poll()) != null; ) switch (m) {
                 case ToClient.Welcome w -> me = w;
@@ -34,11 +39,15 @@ class GameServerTest {
                 case ToClient.Fell f -> felled.add(f);
                 case ToClient.Falling f -> falling.add(f.id()); case ToClient.Landed f -> landed.add(f.id());
                 case ToClient.Teleport t -> moved = t;
-                case ToClient.Machine q -> speeds.put(Gears.key(q.x(), q.y(), q.z()), q.speed());
+                case ToClient.Machine q -> { speeds.put(Gears.key(q.x(), q.y(), q.z()), q.speed()); items.put(Gears.key(q.x(), q.y(), q.z()), q.item()); }
                 case ToClient.Bag g -> { bag.clear(); for (int i = 0; i < g.items().length; i++) bag.put(g.items()[i], g.counts()[i]); }
                 case ToClient.Drop d -> drops.put(d.id(), d);
                 case ToClient.DropGone d -> drops.remove(d.id());
                 case ToClient.Work k -> cycles++;
+                case ToClient.Mode k -> mode = k.mode();
+                case ToClient.Drum d -> tunes.put(Gears.key(d.x(), d.y(), d.z()), new Tune(d.pegs(), d.turn()));
+                case ToClient.Sky k -> sky = k;
+                case ToClient.Star k -> stars.add(k);
                 case ToClient.Note n -> notes.add(n.text());
                 case ToClient.Furnace f -> furnace = f;
                 case ToClient.Chest c -> { chest = new HashMap<>(); for (int i = 0; i < c.items().length; i++) chest.put(c.items()[i], c.counts()[i]); }
@@ -53,6 +62,47 @@ class GameServerTest {
         fail("chunks never arrived");
     }
 
+    /** Clears a runway high in the air, with a floor, and puts a pad on it. */
+    private static int[] runway(GameServer s, Fake a, int facing, int strength) throws Exception {
+        int x = a.x(), y = a.y() + 20, z = a.z(); World w = s.world(); for (int dx = -2; dx <= 30; dx++) for (int dz = -2; dz <= 2; dz++) { if (w.chunkAt(x + dx, z + dz) == null) continue; for (int dy = 0; dy < 12; dy++) w.set(x + dx, y + dy, z + dz, Block.AIR); w.set(x + dx, y - 1, z + dz, Block.STONE); }
+        a.link.send(new ToServer.Move(x + .5, y, z + 1.5, 0, 0)); a.link.send(new ToServer.Place(x, y, z, Block.SPRING_PAD.id(), (byte) facing)); for (int i = 0; i < strength; i++) a.link.send(new ToServer.Use(x, y, z, Items.of(Items.Material.IRON_HAMMER), false)); run(s, 1, a); assertEquals(Block.SPRING_PAD, w.get(x, y, z)); return new int[]{x, y, z};
+    }
+    private static int lying(GameServer s, int item) { return s.drops().stream().filter(d -> d.item == item).mapToInt(d -> d.count).sum(); }
+    @Test void aPadThrowsItemsSandAndTntAsFarAsPlayersAndLosesNothing() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] p = runway(s, a, Springs.EAST, 1); int x = p[0], y = p[1], z = p[2]; double[] end = Springs.path(s.world(), x, y, z, Springs.item(Springs.EAST, 1), .3, .3).getLast(); assertEquals(x + 12.5, end[0], .6);
+            int coal = Items.of(Items.Material.COAL); s.throwDown(coal, 30, x + .3, y + .6, z + .7); s.throwDown(coal, 30, x + .8, y + .9, z + .2); run(s, 80, a); assertEquals(60, lying(s, coal)); for (Drop d : s.drops()) if (d.item == coal) { assertEquals(end[0], d.body.x, .3); assertEquals(end[2], d.body.z, .3); }
+            // Sand let go above the pad becomes a block again where it lands.
+            s.world().set(x, y + 4, z, Block.STONE); a.link.send(new ToServer.Place(x, y + 5, z, Block.SAND.id())); run(s, 1, a); a.link.send(new ToServer.Break(x, y + 4, z)); run(s, 90, a); int sand = 0; for (int dx = 1; dx < 20; dx++) for (int dz = -2; dz <= 2; dz++) if (s.world().get(x + dx, y, z + dz) == Block.SAND) { sand++; assertEquals(12, dx, 1); assertEquals(0, dz); }
+            assertEquals(1, sand + lying(s, Items.of(Block.SAND))); assertEquals(Block.SPRING_PAD, s.world().get(x, y, z));
+            a.link.send(new ToServer.Place(x, y + 2, z, Block.TNT.id())); a.link.send(new ToServer.Ignite(x, y + 2, z)); run(s, Rules.FUSE_TICKS + 20, a); assertEquals(1, a.bangs.size(), "one bang, no more"); assertEquals(end[0], a.bangs.getFirst().x(), 1); assertTrue(a.cycles >= 3, "everyone hears the spring") /* two piles may have become one */;
+        }
+    }
+    @Test void aPadKeepsItsSettingAndComesUpWhole() throws Exception {
+        int[] p; try (GameServer s = new GameServer(dir, 42)) { Fake a = new Fake(s, "a"); ready(s, a); p = runway(s, a, Springs.NORTH, 2); a.link.send(new ToServer.Turn(p[0], p[1], p[2])); a.link.send(new ToServer.Use(p[0], p[1], p[2], 0, false)); run(s, 1, a); }
+        try (GameServer s = new GameServer(dir, 7)) { Fake a = new Fake(s, "a"); ready(s, a); assertEquals(Springs.item(Springs.EAST, 2), a.items.get(Gears.key(p[0], p[1], p[2]))); a.link.send(new ToServer.Break(p[0], p[1], p[2])); run(s, 1, a); assertEquals(1, lying(s, Items.of(Block.SPRING_PAD))); assertEquals(0, lying(s, Items.pieces(Block.SPRING_PAD))); }
+    }
+    @Test void everyMotorSpeedCanBeReached() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int x = a.x() + 2, y = a.y() + 2, z = a.z(); a.link.send(new ToServer.Place(x, y, z, Block.MOTOR.id(), (byte) 0)); Set<Float> seen = new HashSet<>();
+            for (int i = 0; i < 9; i++) { a.link.send(new ToServer.Use(x, y, z, 0, false)); run(s, 1, a); seen.add(a.speeds.get(Gears.key(x, y, z))); } assertEquals(Set.of(0f, 16f, 32f, 64f, 128f, -16f, -32f, -64f, -128f), seen);
+        }
+    }
+    @Test void aDrumKeepsItsPegsThroughARestartAndWhenItIsMoved() throws Exception {
+        int x, y, z; long at;
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"), b = new Fake(s, "b"); ready(s, a, b); x = a.x() + 2; y = a.y() + 2; z = a.z(); at = Gears.key(x, y, z);
+            a.link.send(new ToServer.Place(x, y, z, Block.PEG_DRUM.id(), (byte) 0)); run(s, 1, a, b); assertTrue(b.tunes.get(at).empty());
+            a.link.send(new ToServer.Peg(x, y, z, (byte) 3, (byte) 4)); a.link.send(new ToServer.Peg(x, y, z, (byte) 5, (byte) 0)); a.link.send(new ToServer.Peg(x, y, z, (byte) 5, (byte) 0)); a.link.send(new ToServer.Peg(x, y, z, (byte) 16, (byte) 0)); a.link.send(new ToServer.Peg(x, y, z, (byte) 0, (byte) -1)); a.link.send(new ToServer.Crank(x, y, z)); a.link.send(new ToServer.Peg(x + 1, y, z, (byte) 1, (byte) 1)); run(s, 1, a, b);
+            Tune t = b.tunes.get(at); assertTrue(t.has(3, 4)); assertFalse(t.has(5, 0)); assertEquals(1, t.turn);
+            a.link.send(new ToServer.Place(x, y, z + 1, Block.CHIME.id(), (byte) 1)); run(s, 1, a, b); assertEquals(Block.CHIME, b.world.get(x, y, z + 1));
+        }
+        try (GameServer s = new GameServer(dir, 7)) {
+            Fake a = new Fake(s, "a"); ready(s, a); assertTrue(a.tunes.get(at).has(3, 4)); assertEquals(1, a.tunes.get(at).turn);
+            a.link.send(new ToServer.Break(x, y, z)); a.link.send(new ToServer.Place(x, y + 1, z, Block.PEG_DRUM.id(), (byte) 0)); a.link.send(new ToServer.Place(x + 1, y + 1, z, Block.PEG_DRUM.id(), (byte) 0)); run(s, 1, a);
+            assertTrue(a.tunes.get(Gears.key(x, y + 1, z)).has(3, 4), "it takes its tune along"); assertTrue(a.tunes.get(Gears.key(x + 1, y + 1, z)).empty(), "but only once");
+        }
+    }
     @Test void bothPlayersSeeAChangeAndItSurvivesARestart() throws Exception {
         int x, y, z;
         try (GameServer s = new GameServer(dir, 42)) {
@@ -76,7 +126,7 @@ class GameServerTest {
             int x = a.x(), y = a.y(), z = a.z();
             a.world.set(x + 12, y + 1, z, Block.STONE); a.link.send(new ToServer.Place(x + 12, y + 1, z, Block.STONE.id())); // too far
             a.link.send(new ToServer.Place(x, y, z, Block.STONE.id())); // inside the player
-            a.link.send(new ToServer.Place(x + 2, y + 3, z, (byte) 99)); // no such block
+            a.link.send(new ToServer.Place(x + 2, y + 3, z, (byte) Block.values().length)); // no such block
             a.link.send(new ToServer.Place(x + 2, y + 3, z, Block.BEDROCK.id()));
             Block far = s.world().get(x + 12, y + 1, z);
             run(s, 1, a);
@@ -443,7 +493,7 @@ class GameServerTest {
             a.link.send(new ToServer.Give(beans, 2)); for (int i = 1; i <= 4; i++) a.link.send(new ToServer.Place(x, y + i, z, Block.TRELLIS.id(), (byte) 2)); run(s, 1, a);
             for (int i = 1; i <= 3; i++) assertEquals(Block.TRELLIS, a.world.get(x, y + i, z)); assertEquals(Block.AIR, a.world.get(x, y + 4, z), "three high at most"); assertEquals(Farming.ALONG_Z, a.world.note(x, y + 2, z)); assertEquals(0, a.world.shape(x, y + 2, z));
             for (int i = 0; i < 2; i++) a.link.send(new ToServer.Use(x, y + 2, z, beans, true)); run(s, 1, a); assertEquals(Farming.ALONG_Z | p.note(3), a.world.note(x, y + 1, z), "planted at the foot"); assertEquals(1, a.bag.get(beans), "only once");
-            int n = 0; while ((Farming.plant(a.world.note(x, y + 3, z)) != p || a.world.stage(x, y + 3, z) > 0) && n++ < 200_000) run(s, 1, a);
+            int n = 0; while ((Farming.plant(a.world.note(x, y + 3, z)) != p || a.world.stage(x, y + 3, z) > 0 || a.world.stage(x, y + 1, z) > 0) && n++ < 200_000) run(s, 1, a);
             for (int i = 1; i <= 3; i++) { assertEquals(p, Farming.plant(a.world.note(x, y + i, z))); assertNotEquals(0, a.world.note(x, y + i, z) & Farming.ALONG_Z); } assertEquals(0, a.world.stage(x, y + 1, z));
             int had = beans(s, a, beans); a.link.send(new ToServer.Use(x, y + 1, z, 0, true)); a.link.send(new ToServer.Use(x, y + 1, z, 0, true)); run(s, 1, a); assertEquals(had + p.gives, beans(s, a, beans), "picked once"); assertEquals(p.again, a.world.stage(x, y + 1, z)); assertEquals(Block.TRELLIS, a.world.get(x, y + 1, z));
             had = beans(s, a, beans); a.link.send(new ToServer.Break(x, y + 1, z)); run(s, 1, a); for (int i = 1; i <= 3; i++) assertEquals(Block.AIR, a.world.get(x, y + i, z), "falls with its foot"); assertTrue(beans(s, a, beans) >= had + 1 + p.gives);
@@ -471,5 +521,24 @@ class GameServerTest {
             w.set(x, y, z, Block.FARMLAND); for (int i = 1; i <= 3; i++) w.set(x, y + i, z, Block.TRELLIS, p.note(2)); a.link.send(new ToServer.Break(x, y, z)); run(s, 1, a);
             for (int i = 1; i <= 3; i++) assertEquals(Block.AIR, w.get(x, y + i, z)); assertEquals(1, beans(s, a, beans), "one was planted, the rest climbed"); assertEquals(3, beans(s, a, Items.of(Block.TRELLIS)));
         }
+    }
+    @Test void litTntIsNotLostWhenTheGameIsClosed() throws Exception {
+        int tnt = Items.of(Block.TNT); int[] p;
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); p = new int[]{a.x() + 3, a.y() + 1, a.z()}; for (int i = 0; i < 4; i++) s.world().set(p[0], p[1] + i, p[2], Block.AIR);
+            a.link.send(new ToServer.Place(p[0], p[1], p[2], Block.TNT.id())); a.link.send(new ToServer.Ignite(p[0], p[1], p[2])); run(s, 5, a); assertEquals(Block.AIR, s.world().get(p[0], p[1], p[2]));
+        }
+        try (GameServer s = new GameServer(dir, 42)) { assertEquals(1, s.drops().stream().filter(d -> d.item == tnt).mapToInt(d -> d.count).sum()); }
+    }
+    @Test void thePastOfAPlaceIsKeptAndADamagedFileIsNoHarm() throws Exception {
+        List<String> told = null; java.nio.file.Path f = dir.resolve("history.bin");
+        for (int round = 0; round < 3; round++) {
+            try (GameServer s = new GameServer(dir, 42)) {
+                Fake a = new Fake(s, "a"); ready(s, a); a.notes.clear(); a.link.send(new ToServer.Say("/past")); run(s, 1, a); assertFalse(a.notes.isEmpty()); assertFalse(a.notes.get(0).startsWith("Unknown"));
+                if (told != null) assertEquals(told, a.notes, "round " + round); told = List.copyOf(a.notes);
+            }
+            assertTrue(java.nio.file.Files.exists(f)); if (round == 1) java.nio.file.Files.write(f, new byte[]{9, 9, 9});
+        }
+        assertTrue(java.nio.file.Files.exists(dir.resolve("history.unreadable")));
     }
 }
