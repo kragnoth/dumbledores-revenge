@@ -518,7 +518,7 @@ public final class Main {
         if (opt.fell) fellNearest(still);
         if (opt.page < 0) bag = true; else screen.row = opt.page % Screen.ROWS;
         if (opt.shape >= 0) { robotShapes = true; screen.slot = 8; screen.families[screen.row][8] = opt.shape % 9; }
-        if (opt.say != null) say(opt.say);
+        if (opt.say != null) for (String line : opt.say.split(";")) say(line.trim());
         if (opt.screen != null) { openScreen(true); screen.show(Items.named(opt.screen), false); }
         if (opt.hold != null) screen.hotbars[screen.row][screen.slot] = Items.named(opt.hold);
         strike(0, false);

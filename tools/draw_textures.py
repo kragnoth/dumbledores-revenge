@@ -649,6 +649,13 @@ def chest(side):
 # Drawings that stand alone, so tiling checks do not apply.
 LOOSE = {"furnace_front", "furnace_front_lit", "belt", "funnel", "chest_top", "chest_side", "crusher", "crafter", "casing", "casing_hole", "chain", "shaft", "cog", "wheel_wood", "motor", "motor_hole", "log_end", "silverwood_end", "greatwood_end", "rune", "meteor", "redwood_end", "grass_side", "snowy_grass_side", "slimy_grass_side", "tnt_side", "tnt_top", "tnt_bottom", "sandstone_side", "sandstone_top", "cactus_side", "cactus_top", "screen_wall", "congealed_slime", "roof_tile"}
 
+def lamp(ramp, blots, rim):
+    """Sun or moon: a full square with a chipped inner face and a few angular blots, (x, y, half size, colour)."""
+    p = np.array([rgb(c) for c in ramp.split()], np.uint8); a = np.zeros((N, N), int); y, x = np.mgrid[:N, :N]; d = np.maximum(np.abs(x - 15.5), np.abs(y - 15.5)); k = np.abs(x - 15.5) + np.abs(y - 15.5)
+    for i, (box, cut) in enumerate(rim): a[(d < box) & (k < cut)] = i + 1
+    for bx, by, r, c in blots: a[(np.abs(x - bx) + np.abs(y - by) * 1.3 < r * 1.6) & (np.abs(x - bx) < r) & (np.abs(y - by) < r)] = c
+    return np.dstack([p[a], np.full((N, N), 255, np.uint8)])
+
 def cloth(ramp, seams):
     """Woven cloth or leather: soft patches, a stitched seam and folds."""
     rng = np.random.default_rng(5); i = np.full((N, N), 2); yy, xx = np.mgrid[:N, :N]
@@ -834,7 +841,8 @@ def build():
      "farmland": farmland(False), "farmland_wet": farmland(True), **{f"{k}_crop_{i}": crop(k, i) for k in ("wheat", "barley") for i in range(4)}, **{f"item_{k}": sheaf(k) for k in ("wheat", "barley")}, **{f"item_{k}_seeds": seeds(k) for k in ("wheat", "barley")}, "item_bread": bread(), "trellis": trellis(), **{f"crop_cabbage_{i}": cabbage(i) for i in range(4)}, **{f"crop_pumpkin_{i}": pumpkin(i) for i in range(4)}, **{f"crop_{k}_{i}": climber(k, i) for k in ("beans", "tomato", "grapes") for i in range(4)}, **{f"item_{k}": produce(k) for k in ("cabbage", "pumpkin", "beans", "tomato", "grapes")},
      "glove": cloth("glove", (6, 24)), "sleeve": cloth("linen", (3, 27)), **{f"cracks_{i}": cracks(i) for i in range(1, 6)},
      "air_crystal": crystals("air"), "fire_crystal": crystals("fire"), "water_crystal": crystals("aqua"), "earth_crystal": crystals("earth"),
-     "amber_stone": ore(s, R["amber"], [(5,5,7,0),(19,9,8,2),(9,20,8,1),(24,23,6,3)], [(15,3),(28,17)], False), "rune": rune(), "blood": paint(np.array([1, 2, 3, 4])[water_index()], R["blood"])}
+     "amber_stone": ore(s, R["amber"], [(5,5,7,0),(19,9,8,2),(9,20,8,1),(24,23,6,3)], [(15,3),(28,17)], False), "rune": rune(), "sun": lamp("#EE9A2E #F8C24A #FFE38A #FFF7D6", [], [(14, 26), (10, 18), (6, 10)]),
+     "moon": lamp("#8E9BB8 #B9C4DA #DCE4F0 #7F8CAB #A3AFC9", [(11, 11, 5, 4), (10, 10, 3, 3), (21, 18, 6, 4), (22, 17, 4, 3), (12, 23, 3, 4), (23, 7, 2, 4)], [(14, 27), (12.5, 22)]), "blood": paint(np.array([1, 2, 3, 4])[water_index()], R["blood"])}
     side = ramped(d, "slime_dirt").copy(); m = over[..., 3] > 0; col = over[..., :3].copy()
     for a, b in zip(R["grass"], R["slime_grass"]): col[(over[..., :3] == a).all(-1)] = b
     side[m] = col[m]; t["slimy_grass_side"] = side
