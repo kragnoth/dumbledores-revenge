@@ -8,7 +8,7 @@ import java.util.*;
 import org.junit.jupiter.api.Test;
 
 class MindTest {
-    private static Mind at(Species s, double x, double z) { Mind m = new Mind(s, x, 10, z, 7); m.facing = Math.PI / 2; return m; }
+    private static Mind at(Species s, double x, double z) { Mind m = new Mind(s, x, 10, z, 7); m.legs.facing = Math.PI / 2; return m; }
     private static Target still(double x, double z) { return new Target(x, 10, z, 0); }
     private static boolean fights(Species s) { return s.temper != Temper.SHY; }
 
@@ -56,7 +56,7 @@ class MindTest {
     }
     @Test void wallsHideAndGuardsGoHome() {
         World w = PathsTest.flat(Block.STONE); PathsTest.fill(w, 4, 10, -32, 4, 13, 31, Block.STONE); Mind m = at(Species.COGBACK, 1, 1); for (int i = 0; i < 20; i++) assertSame(Event.NONE, m.tick(w, still(7, 1)));
-        World open = PathsTest.flat(Block.STONE); Mind g = new Mind(Species.PLINTH, -10, 10, 0, 3); g.facing = Math.PI / 2; boolean lost = false;
+        World open = PathsTest.flat(Block.STONE); Mind g = new Mind(Species.PLINTH, -10, 10, 0, 3); g.legs.facing = Math.PI / 2; boolean lost = false;
         for (int i = 0; i < 1200; i++) { double x = Math.min(28, -4 + i * .15); lost |= g.tick(open, still(x, 0)) == Event.LOST; } assertTrue(lost); assertEquals(-10, g.body.x, 8);
     }
     /** What the path finder calls a way, the body can really go. */

@@ -46,5 +46,5 @@ The server checks the distance. To find what is pointed at, test the ray against
 Left and right click must not also dig or place when an animal was hit.
 
 ## New things
-`WHEAT_PLANT` (block, crossed cards, gives wheat when dug), `WHEAT`, `WOOL`, `SHEARS` (two iron ingots, corner to corner). Textures are drawn.
+`WHEAT_CROP` (block, crossed cards, gives wheat when dug), `WHEAT`, `WOOL`, `SHEARS` (two iron ingots, corner to corner). Textures are drawn.
 Running `tools/draw_textures.py` with another version of the image library rewrites every file with the same picture; commit only the ones you changed.
