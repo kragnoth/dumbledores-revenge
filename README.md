@@ -65,6 +65,9 @@ For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch |
 - Leaves a player puts up stay for good.
 - `--fell SECONDS` with `--shot` takes a picture that long after cutting the nearest tall tree.
 
+## Sloping ground
+Plains, snow, deserts and beaches roll in slopes; woods stay blocky. A slope gives a whole block when dug, and anything heavy put on it levels the ground beneath.
+
 ## Inventory
 Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the recipe. Right: everything, with search and "can make".
 - Click a thing in the list for its recipe, or an ingredient to follow it; Backspace returns. R and U work on whatever is under the mouse.

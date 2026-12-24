@@ -54,7 +54,7 @@ public final class Items {
     private static final Map<Integer, Integer> PRESS = Map.of(of(Material.IRON_INGOT), of(Material.IRON_PLATE), of(Block.SAND), of(Block.SANDSTONE), of(Block.GRASS), of(Block.DIRT));
     private static final Map<Integer, Integer> SMELT = Map.of(of(Material.CRUSHED_IRON), of(Material.IRON_INGOT), of(Block.IRON_ORE), of(Material.IRON_INGOT), of(Block.COBBLESTONE), of(Block.STONE), of(Block.LOG), of(Material.COAL));
     private static final Map<Integer, Result> CRUSH = Map.of(of(Block.IRON_ORE), new Result(of(Material.CRUSHED_IRON), 2, .75), of(Block.COAL_ORE), new Result(of(Material.COAL), 3, .5),
-        of(Block.STONE), new Result(of(Block.COBBLESTONE), 1, 1), of(Block.COBBLESTONE), new Result(of(Block.SAND), 1, 1), of(Block.SANDSTONE), new Result(of(Block.SAND), 2, .5), of(Block.METEOR), new Result(of(Material.CRUSHED_IRON), 4, .5));
+        of(Block.STONE), new Result(of(Block.COBBLESTONE), 1, 1), of(Block.COBBLESTONE), new Result(of(Block.SAND), 1, 1), of(Block.SANDSTONE), new Result(of(Block.SAND), 1, 1), of(Block.METEOR), new Result(of(Material.CRUSHED_IRON), 4, .5));
     /** 0 if pressing does nothing. */
     public static int press(int item) { return PRESS.getOrDefault(item, 0); }
     public static int smelt(int item) { return SMELT.getOrDefault(item, 0); }
