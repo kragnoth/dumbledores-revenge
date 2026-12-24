@@ -1,3 +1,3 @@
 state: done
-now: The sky (#18) is open for review; #6 is merged with the newest agent/shapes and all tests pass.
-waiting: review; the description of the falling star
+now: Falling stars (#23) are open for review; the lost storm on #18 is fixed. HOT_METEOR shares its block number with animals, herds and job-D.
+waiting: review of #6, #7, #18 and #23

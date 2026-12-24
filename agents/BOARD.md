@@ -17,3 +17,4 @@
 | JOB C: weight and feel of modded combat, tools and trees (reading only) | agent C | done | | `research/feel/MODDED_FEEL_RESEARCH.md` |
 | Movement feel; block breaking times | job A | in review | shaped blocks (#4) | branches `agent/movement`, `agent/digging` |
 | Day, night and weather | job A | in review | shaped blocks (#4) | branch `agent/sky` (#18) |
+| Falling stars | job A | in review | the sky (#18) | branch `agent/falling-star` (#23) |
