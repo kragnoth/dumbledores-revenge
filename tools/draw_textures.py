@@ -763,6 +763,13 @@ def cracks(stage):
                         a, b = int(x + j*math.cos(ang + turn)), int(y + j*math.sin(ang + turn))
                         if 0 <= a < N and 0 <= b < N: img[b, a] = (22, 18, 18, 255)
     return img
+def lamp(ramp, blots, rim):
+    """Sun or moon: a full square with a chipped inner face and a few angular blots, (x, y, half size, colour)."""
+    p = np.array([rgb(c) for c in ramp.split()], np.uint8); a = np.zeros((N, N), int); y, x = np.mgrid[:N, :N]; d = np.maximum(np.abs(x - 15.5), np.abs(y - 15.5)); k = np.abs(x - 15.5) + np.abs(y - 15.5)
+    for i, (box, cut) in enumerate(rim): a[(d < box) & (k < cut)] = i + 1
+    for bx, by, r, c in blots: a[(np.abs(x - bx) + np.abs(y - by) * 1.3 < r * 1.6) & (np.abs(x - bx) < r) & (np.abs(y - by) < r)] = c
+    return np.dstack([p[a], np.full((N, N), 255, np.uint8)])
+
 def build():
     d, s = dirt(), stone(); side, over = grass_side(d)
     t = {"grass_top": paint(grass_top(), R["grass"]), "grass_side": side, "dirt": paint(d, R["dirt"]), "stone": paint(s, R["stone"]),
@@ -789,7 +796,8 @@ def build():
      **{f"item_{k}_lump": lump(k, seed) for k, seed in (("copper", 9), ("tin", 5), ("bronze", 2), ("diamond", 30))}, **{f"item_{k}_ingot": ingot(k) for k in ("copper", "tin", "bronze")}, "item_diamond": diamond(), "glove": cloth("glove", (6, 24)), "sleeve": cloth("linen", (3, 27)), **{f"cracks_{i}": cracks(i) for i in range(1, 6)}, "motor_hole": machine("wheel", "brass", "brass"),
      **{f"hide_{n}_{i}": paint(f(), ramp(c)) for n, f, coats in COATS for i, c in enumerate(coats)}, "hide_pig_1": spots(pig(), "#7E3F3C #B26A62 #D48D82 #E6AA9E #F5CDC3", "#1E1614 #33272A #473A3C #5C4C4D #77645F"), "hide_shorn": ramped(shorn(), "shorn"), "hide_parts": hide_parts(), 
      "air_crystal": crystals("air"), "fire_crystal": crystals("fire"), "water_crystal": crystals("aqua"), "earth_crystal": crystals("earth"),
-     "amber_stone": ore(s, R["amber"], [(5,5,7,0),(19,9,8,2),(9,20,8,1),(24,23,6,3)], [(15,3),(28,17)], False), "rune": rune(), "blood": paint(np.array([1, 2, 3, 4])[water_index()], R["blood"])}
+     "amber_stone": ore(s, R["amber"], [(5,5,7,0),(19,9,8,2),(9,20,8,1),(24,23,6,3)], [(15,3),(28,17)], False), "rune": rune(), "sun": lamp("#EE9A2E #F8C24A #FFE38A #FFF7D6", [], [(14, 26), (10, 18), (6, 10)]),
+     "moon": lamp("#8E9BB8 #B9C4DA #DCE4F0 #7F8CAB #A3AFC9", [(11, 11, 5, 4), (10, 10, 3, 3), (21, 18, 6, 4), (22, 17, 4, 3), (12, 23, 3, 4), (23, 7, 2, 4)], [(14, 27), (12.5, 22)]), "blood": paint(np.array([1, 2, 3, 4])[water_index()], R["blood"])}
     side = ramped(d, "slime_dirt").copy(); m = over[..., 3] > 0; col = over[..., :3].copy()
     for a, b in zip(R["grass"], R["slime_grass"]): col[(over[..., :3] == a).all(-1)] = b
     side[m] = col[m]; t["slimy_grass_side"] = side

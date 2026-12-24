@@ -36,6 +36,9 @@ final class Storage {
         return ifNew;
     }
 
+    Properties loadSky() throws IOException { return read(dir.resolve("sky.properties")); }
+    void saveSky(Properties p) throws IOException { write(dir.resolve("sky.properties"), p); }
+
     Chunk loadChunk(int cx, int cz) throws IOException {
         Path f = chunkFile(cx, cz);
         if (!Files.exists(f)) return null;

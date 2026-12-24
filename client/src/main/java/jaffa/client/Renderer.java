@@ -19,7 +19,8 @@ final class Renderer implements Ui {
     private record ChunkMesh(Drawable solid, Drawable water, Map<Integer, float[]> lit) { void free() { solid.free(); water.free(); } }
     private static final class Bit { Block block; final Body body = new Body(.12, .12); double life; float size; }
 
-    private final Shader worldShader = new Shader("world.vert", "world.frag"), sky = new Shader("screen.vert", "sky.frag"), post = new Shader("screen.vert", "post.frag"), flat = new Shader("flat.vert", "flat.frag"), image = new Shader("image.vert", "image.frag");
+    private final Shader worldShader = new Shader("world.vert", "world.frag"), post = new Shader("screen.vert", "post.frag"), flat = new Shader("flat.vert", "flat.frag"), image = new Shader("image.vert", "image.frag");
+    private final Heaven heaven = new Heaven();
     private final int textures = Textures.load(), quadIndices = glGenBuffers(), emptyVao = glGenVertexArrays(), flatVao = glGenVertexArrays(), flatVbo = glGenBuffers();
     private final Map<Long, ChunkMesh> chunks = new HashMap<>();
     private final Map<Block, Drawable> cubes = new EnumMap<>(Block.class);
@@ -130,7 +131,7 @@ final class Renderer implements Ui {
         takeMeshes(cw);
         resize(Math.max(1, Math.round((float) winW / winH * style.lines)), style.lines);
         double ex = p.body.x, ey = p.eyeY(), ez = p.body.z;
-        air(cw.world, ex, ez, dt);
+        air(cw.world, ex, ez, dt); heaven.update(cw, ex, ey, ez, high, low, dt);
         Block in = p.eyesIn(cw.world); boolean under = in.liquid();
         float murk = in.fluid() == Block.WATER ? 22 : 3; float[] inside = in.fluid() == Block.LAVA ? rgb(0xD8560C) : in == Block.OIL ? rgb(0x08080A) : in == Block.BLOOD ? rgb(0x4A070B) : deep;
         shake = Math.max(0, shake - dt * 1.6);
@@ -141,13 +142,13 @@ final class Renderer implements Ui {
 
         glBindFramebuffer(GL_FRAMEBUFFER, fbo); glViewport(0, 0, w, h);
         glDepthMask(true); glClear(GL_DEPTH_BUFFER_BIT); glDisable(GL_DEPTH_TEST); glDisable(GL_BLEND);
-        sky.use().set("uInvViewProj", new Matrix4f(vp).invert()).set("uHigh", under ? inside : high).set("uHorizon", fog);
-        glBindVertexArray(emptyVao); glDrawArrays(GL_TRIANGLES, 0, 3);
+        heaven.sky(vp, under ? inside : null, emptyVao);
         glEnable(GL_DEPTH_TEST);
 
         glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, textures);
         worldShader.use().set("uViewProj", vp).set("uFogColour", fog).set("uFog", under ? 0 : reach * style.fogStart, under ? murk : reach * style.fogEnd)
             .set("uThreePoint", style.threePoint).set("uScale", 1).set("uAlpha", 1).set("uFlash", 0).set("uEyeY", (float) ey).set("uTurn", new Matrix3f()).set("uLit", -1, 0).set("uModel", false).set("uTime", (float) (clock % 4));
+        heaven.light(worldShader, under ? inside : null);
         FrustumIntersection view = new FrustumIntersection(vp);
         List<Map.Entry<Long, ChunkMesh>> seen = new ArrayList<>();
         for (var e : chunks.entrySet()) {
@@ -185,6 +186,7 @@ final class Renderer implements Ui {
         worldShader.set("uScale", 1).set("uAlpha", .72f);
         glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDisable(GL_CULL_FACE); glDepthMask(false);
         for (int i = seen.size() - 1; i >= 0; i--) { offset(seen.get(i).getKey(), ex, ey, ez); seen.get(i).getValue().water.draw(); }
+        if (!under) heaven.fall(cw.world, flat, vp, ex, ey, ez);
         glDepthMask(true);
 
         if (target != null) marks.add(new Mark(target.x(), target.y(), target.z(), cw.world.shape(target.x(), target.y(), target.z()), 0xC0101010));
@@ -425,6 +427,7 @@ final class Renderer implements Ui {
     private void drawIcons(Matrix4f m) {
         if (icons.isEmpty()) return;
         glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, textures); glEnable(GL_CULL_FACE); glFrontFace(GL_CW);
+        Heaven.indoors(worldShader.use());
         for (Icon i : icons) {
             Matrix4f icon = new Matrix4f(m).translate(i.x, i.y, 0);
             if (!card(i.item)) icon.scale(i.size * .56f, -i.size * .56f, i.size * .56f).rotateX(Math.toRadians(-30f)).rotateY(Math.toRadians(45f)); else icon.scale(i.size * .8f, -i.size * .8f, i.size * .8f);

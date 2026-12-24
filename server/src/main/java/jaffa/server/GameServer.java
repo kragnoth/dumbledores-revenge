@@ -34,6 +34,7 @@ public final class GameServer implements AutoCloseable {
     private final Terrain terrain;
     private final Herds herds;
     private final Storage storage;
+    private final Sky sky = new Sky();
     private final Queue<Session> joining = new ConcurrentLinkedQueue<>();
     private final List<Session> sessions = new ArrayList<>();
     private final List<Drop> drops = new ArrayList<>();
@@ -56,7 +57,7 @@ public final class GameServer implements AutoCloseable {
     public GameServer(Path folder, long seedIfNew) throws IOException {
         storage = new Storage(folder);
         terrain = new Terrain(storage.seed(seedIfNew));
-        storage.loadMachines(gears, drops, chests); gears.changed.clear(); furnaces = storage.loadFurnaces();
+        storage.loadMachines(gears, drops, chests); gears.changed.clear(); furnaces = storage.loadFurnaces(); sky.load(storage.loadSky());
         herds = new Herds(world, terrain.seed, this::nextId, this::drop); herds.load(storage.load("animals.bin"));
     }
 
@@ -95,6 +96,7 @@ public final class GameServer implements AutoCloseable {
         gears.changed.clear();
         streamChunks();
         herds.tick(ticks, sessions.stream().filter(s -> s.name != null).map(Session::eye).toList());
+        if (sky.tick(random, sessions.stream().filter(s -> s.name != null).map(s -> new double[]{s.x, s.z}).toList())) for (Session s : sessions) s.link.send(sky.message());
         if (++ticks % AUTOSAVE_TICKS == 0) save();
     }
 
@@ -108,7 +110,7 @@ public final class GameServer implements AutoCloseable {
                 double[] p = storage.loadPlayer(s.name);
                 if (p == null) p = spawn();
                 s.x = p[0]; s.y = p[1]; s.z = p[2]; s.yaw = (float) p[3]; s.pitch = (float) p[4];
-                s.link.send(new ToClient.Welcome(s.id, s.x, s.y, s.z, s.yaw, s.pitch)); showBag(s);
+                s.link.send(new ToClient.Welcome(s.id, s.x, s.y, s.z, s.yaw, s.pitch)); showBag(s); s.link.send(sky.message());
             }
             // Movement is trusted for now; check speed and collisions here before allowing strangers to connect.
             case ToServer.Move m -> {
@@ -231,7 +233,7 @@ public final class GameServer implements AutoCloseable {
     }
 
     /** Every command, for /help and for completing them while typing. */
-    public static final List<String> COMMANDS = List.of("/help", "/what (names the structure)", "/give ITEM COUNT", "/tp X Y Z", "/visit PLACE", "/where", "/seed", "/fly", "/recipe ITEM", "/clear", "/home (to your bed)");
+    public static final List<String> COMMANDS = List.of("/help", "/what (names the structure)", "/give ITEM COUNT", "/tp X Y Z", "/visit PLACE", "/where", "/seed", "/fly", "/recipe ITEM", "/time (or set HOUR, stop, run)", "/weather rain (or clear, off, on)", "/clear", "/home (to your bed)");
     private void say(Session s, String text) throws IOException {
         if (text.length() > 200) return;
         if (!text.startsWith("/")) { for (Session o : sessions) if (o.name != null) note(o, s.name + ": " + text); return; }
@@ -249,6 +251,7 @@ public final class GameServer implements AutoCloseable {
                 case "/where" -> note(s, String.format(Locale.ROOT, "%.0f %.0f %.0f, %s", s.x, s.y, s.z, terrain.biome((int) Math.floor(s.x), (int) Math.floor(s.z)).name().toLowerCase(Locale.ROOT).replace('_', ' ')));
                 case "/what", "/wits" -> whatIsThat(s);
                 case "/home" -> home(s);
+                case "/time", "/weather" -> note(s, sky.command(w, random, s.x, s.z));
                 case "/seed" -> note(s, "Seed " + terrain.seed);
                 case "/clear" -> { s.bag.clear(); showBag(s); note(s, "Your bag is empty now."); }
                 default -> note(s, "Unknown command. /help lists them.");
@@ -767,7 +770,7 @@ public final class GameServer implements AutoCloseable {
         List<Drop> lying = new ArrayList<>(drops);
         for (Fall f : falls) { int[] y = loot(f.block, f.shape); if (y != null) lying.add(still(y[0], y[1], f.body.x, f.body.y, f.body.z)); }
         for (Felled f : felled) for (var e : f.eighths.entrySet()) { double[] at = free(f.spots.get(0)); if (e.getValue() >= 8) lying.add(still(Items.of(e.getKey()), e.getValue() / 8, at[0], at[1], at[2])); if (e.getValue() % 8 > 0) lying.add(still(Items.pieces(e.getKey()), e.getValue() % 8, at[0], at[1], at[2])); }
-        storage.saveMachines(gears, lying, chests); storage.saveFurnaces(furnaces); storage.save("animals.bin", herds.save());
+        storage.saveMachines(gears, lying, chests); storage.saveFurnaces(furnaces); storage.saveSky(sky.save()); storage.save("animals.bin", herds.save());
         for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.bed, s.x, s.y, s.z, s.yaw, s.pitch);
     }
 
