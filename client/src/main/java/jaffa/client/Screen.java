@@ -24,6 +24,8 @@ final class Screen {
     int[] shapes() { return Arrays.stream(families[row]).map(f -> Placing.Family.of(f).shape()).toArray(); }
     private void put(int r, int i, int item) { if (hotbars[r][i] != item) families[r][i] = 0; hotbars[r][i] = item; }
     private final Consumer<ToServer> send;
+    /** Runs when a click hits something. */
+    Runnable clicked = () -> { };
     /** Which hotbar is in use, and which slot of it. */
     int row, slot;
     private final Map<Integer, Integer> bag = new LinkedHashMap<>();
@@ -55,6 +57,7 @@ final class Screen {
     void click(int button, boolean shift) {
         typing = false; Spot s = under();
         if (s == null) { held = 0; return; }
+        if (s.click != null || s.item != 0 || held != 0) clicked.run();
         if (s.click != null) { s.click.run(); return; }
         switch (s.place) {
             case HOTBAR -> { int[] bar = hotbars[s.index / COLUMNS]; int i = s.index % COLUMNS, was = bar[i]; if (button == 0) { put(s.index / COLUMNS, i, held); held = was; } else if (was != 0) show(was, false); }
