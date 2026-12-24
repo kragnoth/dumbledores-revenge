@@ -23,7 +23,7 @@ R = {k: [rgb(c) for c in v.split()] for k, v in {
  "slime": "#1C6B6B #2A9A94 #3FC0B4 #6AD8CB #A5EEE4", "roof": "#2A1812 #45271B #633A27 #7F4D34 #9C6646", "screen": "#8C8069 #B5A98E #D8CDB2 #E8DFC9 #F6F0E0",
  "gear": "#33241A #55402C #7A5C3D #9A7850 #B8956A", "wheel": "#2A1C14 #45301F #63462C #7E5C3A #9A744B", "steel": "#2E3134 #54595C #7D8385 #A3A9A8 #C9CDC9", "brass": "#4A3010 #7C5418 #B0812A #D6AB48 #F0D58A",
  "copper": "#5A2410 #9A4420 #CC6A34 #EA9258 #FFC494", "tin": "#4E565E #87929A #B4BEC4 #D6DEE2 #F6FAFB", "bronze": "#43290F #7C5220 #AE7B34 #D3A353 #F2D08C", "diamond": "#125A66 #2C98A6 #5CCBD4 #9BE8EA #E6FFFF",
- "flame": "#A8300B #E8641A #F9A02C #FFD65A #FFF6C4", "bedding": "#4A0C10 #7E161B #B3262A #D2413F #EC7468", "linen": "#7C7768 #B9B3A2 #DDD8C8 #F0ECE0 #FFFFFF", "crust": "#4F2A0C #8A4F1B #BD7B31 #DDA354 #F4CC86", "meat": "#3F190D #6E301A #9A4C2A #BF6C40 #E0996A", "apple": "#4E0B10 #8E1519 #C42625 #E04A3C #F79A84",
+ "flame": "#A8300B #E8641A #F9A02C #FFD65A #FFF6C4", "bedding": "#4A0C10 #7E161B #B3262A #D2413F #EC7468", "sheet": "#7C7768 #B9B3A2 #DDD8C8 #F0ECE0 #FFFFFF", "meat": "#3F190D #6E301A #9A4C2A #BF6C40 #E0996A", "apple": "#4E0B10 #8E1519 #C42625 #E04A3C #F79A84",
  "coalitem": "#0D0D0F #1D1D21 #2F3036 #474950 #7B7F88", "crushed": "#4A3226 #7A543F #A67A5F #C9A48A #E8D2C0",
  "obsidian": "#0E0A16 #160F22 #1D1630 #281F43 #332755", "silver": "#718699 #9AAAB7 #B8C5CC #D0D8DD #E7ECEE", "silver_leaf": "#213B48 #3A667D #4A8CA0 #5EA1B5 #9CC4D4",
  "great": "#211913 #34271D #4A3C2A #5F4C36 #745D42", "great_leaf": "#1B2610 #2A3B19 #415424 #546B2E #668338", "amber": "#8C5209 #CF790E #F3B946 #FFE09A",
@@ -537,9 +537,9 @@ def bed():
     img = clear(); solid(img, area((1, 22), (30, 22), (30, 27), (1, 27)), "wood", 1)
     for x in (1, 27): solid(img, area((x, 22), (x+3, 22), (x+3, 31), (x, 31)), "wood", 1)
     solid(img, area((0, 7), (3, 7), (3, 31), (0, 31)), "wood", 1); solid(img, area((28, 14), (31, 14), (31, 31), (28, 31)), "wood", 1)
-    solid(img, area((4, 16), (27, 16), (27, 23), (4, 23)), "linen", 1); solid(img, area((4, 12), (11, 11), (13, 14), (13, 18), (4, 18)), "linen", 2)
-    solid(img, area((13, 14), (24, 13), (28, 15), (28, 25), (13, 25)), "bedding", 2); img[15:25, 13:16] = np.append(R["linen"][3], 255); img[15:25, 15] = np.append(R["linen"][1], 255); img[14:25, 13] = np.append(R["bedding"][0], 255)
-    for ramp, a, b in (("linen", 0, 1), ("linen", 4, 3), ("bedding", 4, 3)): img[(img[..., :3] == R[ramp][a]).all(-1) & (img[..., 3] > 0)] = np.append(R[ramp][b], 255) # twelve colours at most
+    solid(img, area((4, 16), (27, 16), (27, 23), (4, 23)), "sheet", 1); solid(img, area((4, 12), (11, 11), (13, 14), (13, 18), (4, 18)), "sheet", 2)
+    solid(img, area((13, 14), (24, 13), (28, 15), (28, 25), (13, 25)), "bedding", 2); img[15:25, 13:16] = np.append(R["sheet"][3], 255); img[15:25, 15] = np.append(R["sheet"][1], 255); img[14:25, 13] = np.append(R["bedding"][0], 255)
+    for ramp, a, b in (("sheet", 0, 1), ("sheet", 4, 3), ("bedding", 4, 3)): img[(img[..., :3] == R[ramp][a]).all(-1) & (img[..., 3] > 0)] = np.append(R[ramp][b], 255) # twelve colours at most
     return img
 def glass():
     img = clear(); r = [np.append(rgb(c), 255) for c in "#5F8C9C #8FBCC9 #B7DBE3 #D9F0F4 #FFFFFF".split()]
@@ -562,7 +562,7 @@ def apple():
     for y in range(3, 12): dot(img, 16 + (y < 6), y, R["wood"][0]); dot(img, 17 + (y < 6), y, R["wood"][1])
     solid(img, area((18, 7), (21, 3), (27, 3), (25, 7), (21, 9)), "cactus", 1); return img
 def cooked_meat():
-    img = clear(); bone = area((17, 19), (20, 16), (27, 23), (24, 26)) | oval(22, 24, 27, 29) | oval(25, 20, 30, 25); solid(img, bone, "linen", 1)
+    img = clear(); bone = area((17, 19), (20, 16), (27, 23), (24, 26)) | oval(22, 24, 27, 29) | oval(25, 20, 30, 25); solid(img, bone, "sheet", 1)
     solid(img, oval(2, 2, 20, 18) | area((10, 17), (18, 8), (23, 17), (18, 22)), "meat", 4)
     for x, y, n in ((8, 9, 6), (12, 7, 6), (15, 12, 5)): stroke3(img, x, y, n, R["meat"][1], R["meat"][0])
     return img
