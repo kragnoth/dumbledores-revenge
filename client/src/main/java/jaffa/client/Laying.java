@@ -1,5 +1,7 @@
 package jaffa.client;
 
+import jaffa.core.Block;
+
 /** Decides when a press of the place button lays another block, so that building is exact at a base and quick in a hurry. */
 final class Laying {
     enum Mode {
@@ -21,6 +23,8 @@ final class Laying {
     void release() { down = false; poured = false; }
     /** Whether this press may still light, open or switch something. Once it has laid a block it only lays, or it would light the TNT it just put down. */
     boolean touches() { return !poured; }
+    /** Whether a door, bed or furnace answers to this press; a funnel in hand goes onto the furnace instead. Ask {@link #touches} as well. */
+    static boolean opens(Block at, Block mine) { return at == Block.DOOR || at == Block.BED || at == Block.FURNACE && mine != Block.FUNNEL_IN && mine != Block.FUNNEL_OUT; }
     /** Whether an outline helps now. */
     boolean outline() { return mode == Mode.PRECISE; }
 

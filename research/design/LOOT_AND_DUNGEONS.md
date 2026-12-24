@@ -196,7 +196,7 @@ Tested with 1,000 seeds each for 3, 4 and 5 floors, with and without the empty m
 
 No layout failed; 3 to 10 % needed another try. One chunk of land takes 1.2 ms to make [M], so dungeons cost next to nothing. The trial used plain rooms and simple stair holes, not the text rooms, and ran outside the game. 52 rooms are a long evening; ship 3 floors first.
 
-**Rooms** are text: [DUNGEON_ROOMS.txt](DUNGEON_ROOMS.txt) has 17. A script checked that all four doors of each connect on foot with steps of one block, without entering spikes, liquid or giving floors, and that each chest, key, altar and heart can be reached. [M] It does not judge the traps. The first check found a brazier blocking a door in one room; it is fixed.
+**Rooms** are text: [rooms.txt](../../core/src/main/resources/dungeon/rooms.txt) has 17, read by `jaffa.core.dungeon.RoomSet`. A script checked that all four doors of each connect on foot with steps of one block, without entering spikes, liquid or giving floors, and that each chest, key, altar and heart can be reached. [M] It does not judge the traps. The first check found a brazier blocking a door in one room; it is fixed.
 
 **Walls you can break, and walls you cannot**
 | Wall | Rule | How you know |
@@ -249,7 +249,7 @@ public final class Dungeon {                                   // core; the same
     public static boolean shell(Plan p, int x, int y, int z);
     public static Room roomAt(Plan p, int x, int y, int z);
 }
-public final class RoomSet { static List<Layout> read(Reader in); }   // DUNGEON_ROOMS.txt, moved to resources
+public final class RoomSet { static List<Layout> read(Reader in); }   // core/src/main/resources/dungeon/rooms.txt
 public final class Loot {
     public static double[] odds(double danger);
     public static Gear.Piece roll(long seed, int id, int base, double danger);
