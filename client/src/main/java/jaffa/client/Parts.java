@@ -39,6 +39,8 @@ final class Parts {
     void step(int by) { for (int i = 0, n = spots.size(); i < n; i++) { marked = marked < 0 ? by > 0 ? 0 : n - 1 : Math.floorMod(marked + by, n); if (spots.get(marked).click != null) return; } marked = -1; }
     /** Presses what is marked; false if nothing is. */
     boolean enter() { if (marked < 0 || marked >= spots.size() || spots.get(marked).click == null) return false; spots.get(marked).click.run(); return true; }
+    /** What {@link #step} marked, or null. */
+    Spot marked() { return marked < 0 || marked >= spots.size() ? null : spots.get(marked); }
     void unmark() { marked = -1; }
     /** Call last: a golden line round what is marked. */
     void mark() { if (marked >= spots.size()) marked = -1; if (marked >= 0) { Spot s = spots.get(marked); ui.layer(); Theme.outline(ui, s.x, s.y, s.w, s.h, Theme.GOLD); } }

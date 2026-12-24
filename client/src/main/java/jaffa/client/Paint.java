@@ -12,6 +12,8 @@ import org.lwjgl.system.MemoryUtil;
 final class Paint implements Ui {
     /** Draws the model of a thing with this matrix; only needed once for each thing and size. */
     interface Models { void draw(int item, int shape, float size, Matrix4f m); }
+    /** Draws a player with this matrix, in blocks from the feet. */
+    interface Dolls { void draw(jaffa.core.Avatar a, Figure.Pose pose, double turn, Matrix4f m); }
     /** Room for {@link #need} pixels across and this many down. */
     private static final int HIGH = 210, CELL_W = 8, CELL_H = 12, ROW = 32, LETTERS = 256, ICONS = 2048, SCRATCH = 512, INTS = 6;
     private static final class Quads {
@@ -25,7 +27,7 @@ final class Paint implements Ui {
     }
     private record Kept(int x, int y, int size) {}
 
-    private final Shader glass = new Shader("glass.vert", "glass.frag"), edge = new Shader("image.vert", "edge.frag"); private final Models models;
+    private final Shader glass = new Shader("glass.vert", "glass.frag"), edge = new Shader("image.vert", "edge.frag"); private final Models models; private final Dolls dolls;
     private final int vao = glGenVertexArrays(), vbo = glGenBuffers(), empty = glGenVertexArrays(), letters = picture(LETTERS), icons = picture(ICONS), scratch = picture(SCRATCH), mapTexture = glGenTextures(), iconsTo = target(icons), scratchTo = target(scratch);
     private final Quads out = new Quads(), fills = new Quads(), things = new Quads(), words = new Quads();
     private final Map<Character, Integer> cells = new HashMap<>(); private final Map<Long, Kept> kept = new HashMap<>(); private int atX, atY, rowHigh; private boolean full, mapReady;
@@ -35,8 +37,8 @@ final class Paint implements Ui {
     /** Smaller letters and more room; still as large as guides for readable text ask. */
     boolean small;
 
-    Paint(int quadIndices, Models models) {
-        this.models = models; glBindVertexArray(vao); glBindBuffer(GL_ARRAY_BUFFER, vbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, quadIndices);
+    Paint(int quadIndices, Models models, Dolls dolls) {
+        this.models = models; this.dolls = dolls; glBindVertexArray(vao); glBindBuffer(GL_ARRAY_BUFFER, vbo); glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, quadIndices);
         glEnableVertexAttribArray(0); glVertexAttribPointer(0, 2, GL_FLOAT, false, INTS * 4, 0); glEnableVertexAttribArray(1); glVertexAttribPointer(1, 2, GL_FLOAT, false, INTS * 4, 8);
         glEnableVertexAttribArray(2); glVertexAttribPointer(2, 4, GL_UNSIGNED_BYTE, true, INTS * 4, 16); glEnableVertexAttribArray(3); glVertexAttribPointer(3, 1, GL_FLOAT, false, INTS * 4, 20);
         alphabet(); int program = glGetProgram(glass); glUniform1i(glGetUniformLocation(program, "uLetters"), 0); glUniform1i(glGetUniformLocation(program, "uIcons"), 1); glUniform1i(glGetUniformLocation(program, "uMap"), 2);
@@ -69,7 +71,8 @@ final class Paint implements Ui {
 
     void begin(int winW, int winH) { w = winW; h = winH; u = unit(); if (full) { full = false; kept.clear(); atX = atY = rowHigh = 0; } }
     /** Sends everything to the window. */
-    void end() {
+    void end() { send(); }
+    private void send() {
         layer(); if (out.n == 0) return;
         glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, w, h); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, mapTexture); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, icons); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, letters);
@@ -101,6 +104,12 @@ final class Paint implements Ui {
     @Override public void icon(int item, int shape, float cx, float cy, float size, float alpha) {
         if (item == 0) return; float s = u; int px = Math.max(4, Math.round(size * s)); long key = (long) item << 32 | (long) shape << 12 | px; Kept k = kept.get(key); if (k == null && (k = keep(item, shape, px, s)) != null) kept.put(key, k); if (k == null) return;
         float x = Math.round(cx * s - k.size / 2f), y = Math.round(cy * s - k.size / 2f), n = 1f / ICONS; things.box(x, y, x + k.size, y + k.size, k.x * n, (k.y + k.size) * n, (k.x + k.size) * n, k.y * n, Math.round(alpha * 255) << 24 | 0xFFFFFF, 2);
+    }
+    @Override public void avatar(jaffa.core.Avatar a, float x, float y, float bw, float bh, float size, float middle, double turn, Figure.Pose pose) {
+        send(); float s = unit(), k = size * s * 16; glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, w, h);
+        glEnable(GL_SCISSOR_TEST); glScissor(Math.round(x * s), h - Math.round((y + bh) * s), Math.round(bw * s), Math.round(bh * s)); glDepthMask(true); glEnable(GL_DEPTH_TEST); glDisable(GL_BLEND); glClear(GL_DEPTH_BUFFER_BIT);
+        dolls.draw(a, pose, turn, new Matrix4f().ortho(0, w, h, 0, -2000, 2000).translate((x + bw / 2) * s, (y + bh / 2) * s, 0).scale(k, -k, k).rotateX((float) Math.toRadians(8)).translate(0, -middle / 16, 0));
+        glDisable(GL_DEPTH_TEST); glDisable(GL_SCISSOR_TEST);
     }
     /** Draws a thing aside, then puts it with its edge among the others. Null, for one frame, when there is no room left. */
     private Kept keep(int item, int shape, int px, float s) {

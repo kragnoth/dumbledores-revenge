@@ -56,7 +56,7 @@ final class Screen {
     /** What is said about a graded piece, against the best other one of its kind in the bag. */
     private void about(Ui ui, int item, float mx, float my) {
         jaffa.core.loot.Gear.Piece p = cw.piece(item), than = bag.keySet().stream().filter(i -> i != item && cw.piece(i) != null && cw.piece(i).base().slot == p.base().slot).map(cw::piece).max(Comparator.comparing(jaffa.core.loot.Gear.Piece::grade)).orElse(null);
-        Tips.gear(ui, item, p, than, 0, cw.gear.get(item).story(), mx, my);
+        Tips.gear(ui, item, p, than, 0, List.of(cw.gear.get(item).story()), mx, my);
     }
     Screen(ClientWorld cw, int[][] hotbars, Consumer<ToServer> send) { this.cw = cw; this.hotbars = hotbars; this.send = send; }
 

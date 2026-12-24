@@ -12,6 +12,9 @@ interface Ui {
     void icon(int item, float cx, float cy, float size, float alpha);
     /** The same thing in another shape. */
     default void icon(int item, int shape, float cx, float cy, float size, float alpha) { icon(item, cx, cy, size, alpha); }
+    /** Draws a player at once, on top of everything so far, and cuts off what leaves the box.
+     *  @param size interface pixels for a sixteenth of a block; the whole figure is 28 high, 32 with a hat  @param middle which height of the figure, in sixteenths, is in the middle of the box  @param turn degrees; at 0 it looks out of the screen */
+    default void avatar(jaffa.core.Avatar a, float x, float y, float w, float h, float size, float middle, double turn, Figure.Pose pose) { }
     /** Finishes what was drawn so far; whatever follows lies on top. */
     void layer();
     /** Letters without the shadow, for light ground. */

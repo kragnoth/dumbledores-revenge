@@ -56,6 +56,11 @@ final class Renderer {
     private int fbo, colour, depth, w, h;
     private float[] flatData = new float[7 * 4096]; private int flatN;
     double shake;
+    /** How the player looks, and from where the picture is taken. */
+    Avatar avatar = Avatar.PLAIN; Camera camera = Camera.EYES;
+    /** Limbs by look; those not seen for longest are let go. */
+    private final LinkedHashMap<Avatar, Drawable[]> figures = new LinkedHashMap<>(16, .75f, true);
+    private int white; private double round, turned = Double.NaN, oldX, oldZ; private float[] aim = {0, 0};
     /** What the player's hand does; the hand is not drawn without it. */
     Swing swing; int inHand; double poke = 9;
     /** The block being dug and how far it is cracked. */
@@ -64,7 +69,7 @@ final class Renderer {
     private final Map<Integer, Drawable> held = new HashMap<>(), cracked = new HashMap<>();
     int drawn;
     final FrameLog log = new FrameLog();
-    final Paint paint = new Paint(quadIndices, this::model);
+    final Paint paint = new Paint(quadIndices, this::model, this::doll);
     /** The interface alone, for pictures: how long the processor and the graphics card worked, in milliseconds, added up over the frames. */
     double[] timing; private int query;
     private void timed(Runnable draw) {
@@ -121,7 +126,7 @@ final class Renderer {
     /** Lets go of everything that belongs to one world, before another is shown. */
     void forget() {
         for (ChunkMesh m : chunks.values()) m.free(); chunks.clear(); openings.clear(); waiting.clear(); for (Drawable d : trees.values()) d.free(); trees.clear(); creatures.forget(); bits.clear(); marks.clear(); dots.clear();
-        shake = 0; swing = null; cracks = 0; inHand = shown = 0; poke = 9; handSet = airSet = false;
+        shake = 0; swing = null; camera = Camera.EYES; turned = Double.NaN; cracks = 0; inHand = shown = 0; poke = 9; handSet = airSet = false;
     }
     private ClientWorld nowhere;
     /** Only the sky. */
@@ -180,14 +185,14 @@ final class Renderer {
         log.sent = log.facesSent = 0; takeMeshes(cw, p.body.x, p.body.z); log.mark(FrameLog.Part.SEND);
         resize(Math.max(1, Math.round((float) winW / winH * style.lines)), style.lines);
         // Rounded to 1/4096 of a block, which nobody sees: so the corners of neighbouring chunks come out exactly the same, and no crack opens between them.
-        double ex = java.lang.Math.rint(p.body.x * 4096) / 4096, ey = java.lang.Math.rint(p.eyeY() * 4096) / 4096, ez = java.lang.Math.rint(p.body.z * 4096) / 4096;
+        double[] eye = camera.place(cw.world, p); boolean out = eye[3] > .7; double ex = java.lang.Math.rint(eye[0] * 4096) / 4096, ey = java.lang.Math.rint(eye[1] * 4096) / 4096, ez = java.lang.Math.rint(eye[2] * 4096) / 4096; float yaw = out ? camera.yaw(p) : p.yaw, pitch = out ? camera.pitch(p) : p.pitch;
         air(cw.world, ex, ez, dt); shake = Math.max(shake, cw.stars.run(dt, ex, ez)); cw.stars.sparks(cw.world, ex, ey, ez, dt, (x, y, z) -> burst(Block.HOT_METEOR, x, y, z, 2, 1.4)); heaven.update(cw, ex, ey, ez, high, low, dt);
-        Block in = p.eyesIn(cw.world); boolean under = in.liquid() || in == Block.CLOUD;
+        Block in = out ? cw.world.get((int) Math.floor(ex), (int) Math.floor(ey), (int) Math.floor(ez)) : p.eyesIn(cw.world); boolean under = in.liquid() || in == Block.CLOUD;
         float murk = in.fluid() == Block.WATER ? 22 : in == Block.CLOUD ? 7 : 3; float[] inside = in.fluid() == Block.LAVA ? rgb(0xD8560C) : in == Block.OIL ? rgb(0x08080A) : in == Block.BLOOD ? rgb(0x4A070B) : in == Block.CLOUD ? heaven.lit(rgb(0xE6ECF4)) : deep;
         shake = Math.max(0, shake - dt * 1.6);
         float jolt = (float) (shake * shake * 3);
         Matrix4f proj = new Matrix4f().perspective(Math.toRadians(70f), (float) w / h, .05f, viewRadius * 16 * 1.8f);
-        Matrix4f vp = proj.rotateZ((float) Math.toRadians(jolt * random.nextGaussian())).rotateX((float) Math.toRadians(p.pitch + jolt * random.nextGaussian())).rotateY(Math.toRadians(p.yaw));
+        Matrix4f vp = proj.rotateZ((float) Math.toRadians(jolt * random.nextGaussian())).rotateX((float) Math.toRadians(pitch + jolt * random.nextGaussian())).rotateY(Math.toRadians(yaw));
         float[] fog = under ? inside : low; float reach = viewRadius * 16;
 
         glBindFramebuffer(GL_FRAMEBUFFER, fbo); glViewport(0, 0, w, h);
@@ -211,7 +216,7 @@ final class Renderer {
         drawn = log.chunks = seen.size(); log.faces = log.facesAll = 0; for (var e : seen) { log.faces += e.getValue().faces(); log.facesAll += e.getValue().solid.quads + e.getValue().water.quads; }
         for (var e : seen) { offset(e.getKey(), ex, ey, ez); e.getValue().draw(e.getValue().solid, 0); }
 
-        clock += dt;
+        clock += dt; walk(p, dt); if (out && !p.ghost) self(cw, p, ex, ey, ez);
         machines(cw, seen, ex, ey, ez, dt); piles(cw, ex, ey, ez, dt); creatures.draw(worldShader, cw.herd.looks(), ex, ey, ez, c -> lit(c.x, c.y + .1, c.z));
         rafts(cw, p, ex, ey, ez);
         for (ClientWorld.Tnt t : cw.tnt.values()) {
@@ -250,10 +255,61 @@ final class Renderer {
         if (target != null) marks.add(new Mark(target.x(), target.y(), target.z(), cw.world.shape(target.x(), target.y(), target.z()), 0xC0101010));
         for (Mark m : marks) outline(vp, (float) (m.x - ex), (float) (m.y - ey), (float) (m.z - ez), m.shape, m.argb);
         marks.clear();
-        if (swing != null) hand(cw.world, p, dt);
+        aim = !out ? new float[]{0, 0} : camera == Camera.FRONT ? null : aim(vp, target, p, ex, ey, ez); if (swing != null && !out) hand(cw.world, p, dt);
         log.mark(FrameLog.Part.WORLD);
         glDisable(GL_DEPTH_TEST);
         glDisable(GL_BLEND); glEnable(GL_CULL_FACE);
+    }
+
+    // ---- the player's own figure ----
+
+    private int white() {
+        if (white == 0) {
+            int[] px = new int[32 * 32]; Arrays.fill(px, -1); white = glGenTextures(); glBindTexture(GL_TEXTURE_2D_ARRAY, white); glTexImage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGBA8, 32, 32, 1, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, px);
+            glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        }
+        return white;
+    }
+    private Drawable[] limbs(Avatar a) {
+        Drawable[] d = figures.get(a); if (d != null) return d;
+        d = Arrays.stream(Figure.build(a)).map(this::upload).toArray(Drawable[]::new); figures.put(a, d);
+        if (figures.size() > 64) { var it = figures.values().iterator(); for (Drawable o : it.next()) o.free(); it.remove(); }
+        return d;
+    }
+    /** Draws all limbs. @param size blocks in the picture for one block of the figure */
+    private void figure(Avatar a, Figure.Pose pose, Matrix3f body, float x, float y, float z, float size) {
+        Drawable[] d = limbs(a); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, white()); worldShader.use().set("uModel", true).set("uScale", size); Matrix3f turn = new Matrix3f();
+        for (Figure.Limb l : Figure.Limb.values()) if (l != Figure.Limb.OWN_ARM) { Vector3f at = Figure.place(pose, l, body, turn).mul(size); worldShader.set("uTurn", turn).set("uOffset", x + at.x, y + at.y, z + at.z); d[l.ordinal()].draw(); }
+        worldShader.set("uModel", false).set("uTurn", new Matrix3f()).set("uScale", 1); glBindTexture(GL_TEXTURE_2D_ARRAY, textures);
+    }
+    /** Steps keep pace with the ground, and the body follows where the head looks once that is far enough to the side. */
+    private void walk(Player p, double dt) {
+        double way = Math.sqrt((p.body.x - oldX) * (p.body.x - oldX) + (p.body.z - oldZ) * (p.body.z - oldZ)); oldX = p.body.x; oldZ = p.body.z; if (way < 2) round += way / 2.2; if (Double.isNaN(turned) || way >= 2) turned = p.yaw;
+        double off = (p.yaw - turned) % 360; if (off > 180) off -= 360; if (off < -180) off += 360; double most = way > .3 * dt ? 0 : 55, to = Math.max(-most, Math.min(most, off)); turned = p.yaw - Math.max(-80, Math.min(80, to + (off - to) * java.lang.Math.exp(-dt * 12)));
+    }
+    private void self(ClientWorld cw, Player p, double ex, double ey, double ez) {
+        double speed = java.lang.Math.hypot(p.body.vx - p.beltX, p.body.vz - p.beltZ); boolean ground = p.raft != null || Figure.stands(cw.world, p.body), wet = !ground && !p.fly && p.eyesIn(cw.world).liquid();
+        Figure.Act act = wet ? Figure.Act.SWIM : !ground ? Figure.Act.JUMP : p.raft != null ? Figure.Act.STAND : speed > 5.5 ? Figure.Act.RUN : speed > .3 ? Figure.Act.WALK : Figure.Act.STAND;
+        lit(p.body.x, p.body.y + 1, p.body.z);
+        Figure.Pose pose = Figure.pose(act, act == Figure.Act.STAND || wet ? clock : round, swing != null && swing.moving() ? swing.k() : Double.NaN, p.pitch, turned - p.yaw); if (inHand != 0 && act != Figure.Act.SWIM && (swing == null || !swing.moving())) pose.forward()[Figure.Limb.RIGHT_ARM.ordinal()] = pose.forward()[Figure.Limb.RIGHT_ARM.ordinal()] * .4 + 22;
+        Matrix3f body = new Matrix3f().rotateY((float) Math.toRadians(180 - turned)), turn = new Matrix3f(); float x = (float) (p.body.x - ex), y = (float) (p.body.y - ey), z = (float) (p.body.z - ez); figure(avatar, pose, body, x, y, z, 1);
+        if (inHand != 0) {
+            Vector3f at = Figure.place(pose, Figure.Limb.RIGHT_ARM, body, turn); boolean flat = card(inHand), tool = flat && Items.tool(inHand) != Items.Tool.NONE; float size = tool ? .62f : flat ? .36f : .28f;
+            at.add(turn.transform(new Vector3f(0, -.5f, flat ? 0 : .2f))); if (flat) turn.rotateX(tool ? 1.35f : .9f).rotateY(Math.PI_OVER_2_f).rotateZ(Math.PI_OVER_2_f / 2);
+            Vector3f grip = turn.transform(flat ? new Vector3f(-.3f, -.3f, 0) : new Vector3f()).mul(size);
+            worldShader.set("uModel", true).set("uTurn", turn).set("uScale", size).set("uOffset", x + at.x - grip.x, y + at.y - grip.y, z + at.z - grip.z); (flat ? held.computeIfAbsent(inHand, k -> upload(Models.thick(Textures.picture(k)))) : item(inHand)).draw(); worldShader.set("uModel", false).set("uTurn", new Matrix3f()).set("uScale", 1);
+        }
+        worldShader.set("uLit", -1, 0);
+    }
+    /** Where on the picture the player's eyes point, from -1 to 1. */
+    private static float[] aim(Matrix4f vp, World.Hit t, Player p, double ex, double ey, double ez) {
+        double far = 6; Vector4f v = vp.transform(t != null ? new Vector4f((float) (t.px() - ex), (float) (t.py() - ey), (float) (t.pz() - ez), 1) : new Vector4f((float) (p.body.x + p.lookX() * far - ex), (float) (p.eyeY() + p.lookY() * far - ey), (float) (p.body.z + p.lookZ() * far - ez), 1));
+        return v.w < .05f ? null : new float[]{v.x / v.w, v.y / v.w};
+    }
+    /** The crosshair's place, from -1 to 1; null if there is none. */
+    float[] aim() { return aim; }
+    private void doll(Avatar a, Figure.Pose pose, double turn, Matrix4f m) {
+        glEnable(GL_CULL_FACE); Heaven.indoors(worldShader.use()); worldShader.set("uViewProj", m).set("uFog", 1000, 2000).set("uAlpha", 1).set("uFlash", 0).set("uLit", 1, 0); figure(a, pose, new Matrix3f().rotateY((float) Math.toRadians(turn)), 0, 0, 0, 1); worldShader.set("uLit", -1, 0);
     }
 
     /** Chips fly off where a blow lands, out of the face that was hit. */
@@ -293,7 +349,7 @@ final class Renderer {
         Vector3f o = lag.transform(new Vector3f((float) (q[0] + sway[0] - push * .5), (float) (q[1] + sway[1] - equip * .6 + push * .4), (float) (q[2] - push)));
         Matrix3f turn = new Matrix3f(lag).rotateZ((float) Math.toRadians(-q[5])).rotateX((float) Math.toRadians(q[3])).rotateY((float) Math.toRadians(q[4]));
         if (arm) { // from the fist to where the shoulder would be
-            Vector3f back = new Vector3f(.62f, -.95f, .35f).sub(o).normalize(); worldShader.set("uOffset", o.x, o.y, o.z).set("uScale", .5f).set("uTurn", new Matrix3f().rotationTowards(back, new Vector3f(0, 1, 0))); models.get(Models.Part.ARM).draw();
+            Vector3f back = new Vector3f(.62f, -.95f, .35f).sub(o).normalize(); worldShader.set("uOffset", o.x, o.y, o.z).set("uScale", .5f).set("uTurn", new Matrix3f().rotationTowards(back, new Vector3f(0, 1, 0))); glBindTexture(GL_TEXTURE_2D_ARRAY, white()); limbs(avatar)[Figure.Limb.OWN_ARM.ordinal()].draw(); glBindTexture(GL_TEXTURE_2D_ARRAY, textures);
         }
         if (shown == 0) return;
         boolean flat = card(shown), tool = k != Swing.Kind.HAND || Items.tool(shown) != Items.Tool.NONE || flat && (shown == Items.of(Items.Material.STICK) || shown == Items.of(Items.Material.CHISEL)); float size = !flat ? shown >= Items.PIECES ? .17f : .19f : tool ? .60f : .36f; Vector3f grip;

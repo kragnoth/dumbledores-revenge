@@ -19,6 +19,9 @@ final class Hud {
     private static final class Find { int item, count; double at; }
     private final List<Find> finds = new ArrayList<>(); private String name = "", under = "", hint, looked = ""; private double nameAt = -9, lookedAt, recipeAt = -9, last; private int recipe; private float marker = -1;
 
+    /** Where the player aims, from -1 to 1 across the view and upwards; null if that cannot be seen. */
+    float[] aim = {0, 0};
+
     /** Something came into the bag. */
     void found(int item, int count, double now) {
         for (Find f : finds) if (f.item == item && now - f.at < FIND) { f.count += count; f.at = now; return; }
@@ -32,7 +35,7 @@ final class Hud {
 
     void draw(Ui ui, State s, double now) {
         float w = ui.width(), h = ui.height(); double dt = Math.max(0, Math.min(.1, now - last)); last = now;
-        if (s.mode.touches()) Theme.pentagon(ui, w / 2, h / 2, 4.3f, 1.1f, 0xF0FFFFFF);
+        if (s.mode.touches() && aim != null) Theme.pentagon(ui, w / 2 * (1 + aim[0]), h / 2 * (1 - aim[1]), 4.3f, 1.1f, 0xF0FFFFFF);
         if (s.bar.length > 0) bar(ui, s, dt); modes(ui, s);
         if (now - nameAt < NAME && !name.isEmpty()) { ui.middle(Font.cut(name, w - 8), 0, w, h - (under.isEmpty() ? 38 : 50), Theme.WHITE); if (!under.isEmpty()) Theme.hint(ui, under, (float) Math.floor((w - Theme.hintWidth(under)) / 2), h - 39, Theme.TEXT); }
         if (hint != null) { float hw = Theme.hintWidth(hint) + 12, x = (float) Math.floor((w - hw) / 2); Theme.plate(ui, x, h - 68, hw, 15, Theme.SOFT); Theme.hint(ui, hint, x + 6, h - 66, Theme.TEXT); }
