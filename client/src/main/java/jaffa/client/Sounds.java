@@ -16,8 +16,8 @@ import org.lwjgl.system.MemoryUtil;
 final class Sounds implements Cues.Output, AutoCloseable {
     static final List<String> MATERIALS = List.of("stone", "wood", "earth", "sand", "leaves", "metal", "glass");
     /** These run round and round, see {@link #loop}. */
-    static final List<String> LOOPS = List.of("fuse", "cog", "water", "lava");
-    private static final List<String> ONCE = List.of("land_soft", "land_hard", "land_sand", "tree_creak", "trunk_crash", "leaves_rush", "swing_light", "swing_heavy", "pickup", "chest_open", "chest_close", "explosion", "press", "click", "spring_1", "spring_2", "spring_3", "spring_4");
+    static final List<String> LOOPS = List.of("fuse", "cog", "water", "lava", "rain", "rain_water", "rain_inside", "rain_roof", "wind", "sand_wind", "crickets");
+    private static final List<String> ONCE = List.of("land_soft", "land_hard", "land_sand", "tree_creak", "trunk_crash", "leaves_rush", "swing_light", "swing_heavy", "pickup", "chest_open", "chest_close", "explosion", "press", "click", "thunder_near", "thunder_far1", "thunder_far2", "bird_1", "bird_2", "bird_3", "spring_1", "spring_2", "spring_3", "spring_4");
     static final int VOICES = 24, SAME = 4, STEPS = 3;
     private static final double EASE = .15;
     private static final Path SETTING = Path.of("config", "volume.txt");
@@ -90,7 +90,7 @@ final class Sounds implements Cues.Output, AutoCloseable {
     private static double clamp(double v) { return Math.max(0, Math.min(1, v)); }
 
     /** How far away a sound can still be heard. */
-    static double reach(String name) { return switch (name) { case "explosion" -> 120; case "trunk_crash" -> 72; case "tree_creak", "leaves_rush" -> 40; case "water", "lava", "fuse", "cog" -> 16; default -> 28; }; }
+    static double reach(String name) { return switch (name) { case "explosion", "thunder_near", "thunder_far1", "thunder_far2" -> 120; case "trunk_crash" -> 72; case "tree_creak", "leaves_rush" -> 40; case "water", "lava", "fuse", "cog" -> 16; default -> 28; }; }
     /** Loudness from 1 close by to 0 at the edge of its reach. */
     static double heard(String name, double distance) { double k = Math.max(0, 1 - Math.max(0, distance - 1) / reach(name)); return k * k; }
 

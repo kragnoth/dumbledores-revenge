@@ -105,7 +105,8 @@ Commands: `/help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly
 A day takes 20 minutes and starts at eight in the morning. `/time` tells the hour, `/time set dusk` or `/time set 18:30` changes it, `/time stop` and `/time run` hold and free the clock.
 Rain is a dark wall that comes over the horizon and walks across the land; it falls as snow in snowy land and as blown dust in the desert.
 `/weather rain` calls one from nearby, `/weather rain now` puts it overhead, `/weather clear` ends it, `/weather off` and `/weather on` switch weather for the world.
-Only the light of the open sky follows the time. `core/Sky.java` has the rules, `client/Heaven.java` the looks.
+You hear it too: wind before the rain, rain softer and duller under a roof and gone deep underground, thunder later the further off it is, birds at dawn and crickets at night. `/volume` counts for all of it.
+Only the light of the open sky follows the time. `core/Sky.java` has the rules, `client/Heaven.java` the looks, `client/WeatherSounds.java` the sounds.
 
 ## Water and lava
 Water runs 7 blocks, lava 3 and slower. Streams drain when their spring is built over. Two springs side by side make a third.

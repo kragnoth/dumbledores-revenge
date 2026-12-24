@@ -52,7 +52,7 @@ public final class Main {
 
     private final Options opt; private final GameServer server; private final Link<ToClient, ToServer> link; private final ClientWorld cw = new ClientWorld();
     private final Player player = new Player(); private Renderer renderer; private long window; private Style style;
-    private final Screen screen; private final Console console = new Console(java.util.stream.Stream.concat(GameServer.COMMANDS.stream(), java.util.stream.Stream.of("/volume 0..10")).toList()); private final Minimap map = new Minimap(); private final Sounds sounds = new Sounds(); private final Cues cues = new Cues(sounds);
+    private final Screen screen; private final Console console = new Console(java.util.stream.Stream.concat(GameServer.COMMANDS.stream(), java.util.stream.Stream.of("/volume 0..10")).toList()); private final Minimap map = new Minimap(); private final Sounds sounds = new Sounds(); private final Cues cues = new Cues(sounds); private final WeatherSounds weather = new WeatherSounds(sounds);
     /** With bag set, placing and throwing use up what the player carries; otherwise it is free. */
     private boolean bag, screenOpen, hover = true; private int tourLand = -1, tourBiome = -1, lastHeld; private double heldAt = -9; private String place = "";
     private final Swing swing = new Swing(); private final Mining mining = new Mining(); private boolean wasLeft;
@@ -153,7 +153,7 @@ public final class Main {
         player.beltX = belt == null || belt.axis == 0 ? 0 : -run; player.beltZ = belt == null || belt.axis != 0 ? 0 : run;
         for (double left = dt; left > 0; left -= 1 / 60.0) player.update(cw.world, wish, Math.min(left, 1 / 60.0));
         if (player.sprung != null) { Springs.Flight f = player.sprung; player.sprung = null; ClientWorld.Machine m = cw.machine(f.x, f.y, f.z); if (m != null) m.work = 1e-4f; cues.worked(cw, new ToClient.Work(f.x, f.y, f.z)); }
-        cues.moved(cw.world, player, dt); cues.around(cw, player, dt);
+        cues.moved(cw.world, player, dt); cues.around(cw, player, dt); weather.update(cw.world, cw.sky, player, dt);
         link.send(new ToServer.Move(player.body.x, player.body.y, player.body.z, player.yaw, player.pitch));
         cw.schedule(player.body.x, player.body.z);
     }
