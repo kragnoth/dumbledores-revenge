@@ -37,7 +37,7 @@ class DiggingTest {
     @Test void itemsAndOddTiersAreUnderstood() {
         assertEquals(.6, Digging.seconds(Block.STONE, Items.of(Items.Material.IRON_PICKAXE)), 1e-9); assertEquals(1.2, Digging.seconds(Block.LOG, Items.of(Items.Material.STONE_AXE)), 1e-9);
         for (int item : new int[]{0, Items.of(Block.DIRT), Items.of(Items.Material.CHISEL), Items.of(Items.Material.IRON_HAMMER)}) assertEquals(3.6, Digging.seconds(Block.STONE, item), 1e-9);
-        assertEquals(2, Digging.swings(Block.STONE, PICKAXE, 9)); assertEquals(12, Digging.swings(Block.STONE, PICKAXE, -1));
+        assertEquals(Digging.swings(Block.STONE, PICKAXE, 4), Digging.swings(Block.STONE, PICKAXE, 9), "beyond the best known it stays the best"); assertEquals(2, Digging.swings(Block.STONE, PICKAXE, 3)); assertEquals(12, Digging.swings(Block.STONE, PICKAXE, -1));
     }
     @Test void thePauseIsAFifthWithinLimits() {
         assertEquals(.06, Digging.pause(.3), 1e-9); assertEquals(.18, Digging.pause(.9), 1e-9); assertEquals(.3, Digging.pause(3), 1e-9); assertEquals(.05, Digging.pause(.1), 1e-9); assertEquals(.3, Digging.pause(18), 1e-9);

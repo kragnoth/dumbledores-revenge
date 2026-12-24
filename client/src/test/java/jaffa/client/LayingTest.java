@@ -1,6 +1,7 @@
 package jaffa.client;
 
 import static org.junit.jupiter.api.Assertions.*;
+import jaffa.core.Block;
 import org.junit.jupiter.api.Test;
 
 class LayingTest {
@@ -32,5 +33,12 @@ class LayingTest {
     @Test void aHopDoesNotKeepItQuick() {
         Laying l = new Laying(); assertTrue(l.may(1, 1, 0, 10, 0, 0, false)); l.laid(1, 0, 10, 0); assertTrue(l.may(1.1, 1, 0, 11, 0, 0, true), "in the air"); l.laid(1.1, 0, 11, 0); assertFalse(l.may(3, 1, 0, 12, 0, 0, false), "back on the ground it keeps to its floor");
         l = new Laying(); assertTrue(l.may(1, 1, 0, 10, 0, 0, false)); l.laid(1, 0, 10, 0); l.mode = Laying.Mode.QUICK; assertTrue(l.may(1.11, 1, 0, 11, 0, 0, false), "switched with the button down");
+    }
+    @Test void placingADoorBedOrFurnaceDoesNotOpenItWithTheSamePress() {
+        for (Block b : new Block[]{Block.DOOR, Block.BED, Block.FURNACE}) {
+            Laying l = new Laying(); assertTrue(Laying.opens(b, b), b + " answers to a press"); assertTrue(l.may(1, 1, 0, 10, 0, 0, false)); l.laid(1, 0, 10, 0);
+            assertFalse(l.touches(), b + " would open at once"); l.release(); assertTrue(l.touches(), "the next press does open it");
+        }
+        assertFalse(Laying.opens(Block.FURNACE, Block.FUNNEL_IN)); assertFalse(Laying.opens(Block.TORCH, Block.AIR));
     }
 }

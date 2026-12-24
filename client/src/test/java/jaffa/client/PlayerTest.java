@@ -101,4 +101,14 @@ class PlayerTest {
             assertEquals(2.5, v, .25, fps + " fps");
         }
     }
+
+    @Test void aLadderIsAsFastAtEveryFrameRateAndHoldsWhoeverWants() {
+        for (int y = 11; y < 40; y++) { w.set(0, y, -1, Block.STONE); w.set(0, y, 0, Block.LADDER, Fittings.of(Block.LADDER, 5)); }
+        for (int fps : RATES) {
+            Player p = at(11, .5); for (int i = 0; i < 3 * fps; i++) p.update(w, WALK, 1.0 / fps); assertEquals(20, p.body.y, .25, "up, " + fps + " fps");
+            double y = p.body.y; Player.Wish hold = new Player.Wish(0, 0, false, false, true); for (int i = 0; i < fps; i++) p.update(w, hold, 1.0 / fps); assertEquals(y, p.body.y, .01, "holding on, " + fps + " fps");
+            for (int i = 0; i < 2 * fps; i++) p.update(w, STILL, 1.0 / fps); assertEquals(y - 6, p.body.y, .5, "down, " + fps + " fps");
+            p = at(11, .5); for (int i = 0; i < 3 * fps; i++) p.update(w, JUMP, 1.0 / fps); assertEquals(20, p.body.y, .25, "jumping, " + fps + " fps");
+        }
+    }
 }

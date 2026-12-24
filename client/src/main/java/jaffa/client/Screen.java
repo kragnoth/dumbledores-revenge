@@ -24,6 +24,8 @@ final class Screen {
     int[] shapes() { return Arrays.stream(families[row]).map(f -> Placing.Family.of(f).shape()).toArray(); }
     private void put(int r, int i, int item) { if (hotbars[r][i] != item) families[r][i] = 0; hotbars[r][i] = item; }
     private final Consumer<ToServer> send;
+    /** Runs when a click hits something. */
+    Runnable clicked = () -> { };
     /** Which hotbar is in use, and which slot of it. */
     int row, slot;
     private final Map<Integer, Integer> bag = new LinkedHashMap<>();
@@ -35,15 +37,18 @@ final class Screen {
     private String note = "";
     /** The chest being looked into, or null, and whether it is in view instead of a recipe. */
     private ToClient.Chest chest; private boolean inside; private int chestPage;
+    /** The same for a furnace; never both. */
+    private ToClient.Furnace furnace;
 
     Screen(int[][] hotbars, Consumer<ToServer> send) { this.hotbars = hotbars; this.send = send; }
 
     void bag(int[] items, int[] counts) { bag.clear(); for (int i = 0; i < items.length; i++) bag.put(items[i], counts[i]); }
     int count(int item) { return bag.getOrDefault(item, 0); }
     void note(String text) { note = text; }
-    void open() { held = 0; typing = false; note = ""; chest = null; inside = false; }
-    void chest(ToClient.Chest c) { if (c.open()) { inside = true; chestPage = 0; } else if (chest == null || chest.x() != c.x() || chest.y() != c.y() || chest.z() != c.z()) return; chest = c; }
-    private void stow(int item, int n, boolean in) { if (n > 0) send.accept(new ToServer.Stow(chest.x(), chest.y(), chest.z(), item, n, in)); }
+    void open() { held = 0; typing = false; note = ""; chest = null; furnace = null; inside = false; }
+    void chest(ToClient.Chest c) { if (c.open()) { inside = true; chestPage = 0; furnace = null; } else if (chest == null || chest.x() != c.x() || chest.y() != c.y() || chest.z() != c.z()) return; chest = c; }
+    void furnace(ToClient.Furnace f) { if (f.open()) { inside = true; chest = null; } else if (furnace == null || furnace.x() != f.x() || furnace.y() != f.y() || furnace.z() != f.z()) return; furnace = f; }
+    private void stow(int item, int n, boolean in) { if (n > 0 && furnace != null) send.accept(new ToServer.Stow(furnace.x(), furnace.y(), furnace.z(), item, n, in)); else if (n > 0) send.accept(new ToServer.Stow(chest.x(), chest.y(), chest.z(), item, n, in)); }
     boolean typing() { return typing; }
 
     // ---- input ----
@@ -55,6 +60,7 @@ final class Screen {
     void click(int button, boolean shift) {
         typing = false; Spot s = under();
         if (s == null) { held = 0; return; }
+        if (s.click != null || s.item != 0 || held != 0) clicked.run();
         if (s.click != null) { s.click.run(); return; }
         switch (s.place) {
             case HOTBAR -> { int[] bar = hotbars[s.index / COLUMNS]; int i = s.index % COLUMNS, was = bar[i]; if (button == 0) { put(s.index / COLUMNS, i, held); held = was; } else if (was != 0) show(was, false); }
@@ -84,7 +90,7 @@ final class Screen {
         }
         Spot s = under(); int item = s == null ? 0 : s.item;
         switch (k) {
-            case BACK -> { if (history.isEmpty() && chest != null) inside = true; if (!history.isEmpty()) { shown = history.pop(); which = 0; uses = false; } }
+            case BACK -> { if (history.isEmpty() && (chest != null || furnace != null)) inside = true; if (!history.isEmpty()) { shown = history.pop(); which = 0; uses = false; } }
             case RECIPE -> { if (item != 0) show(item, false); }
             case USES -> { if (item != 0) show(item, true); }
             case THROW -> { if (item != 0 && s.place != Place.LIST && count(item) > 0) send.accept(new ToServer.Throw(item, Math.min(count(item), shift ? 64 : 1), true)); }
@@ -115,13 +121,13 @@ final class Screen {
     void draw(Ui ui) {
         spots = new ArrayList<>(); float w = ui.width(), h = ui.height();
         ui.fill(0, 0, w, h, 0x90000000);
-        bagSide(ui); float list = listSide(ui); float mid = Math.max(60, list - 176 - 8); if (inside) contents(ui, 176, mid); else recipe(ui, 176, mid);
+        bagSide(ui); float list = listSide(ui); float mid = Math.max(60, list - 176 - 8); if (inside && furnace != null) furnace(ui, 176, mid); else if (inside) contents(ui, 176, mid); else recipe(ui, 176, mid);
         ui.text(note.isEmpty() ? "R RECIPE  U USES  1-9 TO HOTBAR  Q THROW" : note, 6, h - 10, note.isEmpty() ? DIM : GOLD);
         ui.layer();
         if (held != 0) ui.icon(held, mx + 4, my + 4, 15, 1);
         Spot s = under();
         if (s != null && s.item != 0 && held == 0) {
-            String name = Ui.nice(Items.name(s.item)) + (s.place == Place.LIST ? "" : count(s.item) > 0 ? "  " + count(s.item) + " IN BAG" : ""), hint = switch (s.place) { case BAG -> inside ? "CLICK TAKE  SHIFT TO CHEST" : "CLICK TAKE  SHIFT TO BAR"; case CHEST -> "CLICK 64  SHIFT ALL"; case HOTBAR -> "CLICK TO MOVE"; default -> "RIGHT TAKE  SHIFT 64 TO BAG"; };
+            String name = Ui.nice(Items.name(s.item)) + (s.place == Place.LIST ? "" : count(s.item) > 0 ? "  " + count(s.item) + " IN BAG" : ""), hint = switch (s.place) { case BAG -> inside ? furnace != null ? "CLICK TAKE  SHIFT TO FURNACE" : "CLICK TAKE  SHIFT TO CHEST" : "CLICK TAKE  SHIFT TO BAR"; case CHEST -> "CLICK 64  SHIFT ALL"; case HOTBAR -> "CLICK TO MOVE"; default -> "RIGHT TAKE  SHIFT 64 TO BAG"; };
             float tw = Math.max(Ui.width(name), Ui.width(hint)) + 8, x = Math.min(mx + 10, w - tw - 2), y = my > h - 40 ? my - 26 : my + 12;
             ui.panel(x, y, tw, 23); ui.text(name, x + 4, y + 4, INK); ui.text(hint, x + 4, y + 13, DIM);
         }
@@ -188,11 +194,22 @@ final class Screen {
         pager(ui, x + (w - 56) / 2, ui.height() - 28, chestPage, pages, d -> chestPage += d);
     }
 
+    /** What goes in above the fire and fuel below it, what came out on the right. */
+    private void furnace(Ui ui, float x, float w) {
+        ui.panel(x - 2, 3, w + 2, ui.height() - 18); ui.icon(Items.of(Block.FURNACE), x + 8, 11, 13, 1); ui.text("FURNACE", x + 18, 8, GOLD);
+        int[] items = furnace.items(), counts = furnace.counts(); float left = x + w / 2 - 34, right = x + w / 2 + 17, y = 44;
+        slot(ui, left, y, items[0], Place.CHEST, 0, counts[0], 1, 0xFF6B5A45); slot(ui, left, y + 42, items[1], Place.CHEST, 1, counts[1], 1, 0xFF6B5A45); slot(ui, right, y + 21, items[2], Place.CHEST, 2, counts[2], 1, GOLD);
+        // The fire burns down, the bar fills up.
+        ui.fill(left + 3, y + 21, 11, 18, 0xFF2B2622); float fire = 18 * furnace.fire(); ui.fill(left + 3, y + 21 + 18 - fire, 11, fire, 0xFFF08A24); ui.fill(left + 21, y + 28, 26, 5, 0xFF2B2622); ui.fill(left + 21, y + 28, 26 * furnace.done(), 5, 0xFFE9E2D2);
+        button(ui, "TAKE WHAT IS DONE", x + 1, 116, w - 4, false, () -> stow(furnace.items()[2], furnace.counts()[2], false));
+        String[] t = {"SHIFT+CLICK IN", "THE BAG PUTS", "THINGS IN."}; for (int i = 0; i < t.length; i++) ui.text(t[i], x + 4, 134 + i * 11, DIM);
+    }
+
     private void recipe(Ui ui, float x, float w) {
         ui.panel(x - 2, 3, w + 2, ui.height() - 18);
-        if (chest != null) button(ui, "CHEST", x + w - 36, 6, 33, false, () -> inside = true);
+        if (chest != null) button(ui, "CHEST", x + w - 36, 6, 33, false, () -> inside = true); else if (furnace != null) button(ui, "FIRE", x + w - 36, 6, 33, false, () -> inside = true);
         if (shown == 0) { String[] t = {"CLICK A THING", "TO SEE HOW IT", "IS MADE AND", "WHAT IT IS", "GOOD FOR."}; for (int i = 0; i < t.length; i++) ui.text(t[i], x + 4, 40 + i * 11, DIM); return; }
-        String name = Ui.nice(Items.name(shown)); int fit = (int) ((w - (chest == null ? 18 : 56)) / Ui.ADVANCE); ui.icon(shown, x + 8, 11, 13, 1); ui.text(name.length() > fit ? name.substring(0, Math.max(1, fit)) : name, x + 18, 8, GOLD);
+        String name = Ui.nice(Items.name(shown)); int fit = (int) ((w - (chest == null && furnace == null ? 18 : 56)) / Ui.ADVANCE); ui.icon(shown, x + 8, 11, 13, 1); ui.text(name.length() > fit ? name.substring(0, Math.max(1, fit)) : name, x + 18, 8, GOLD);
         float half = (w - 6) / 2; button(ui, "MADE BY", x + 1, 20, half, !uses, () -> { uses = false; which = 0; }); button(ui, "USED IN", x + 3 + half, 20, half, uses, () -> { uses = true; which = 0; });
         List<Integer> ways = found();
         if (ways.isEmpty()) { ui.text(uses ? "NO RECIPE" : "FOUND IN", x + 4, 60, DIM); ui.text(uses ? "USES IT YET." : "THE WORLD.", x + 4, 71, DIM); return; }
@@ -205,7 +222,7 @@ final class Screen {
             boolean have = left.merge(item, -1, Integer::sum) >= 0;
             slot(ui, gx + gxi * SLOT, gy + gyi * SLOT, item, Place.RECIPE, 0, 0, have ? 1 : .55f, have ? GREEN : 0xFF7A3A30);
         }
-        String how = switch (r.method()) { case CRAFT -> r.byHand() ? "BY HAND OR CRAFTERS" : "IN CRAFTERS"; case PRESS -> "IN A PRESS"; case CRUSH -> "CRUSHING WHEELS"; case SMELT -> "ON A HOT BLOCK"; case DIG -> "BY DIGGING"; };
+        String how = switch (r.method()) { case CRAFT -> r.byHand() ? "BY HAND OR CRAFTERS" : "IN CRAFTERS"; case PRESS -> "IN A PRESS"; case CRUSH -> "CRUSHING WHEELS"; case SMELT -> "IN A FURNACE"; case DIG -> "BY DIGGING"; };
         ui.text(how, x + (w - Ui.width(how)) / 2, 141, DIM);
         ui.text("GIVES", x + w / 2 - 38, 157, INK); slot(ui, x + w / 2 - 4, 152, r.out().item(), Place.RECIPE, 0, r.out().count(), 1, GOLD);
         if (r.out().chance() < 1) { String c = "LAST ONE " + Math.round(r.out().chance() * 100) + "%"; ui.text(c, x + (w - Ui.width(c)) / 2, 173, DIM); }

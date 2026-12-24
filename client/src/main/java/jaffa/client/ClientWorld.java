@@ -29,10 +29,13 @@ final class ClientWorld implements AutoCloseable {
     /** Chunks whose look from above may have changed. */
     final Set<Long> mapDirty = new HashSet<>();
     final List<ToClient.Chest> chests = new ArrayList<>();
+    final List<ToClient.Furnace> furnaces = new ArrayList<>();
     final List<String> notes = new ArrayList<>();
     /** Machines by chunk, then by block index. */
     final Map<Long, Map<Integer, Machine>> machines = new HashMap<>();
     final Map<Integer, Pile> piles = new HashMap<>();
+    /** Piles that went away and machines that began a stroke since the last frame, for the sounds. */
+    final List<Pile> taken = new ArrayList<>(); final List<ToClient.Work> works = new ArrayList<>();
     /** Item numbers and how many, in the order they were first picked up. */
     int[] bagItems = {}, bagCounts = {}; boolean bagChanged;
     final Map<Integer, Tnt> tnt = new HashMap<>();
@@ -62,11 +65,12 @@ final class ClientWorld implements AutoCloseable {
                 pool.execute(() -> { try { o.mesh = Mesher.tree(f.cells(), biome); } catch (Throwable t) { failure = t; } });
             }
             case ToClient.Machine m2 -> { Block b = world.get(m2.x(), m2.y(), m2.z()); if (b.machine()) { Machine was = machine(m2.x(), m2.y(), m2.z()), now = new Machine(b, m2.axis(), m2.speed(), m2.item()); if (was != null && (b != Block.CRAFTER || m2.item() != 0)) now.work = was.work; place(m2.x(), m2.y(), m2.z(), now); } }
-            case ToClient.Work w -> { Machine q = machine(w.x(), w.y(), w.z()); if (q != null) q.work = 1e-4f; }
+            case ToClient.Work w -> { Machine q = machine(w.x(), w.y(), w.z()); if (q != null) q.work = 1e-4f; works.add(w); }
             case ToClient.Bag b -> { bagItems = b.items(); bagCounts = b.counts(); bagChanged = true; }
             case ToClient.Chest c -> chests.add(c);
+            case ToClient.Furnace f -> furnaces.add(f);
             case ToClient.Note n -> notes.add(n.text());
-            case ToClient.DropGone d -> piles.remove(d.id());
+            case ToClient.DropGone d -> { Pile p = piles.remove(d.id()); if (p != null) taken.add(p); }
             case ToClient.Drop d -> {
                 Pile p = piles.get(d.id());
                 if (p == null) { p = new Pile(); p.x = d.x(); p.y = d.y(); p.z = d.z(); piles.put(d.id(), p); }

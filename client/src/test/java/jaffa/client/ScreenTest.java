@@ -56,4 +56,11 @@ class ScreenTest {
         Console c = new Console(List.of("/give ITEM COUNT", "/visit PLACE")); c.open("/g"); c.complete(); assertEquals("/give ", c.input); c.type('i'); for (char k : "ron_pl".toCharArray()) c.type(k); c.complete(); assertEquals("/give iron_plate ", c.input);
         assertEquals("/give iron_plate", c.enter()); assertFalse(c.open()); c.open(""); c.recall(-1); assertEquals("/give iron_plate", c.input); c.input = "/visit volc"; c.complete(); assertEquals("/visit volcano ", c.input);
     }
+    @Test void theFurnaceTakesFromTheBagAndGivesWhatIsDone() {
+        int lump = Items.of(Items.Material.TIN_LUMP), ingot = Items.of(Items.Material.TIN_INGOT), coal = Items.of(Items.Material.COAL); s.bag(new int[]{lump}, new int[]{7});
+        s.furnace(new ToClient.Furnace(1, 2, 3, new int[]{0, coal, ingot}, new int[]{0, 4, 9}, .5f, .25f, false)); draw(); assertFalse(p.words.containsKey("FURNACE"), "not opened yet");
+        s.furnace(new ToClient.Furnace(1, 2, 3, new int[]{0, coal, ingot}, new int[]{0, 4, 9}, .5f, .25f, true)); thing(lump, 0, 0, true); assertEquals(new ToServer.Stow(1, 2, 3, lump, 7, true), sent.getLast());
+        word("TAKE WHAT IS DONE", false); assertEquals(new ToServer.Stow(1, 2, 3, ingot, 9, false), sent.getLast());
+        s.furnace(new ToClient.Furnace(9, 9, 9, new int[3], new int[3], 0, 0, false)); word("TAKE WHAT IS DONE", false); assertEquals(1, ((ToServer.Stow) sent.getLast()).x(), "another furnace does not get in the way");
+    }
 }
