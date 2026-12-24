@@ -25,7 +25,7 @@ class CookwareModelTest {
         }
     }
     @Test void itSaysWhatToDoNext() {
-        Cookware pot = new Cookware(Cookware.Kind.POT); int wheat = Items.of(Items.Material.WHEAT); assertTrue(Hover.stove(pot.note(0), false).get(1).contains("2 to 4")); pot.put(wheat); assertTrue(Hover.stove(pot.note(0), false).contains("wants one more thing")); pot.put(wheat);
-        assertEquals("porridge", Hover.stove(pot.note(0), false).get(1)); for (int i = 0; i < 50; i++) pot.tick(false); assertTrue(Hover.stove(pot.note(0), false).contains("the furnace wants fuel")); assertTrue(Hover.stove(pot.note(0), true).contains("cooking")); for (int i = 0; i < 500; i++) pot.tick(true); assertTrue(Hover.stove(pot.note(0), false).contains("porridge, 2 bowls"));
+        Cookware pot = new Cookware(Cookware.Kind.POT); int wheat = Items.of(Items.Material.WHEAT); assertTrue(CookwareModel.says(pot.note(0), false).get(1).contains("2 to 4")); pot.put(wheat); assertTrue(CookwareModel.says(pot.note(0), false).contains("wants one more thing")); pot.put(wheat);
+        assertEquals("porridge", CookwareModel.says(pot.note(0), false).get(1)); for (int i = 0; i < 50; i++) pot.tick(false); assertTrue(CookwareModel.says(pot.note(0), false).contains("the furnace wants fuel")); assertTrue(CookwareModel.says(pot.note(0), true).contains("cooking")); for (int i = 0; i < 500; i++) pot.tick(true); assertTrue(CookwareModel.says(pot.note(0), false).contains("porridge, 2 bowls"));
     }
 }

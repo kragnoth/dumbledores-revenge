@@ -40,6 +40,8 @@ final class Cues {
     void chiselled(Block b, int x, int y, int z) { material(b, "_dig", x, y, z, .7); }
     void exploded(ToClient.Explosion e) { out.play("explosion", e.x(), e.y(), e.z(), 1); }
     void landed(ClientWorld.Fall f) { out.play("land_sand", f.x, f.y, f.z, Math.min(1, .3 + f.landed / 25)); }
+    /** A bite of something: dry leaves crunch just like it. */
+    void ate() { out.here("leaves_dig"); }
     void clicked() { out.here("click"); }
 
     void opened(ToClient.Chest c) { if (!c.open()) return; open = c; out.play("chest_open", c.x() + .5, c.y() + .5, c.z() + .5, 1); }

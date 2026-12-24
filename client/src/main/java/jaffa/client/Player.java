@@ -4,6 +4,8 @@ import jaffa.core.*;
 
 /** The local player's movement. Runs here at once so controls feel instant; the server is told where we end up. */
 final class Player {
+    /** What they had last, or null; it helps them walk and jump. */
+    Meal meal; private double hiccup; private static final double HICCUP = 3;
     private static final double WALK = 4.6, RUN = 7, CLIMB = 3;
     // The camera. Times are in seconds, lengths in blocks.
     private static final double STEP_EASE = .05, STAIRS_EASE = .07, STAIRS_GAP = .3, MAX_LAG = .8;
@@ -66,7 +68,7 @@ final class Player {
         }
         double s = Math.sin(Math.toRadians(yaw)), c = Math.cos(Math.toRadians(yaw));
         double wx = s * wish.forward + c * wish.right, wz = -c * wish.forward + s * wish.right, len = Math.hypot(wx, wz);
-        double speed = fly ? (wish.run ? 45 : 14) : (wish.run ? RUN : WALK) * (!swim ? 1 : in.fluid() == Block.WATER ? .6 : .3);
+        double speed = fly ? (wish.run ? 45 : 14) : (wish.run ? RUN : WALK) * (meal == null ? 1 : meal.walk) * (!swim ? 1 : in.fluid() == Block.WATER ? .6 : .3);
         if (len > 0) { wx *= speed / len; wz *= speed / len; }
         // Quick to respond on the ground, floaty in the air; explosions can still throw the player.
         if (!fly && body.onGround) { wx += beltX; wz += beltZ; }
@@ -75,7 +77,7 @@ final class Player {
         double toX = body.vx + (wx - body.vx) * grip, toY, toZ = body.vz + (wz - body.vz) * grip;
         if (fly) { double up = (wish.jump ? 1 : 0) - (wish.down ? 1 : 0); toY = body.vy + (up * (wish.run ? 30 : 11) - body.vy) * (1 - Math.exp(-dt * 9)); }
         else if (swim) toY = body.vy + ((wish.jump ? 4.5 : -2.2) - body.vy) * (1 - Math.exp(-dt * 5));
-        else { if (wish.jump && body.onGround) body.vy = Rules.JUMP_SPEED; toY = Math.max(-Rules.TOP_FALL, body.vy - Rules.GRAVITY * dt); if (onLadder(w)) toY = body.vy = climb(wish, toY); }
+        else { if (wish.jump && body.onGround) body.vy = Meal.leap(meal); else if (meal == Meal.ODD_BROTH && body.onGround && (hiccup += dt) > HICCUP) { hiccup = 0; body.vy = Rules.JUMP_SPEED * .35; } toY = Math.max(-Rules.TOP_FALL, body.vy - Rules.GRAVITY * dt); if (onLadder(w)) toY = body.vy = climb(wish, toY); }
         body.step = fly ? 0 : Rules.PLAYER_STEP; double from = body.y; boolean stood = body.onGround; double speedY = body.vy;
         if (ghost) { body.x += (body.vx + toX) / 2 * dt; body.y += (body.vy + toY) / 2 * dt; body.z += (body.vz + toZ) / 2 * dt; body.vx = toX; body.vy = toY; body.vz = toZ; body.onGround = false; head(w, dt, false, false, 0, 0); return; }
         boolean hit = body.glide(w, toX, toY, toZ, dt);

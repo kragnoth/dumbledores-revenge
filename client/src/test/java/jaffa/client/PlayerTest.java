@@ -25,6 +25,20 @@ class PlayerTest {
             assertEquals(1.25, top, .02, fps + " fps"); assertEquals(.62, time, .01 + 1.0 / fps, fps + " fps");
         }
     }
+    /** What a meal promises is what the legs do, and jam still does not carry onto a block and a half. */
+    @Test void mealsHelpAsMuchAsTheySay() {
+        for (int fps : RATES) for (Meal m : Meal.values()) {
+            double[] far = new double[2], high = new double[2];
+            for (int k = 0; k < 2; k++) {
+                Player p = at(11, 20.5); p.meal = k == 0 ? null : m == Meal.ODD_BROTH ? Meal.BITE : m; for (int i = 0; i < fps; i++) p.update(w, RUN, 1.0 / fps); double from = p.body.z; for (int i = 0; i < 3 * fps; i++) p.update(w, RUN, 1.0 / fps); far[k] = from - p.body.z;
+                p = at(11, .5); p.meal = k == 0 ? null : m; for (int i = 0; i == 0 || !p.body.onGround; i++) { p.update(w, i == 0 ? JUMP : STILL, 1.0 / fps); high[k] = Math.max(high[k], p.body.y - 11); }
+            }
+            assertEquals(m.walk, far[1] / far[0], .002, m + " " + fps + " fps"); assertEquals(m.jump, high[1] / high[0], .02, m + " " + fps + " fps"); assertTrue(high[1] < 1.4);
+        }
+    }
+    @Test void oddBrothHiccups() {
+        for (int fps : RATES) { Player p = at(11, .5); p.meal = Meal.ODD_BROTH; int hops = 0; double top = 0; boolean stood = true; for (int i = 0; i < 31 * fps; i++) { p.update(w, STILL, 1.0 / fps); if (stood && !p.body.onGround) hops++; stood = p.body.onGround; top = Math.max(top, p.body.y - 11); } assertEquals(10, hops, 1, fps + " fps"); assertTrue(top > .05 && top < .4, "small ones: " + top); }
+    }
     /** Jumping and running at it from many distances. */
     private boolean climbs(int fps, int half) {
         for (int i = 0; i < 12; i++) { Player p = at(11, .5 + i * .13); for (int k = 0; k < 3 * fps; k++) { p.update(w, LEAP, 1.0 / fps); if (p.body.onGround && p.body.y > 11 + half / 2.0 - .01) return true; } }

@@ -23,6 +23,7 @@ public final class GameServer implements AutoCloseable {
         final Link<ToServer, ToClient> link; final int id; final Set<Long> known = new HashSet<>();
         String name; /** the chest or furnace this player looked into last */ Long chest; /** where they come back */ int[] bed; Map<Integer, Integer> bag = new LinkedHashMap<>(); int view; double x, y, z; float yaw, pitch; /** the cut that was refused once because it would bring a building down */ long warned; int warnedAt = -1000;
         Mode mode = Mode.CREATIVE; final Toil toil = new Toil(); final Footing footing = new Footing(); double pulledBack = -9, placedAt = -9, cutting = Double.NEGATIVE_INFINITY;
+        /** what they had last, the ticks left of it, and when they last bit into something */ Meal meal; int full, bitten = -1000;
         /** What they did while a break still has to wait, in order, and when the first of it may happen. */
         final Deque<Late> queue = new ArrayDeque<>(); double busyUntil = -1;
         Session(Link<ToServer, ToClient> link, int id) { this.link = link; this.id = id; }
@@ -96,7 +97,7 @@ public final class GameServer implements AutoCloseable {
     void tick() throws IOException {
         for (Session s; (s = joining.poll()) != null; ) sessions.add(s);
         for (Session s : sessions) { catchUp(s); for (ToServer m; (m = s.link.poll()) != null; ) receive(s, m); }
-        fluids.tick(ticks); tickTnt(); tickFalls(); tickFelled(false); tickDrops(); tickMachines(); tickFurnaces(); tickCookware(); if (ticks % (FIELDS * Rules.TICKS_PER_SECOND) == 0) tickFields();
+        fluids.tick(ticks); tickTnt(); tickFalls(); tickFelled(false); tickDrops(); tickMachines(); tickFurnaces(); tickCookware(); for (Session s : sessions) if (s.meal != null && --s.full <= 0) { s.meal = null; s.link.send(new ToClient.Fed(null, 0, false)); } if (ticks % (FIELDS * Rules.TICKS_PER_SECOND) == 0) tickFields();
         for (Gears.Part p : gears.changed) tell(p);
         gears.changed.clear();
         streamChunks();
@@ -111,7 +112,7 @@ public final class GameServer implements AutoCloseable {
     /** Sorts out what a mode does not allow, whatever the client believes. */
     private void receive(Session s, ToServer m) throws IOException {
         // No default here: whoever adds a message has to say whether it touches the world.
-        boolean acts = switch (m) { case ToServer.Dig d -> true; case ToServer.Break b -> true; case ToServer.Place p -> true; case ToServer.Carve c -> true; case ToServer.Use u -> true; case ToServer.Stow w -> true; case ToServer.Throw t -> true; case ToServer.Craft c -> true; case ToServer.Give g -> true; case ToServer.Ignite i -> true; case ToServer.Turn t -> true;
+        boolean acts = switch (m) { case ToServer.Dig d -> true; case ToServer.Break b -> true; case ToServer.Place p -> true; case ToServer.Carve c -> true; case ToServer.Use u -> true; case ToServer.Stow w -> true; case ToServer.Throw t -> true; case ToServer.Craft c -> true; case ToServer.Give g -> true; case ToServer.Ignite i -> true; case ToServer.Turn t -> true; case ToServer.Eat e -> true;
             case ToServer.Join j -> false; case ToServer.Move v -> false; case ToServer.Say t -> false; case ToServer.Visit v -> false; };
         if (!acts || s.mode == Mode.CREATIVE) { handle(s, m); return; }
         if (s.mode == Mode.SPECTATOR) { refuse(s, m); return; }
@@ -119,7 +120,7 @@ public final class GameServer implements AutoCloseable {
         // Whatever it says, it comes from the bag.
         m = switch (m) {
             case ToServer.Place p -> new ToServer.Place(p.x(), p.y(), p.z(), p.block(), p.axis(), true, p.shape()); case ToServer.Carve c -> new ToServer.Carve(c.x(), c.y(), c.z(), c.before(), c.after(), c.tool(), true);
-            case ToServer.Use u -> new ToServer.Use(u.x(), u.y(), u.z(), u.item(), true); case ToServer.Throw t -> new ToServer.Throw(t.item(), t.count(), true); default -> m;
+            case ToServer.Use u -> new ToServer.Use(u.x(), u.y(), u.z(), u.item(), true); case ToServer.Throw t -> new ToServer.Throw(t.item(), t.count(), true); case ToServer.Eat e -> new ToServer.Eat(e.item(), true); default -> m;
         };
         if (s.queue.size() >= MOST_LATE) { refuse(s, m); return; }
         s.queue.add(new Late(m, now(), s.x, s.y, s.z)); catchUp(s);
@@ -131,7 +132,7 @@ public final class GameServer implements AutoCloseable {
             if (l.what instanceof ToServer.Break b && s.busyUntil < 0) {
                 Block was = world.get(b.x(), b.y(), b.z()); long cell = Gears.key(b.x(), b.y(), b.z()); int item = s.bag.containsKey(b.item()) ? b.item() : 0;
                 int blows = fresh(s, cell, was) || Shapes.grown(world.shape(b.x(), b.y(), b.z())) && s.warned == cell && ticks - s.warnedAt < 200 ? 1 : Digging.swings(was, Items.tool(item), Items.tier(item));
-                double due = blows == 0 ? l.at : s.toil.due(cell, was, blows, l.at); s.busyUntil = due;
+                double due = blows == 0 ? l.at : s.toil.due(cell, was, blows, l.at, Meal.swing(s.meal)); s.busyUntil = due;
                 // So long a wait is no hiccup: show what is really there meanwhile.
                 if (due > now() + 1) correct(s, b.x(), b.y(), b.z());
                 if (due > now()) return;
@@ -194,11 +195,11 @@ public final class GameServer implements AutoCloseable {
             case ToServer.Join j -> {
                 if (s.name != null) return;
                 s.name = j.name(); s.view = Math.max(2, Math.min(MAX_VIEW, j.viewRadius()));
-                s.bag = storage.loadBag(s.name); s.mode = storage.loadMode(s.name); s.bed = storage.loadBed(s.name);
+                s.bag = storage.loadBag(s.name); s.mode = storage.loadMode(s.name); s.bed = storage.loadBed(s.name); if (storage.loadMeal(s.name) instanceof Map.Entry<Meal, Integer> m && m.getValue() > 0) { s.meal = m.getKey(); s.full = m.getValue(); }
                 double[] p = storage.loadPlayer(s.name);
                 if (p == null) p = spawn();
                 s.x = p[0]; s.y = p[1]; s.z = p[2]; s.yaw = (float) p[3]; s.pitch = (float) p[4];
-                s.link.send(new ToClient.Welcome(s.id, s.x, s.y, s.z, s.yaw, s.pitch)); showBag(s); s.link.send(sky.message()); s.link.send(new ToClient.Mode(s.mode)); note(s, s.mode.says); s.footing.reset(s.x, s.y, s.z, now());
+                s.link.send(new ToClient.Welcome(s.id, s.x, s.y, s.z, s.yaw, s.pitch)); showBag(s); s.link.send(sky.message()); s.link.send(new ToClient.Mode(s.mode)); if (s.meal != null) s.link.send(new ToClient.Fed(s.meal, s.full, false)); note(s, s.mode.says); s.footing.reset(s.x, s.y, s.z, now());
             }
             // Speed, and jumps past a wall in one step, are still trusted; check them here before allowing strangers to connect.
             case ToServer.Move m -> {
@@ -275,6 +276,7 @@ public final class GameServer implements AutoCloseable {
                 d.body.vx = Math.sin(yaw) * Math.cos(pitch) * 6; d.body.vy = 2 - Math.sin(pitch) * 6; d.body.vz = -Math.cos(yaw) * Math.cos(pitch) * 6;
             }
             case ToServer.Visit v -> visit(s, v.place());
+            case ToServer.Eat e -> eat(s, e);
             case ToServer.Craft c -> craft(s, c);
             case ToServer.Give g -> give(s, g.item(), g.count());
             case ToServer.Say t -> say(s, t.text());
@@ -562,6 +564,13 @@ public final class GameServer implements AutoCloseable {
             default -> { return false; }
         }
         return true;
+    }
+    /** One bite takes one thing. A second click while still chewing does nothing, and nothing is eaten for no use. */
+    private void eat(Session s, ToServer.Eat e) {
+        Meal m = Meal.of(e.item()); if (m == null || ticks - s.bitten < Meal.BITING) return;
+        if (!Meal.room(s.meal, m)) { note(s, "You are still full of " + s.meal.says + "."); return; }
+        if (e.bag() && !take(s, e.item())) return;
+        s.bitten = ticks; if (m.ticks > 0) { s.meal = m; s.full = m.ticks; } s.link.send(new ToClient.Fed(s.meal, s.full, true));
     }
     /** Puts a pan or pot on a furnace, and food into it, over or out of it. False if it is about something else. */
     private boolean cook(Session s, ToServer.Use u) {
@@ -969,7 +978,7 @@ public final class GameServer implements AutoCloseable {
         for (Fall f : falls) { int[] y = loot(f.block, f.shape); if (y != null) lying.add(still(y[0], y[1], f.body.x, f.body.y, f.body.z)); }
         for (Felled f : felled) for (var e : f.eighths.entrySet()) { double[] at = free(f.spots.get(0)); if (e.getValue() >= 8) lying.add(still(Items.of(e.getKey()), e.getValue() / 8, at[0], at[1], at[2])); if (e.getValue() % 8 > 0) lying.add(still(Items.pieces(e.getKey()), e.getValue() % 8, at[0], at[1], at[2])); }
         storage.saveMachines(gears, lying, chests); storage.saveFurnaces(furnaces); storage.saveCookware(cookware); storage.saveSky(sky.save());
-        for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.mode, s.bed, s.x, s.y, s.z, s.yaw, s.pitch);
+        for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.mode, s.bed, s.meal, s.full, s.x, s.y, s.z, s.yaw, s.pitch);
     }
 
     World world() { return world; }

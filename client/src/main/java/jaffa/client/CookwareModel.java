@@ -17,6 +17,18 @@ final class CookwareModel {
 
     static List<Part> of(int note) { CookwareModel m = new CookwareModel(Cookware.way(note)); if (Cookware.kind(note) == Cookware.Kind.PAN) m.pan(note); else m.pot(note); return m.out; }
 
+    /** What to say about a pan or pot. @param fire whether the furnace below burns */
+    static List<String> says(int note, boolean fire) {
+        List<String> out = new ArrayList<>(); boolean pan = Cookware.kind(note) == Cookware.Kind.PAN; int n = Cookware.count(note); Cooking.Dish d = Cookware.dish(note); out.add(pan ? "pan" : "pot");
+        if (d != null) out.add(Ui.nice(d.name()) + (Cookware.done(note) ? ", " + n + (n == 1 ? " bowl" : " bowls") : ""));
+        if (n == 0) out.add(pan ? "right click with fruit or greens" : "right click with 2 to 4 pieces of food");
+        else if (Cookware.done(note)) out.add("right click to take");
+        else if (!pan && n < Cookware.LEAST) out.add("wants one more thing");
+        else if (Cookware.working(note) && !fire) out.add("the furnace wants fuel");
+        else if (pan) out.add(Cookware.look(note) == Cookware.FLIP_NOW ? "right click to flip!" : Cookware.look(note) == Cookware.GOLDEN ? "golden" : "frying");
+        else out.add(Cookware.working(note) ? "cooking" : n + " of " + Cookware.MOST + ", starts soon");
+        return out;
+    }
     private void pan(int note) {
         wall(0, .4f, .44f, 0, .13f, false); wall(0, .4f, .4f, .03f, .13f, true); disc(0, PLAIN, .4f, .03f, 0); rim(0, .4f, .44f, .13f);
         // The handle, out over the edge of the furnace.

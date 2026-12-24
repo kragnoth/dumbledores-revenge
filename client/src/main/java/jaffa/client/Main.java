@@ -130,6 +130,8 @@ public final class Main {
             var s = cw.welcome; player.body.x = s.x(); player.body.y = s.y(); player.body.z = s.z(); player.yaw = s.yaw(); player.pitch = s.pitch(); spawned = true;
         }
         if (cw.mode != mode) enter(cw.mode);
+        if (cw.bitten) { cw.bitten = false; renderer.poke = 0; cues.ate(); }
+        if (player.meal != cw.meal || cw.mealTicks > 0) { player.meal = cw.meal; fullUntil = glfwGetTime() + cw.mealTicks / (double) Rules.TICKS_PER_SECOND; cw.mealTicks = 0; }
         if (cw.teleport != null) {
             var t = cw.teleport; cw.teleport = null; player.body.x = t.x(); player.body.y = t.y(); player.body.z = t.z(); player.body.vx = player.body.vy = player.body.vz = 0;
             player.yaw = t.yaw(); player.pitch = t.pitch(); player.fly = mode.flies(); place = " - " + t.place().toLowerCase(Locale.ROOT).replace('_', ' ');
@@ -188,6 +190,7 @@ public final class Main {
         if (now - heldAt < 2 && held() != 0) { String s = Ui.nice(Items.name(held())) + (family() == Placing.Family.BLOCK || !Items.block(held()).shapeable() ? "" : " " + Ui.nice(family().name())) + (bag ? "" : " (free)") + (laying.mode == Laying.Mode.AUTO ? "" : ", " + laying.mode.name().toLowerCase(Locale.ROOT)); ui.text(s, (ui.width() - Ui.width(s)) / 2, ui.height() - 38, 0xFFFFFFFF); }
         // Survival is the usual thing and needs no sign.
         if (mode != Mode.SURVIVAL) { String s = Ui.nice(mode.name()); ui.text(s, mode.touches() ? ui.width() / 2 - 106 - Ui.width(s) : (ui.width() - Ui.width(s)) / 2, ui.height() - 16, 0xFFFFC24A); }
+        if (player.meal != null) { int left = (int) Math.max(0, fullUntil - now); ui.text(player.meal.says + String.format(Locale.ROOT, " %d:%02d", left / 60, left % 60), 6, ui.height() - 28, 0xFFE8C88A); }
         if (shaping()) chooser(ui);
         console.draw(ui, now);
     }
@@ -209,13 +212,13 @@ public final class Main {
         }
         if (shaping()) left = false; // choosing a shape must not dig
         strike(dt, left);
-        if (right && now >= nextPlace) { nextPlace = now + REPEAT; use(); }
+        if (right && now >= nextPlace) { pressed = nextPlace == 0; nextPlace = now + REPEAT; use(); }
     }
     /** Moves the arm on. At a block it keeps the beat of digging, and quicker when building for free; in the open air each tool has its own weight. */
     private void strike(double dt, boolean held) {
         if (!mode.touches()) { renderer.swing = null; renderer.cracks = 0; return; }
         World.Hit t = target(); boolean at = t != null && cw.world.get(t.x(), t.y(), t.z()).breakable();
-        boolean contact = swing.update(dt, held, Swing.Kind.of(owned()), !at ? 0 : bag ? Digging.SWING : REPEAT); cues.swung(swing, contact, t != null, player); if (contact && t != null) blow(t);
+        boolean contact = swing.update(dt, held, Swing.Kind.of(owned()), !at ? 0 : bag ? Meal.swing(player.meal) : REPEAT); cues.swung(swing, contact, t != null, player); if (contact && t != null) blow(t);
         renderer.swing = screenOpen ? null : swing; renderer.inHand = owned(); double now = glfwGetTime();
         renderer.cracks = t == null ? 0 : mining.cracks(t.x(), t.y(), t.z(), cw.world.get(t.x(), t.y(), t.z()), now); if (t != null) { renderer.crackX = t.x(); renderer.crackY = t.y(); renderer.crackZ = t.z(); }
     }
@@ -223,7 +226,7 @@ public final class Main {
     private void blow(World.Hit t) {
         Block b = cw.world.get(t.x(), t.y(), t.z()); if (b == Block.AIR) return;
         if (!mining.blow(t.x(), t.y(), t.z(), b, owned(), !bag, glfwGetTime())) { if (mining.began()) link.send(new ToServer.Dig(t.x(), t.y(), t.z())); renderer.chips(b, t, 6); cues.struck(b, t.x(), t.y(), t.z()); return; }
-        if (bag) swing.rest(Digging.pause(mining.blows() * Digging.SWING));
+        if (bag) swing.rest(Digging.pause(mining.blows() * Meal.swing(player.meal)));
         renderer.chips(b, t, 6); renderer.burst(b, t.x() + .5, t.y() + .5, t.z() + .5, bag ? 22 : 10, 1.5); cues.broke(b, t.x(), t.y(), t.z());
         cw.set(t.x(), t.y(), t.z(), Block.AIR); link.send(new ToServer.Break(t.x(), t.y(), t.z(), owned()));
     }
@@ -261,11 +264,18 @@ public final class Main {
         cw.set(p.x(), p.y(), p.z(), b, p.shape()); if (d != null) cw.set(p.x() + d[0], p.y() + d[1], p.z() + d[2], b, p.shape() | Fittings.FAR);
         link.send(new ToServer.Place(p.x(), p.y(), p.z(), b.id(), (byte) 1, bag, p.shape()));
     }
+    /** Whether the right button has only just gone down, and when the last meal stops helping. */
+    private boolean pressed; private double fullUntil;
+    /** Bites into what is in the hand, once for each press, so that a hand full of seed is not eaten up while sowing. */
+    private void eat() {
+        if (!pressed || Meal.of(held()) == null || bag && screen.count(held()) == 0) return;
+        nextPlace = Double.MAX_VALUE; link.send(new ToServer.Eat(held(), bag));
+    }
     private void use() {
         if (!mode.touches()) return;
         World.Hit t = target(); boolean sneak = glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS; Block over = t == null ? Block.AIR : cw.world.get(t.x(), t.y(), t.z());
         if ((sneak || over != Block.CHEST && !Laying.opens(over, Block.AIR)) && bucket(t)) return;
-        if (t == null) return;
+        if (t == null) { eat(); return; }
         // On top of a furnace is the place for pans and pots; its sides open it, whatever is in the hand.
         boolean stove = Cookware.of(held()) != null, none = bag && screen.count(held()) == 0; if (stove && (over != Block.FURNACE || t.ny() <= 0) && !Laying.opens(over, Block.AIR)) return;
         if (!sneak && Laying.opens(over, Items.block(held()))) { if (!laying.touches()) return; if (over == Block.COOKWARE || stove && t.ny() > 0) renderer.poke = 0; link.send(new ToServer.Use(t.x(), t.y(), t.z(), none || stove && over == Block.FURNACE && t.ny() <= 0 ? 0 : held(), bag)); nextPlace = Double.MAX_VALUE; return; }
@@ -280,10 +290,11 @@ public final class Main {
         if (Items.tool(held()) == Items.Tool.HOE || Farming.sows(held())) {
             // Tufts and flowers are in the way of the ground below them.
             int down = !at.solid() && !at.crop() && at.shape == Block.Shape.CROSS ? 1 : 0; if (bag && screen.count(held()) == 0) return;
-            if (Farming.act(cw.world, t.x(), t.y() - down, t.z(), held()) == Farming.Act.NONE) return;
+            if (Farming.act(cw.world, t.x(), t.y() - down, t.z(), held()) == Farming.Act.NONE) { if (!at.farmland() && !at.grows()) eat(); return; }
             if (Items.tool(held()) == Items.Tool.HOE) swing.tap(Swing.Kind.HOE); else renderer.poke = 0;
             link.send(new ToServer.Use(t.x(), t.y() - down, t.z(), held(), bag)); return;
         }
+        if (Meal.of(held()) != null) { eat(); return; }
         // Pointing at a plant builds in its place, not beside it.
         Block b = Items.block(held()); if (b.shapeable()) { build(t, b); return; } if (Fittings.is(b)) { fit(t, b); return; }
         boolean onto = cw.world.get(t.x(), t.y(), t.z()).replaceable(); if (bag && screen.count(held()) == 0) return; if (b == Block.AIR) return;
