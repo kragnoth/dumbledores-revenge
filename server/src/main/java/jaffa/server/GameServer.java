@@ -18,7 +18,7 @@ public final class GameServer implements AutoCloseable {
     private static final class Session {
         final Deque<Cut> cuts = new ArrayDeque<>(); final Deque<Laid> laid = new ArrayDeque<>();
         final Link<ToServer, ToClient> link; final int id; final Set<Long> known = new HashSet<>();
-        String name; /** the chest or furnace this player looked into last */ Long chest; /** where they come back */ int[] bed; Map<Integer, Integer> bag = new LinkedHashMap<>(); int view; double x, y, z; float yaw, pitch; /** the cut that was refused once because it would bring a building down */ long warned; int warnedAt = -1000;
+        String name; /** the chest or furnace this player looked into last */ Long chest; /** where they come back */ int[] bed; TravelBook book = new TravelBook(); /** tall places around, and where the player was when they were listed */ List<Skyline.Tall> tall; double tallX, tallZ; Map<Integer, Integer> bag = new LinkedHashMap<>(); int view; double x, y, z; float yaw, pitch; /** the cut that was refused once because it would bring a building down */ long warned; int warnedAt = -1000;
         Session(Link<ToServer, ToClient> link, int id) { this.link = link; this.id = id; }
     }
     private static final class LitTnt {
@@ -87,7 +87,7 @@ public final class GameServer implements AutoCloseable {
     void tick() throws IOException {
         for (Session s; (s = joining.poll()) != null; ) sessions.add(s);
         for (Session s : sessions) for (ToServer m; (m = s.link.poll()) != null; ) handle(s, m);
-        fluids.tick(ticks); tickTnt(); tickFalls(); tickFelled(false); tickDrops(); tickMachines(); tickFurnaces();
+        fluids.tick(ticks); tickTnt(); tickFalls(); tickFelled(false); tickDrops(); tickMachines(); tickFurnaces(); if (ticks % 10 == 0) for (Session s : sessions) if (s.name != null) travel(s);
         for (Gears.Part p : gears.changed) tell(p);
         gears.changed.clear();
         streamChunks();
@@ -100,11 +100,11 @@ public final class GameServer implements AutoCloseable {
             case ToServer.Join j -> {
                 if (s.name != null) return;
                 s.name = j.name(); s.view = Math.max(2, Math.min(MAX_VIEW, j.viewRadius()));
-                s.bag = storage.loadBag(s.name); s.bed = storage.loadBed(s.name);
+                s.bag = storage.loadBag(s.name); s.bed = storage.loadBed(s.name); s.book = storage.loadBook(s.name);
                 double[] p = storage.loadPlayer(s.name);
                 if (p == null) p = spawn();
                 s.x = p[0]; s.y = p[1]; s.z = p[2]; s.yaw = (float) p[3]; s.pitch = (float) p[4];
-                s.link.send(new ToClient.Welcome(s.id, s.x, s.y, s.z, s.yaw, s.pitch)); showBag(s);
+                s.link.send(new ToClient.Welcome(s.id, s.x, s.y, s.z, s.yaw, s.pitch)); showBag(s); showBook(s);
             }
             // Movement is trusted for now; check speed and collisions here before allowing strangers to connect.
             case ToServer.Move m -> {
@@ -173,6 +173,7 @@ public final class GameServer implements AutoCloseable {
                 d.body.vx = Math.sin(yaw) * Math.cos(pitch) * 6; d.body.vy = 2 - Math.sin(pitch) * 6; d.body.vz = -Math.cos(yaw) * Math.cos(pitch) * 6;
             }
             case ToServer.Visit v -> visit(s, v.place());
+            case ToServer.Spot o -> spot(s, o);
             case ToServer.Craft c -> craft(s, c);
             case ToServer.Give g -> give(s, g.item(), g.count());
             case ToServer.Say t -> say(s, t.text());
@@ -378,6 +379,32 @@ public final class GameServer implements AutoCloseable {
     private void out(Gears.Part p, int item, int count) {
         int nx = p.axis == 0 ? 1 : 0, nz = 1 - nx, side = world.get(p.x + nx, p.y, p.z + nz).solid() ? -1 : 1;
         Drop d = drop(item, count, p.x + .5 + nx * side * .8, p.y + .35, p.z + .5 + nz * side * .8); d.body.vx = nx * side * 1.5; d.body.vz = nz * side * 1.5;
+    }
+
+    // ---- far places ----
+
+    /** Tells what stands on the horizon after a longer way, and stamps the book where the player is. */
+    private void travel(Session s) {
+        if (s.tall == null || Math.hypot(s.x - s.tallX, s.z - s.tallZ) > Skyline.MOVED) {
+            s.tall = Skyline.around(terrain, s.x, s.z); s.tallX = s.x; s.tallZ = s.z;
+            s.link.send(new ToClient.Horizon(s.tall.stream().flatMapToInt(t -> java.util.stream.IntStream.of(t.kind().ordinal(), t.x(), t.z(), t.ground(), t.size())).toArray()));
+        }
+        Landmark m = terrain.at((int) Math.floor(s.x), (int) Math.floor(s.y), (int) Math.floor(s.z));
+        if (m != null && s.book.visit(m.kind())) { showBook(s); note(s, "A new stamp in your book: " + title(m) + "."); }
+    }
+    /** Believes the client that nothing is in the way, but not where the place is or where the player looks. */
+    private void spot(Session s, ToServer.Spot o) {
+        if (s.tall == null) return;
+        for (Skyline.Tall t : s.tall) if (t.x() == o.x() && t.z() == o.z() && t.distance(s.x, s.z) <= Skyline.RANGE && Skyline.pointed(t, s.x, s.y + Rules.EYE, s.z, s.yaw, s.pitch)) {
+            int from = Skyline.side(t.x(), t.z(), s.x, s.z); String name = title(new Landmark(t.kind(), t.x(), t.z(), t.ground(), 0));
+            if (s.book.see(t.kind(), from)) { showBook(s); note(s, "In your book: " + name + ", seen from the " + Skyline.WAYS[from] + "."); }
+            return;
+        }
+    }
+    private void showBook(Session s) {
+        var p = s.book.pages(); int[] kinds = new int[p.size()], from = new int[p.size()]; boolean[] been = new boolean[p.size()]; int i = 0;
+        for (var e : p.entrySet()) { kinds[i] = e.getKey().ordinal(); from[i] = e.getValue().from(); been[i++] = e.getValue().stamped(); }
+        s.link.send(new ToClient.Book(kinds, from, been));
     }
 
     // ---- furnaces, doors, beds, buckets ----
@@ -760,7 +787,7 @@ public final class GameServer implements AutoCloseable {
         for (Fall f : falls) { int[] y = loot(f.block, f.shape); if (y != null) lying.add(still(y[0], y[1], f.body.x, f.body.y, f.body.z)); }
         for (Felled f : felled) for (var e : f.eighths.entrySet()) { double[] at = free(f.spots.get(0)); if (e.getValue() >= 8) lying.add(still(Items.of(e.getKey()), e.getValue() / 8, at[0], at[1], at[2])); if (e.getValue() % 8 > 0) lying.add(still(Items.pieces(e.getKey()), e.getValue() % 8, at[0], at[1], at[2])); }
         storage.saveMachines(gears, lying, chests); storage.saveFurnaces(furnaces);
-        for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.bed, s.x, s.y, s.z, s.yaw, s.pitch);
+        for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.bed, s.book, s.x, s.y, s.z, s.yaw, s.pitch);
     }
 
     World world() { return world; }

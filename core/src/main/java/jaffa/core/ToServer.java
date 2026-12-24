@@ -17,6 +17,8 @@ public sealed interface ToServer {
     record Use(int x, int y, int z, int item, boolean bag) implements ToServer {}
     /** Makes a recipe from the bag by hand, or lays its ingredients out in empty crafters of the right shape nearby. */
     record Craft(int recipe, int times, boolean crafters) implements ToServer {}
+    /** The player has looked at the tall place there for a second. */
+    record Spot(int x, int z) implements ToServer {}
     /** Moves things between the bag and a chest or furnace. */
     record Stow(int x, int y, int z, int item, int count, boolean in) implements ToServer {}
     /** Sandbox: things for the bag from nowhere. */
