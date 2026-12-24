@@ -1,3 +1,3 @@
-state: working
-now: Fixed standing sea water at craters, leaking slime ponds and loose vines (with tests); next are 3DS pictures, screens and smoke runs.
-waiting: nothing
+state: done
+now: The report, bug list and fixes are on the branch, with a pull request open for review.
+waiting: approval of the pull request

@@ -11,3 +11,4 @@
 | Weight, swing, sound | main | waiting | feel notes, tools | |
 | Hallmarked-style loot, generated dungeons, adventure | main | waiting | weight and tools | |
 | Belts, funnels, chests, cliffs, biome colours, `/what` | main | done | | |
+| Job A: playtest our own game | job A | done | user's approval of the pull request; `agents/notes/job-A-bugs.md` waits for main | `research/feel/PLAYTEST_OUR_GAME.md` |
