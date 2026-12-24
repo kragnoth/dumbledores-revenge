@@ -2,6 +2,7 @@ package jaffa.core;
 
 import static jaffa.core.Items.Tool.*;
 import static org.junit.jupiter.api.Assertions.*;
+import java.util.*;
 import org.junit.jupiter.api.Test;
 
 class DiggingTest {
@@ -63,4 +64,17 @@ class DiggingTest {
         assertEquals(12, Digging.swings(Block.STONE, AXE, 3)); assertEquals(10, Digging.swings(Block.LOG, PICKAXE, 3)); assertEquals(3, Items.tier(Items.of(Items.Material.IRON_HOE)));
         for (Block b : Block.values()) assertEquals(b.breakable(), Digging.matter(b) != Digging.Matter.NONE, b.name());
     }
+    @Test void onlyTheRightToolGetsMoreAndOnlyOutOfNaturalOre() {
+        Set<String> two = Set.of("stone_pickaxe", "iron_pickaxe", "bronze_pickaxe", "diamond_pickaxe", "stone_hammer", "iron_hammer", "bronze_hammer", "diamond_hammer"); int more = 0;
+        for (Block b : Block.values()) for (int item : Items.all()) {
+            int[] hand = Digging.gives(b, 0, 0), with = Digging.gives(b, 0, item), laid = Digging.gives(b, Shapes.PLACED, item); String what = b + " with " + Items.name(item);
+            if (hand == null) { assertNull(with, what); continue; }
+            assertEquals(Items.dugUp(b), with[0], what); assertEquals(1, hand[1], what); boolean rich = (b == Block.COAL_ORE || b == Block.COPPER_ORE || b == Block.TIN_ORE || b == Block.DIAMOND_ORE) && two.contains(Items.name(item));
+            assertEquals(rich ? 2 : 1, with[1], what); assertEquals(1, laid[1], what); if (rich) more++;
+        }
+        assertEquals(32, more); assertArrayEquals(new int[]{Items.pieces(Block.COBBLESTONE), 4}, Digging.gives(Block.STONE, 0x0F, Items.of(Items.Material.IRON_PICKAXE)));
+        assertArrayEquals(new int[]{Items.of(Block.COPPER_ORE), 1}, Digging.returns(Block.COPPER_ORE, Shapes.PLACED)); assertArrayEquals(new int[]{Items.pieces(Block.STONE), 4}, Digging.returns(Block.STONE, 0x0F));
+    }
+    /** Else laying and digging would never end. */
+    @Test void nothingMakesOreOutOfLumps() { for (Items.Recipe r : Items.recipes()) assertFalse(Digging.lumpy(Items.block(r.out().item())), Items.name(r.out().item())); }
 }

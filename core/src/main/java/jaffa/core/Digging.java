@@ -51,6 +51,22 @@ public final class Digging {
         };
     }
 
+    /** Ore that falls apart into lumps: the right tool gets more out of it. Not iron ore, which comes off as a block. */
+    public static boolean lumpy(Block b) { return b == Block.COAL_ORE || b == Block.COPPER_ORE || b == Block.TIN_ORE || b == Block.DIAMOND_ORE; }
+    /**
+     * What a block leaves when it is dug, as item and count, or null: the thing itself, or as many pieces as there was of it.
+     * A pickaxe or hammer of stone or better gets two lumps out of ore the land made. Ore that somebody laid is marked with {@link Shapes#PLACED} and gives one for good,
+     * so that nobody gains by laying and digging.
+     * @param item what it is dug with, 0 for a bare hand and for whatever is no digging
+     */
+    public static int[] gives(Block b, int shape, int item) {
+        int out = Items.dugUp(b); if (out == 0) return null;
+        if (lumpy(b)) return new int[]{out, shape != Shapes.PLACED && Items.tier(item) >= 2 && (Items.tool(item) == Tool.PICKAXE || Items.tool(item) == Tool.HAMMER) ? 2 : 1};
+        return Shapes.whole(shape) || Shapes.ground(shape) || !b.shapeable() ? new int[]{out, 1} : new int[]{Items.pieces(Items.crumbs(b)), Shapes.volume(shape)};
+    }
+    /** What comes back of a block that was laid a moment ago: just what it cost. */
+    public static int[] returns(Block b, int shape) { return Shapes.whole(shape) || !b.shapeable() ? new int[]{Items.of(b), 1} : new int[]{Items.pieces(b), Shapes.volume(shape)}; }
+
     /**
      * Blows needed, or 0 if it never breaks.
      * @param tier 0 for none, 1 wood, 2 stone, 3 iron and bronze, 4 diamond, which takes a third fewer blows than iron, as in {@link Items#tier}
