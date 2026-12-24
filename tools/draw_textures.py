@@ -14,7 +14,7 @@ R = {k: [rgb(c) for c in v.split()] for k, v in {
  "sand": "#C9B074 #DECB90 #ECDCA4 #F4E8BC #FBF3D6", "bark": "#33230F #54401F #745A30 #927442 #B08F58",
  "wood": "#6E4E25 #96713A #B98F4F #CDA765 #DEBE82", "leaf": "#182609 #273B11 #38521B #4B6A28 #67863C",
  "plank": "#59401C #83622F #A57F41 #BB9552 #D2AF6C", "coal": "#14110F #262324 #3A3638 #6B6668",
-  "snow": "#9AB5D8 #CDDBEC #EEF3F9 #F7FAFC #FFFFFF", "sandstone": "#C79B3B #D7B872 #E2D39A #EBE1BA #F4EFD9", "marble": "#A39D8F #C3BFB6 #DAD8D2 #ECECE8 #F8F8F7",
+  "snow": "#8FA9CC #BFD0E4 #DCE6F0 #EAF0F6 #FAFCFF", "sandstone": "#C79B3B #D7B872 #E2D39A #EBE1BA #F4EFD9", "marble": "#A39D8F #C3BFB6 #DAD8D2 #ECECE8 #F8F8F7",
  "basalt": "#131314 #1D1D1F #2A2A2C #38383B #46464A", "cactus": "#213B16 #345F22 #528430 #65A23B #78BD49", "tuft": "#1D2B0E #2E4315 #48601E #5C7A26 #6F942E",
  "dandelion": "#8A6A09 #CD9D0E #F0D21E #F3DA44 #F5E16B", "rose": "#5E0E10 #9C171B #C82C1E #E03E2F #E55F52", "indigo": "#3A1F63 #5B3099 #7A44C0 #9560D0 #B083E0",
  "redwood": "#301712 #4A241C #6A3B28 #854A32 #9F593C", "redwood_leaf": "#1B2614 #2A3B1F #41542C #526B38 #648144", "pine_leaf": "#101A12 #1B2B1D #2A4029 #3A5438 #50704B",
@@ -824,7 +824,7 @@ def shears():
             for r, c in ((5, 0), (4, 3), (3, 1)): dot(img, 16 - side*5.5 + r*math.cos(math.radians(a))*.85, 25 + r*math.sin(math.radians(a)), b[c])
     dot(img, 15, 18, q[4]); dot(img, 16, 18, q[0]); return img
 def gravel():
-    i, dx, dy, _ = cells(90, 77, 1); a = np.where(dx + dy < -.6, 3, np.where(dx + dy > .9, 1, 2)) + (i % 6 == 0) - (i % 5 == 1); a[borders(i) & (dx + dy > 0)] = 0; return np.clip(a, 0, 4)
+    i, dx, dy, _ = cells(34, 77, 2); a = np.where(dx + dy < -1.5, 3, np.where(dx + dy > 1.8, 1, 2)) + (i % 6 == 0) - (i % 5 == 1); a[borders(i)] = 0; return np.clip(a, 0, 4)
 def obsidian():
     i, dx, dy, _ = cells(8, 63, 1, .8); a = np.where(dx + dy < -4, 3, np.where(dx + dy > 4, 1, 2)); b = borders(i); a[b] = 0
     img = ramped(a, "obsidian"); img[np.roll(b, 1, 1) & ~b & (dx + dy < -2) & (i % 2 == 0)] = rgb("#5A3F8C")
