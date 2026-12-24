@@ -21,3 +21,5 @@
 | JOB C: steady frames (hidden caves left out, sending within a time budget) | agent C | waiting for review | | `client/src/main/java/jaffa/client/Sight.java`, `agents/notes/2026-12-24-job-C-to-main-steady-frames.md` |
 | Movement feel; block breaking times | job A | in review | shaped blocks (#4) | branches `agent/movement`, `agent/digging` |
 | JOB C, fourth part: cows, sheep, pigs and chickens on the server; paths over shapes | agent C | done, waiting for review | drawing by job B | branch `agent/herds`, `agents/notes/2026-12-24-job-C-to-job-B-animals.md` |
+| JOB C, fifth part: the raft, first step (one raft, one player) | agent C | done, waiting for review | | branch `agent/raft`, `agents/notes/2026-12-24-job-C-to-main-raft.md` |
+| JOB C, sixth part: cloud, the block you sink into | agent C | done, waiting for review | banks need `Terrain` (main) | branch `agent/clouds`, `agents/notes/2026-12-24-job-C-to-main-clouds.md` |

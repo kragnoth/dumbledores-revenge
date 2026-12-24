@@ -77,7 +77,7 @@ final class Cues {
         if (b.onGround && !stood && falling >= SOFT) { out.play(falling >= HARD ? "land_hard" : "land_soft", b.x, b.y, b.z, Math.min(1, falling / 20)); walked = 0; }
         if (b.onGround) {
             double speed = Math.hypot(b.vx - p.beltX, b.vz - p.beltZ); walked = speed < .5 ? STRIDE / 2 : walked + speed * dt;
-            if (walked >= (speed > 5.8 ? RUN_STRIDE : STRIDE)) { walked = 0; Block under = under(w, b); if (under != null) out.play(Sounds.material(under) + "_step", b.x, b.y, b.z, 1); }
+            if (walked >= (speed > 5.8 ? RUN_STRIDE : STRIDE)) { walked = 0; Block under = p.decks.standing() ? Block.PLANKS : under(w, b); if (under != null) out.play(Sounds.material(under) + "_step", b.x, b.y, b.z, 1); }
         }
         stood = b.onGround; falling = b.onGround ? 0 : Math.max(0, -b.vy);
     }

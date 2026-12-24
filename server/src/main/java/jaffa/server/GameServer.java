@@ -16,13 +16,17 @@ public final class GameServer implements AutoCloseable {
     private record Cut(long cell, Block block, int before, int after, int at) { boolean undoes(long k, Block b, int from, int to) { return cell == k && block == b && after == from && before == to; } }
     /** A block laid from the bag: for a while its builder gets it back as it was. */
     private record Laid(long cell, Block block, int at) {}
+    /** One of the blocks that a hammer broke, and what it gave. Laid is when this player had laid it, or -1. */
+    private record Broken(int x, int y, int z, Block block, int shape, int laid, int item, int count) {}
+    private record Crushed(List<Broken> all, int at) {}
     /** Something asked for at a time and from a place. */
     private record Late(ToServer what, double at, double x, double y, double z) {}
     private static final int MOST_LATE = 64;
     private static final class Session {
-        final Deque<Cut> cuts = new ArrayDeque<>(); final Deque<Laid> laid = new ArrayDeque<>();
+        final Deque<Cut> cuts = new ArrayDeque<>(); final Deque<Laid> laid = new ArrayDeque<>(); final Deque<Crushed> crushed = new ArrayDeque<>();
         final Link<ToServer, ToClient> link; final int id; final Set<Long> known = new HashSet<>();
         String name; /** the chest or furnace this player looked into last */ Long chest; /** of the peg drum taken up last */ Tune tune; /** where they come back */ int[] bed; Map<Integer, Integer> bag = new LinkedHashMap<>(); int view; double x, y, z; float yaw, pitch; /** the cut that was refused once because it would bring a building down */ long warned; int warnedAt = -1000;
+        /** the half of a bed they lie on, or null */ int[] lies; double liedAt, heard = -99; boolean settled;
         Mode mode = Mode.CREATIVE; final Toil toil = new Toil(); final Footing footing = new Footing(); double lackedAt = -9, pulledBack = -9, placedAt = -9, cutting = Double.NEGATIVE_INFINITY;
         /** What they did while a break still has to wait, in order, and when the first of it may happen. */
         final Deque<Late> queue = new ArrayDeque<>(); double busyUntil = -1;
@@ -41,6 +45,7 @@ public final class GameServer implements AutoCloseable {
     private final Fluids fluids = new Fluids(world, this::pour);
     private final Terrain terrain;
     private final Herds herds;
+    private final Rafts rafts;
     private final HistoryBook history;
     private double[] start;
     private final Storage storage;
@@ -79,6 +84,7 @@ public final class GameServer implements AutoCloseable {
         terrain = new Terrain(storage.seed(seedIfNew));
         storage.loadMachines(gears, drops, chests); gears.changed.clear(); Properties p = storage.loadSky(); sky.load(p); stars.load(p); furnaces = storage.loadFurnaces(); tunes = Tune.load(storage.load("drums.bin")); history = storage.loadHistory(terrain.seed, terrain::biome);
         herds = new Herds(world, terrain.seed, this::nextId, this::drop); herds.load(storage.load("animals.bin"));
+        rafts = new Rafts(world, this::nextId, this::crunch); rafts.load(storage.load("rafts.bin"));
     }
 
     /** Safe to call from any thread. */
@@ -125,12 +131,13 @@ public final class GameServer implements AutoCloseable {
     /** One twentieth of a second. Tests call this directly instead of start(). */
     void tick() throws IOException {
         for (Session s; (s = joining.poll()) != null; ) sessions.add(s);
-        for (Session s : sessions) { catchUp(s); for (ToServer m; (m = s.link.poll()) != null; ) receive(s, m); }
+        for (Session s : sessions) { catchUp(s); for (ToServer m; (m = s.link.poll()) != null; ) { s.heard = now(); receive(s, m); } }
+        tickBeds();
         fluids.tick(ticks); tickTnt(); tickFalls(); tickFelled(false); tickDrops(); tickMachines(); tickFurnaces(); if (ticks % (FIELDS * Rules.TICKS_PER_SECOND) == 0) tickFields();
         for (Gears.Part p : gears.changed) tell(p);
         gears.changed.clear();
         streamChunks();
-        herds.tick(ticks, sessions.stream().filter(s -> s.name != null).map(Session::eye).toList());
+        List<Herds.Eye> eyes = sessions.stream().filter(s -> s.name != null).map(Session::eye).toList(); herds.tick(ticks, eyes); rafts.tick(ticks, eyes);
         if (sky.tick(random, places())) for (Session s : sessions) s.link.send(sky.message());
         for (ToClient.Star m : stars.tick(random, places(), terrain, land)) for (Session s : sessions) s.link.send(m);
         if (++ticks % AUTOSAVE_TICKS == 0) save();
@@ -143,15 +150,17 @@ public final class GameServer implements AutoCloseable {
     /** Sorts out what a mode does not allow, whatever the client believes. */
     private void receive(Session s, ToServer m) throws IOException {
         // No default here: whoever adds a message has to say whether it touches the world.
-        boolean acts = switch (m) { case ToServer.Dig d -> true; case ToServer.Break b -> true; case ToServer.Place p -> true; case ToServer.Carve c -> true; case ToServer.Use u -> true; case ToServer.Stow w -> true; case ToServer.Throw t -> true; case ToServer.Craft c -> true; case ToServer.Give g -> true; case ToServer.Ignite i -> true; case ToServer.Turn t -> true; case ToServer.Strike k -> true; case ToServer.Tend t -> true; case ToServer.Peg p -> true; case ToServer.Crank c -> true;
-            case ToServer.Join j -> false; case ToServer.Move v -> false; case ToServer.Say t -> false; case ToServer.Visit v -> false; case ToServer.Hold h -> false; };
+        boolean acts = switch (m) { case ToServer.Dig d -> true; case ToServer.Break b -> true; case ToServer.Crush h -> true; case ToServer.Restore r -> true; case ToServer.Place p -> true; case ToServer.Carve c -> true; case ToServer.Use u -> true; case ToServer.Stow w -> true; case ToServer.Throw t -> true; case ToServer.Craft c -> true; case ToServer.Give g -> true; case ToServer.Ignite i -> true; case ToServer.Turn t -> true; case ToServer.Strike k -> true; case ToServer.Launch l -> true; case ToServer.Board b -> true; case ToServer.TakeRaft t -> true; case ToServer.Tend t -> true; case ToServer.Peg p -> true; case ToServer.Crank c -> true;
+            case ToServer.Join j -> false; case ToServer.Move v -> false; case ToServer.Say t -> false; case ToServer.Visit v -> false; case ToServer.Hold h -> false;
+            case ToServer.Leave l -> false; }; // getting off must never wait, or the raft would follow
+        if (acts && s.lies != null) rise(s);
         if (!acts || s.mode == Mode.CREATIVE) { handle(s, m); return; }
         if (s.mode == Mode.SPECTATOR) { refuse(s, m); return; }
         if (m instanceof ToServer.Give) { note(s, "Only creative players get things from nowhere."); return; }
         // Whatever it says, it comes from the bag.
         m = switch (m) {
             case ToServer.Place p -> new ToServer.Place(p.x(), p.y(), p.z(), p.block(), p.axis(), true, p.shape()); case ToServer.Carve c -> new ToServer.Carve(c.x(), c.y(), c.z(), c.before(), c.after(), c.tool(), true);
-            case ToServer.Use u -> new ToServer.Use(u.x(), u.y(), u.z(), u.item(), true); case ToServer.Throw t -> new ToServer.Throw(t.item(), t.count(), true); case ToServer.Tend t -> new ToServer.Tend(t.id(), t.item(), true); default -> m;
+            case ToServer.Use u -> new ToServer.Use(u.x(), u.y(), u.z(), u.item(), true); case ToServer.Throw t -> new ToServer.Throw(t.item(), t.count(), true); case ToServer.Tend t -> new ToServer.Tend(t.id(), t.item(), true); case ToServer.Launch l -> new ToServer.Launch(l.x(), l.y(), l.z(), l.yaw(), true); case ToServer.Restore r -> new ToServer.Restore(r.x(), r.y(), r.z(), true); default -> m;
         };
         if (s.queue.size() >= MOST_LATE) { refuse(s, m); return; }
         s.queue.add(new Late(m, now(), s.x, s.y, s.z)); catchUp(s);
@@ -167,6 +176,10 @@ public final class GameServer implements AutoCloseable {
                 // So long a wait is no hiccup: show what is really there meanwhile.
                 if (due > now() + 1) correct(s, b.x(), b.y(), b.z());
                 if (due > now()) return;
+            } else if (l.what instanceof ToServer.Crush h && s.busyUntil < 0) {
+                double due = !Hammer.is(h.item()) || !s.bag.containsKey(h.item()) ? l.at : s.toil.due(Gears.key(h.x(), h.y(), h.z()), world.get(h.x(), h.y(), h.z()), Hammer.blows(world, Hammer.cells(world, h.x(), h.y(), h.z(), h.axis()), h.item(), k -> s.laid.stream().anyMatch(o -> o.cell == k && ticks - o.at <= TAKE_BACK)), l.at); s.busyUntil = due;
+                if (due > now() + 1) refuse(s, h);
+                if (due > now()) return;
             }
             s.queue.poll(); s.busyUntil = -1; double x = s.x, y = s.y, z = s.z; s.x = l.x; s.y = l.y; s.z = l.z; // from where it was done
             if (l.what instanceof ToServer.Dig d) { if (inReach(s, d.x(), d.y(), d.z())) s.toil.begin(Gears.key(d.x(), d.y(), d.z()), world.get(d.x(), d.y(), d.z()), l.at); } else if (!(l.what instanceof ToServer.Carve c) || cuts(s, c)) { ToServer m = inHand(s, l.what); if (m != null) handle(s, m); }
@@ -174,11 +187,12 @@ public final class GameServer implements AutoCloseable {
         }
     }
     /** Their client has dug this away already, and here it waits for its time. */
-    private static boolean dugSoon(Session s, long cell) { for (Late l : s.queue) if (l.what instanceof ToServer.Break b && Gears.key(b.x(), b.y(), b.z()) == cell) return true; return false; }
+    private boolean dugSoon(Session s, long cell) { for (Late l : s.queue) if (l.what instanceof ToServer.Break b && Gears.key(b.x(), b.y(), b.z()) == cell || l.what instanceof ToServer.Crush h && Hammer.cells(world, h.x(), h.y(), h.z(), h.axis()).stream().anyMatch(c -> Gears.key(c[0], c[1], c[2]) == cell)) return true; return false; }
     /** Nobody works with a thing they do not have: such a hand is empty. Null if nothing is left to do. */
     private static ToServer inHand(Session s, ToServer m) {
         return switch (m) {
             case ToServer.Use u when u.item() != 0 && !s.bag.containsKey(u.item()) -> new ToServer.Use(u.x(), u.y(), u.z(), 0, true);
+            case ToServer.Crush h when !s.bag.containsKey(h.item()) -> new ToServer.Crush(h.x(), h.y(), h.z(), h.axis(), 0);
             case ToServer.Turn t when s.bag.keySet().stream().noneMatch(i -> Items.tool(i) == Items.Tool.HAMMER) -> null;
             default -> m;
         };
@@ -192,18 +206,19 @@ public final class GameServer implements AutoCloseable {
     }
     /** Shows a client that nothing happened. */
     private void refuse(Session s, ToServer m) {
-        switch (m) { case ToServer.Break b -> correct(s, b.x(), b.y(), b.z()); case ToServer.Place p -> correct(s, p.x(), p.y(), p.z()); case ToServer.Carve c -> correct(s, c.x(), c.y(), c.z()); default -> { } }
+        switch (m) { case ToServer.Crush h -> { for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) { int[] c = Hammer.around(h.x(), h.y(), h.z(), h.axis(), a, b); correct(s, c[0], c[1], c[2]); } } case ToServer.Break b -> correct(s, b.x(), b.y(), b.z()); case ToServer.Place p -> correct(s, p.x(), p.y(), p.z()); case ToServer.Carve c -> correct(s, c.x(), c.y(), c.z()); default -> { } }
     }
     private void change(Session s, Mode to) throws IOException {
         if (to == s.mode) { note(s, to.says); return; }
         Mode from = s.mode; for (Late l : s.queue) refuse(s, l.what); s.queue.clear(); s.busyUntil = -1; s.toil.stop();
         // What was built or cut under other rules cannot be taken back under these.
-        s.laid.clear(); s.cuts.clear(); s.chest = null; s.mode = to; s.link.send(new ToClient.Mode(to)); note(s, to.says);
+        s.laid.clear(); s.cuts.clear(); s.crushed.clear(); s.chest = null; s.mode = to; s.link.send(new ToClient.Mode(to)); note(s, to.says);
+        if (!to.touches()) rafts.leave(s.id);
         if (from == Mode.SPECTATOR) { double[] p = room(s.x, s.y, s.z); put(s, p[0], p[1], p[2]); } else s.footing.reset(s.x, s.y, s.z, now());
     }
     /** Moves a player and waits for their client to agree. */
     private void put(Session s, double x, double y, double z) {
-        s.x = x; s.y = y; s.z = z; s.placedAt = now(); s.footing.reset(x, y, z, now()); s.link.send(new ToClient.Teleport("here", x, y, z, s.yaw, s.pitch));
+        rafts.leave(s.id); s.x = x; s.y = y; s.z = z; s.placedAt = now(); s.footing.reset(x, y, z, now()); s.link.send(new ToClient.Teleport("here", x, y, z, s.yaw, s.pitch));
     }
     /** The nearest place where a player fits. */
     private double[] room(double x, double y, double z) throws IOException {
@@ -230,14 +245,14 @@ public final class GameServer implements AutoCloseable {
                 double[] p = storage.loadPlayer(s.name);
                 if (p == null) p = spawn();
                 s.x = p[0]; s.y = p[1]; s.z = p[2]; s.yaw = (float) p[3]; s.pitch = (float) p[4];
-                s.link.send(new ToClient.Welcome(s.id, s.x, s.y, s.z, s.yaw, s.pitch)); showBag(s); s.link.send(sky.message()); stars.messages().forEach(s.link::send); s.link.send(new ToClient.Mode(s.mode)); note(s, s.mode.says); s.footing.reset(s.x, s.y, s.z, now());
+                s.link.send(new ToClient.Welcome(s.id, s.x, s.y, s.z, s.yaw, s.pitch)); showBag(s); s.link.send(sky.message()); stars.messages().forEach(s.link::send); s.link.send(new ToClient.Mode(s.mode)); note(s, s.mode.says); s.footing.reset(s.x, s.y, s.z, now()); if (s.mode.touches()) rafts.back(s.id, s.name, s.x, s.z);
             }
             // Speed, and jumps past a wall in one step, are still trusted; check them here before allowing strangers to connect.
             case ToServer.Move m -> {
                 if (!Double.isFinite(m.x()) || !Double.isFinite(m.y()) || !Double.isFinite(m.z())) return;
                 // Just put somewhere: what was sent before the client knew does not count.
                 if (now() - s.placedAt < 1) { if (sq(m.x() - s.x) + sq(m.y() - s.y) + sq(m.z() - s.z) > 16) return; s.placedAt = -9; }
-                if (s.mode == Mode.SURVIVAL && !s.footing.allows(world, m.x(), m.y(), m.z(), now(), s.known.contains(Chunk.key((int) Math.floor(m.x()) >> 4, (int) Math.floor(m.z()) >> 4)), cell -> dugSoon(s, cell))) { if (now() - s.pulledBack > .4) { s.pulledBack = now(); put(s, s.footing.x, s.footing.y, s.footing.z); } return; }
+                if (s.mode == Mode.SURVIVAL && !s.footing.allows(world, m.x(), m.y(), m.z(), now(), s.known.contains(Chunk.key((int) Math.floor(m.x()) >> 4, (int) Math.floor(m.z()) >> 4)), rafts.holds(m.x(), m.y(), m.z()), cell -> dugSoon(s, cell))) { if (now() - s.pulledBack > .4) { s.pulledBack = now(); put(s, s.footing.x, s.footing.y, s.footing.z); } return; }
                 { s.x = m.x(); s.y = m.y(); s.z = m.z(); s.yaw = m.yaw(); s.pitch = m.pitch(); }
             }
             case ToServer.Dig d -> { } // only counts in survival
@@ -249,6 +264,8 @@ public final class GameServer implements AutoCloseable {
                 if (inReach(s, b.x(), b.y(), b.z()) && world.get(b.x(), b.y(), b.z()).breakable()) dig(s, b.x(), b.y(), b.z());
                 else correct(s, b.x(), b.y(), b.z());
             }
+            case ToServer.Crush h -> crush(s, h);
+            case ToServer.Restore r -> restore(s, r);
             case ToServer.Place p -> {
                 Block block = p.block() > 0 && p.block() < Block.values().length ? Block.of(p.block()) : Block.AIR;
                 if (Fittings.is(block)) { fit(s, p, block); return; }
@@ -316,6 +333,10 @@ public final class GameServer implements AutoCloseable {
             case ToServer.Craft c -> craft(s, c);
             case ToServer.Give g -> give(s, g.item(), g.count());
             case ToServer.Say t -> say(s, t.text());
+            case ToServer.Launch l -> { if (l.bag() && !s.bag.containsKey(RAFT)) return; if (rafts.launch(s.eye(), l.x(), l.y(), l.z(), l.yaw()) == null) note(s, "It does not fit there."); else if (l.bag()) take(s, RAFT); }
+            case ToServer.TakeRaft t -> { if (rafts.pick(s.eye(), t.id())) { Items.gain(s.bag, RAFT, 1); showBag(s); } }
+            case ToServer.Board b -> { String no = rafts.board(s.eye(), b.id()); if (no != null) note(s, no); }
+            case ToServer.Leave l -> rafts.leave(s.id);
             case ToServer.Hold h -> s.held = h.item();
             case ToServer.Strike k -> herds.strike(s.eye(), k.id());
             case ToServer.Tend t -> { if (!t.bag() || s.bag.containsKey(t.item())) { if (herds.tend(s.eye(), t.id(), t.item()) && t.bag() && t.item() == Items.of(Items.Material.WHEAT)) take(s, t.item()); } }
@@ -506,6 +527,34 @@ public final class GameServer implements AutoCloseable {
     private double[] free(double[] p) { double y = p[1]; while (y < Chunk.HEIGHT && world.get((int) Math.floor(p[0]), (int) Math.floor(y), (int) Math.floor(p[2])).solid()) y++; return new double[]{p[0], y, p[2]}; }
     /** Uses up eighths of a block from the bag. */
     private boolean pay(Session s, Block b, int eighths) { if (!(b.shapeable() ? Items.pay(s.bag, b, eighths) : take(s, Items.of(b)))) return false; showBag(s); return true; }
+    /** Each of the nine gives what it would give alone. */
+    private void crush(Session s, ToServer.Crush h) {
+        List<int[]> cells = Hammer.is(h.item()) && h.axis() >= 0 && h.axis() < 3 && inReach(s, h.x(), h.y(), h.z()) ? Hammer.cells(world, h.x(), h.y(), h.z(), h.axis()) : List.of(); List<Broken> all = new ArrayList<>();
+        for (int[] c : cells) {
+            Block b = world.get(c[0], c[1], c[2]); if (!Hammer.crushes(b)) continue; int shape = world.shape(c[0], c[1], c[2]); long k = Gears.key(c[0], c[1], c[2]);
+            int laid = fresh(s, k, b) ? s.laid.stream().filter(l -> l.cell == k).findFirst().orElseThrow().at : -1; boolean whole = Shapes.whole(shape) || !b.shapeable(); int[] gives = laid < 0 ? loot(b, shape) : new int[]{whole ? Items.of(b) : Items.pieces(b), whole ? 1 : Shapes.volume(shape)};
+            all.add(new Broken(c[0], c[1], c[2], b, shape, laid, gives == null ? 0 : gives[0], gives == null ? 0 : gives[1])); dig(s, c[0], c[1], c[2]);
+        }
+        if (!all.isEmpty()) { s.crushed.addFirst(new Crushed(all, ticks)); if (s.crushed.size() > Rules.TAKE_BACK_COUNT) s.crushed.removeLast(); }
+        refuse(s, h); // shows what stayed, too
+    }
+    /** All of them or none, and only for exactly what they gave. */
+    private void restore(Session s, ToServer.Restore r) {
+        s.crushed.removeIf(c -> ticks - c.at > TAKE_BACK); if (!inReach(s, r.x(), r.y(), r.z())) return;
+        Crushed c = s.crushed.stream().filter(o -> o.all.getFirst().x == r.x() && o.all.getFirst().y == r.y() && o.all.getFirst().z == r.z()).findFirst().orElse(null); if (c == null) { note(s, "It is too late to put that back."); return; }
+        for (Broken b : c.all) if (!world.get(b.x, b.y, b.z).replaceable() || occupied(b.x, b.y, b.z, b.shape)) { note(s, "Something is in the way there."); return; }
+        if (r.bag()) {
+            // Blocks and loose pieces of them count together, in eighths.
+            Map<Block, Integer> blocks = new EnumMap<>(Block.class); Map<Integer, Integer> things = new HashMap<>();
+            for (Broken b : c.all) if (b.count > 0) { Block of = b.item >= Items.PIECES ? Block.of(b.item - Items.PIECES) : Items.block(b.item); if (of != Block.AIR && of.shapeable()) blocks.merge(of, b.item >= Items.PIECES ? b.count : b.count * 8, Integer::sum); else things.merge(b.item, b.count, Integer::sum); }
+            Map<Integer, Integer> left = new LinkedHashMap<>(s.bag); boolean enough = true;
+            for (var e : blocks.entrySet()) enough &= Items.pay(left, e.getKey(), e.getValue());
+            for (var e : things.entrySet()) { int n = left.getOrDefault(e.getKey(), 0) - e.getValue(); if (n < 0) enough = false; else if (n == 0) left.remove(e.getKey()); else left.put(e.getKey(), n); }
+            if (!enough) { note(s, "That takes everything that came out of it."); return; }
+            s.bag = left; showBag(s);
+        }
+        s.crushed.remove(c); for (Broken b : c.all) { set(b.x, b.y, b.z, b.block, b.shape); if (b.laid >= 0) s.laid.addLast(new Laid(Gears.key(b.x, b.y, b.z), b.block, b.laid)); }
+    }
     private static final int TAKE_BACK = Rules.TAKE_BACK_SECONDS * Rules.TICKS_PER_SECOND;
     /** Whether this player laid this block moments ago. */
     private boolean fresh(Session s, long cell, Block b) { s.laid.removeIf(l -> ticks - l.at > TAKE_BACK); return s.laid.stream().anyMatch(l -> l.cell == cell && l.block == b); }
@@ -607,7 +656,7 @@ public final class GameServer implements AutoCloseable {
         int x = u.x(), y = u.y(), z = u.z(), shape = world.shape(x, y, z);
         switch (world.get(x, y, z)) {
             case DOOR -> { int[] d = Fittings.partner(shape); if (!Fittings.whole(world, x, y, z)) return true; int far = world.shape(x + d[0], y + d[1], z + d[2]); set(x, y, z, Block.DOOR, shape ^ Fittings.OPEN); set(x + d[0], y + d[1], z + d[2], Block.DOOR, far & ~Fittings.OPEN | (shape ^ Fittings.OPEN) & Fittings.OPEN); }
-            case BED -> { s.bed = new int[]{x, y, z}; note(s, "You will come back here. /home takes you to your bed."); }
+            case BED -> { s.bed = new int[]{x, y, z}; note(s, "You will come back here. /home takes you to your bed."); lie(s, x, y, z); }
             case FURNACE -> { s.chest = Gears.key(x, y, z); furnaces.computeIfAbsent(s.chest, k -> new Furnace()); sendFurnace(s, true); }
             default -> { return false; }
         }
@@ -625,6 +674,34 @@ public final class GameServer implements AutoCloseable {
         set(x, y, z, now); if (u.bag()) { Items.gain(s.bag, gives, 1); showBag(s); }
         return true;
     }
+    // ---- sleep ----
+
+    private static final double SILENT = 10, SETTLE = 3; private static final int ASLEEP = 3 * Rules.TICKS_PER_SECOND; private int asleep;
+    /** Whoever plays has a say in the night. Spectators have none, nor has anyone who has not been heard of for a while, as a client reports in every frame. */
+    private boolean counts(Session s) { return s.name != null && s.mode.touches() && now() - s.heard < SILENT; }
+    private void lie(Session s, int x, int y, int z) {
+        if (!sky.dark()) { note(s, "You can sleep here when it is dark."); return; }
+        int[] d = Fittings.partner(world.shape(x, y, z));
+        for (Session o : sessions) if (o != s && o.lies != null && o.lies[1] == y && (o.lies[0] == x && o.lies[2] == z || d != null && o.lies[0] == x + d[0] && o.lies[2] == z + d[2])) { note(s, "Somebody lies there already."); return; }
+        if (!fits(new Body(Rules.PLAYER_WIDTH, Rules.PLAYER_HEIGHT), x + .5, y + .6, z + .5)) { note(s, "There is no room to lie down."); return; }
+        s.lies = new int[]{x, y, z}; s.liedAt = now(); s.settled = false; put(s, x + .5, y + .6, z + .5); s.link.send(new ToClient.Rest(true));
+        note(s, sky.clockRuns ? "You lie down. Walk to get up." : "You lie down, but the clock stands still.");
+        long all = sessions.stream().filter(this::counts).count(), in = sessions.stream().filter(o -> counts(o) && o.lies != null).count(); if (all > 1) for (Session o : sessions) if (o.name != null) note(o, in + " of " + all + " players are in bed.");
+    }
+    private void rise(Session s) { s.lies = null; s.link.send(new ToClient.Rest(false)); }
+    /** Gets up whoever walked off or lost the bed. Once everybody who counts has lain for a moment, it is dawn. */
+    private void tickBeds() {
+        for (Session s : sessions) if (s.lies != null) {
+            boolean on = sq(s.x - s.lies[0] - .5) + sq(s.y - s.lies[1] - .6) + sq(s.z - s.lies[2] - .5) < .5 * .5; s.settled |= on;
+            // Their client may not have heard yet that it was put there.
+            if (!on && (s.settled || now() - s.liedAt > SETTLE) || !counts(s) || !sky.dark() || world.get(s.lies[0], s.lies[1], s.lies[2]) != Block.BED) rise(s);
+        }
+        List<Session> all = sessions.stream().filter(this::counts).toList();
+        if (all.isEmpty() || !all.stream().allMatch(s -> s.lies != null && s.settled)) { asleep = 0; return; }
+        if (++asleep < ASLEEP || !sky.dawn()) return;
+        asleep = 0; for (Session s : sessions) { if (s.lies != null) rise(s); if (s.name != null) { s.link.send(sky.message()); note(s, "Good morning."); } }
+    }
+
     /** To the bed, or to where the world begins if it is gone. */
     private void home(Session s) throws IOException {
         int[] b = s.bed;
@@ -875,10 +952,13 @@ public final class GameServer implements AutoCloseable {
             if (!b.onGround) { broadcast(b, falling(f)); continue; }
             falls.remove(f); int y = (int) Math.round(b.y); broadcast(b, new ToClient.Landed(f.id, speed));
             Block there = world.get(x, y, z);
-            if (Math.abs(b.y - y) < .02 && there.replaceable() && world.carries(x, y - 1, z)) { if (there.target()) dug(there, 0, b.x, b.y + .3, b.z); set(x, y, z, f.block, f.shape); level(x, y - 1, z); }
+            if (Math.abs(b.y - y) < .02 && (there.replaceable() || there == Block.CLOUD) && world.carries(x, y - 1, z)) { if (there.target()) dug(there, 0, b.x, b.y + .3, b.z); set(x, y, z, f.block, f.shape); level(x, y - 1, z); }
             else dug(f.block, f.shape, b.x, b.y + .3, b.z); // on something it cannot lie on
         }
     }
+    private static final int RAFT = Items.of(Items.Material.RAFT);
+    /** A lily pad gives way under a raft, unless somebody rare stands on it. */
+    private void crunch(int raft, int[] at) { if (herds.perchedAt(at[0], at[2])) return; dug(Block.LILY_PAD, 0, at[0] + .5, at[1] + .3, at[2] + .5); set(at[0], at[1], at[2], Block.AIR); }
     /** Sloping ground under something heavy fills up, so that nothing hangs over it. */
     private void level(int x, int y, int z) { if (Shapes.ground(world.shape(x, y, z))) set(x, y, z, world.get(x, y, z), 0); }
     private static ToClient falling(Fall f) { return new ToClient.Falling(f.id, f.block.id(), f.shape, f.body.x, f.body.y, f.body.z); }
@@ -913,7 +993,7 @@ public final class GameServer implements AutoCloseable {
             if (d > Rules.TNT_POWER - b.resistance * .28 - random.nextDouble() * .9) continue;
             if (b == Block.TNT) light(x, y, z, CHAIN_FUSE + random.nextInt(CHAIN_FUSE)); else { if (Shapes.grown(world.shape(x, y, z))) cut.put(Gears.key(x, y, z), world.shape(x, y, z)); set(x, y, z, Block.AIR); }
         }
-        herds.scare(cx, cy, cz, 5 * Rules.TNT_POWER);
+        herds.scare(cx, cy, cz, 5 * Rules.TNT_POWER); rafts.push(cx, cy, cz, Rules.TNT_POWER);
         stood.removeIf(k -> ground(Felling.x(k), Felling.y(k) - 1, Felling.z(k)));
         // Each tree turns round its own foot.
         if (!cut.isEmpty() || !stood.isEmpty()) for (Felling.Part p : Felling.cut(world, cut, stood, this::set)) { long at = Collections.min(p.wood(), Comparator.comparingInt(Felling::y)); fell(p, Felling.x(at), Felling.y(at) - 1, Felling.z(at), cx, cz); }
@@ -997,21 +1077,23 @@ public final class GameServer implements AutoCloseable {
         return eye + steepest * way;
     }
 
-    void save() throws IOException {
-        for (Iterator<Long> it = unsaved.iterator(); it.hasNext(); ) {
-            long k = it.next(); storage.saveChunk(world.chunk(Chunk.keyX(k), Chunk.keyZ(k))); it.remove();
-        }
+    /** What is still to be saved counts as saved only once all of it is on the disk. */
+    void save() throws IOException { storage.together(this::saveAll); unsaved.clear(); }
+    private void saveAll() throws IOException {
+        for (long k : unsaved) storage.saveChunk(world.chunk(Chunk.keyX(k), Chunk.keyZ(k)));
         // What is in the air is written as things lying there, in case nothing is saved after it lands.
         List<Drop> lying = new ArrayList<>(drops);
         for (Fall f : falls) { int[] y = loot(f.block, f.shape); if (y != null) lying.add(still(y[0], y[1], f.body.x, f.body.y, f.body.z)); }
         for (LitTnt t : lit) lying.add(still(Items.of(Block.TNT), 1, t.body.x, t.body.y, t.body.z));
         for (Felled f : felled) for (var e : f.eighths.entrySet()) { double[] at = free(f.spots.get(0)); if (e.getValue() >= 8) lying.add(still(Items.of(e.getKey()), e.getValue() / 8, at[0], at[1], at[2])); if (e.getValue() % 8 > 0) lying.add(still(Items.pieces(e.getKey()), e.getValue() % 8, at[0], at[1], at[2])); }
         storage.saveMachines(gears, lying, chests); storage.saveFurnaces(furnaces); Properties p = sky.save(); stars.save(p); storage.saveSky(p); storage.save("drums.bin", Tune.save(tunes)); storage.saveHistory(history); storage.save("animals.bin", herds.save());
+        Map<Integer, String> names = new HashMap<>(); for (Session s : sessions) if (s.name != null) names.put(s.id, s.name); storage.save("rafts.bin", rafts.save(names));
         for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.mode, s.bed, s.x, s.y, s.z, s.yaw, s.pitch);
     }
 
     World world() { return world; }
     Herds herds() { return herds; }
+    Rafts rafts() { return rafts; }
     double time() { return sky.time; }
     List<Drop> drops() { return drops; }
     /** For tests: a thing that lies still in the air for a moment. */

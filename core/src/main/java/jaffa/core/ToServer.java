@@ -8,6 +8,10 @@ public sealed interface ToServer {
     record Dig(int x, int y, int z) implements ToServer {}
     /** The last blow has landed. Item is what is in the hand, 0 for nothing. */
     record Break(int x, int y, int z, int item) implements ToServer { public Break(int x, int y, int z) { this(x, y, z, 0); } }
+    /** The last blow of a hammer has landed: the block and those around it, across the axis of the blow (0 x, 1 y, 2 z). See {@link Hammer}. */
+    record Crush(int x, int y, int z, int axis, int item) implements ToServer {}
+    /** Puts back what a hammer broke around this block moments ago, for what came out of it. */
+    record Restore(int x, int y, int z, boolean bag) implements ToServer {}
     /** With bag set, the thing is taken from the player's bag; otherwise it is free, as this is a sandbox. Axis (0 x, 1 y, 2 z) only matters for machines. Shape is what the cell holds afterwards; it may add to a shape of the same block. */
     record Place(int x, int y, int z, byte block, byte axis, boolean bag, int shape) implements ToServer {
         public Place(int x, int y, int z, byte block, byte axis, boolean bag) { this(x, y, z, block, axis, bag, 0); }
@@ -35,6 +39,13 @@ public sealed interface ToServer {
     record Strike(int id) implements ToServer {}
     /** Right click on an animal, holding an item. */
     record Tend(int id, int item, boolean bag) implements ToServer {}
+    /** Puts a raft on the water of this cell. */
+    record Launch(int x, int y, int z, float yaw, boolean bag) implements ToServer {}
+    /** Gets on a raft; while riding, {@link Move} tells where the rider is, and so the raft. */
+    record Board(int id) implements ToServer {}
+    record Leave() implements ToServer {}
+    /** Puts an empty raft back into the bag. */
+    record TakeRaft(int id) implements ToServer {}
     /** Turns a spring pad to throw the next way. {@link Use} with a hammer makes it stronger. */
     record Turn(int x, int y, int z) implements ToServer {}
     /** Puts a peg into a hole of a peg drum, or takes it out. */

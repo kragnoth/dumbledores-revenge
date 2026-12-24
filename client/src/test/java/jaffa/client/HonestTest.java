@@ -57,6 +57,14 @@ class HonestTest {
         }
         assertTrue(aloft > 30); if (blasts) assertTrue(top > 15, "no blast threw it");
     }
+    @Test void nobodyIsSentBackFromACloud() {
+        World w = new World(); for (int cx = -5; cx <= 5; cx++) for (int cz = -5; cz <= 5; cz++) { Chunk c = new Chunk(cx, cz); for (int i = 0; i < 256; i++) for (int y : new int[]{10, 70, 71}) c.set(i & 15, y, i >> 4, y == 10 ? Block.STONE : (i >> 4 & 7) < 7 ? Block.CLOUD : Block.AIR); w.put(c); }
+        for (int fps : RATES) {
+            Player p = new Player(); p.body.x = .5; p.body.z = .5; p.body.y = 74; Footing f = new Footing(); f.reset(.5, 74, .5, 0); double now = 0;
+            for (int i = 0; i < 20 * fps; i++) { now += 1.0 / fps; p.yaw = (float) (i * 90.0 / fps); p.update(w, new Player.Wish(1, 0, true, false, false), 1.0 / fps); assertTrue(p.body.y > 69, fps + " fps: it hops"); assertTrue(f.allows(w, p.body.x, p.body.y, p.body.z, now, true, cell -> false), fps + " fps, at " + p.body.y + " after " + now); }
+            for (int i = 0; i < 8 * fps; i++) { now += 1.0 / fps; f.allows(w, .5, 90, .5, now, true, cell -> false); } assertFalse(f.allows(w, .5, 90, .5, now + .1, true, cell -> false), "high above it nothing holds");
+        }
+    }
     @Test void walkersAndJumpersAreNeverSentBack() { for (int fps : RATES) for (int seed = 0; seed < 8; seed++) roam(fps, seed, .02, 0, false); }
     @Test void norOnABadLine() { for (int fps : RATES) for (int seed = 0; seed < 8; seed++) roam(fps, seed, .25, .8, false); }
     @Test void norWhenABlastThrowsThem() { for (int fps : RATES) for (int seed = 0; seed < 8; seed++) roam(fps, seed, .1, .5, true); }
@@ -90,6 +98,20 @@ class HonestTest {
         Player p = new Player(); p.pads = (x, y, z) -> up; p.body.x = p.body.z = .5; p.body.y = 60.6; for (int i = 0; i < 40; i++) p.update(w, still, 1 / 60.0); assertTrue(p.thrown()); double high = p.body.y; p.body.vx = p.body.vy = p.body.vz = 0; p.letGo(); assertFalse(p.thrown());
         p.body.x = 1.5; for (int i = 0; i < 20; i++) p.update(w, still, 1 / 60.0); assertTrue(p.body.y < high, "falls"); assertFalse(p.thrown());
         Player g = new Player(); g.pads = p.pads; g.ghost = true; g.body.x = g.body.z = .5; g.body.y = 60.5; g.body.onGround = true; g.update(w, still, 1 / 60.0); assertFalse(g.thrown()); assertNull(g.sprung);
+    }
+    /** Nine by nine through mixed rock with the real arm, against the clock of the server. */
+    @Test void aHammerIsNotHeldUpEither() {
+        Items.Material[] all = {Items.Material.WOODEN_HAMMER, Items.Material.STONE_HAMMER, Items.Material.IRON_HAMMER, Items.Material.DIAMOND_HAMMER};
+        for (int fps : RATES) for (boolean bad : new boolean[]{false, true}) for (int seed = 0; seed < 4; seed++) {
+            World w = new World(); for (int cx = 0; cx < 8; cx++) w.put(new Chunk(cx, 0)); Random r = new Random(seed); for (int x = 0; x < 128; x++) for (int y = 0; y < 3; y++) for (int z = 0; z < 3; z++) w.set(x, 9 + y, z, r.nextInt(8) == 0 ? Block.IRON_ORE : Block.STONE);
+            Line line = new Line(seed, bad ? .25 : .02, bad ? .8 : 0); Swing swing = new Swing(); Mining mining = new Mining(); Toil toil = new Toil(); double now = 0, longest = 0; int x = 0, item = Items.of(all[seed]); swing.press();
+            while (now < 60 && x < 128) {
+                double real = 1.0 / fps * (.6 + .8 * r.nextDouble()); now += real; if (!swing.update(Math.min(.1, real), true, Swing.Kind.of(item), Digging.SWING)) continue; var c = Hammer.cells(w, x, 10, 1, 0); assertEquals(9, c.size()); int blows = Hammer.blows(w, c, item, k -> false); long k = Gears.key(x, 10, 1);
+                if (!mining.blow(w, c, 0, item, false, now)) { if (mining.began()) toil.begin(k, w.get(x, 10, 1), line.arrives(now)); continue; }
+                swing.rest(Digging.pause(mining.blows() * Digging.SWING)); double at = line.arrives(now); longest = Math.max(longest, toil.due(k, w.get(x, 10, 1), blows, at) - at); x++;
+            }
+            assertTrue(x > 5, "only " + x); assertTrue(longest < (bad ? 1 : 1e-6), fps + " fps, waited " + longest);
+        }
     }
     @Test void onlyCreativeBuildsForFree() { for (Mode m : Mode.values()) assertEquals(m == Mode.CREATIVE, m.free()); assertTrue(Mode.SURVIVAL.says.contains("/creative")); }
     @Test void aGhostGoesThroughWallsAndNothingMovesIt() {

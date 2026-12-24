@@ -27,6 +27,8 @@ public sealed interface ToClient {
     record Drum(int x, int y, int z, byte[] pegs, byte turn) implements ToClient {}
     /** What is in a furnace: what goes in, fuel, what came out. Fire is what is left of the last fuel and done how far the next thing is, 0 to 1. */
     record Furnace(int x, int y, int z, int[] items, int[] counts, float fire, float done, boolean open) implements ToClient {}
+    /** The player lies in a bed now, or got up. */
+    record Rest(boolean lies) implements ToClient {}
     /** A line of text for the player. */
     record Note(String text) implements ToClient {}
     /** Everything in this player's bag. */
@@ -52,5 +54,11 @@ public sealed interface ToClient {
     record AnimalPose(int id, byte pose, byte look) implements ToClient {}
     /** It went out of view. */
     record AnimalGone(int id) implements ToClient {}
+    /** A raft comes into view: the middle of its underside, yaw in degrees as a player's, and the player on it or 0. */
+    record Raft(int id, double x, double y, double z, float yaw, int rider) implements ToClient {}
+    record RaftMove(int id, double x, double y, double z, float yaw) implements ToClient {}
+    /** Somebody got on, or off (0). For the rider this is the sign to start. */
+    record RaftRider(int id, int rider) implements ToClient {}
+    record RaftGone(int id) implements ToClient {}
     record Explosion(int tntId, double x, double y, double z, float power) implements ToClient {}
 }

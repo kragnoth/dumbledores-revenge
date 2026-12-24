@@ -51,9 +51,9 @@ final class Mesher {
             if (b.leafy()) { if (buried(x, y, z)) continue; if (s != 0 && (air(x, y - 1, z) || air(x + 1, y, z) || air(x - 1, y, z) || air(x, y, z + 1) || air(x, y, z - 1))) branch(wood(b), s, x, y, z); }
             if (b == Block.TRELLIS) { trellis(x, y, z); continue; }
             switch (b.shape) {
-                case CUBE, LIQUID -> { if (b != Block.AIR) for (int f = 0; f < 6; f++) {
+                case CUBE, LIQUID, CLOUD -> { if (b != Block.AIR) for (int f = 0; f < 6; f++) {
                     Block next = at(x + N[f][0], y + N[f][1], z + N[f][2]);
-                    if (cover(x + N[f][0], y + N[f][1], z + N[f][2], SIDE[f] ^ 1) == 15 || b == Block.GLASS && next == b || b.liquid() && next.fluid() == b.fluid() || b.fluid() == Block.WATER && next.liquid()) continue;
+                    if (cover(x + N[f][0], y + N[f][1], z + N[f][2], SIDE[f] ^ 1) == 15 || b == Block.GLASS && next == b || b.liquid() && next.fluid() == b.fluid() || b.fluid() == Block.WATER && next.liquid() || b == Block.CLOUD && next == b) continue;
                     face(b, f, x, y, z, Textures.layer(b, f == 0 ? 0 : f == 1 ? 2 : 1), b == Block.GRASS && f != 0 ? NO_TINT : tint(b, x, z));
                     if (b == Block.GRASS && f > 1) face(b, f, x, y, z, Textures.GRASS_FRINGE, tint(b, x, z));
                 } }

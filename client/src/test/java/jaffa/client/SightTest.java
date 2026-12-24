@@ -89,6 +89,13 @@ class SightTest {
         for (int y = 24; y < 64; y++) w.set(3, y, 3, Block.AIR); refresh(); s.look(openings, R, 3.5, 66, 3.5, 255, null); assertNotEquals(0, s.visible(0, 0) & cave, "down the shaft"); assertEquals(0, s.visible(3, 3) & cave, "but not far into the cave"); s.look(openings, R, 40, 66, 40, 255, null); assertEquals(0, s.visible(0, 0) & cave, "nor from the side");
         s.on = false; s.look(openings, R, 40, 66, 40, 255, null); assertEquals(-1, s.visible(0, 0)); s.on = true; s.look(openings, R, .5, 65.6, .5, 255, null); assertEquals(0, s.visible(0, 0) & cave); s.look(openings, R, .5, 64.05, .5, 255, null); assertEquals(-1, s.visible(0, 0), "so close to the ground that the picture cuts it open"); s.look(openings, R, .5, 40.5, .5, 255, null); assertEquals(-1, s.visible(0, 0), "in doubt everything");
     }
+    @Test void cloudHidesNothing() {
+        for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) { Chunk c = new Chunk(x, z); Arrays.fill(c.blocks, 0, 64 * 256, Block.STONE.id()); w.put(c); }
+        for (int y = 20; y < 64; y++) for (int x = 2; x < 6; x++) for (int z = 2; z < 6; z++) w.set(x, y, z, y > 40 && y < 63 ? Block.AIR : Block.CLOUD); int deep = 1 << 24 / Sight.TALL; Sight s = new Sight();
+        refresh(); s.look(openings, R, 4, 66, 4, 255, null); assertNotEquals(0, s.visible(0, 0) & deep, "through a lid of cloud, down to the bottom"); lookFrom(s, new Random(9), 4, 66, 4, 3000);
+        s.look(openings, R, 4.3, 30.4, 4.2, 255, null); assertNotEquals(-1, s.visible(0, 0), "in a cloud nothing is in doubt"); assertNotEquals(0, s.visible(0, 0) >> 66 / Sight.TALL & 1, "and up again"); lookFrom(s, new Random(10), 4.3, 30.4, 4.2, 3000);
+        w.set(3, 50, 3, Block.STONE); for (int x = 2; x < 6; x++) for (int z = 2; z < 6; z++) for (int y = 48; y < 56; y++) w.set(x, y, z, Block.STONE); refresh(); s.look(openings, R, 4, 66, 4, 255, null); assertEquals(0, s.visible(0, 0) & deep, "stone still does");
+    }
     @Test void whatReachesDownIsDrawnWithTheSliceBelow() {
         for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) { Chunk c = new Chunk(x, z); Arrays.fill(c.blocks, 0, 100 * 256, Block.STONE.id()); w.put(c); }
         for (int x = -20; x < 20; x++) for (int z = -20; z < 20; z++) for (int y = 56; y < 62; y++) w.set(x, y, z, Block.AIR); refresh(); Sight s = new Sight(); int above = 1 << 64 / Sight.TALL; s.look(openings, R, .5, 58.5, .5, 255, null); assertEquals(0, s.visible(0, 0) & above);
