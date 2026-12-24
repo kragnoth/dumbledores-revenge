@@ -53,8 +53,8 @@ class FittingsTest {
         Set<Integer> made = new HashSet<>(); for (Items.Recipe r : Items.recipes()) made.add(r.out().item());
         List<Integer> want = new ArrayList<>(); for (Block b : new Block[]{Block.FURNACE, Block.TORCH, Block.LANTERN, Block.DOOR, Block.LADDER, Block.BED, Block.GLASS}) want.add(Items.of(b));
         for (Material m : Material.values()) if (m.ordinal() >= Material.COPPER_LUMP.ordinal()) want.add(Items.of(m));
-        // These wait for wheat and animals; full buckets are filled in the world.
-        for (Material m : new Material[]{Material.BREAD, Material.COOKED_MEAT, Material.BUCKET_WATER, Material.BUCKET_LAVA}) want.remove((Integer) Items.of(m));
+        // These wait for wheat and animals; wool comes off a sheep; full buckets are filled in the world.
+        for (Material m : new Material[]{Material.BREAD, Material.COOKED_MEAT, Material.BUCKET_WATER, Material.BUCKET_LAVA, Material.WOOL}) want.remove((Integer) Items.of(m));
         for (int i : want) { assertTrue(Items.valid(i)); assertTrue(Items.all().contains(i)); assertTrue(made.contains(i), "no way to get " + Items.name(i)); }
     }
 
