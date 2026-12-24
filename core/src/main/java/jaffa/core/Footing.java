@@ -21,21 +21,25 @@ public final class Footing {
     /** A blast nearby may throw them up, from wherever they are, and another one further. */
     public void blast() { hung = Math.min(0, hung) - BLAST; }
 
+    public boolean allows(World w, double x, double y, double z, double now, boolean known, LongPredicate open) { return allows(w, x, y, z, now, known, false, open); }
     /**
      * @param known whether their client has the land there; until it does, it waits in the air
+     * @param carried stands on something that moves and is not a block, as a raft
      * @param open blocks that they have dug away already, though not here yet
      */
-    public boolean allows(World w, double x, double y, double z, double now, boolean known, LongPredicate open) {
+    public boolean allows(World w, double x, double y, double z, double now, boolean known, boolean carried, LongPredicate open) {
         double gap = Math.max(0, now - last); last = now; int bx = (int) Math.floor(x), by = (int) Math.floor(y + Rules.PLAYER_HEIGHT / 2), bz = (int) Math.floor(z); long at = Gears.key(bx, by, bz);
         if (known && w.get(bx, by, bz).solid() && w.shape(bx, by, bz) == 0 && !open.test(at)) { if (deep == 0) deep = 1; else if (at != cell) deep++; cell = at; return deep <= 1 + THROUGH; }
-        deep = 0; if (!known || held(w, x, y, z)) { stood(x, y, z); return true; }
+        deep = 0; if (!known || carried || held(w, x, y, z)) { stood(x, y, z); return true; }
         if (y < mark - LOWER) { mark = y; hung = Math.min(0, hung); }
         hung += Math.min(LONGEST_STEP, gap); return hung <= LONG;
     }
-    /** Something solid close under the feet, a ladder, or a liquid to swim in. A ledge counts from a step away, because one may touch it and be off again within a frame; a wall beside them holds nobody. */
+    /** Something solid close under the feet, a ladder, a cloud, or a liquid to swim in. A ledge counts from a step away, because one may touch it and be off again within a frame; a wall beside them holds nobody. */
     static boolean held(World w, double x, double y, double z) {
         Body feet = new Body(Rules.PLAYER_WIDTH - 1e-4, UNDERFOOT); feet.x = x; feet.y = y - UNDERFOOT; feet.z = z; if (feet.collides(w)) return true;
         int bx = (int) Math.floor(x), bz = (int) Math.floor(z); for (double up : new double[]{-.7, 0, .7}) { Block b = w.get(bx, (int) Math.floor(y + up), bz); if (b.liquid() || b == Block.LADDER) return true; }
+        // Whoever keeps hopping stays up on a cloud; a little wider, as they may just have let go of its edge.
+        Body wide = new Body(Rules.PLAYER_WIDTH + .5, Rules.PLAYER_HEIGHT); wide.x = x; wide.z = z; for (double up : new double[]{-.9, 0}) { wide.y = y + up; if (Clouds.holds(w, wide)) return true; }
         double r = Rules.PLAYER_WIDTH / 2 + ASIDE;
         for (int cz = (int) Math.floor(z - r); cz <= (int) Math.floor(z + r); cz++) for (int cx = (int) Math.floor(x - r); cx <= (int) Math.floor(x + r); cx++) for (int cy = (int) Math.ceil(y - 1.9); cy <= (int) Math.floor(y); cy++)
             if (w.get(cx, cy, cz).solid() && !w.get(cx, cy + 1, cz).solid() && (cy + 1 <= y + .1 || w.shape(cx, cy, cz) != 0)) return true;

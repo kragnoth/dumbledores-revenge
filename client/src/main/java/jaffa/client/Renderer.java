@@ -156,8 +156,8 @@ final class Renderer implements Ui {
         resize(Math.max(1, Math.round((float) winW / winH * style.lines)), style.lines);
         double ex = p.body.x, ey = p.eyeY(), ez = p.body.z;
         air(cw.world, ex, ez, dt); shake = Math.max(shake, cw.stars.run(dt, ex, ez)); cw.stars.sparks(cw.world, ex, ey, ez, dt, (x, y, z) -> burst(Block.HOT_METEOR, x, y, z, 2, 1.4)); heaven.update(cw, ex, ey, ez, high, low, dt);
-        Block in = p.eyesIn(cw.world); boolean under = in.liquid();
-        float murk = in.fluid() == Block.WATER ? 22 : 3; float[] inside = in.fluid() == Block.LAVA ? rgb(0xD8560C) : in == Block.OIL ? rgb(0x08080A) : in == Block.BLOOD ? rgb(0x4A070B) : deep;
+        Block in = p.eyesIn(cw.world); boolean under = in.liquid() || in == Block.CLOUD;
+        float murk = in.fluid() == Block.WATER ? 22 : in == Block.CLOUD ? 7 : 3; float[] inside = in.fluid() == Block.LAVA ? rgb(0xD8560C) : in == Block.OIL ? rgb(0x08080A) : in == Block.BLOOD ? rgb(0x4A070B) : in == Block.CLOUD ? heaven.lit(rgb(0xE6ECF4)) : deep;
         shake = Math.max(0, shake - dt * 1.6);
         float jolt = (float) (shake * shake * 3);
         Matrix4f proj = new Matrix4f().perspective(Math.toRadians(70f), (float) w / h, .05f, viewRadius * 16 * 1.8f);
@@ -185,6 +185,7 @@ final class Renderer implements Ui {
 
         clock += dt;
         machines(cw, seen, ex, ey, ez, dt); piles(cw, ex, ey, ez, dt); creatures.draw(worldShader, cw.herd.looks(), ex, ey, ez, c -> lit(c.x, c.y + .1, c.z));
+        rafts(cw, p, ex, ey, ez);
         for (ClientWorld.Tnt t : cw.tnt.values()) {
             t.age += dt; lit(t.x, t.y + .5, t.z);
             double k = Math.min(1, t.age * Rules.TICKS_PER_SECOND), late = Math.max(0, 1 - t.fuse / 12.0);
@@ -378,6 +379,14 @@ final class Renderer implements Ui {
     private static boolean card(int item) { return Textures.picture(item) >= 0; }
     private Drawable item(int id) { return id >= Items.PIECES ? shaped.computeIfAbsent(-id, k -> upload(Mesher.piece(Block.of(id - Items.PIECES)))) : id < Items.FIRST_MATERIAL ? cubes.get(Block.of(id)) : materials.get(id - Items.FIRST_MATERIAL); }
 
+    private void rafts(ClientWorld cw, Player p, double ex, double ey, double ez) {
+        worldShader.set("uModel", true).set("uScale", 1);
+        for (Rafting.Craft c : cw.rafts.all.values()) {
+            boolean mine = c.id == p.raftId; double x = mine ? p.raft.body.x : c.x(), y = mine ? p.raft.body.y : c.y(), z = mine ? p.raft.body.z : c.z(), yaw = mine ? p.raft.yaw : c.yaw();
+            lit(x, y + .5, z); worldShader.set("uOffset", (float) (x - ex), (float) (y + Math.sin(clock * 1.7 + c.id) * .015 - ey), (float) (z - ez)).set("uTurn", new Matrix3f().rotateY((float) -Math.toRadians(yaw))); models.get(Models.Part.RAFT).draw();
+        }
+        worldShader.set("uModel", false).set("uTurn", new Matrix3f()).set("uLit", -1, 0);
+    }
     /** Items on the ground turn and bob; a pile shows up to three. */
     /** Light at a point, as in {@link Mesher.Mesh}. What is half in the ground gets that of the cell above. Full daylight where nothing is known. */
     private int light(double x, double y, double z) {
