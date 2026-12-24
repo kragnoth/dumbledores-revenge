@@ -19,7 +19,7 @@ final class Renderer implements Ui {
     private record ChunkMesh(Drawable solid, Drawable water, byte[] light) { void free() { solid.free(); water.free(); } }
     private static final class Bit { Block block; final Body body = new Body(.12, .12); double life; float size; }
 
-    private final Shader worldShader = new Shader("world.vert", "world.frag"), post = new Shader("screen.vert", "post.frag"), flat = new Shader("flat.vert", "flat.frag"), image = new Shader("image.vert", "image.frag");
+    private final Shader worldShader = new Shader("world.vert", "world.frag").use().set("uTops", true), post = new Shader("screen.vert", "post.frag"), flat = new Shader("flat.vert", "flat.frag"), image = new Shader("image.vert", "image.frag");
     private final Heaven heaven = new Heaven();
     private final int textures = Textures.load(), quadIndices = glGenBuffers(), emptyVao = glGenVertexArrays(), flatVao = glGenVertexArrays(), flatVbo = glGenBuffers();
     private final Map<Long, ChunkMesh> chunks = new HashMap<>();
@@ -166,7 +166,9 @@ final class Renderer implements Ui {
         glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, textures);
         worldShader.use().set("uViewProj", vp).set("uFogColour", fog).set("uFog", under ? 0 : reach * style.fogStart, under ? murk : reach * style.fogEnd)
             .set("uThreePoint", style.threePoint).set("uScale", 1).set("uAlpha", 1).set("uFlash", 0).set("uEyeY", (float) ey).set("uTurn", new Matrix3f()).set("uLit", -1, 0).set("uModel", false).set("uTime", (float) (clock % 4));
-        heaven.light(worldShader, under ? inside : null);
+        if (System.getenv("JAFFA_LAMP") != null) { Vector3f l = new Matrix3f().rotateX((float) Math.toRadians(p.pitch)).rotateY((float) Math.toRadians(p.yaw)).transpose().transform(new Vector3f(.55f, -.45f, -1.1f)); worldShader.set("uHeld", l.x, l.y, l.z, 1f); }
+        worldShader.set("uTops", true); heaven.light(worldShader, under ? inside : null);
+        if (Trial.MOOD && Trial.cw != null) { if (Trial.tex == 0) Trial.heights(ex, ez); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, Trial.tex); glActiveTexture(GL_TEXTURE0); worldShader.set("uTops", true).set("uEyeAt", (float) (ex - Trial.texX), (float) ey, (float) (ez - Trial.texZ)); }
         FrustumIntersection view = new FrustumIntersection(vp);
         List<Map.Entry<Long, ChunkMesh>> seen = new ArrayList<>();
         for (var e : chunks.entrySet()) {
@@ -209,6 +211,9 @@ final class Renderer implements Ui {
         glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDisable(GL_CULL_FACE); glDepthMask(false);
         for (int i = seen.size() - 1; i >= 0; i--) { offset(seen.get(i).getKey(), ex, ey, ez); seen.get(i).getValue().water.draw(); }
         worldShader.use().set("uWater", false);
+        if (Trial.MOOD) { glDepthMask(false); glEnable(GL_CULL_FACE); worldShader.set("uModel", true); for (double[] c : Trial.chimneys) for (int i = 15; i >= 0; i--) { double t = (i + clock * .6 % 1) / 16, s = .5 + t * 2.4;
+            worldShader.set("uOffset", (float) (c[0] + t * t * 16 + Math.sin(i * 2.1) * t - ex), (float) (c[1] + t * 11 - ey), (float) (c[2] - t * 5 + Math.cos(i * 1.7) * t - ez)).set("uScale", (float) s).set("uTurn", new Matrix3f().rotateY(i * .7f).rotateX(i * .4f)).set("uLit", .72f + .28f * (float) t, i < 2 ? .55f : 0).set("uAlpha", (float) (.62 * (1 - t))); cubes.get(i < 4 ? Block.BASALT : Block.SNOW).draw(); }
+            worldShader.set("uModel", false).set("uScale", 1).set("uTurn", new Matrix3f()).set("uLit", -1, 0); glDisable(GL_CULL_FACE); }
         if (!under) heaven.fall(cw.world, flat, vp, ex, ey, ez);
         glDepthMask(true);
 
@@ -217,7 +222,7 @@ final class Renderer implements Ui {
         marks.clear();
         if (swing != null) hand(cw.world, p, dt);
         glDisable(GL_DEPTH_TEST);
-        hud(bar, shapes, counts, slot); overlay.accept(this); layer();
+        if (!Trial.BARE) { hud(bar, shapes, counts, slot); overlay.accept(this); layer(); }
         glDisable(GL_BLEND); glEnable(GL_CULL_FACE);
     }
 
@@ -261,9 +266,8 @@ final class Renderer implements Ui {
             Vector3f back = new Vector3f(.62f, -.95f, .35f).sub(o).normalize(); worldShader.set("uOffset", o.x, o.y, o.z).set("uScale", .5f).set("uTurn", new Matrix3f().rotationTowards(back, new Vector3f(0, 1, 0))); models.get(Models.Part.ARM).draw();
         }
         if (shown == 0) return;
-        boolean flat = card(shown), tool = k != Swing.Kind.HAND || Items.tool(shown) != Items.Tool.NONE || flat && (shown == Items.of(Items.Material.STICK) || shown == Items.of(Items.Material.CHISEL)); float size = !flat ? shown >= Items.PIECES ? .17f : .19f : tool ? .60f : .36f; Vector3f grip;
-        if (tool) { turn.rotateZ(Math.PI_OVER_2_f / 2); grip = new Vector3f(-.24f, -.24f, 0); } else { turn.rotateY(flat ? -.5f : .7f); grip = new Vector3f(0, flat ? -.36f : -.62f, 0); }
-        if (!flat) o.add(.06f, -.03f, -.06f);
+        boolean flat = card(shown), tool = k != Swing.Kind.HAND || Items.tool(shown) != Items.Tool.NONE || flat && (shown == Items.of(Items.Material.STICK) || shown == Items.of(Items.Material.CHISEL)); float size = !flat ? shown >= Items.PIECES ? .22f : .26f : tool ? .68f : .36f; Vector3f grip;
+        if (tool) { turn.rotateZ(Math.PI_OVER_2_f / 2); grip = new Vector3f(-.33f, -.33f, 0); } else { turn.rotateY(flat ? -.5f : .7f); grip = new Vector3f(0, flat ? -.36f : -.62f, 0); }
         turn.transform(grip).mul(size); worldShader.set("uOffset", o.x - grip.x, o.y - grip.y, o.z - grip.z).set("uScale", size).set("uTurn", turn);
         (flat ? held.computeIfAbsent(shown, i -> upload(Models.thick(Textures.picture(i)))) : item(shown)).draw();
     }

@@ -44,7 +44,7 @@ final class ClientWorld implements AutoCloseable {
     Mode mode = Mode.CREATIVE;
     /** Set when the server moved us; cleared once done. */
     ToClient.Teleport teleport;
-    private final Set<Long> dirty = new LinkedHashSet<>();
+    final Set<Long> dirty = new LinkedHashSet<>();
     private final Map<Long, Integer> versions = new HashMap<>();
     private final int workers = Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() - 2));
     private final ThreadPoolExecutor pool = new ThreadPoolExecutor(workers, workers, 0, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), r -> { Thread t = new Thread(r, "mesher"); t.setDaemon(true); return t; });

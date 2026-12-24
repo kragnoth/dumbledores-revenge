@@ -587,6 +587,7 @@ public final class Main {
             if (System.nanoTime() > limit) throw new IllegalStateException("the view did not load within a minute");
         } while (!spawned || opt.visit != null && place.isEmpty() || !renderer.covers(player.body.x, player.body.z, opt.view) || !cw.settled());
         console.clear(); // what was said on joining
+        Trial.build(cw); if (Trial.SCENE != null) do { step(0, still); if (opt.at != null) { player.body.x = opt.at[0]; player.body.y = opt.at[1]; player.body.z = opt.at[2]; } frame(0); } while (!cw.settled() || !cw.dirty.isEmpty() && System.nanoTime() < limit - 20_000_000_000L);
         if (opt.blast) {
             World.Hit t = target(); if (t == null) throw new IllegalStateException("nothing in reach to put TNT on");
             int x = t.x() + t.nx(), y = t.y() + t.ny(), z = t.z() + t.nz();

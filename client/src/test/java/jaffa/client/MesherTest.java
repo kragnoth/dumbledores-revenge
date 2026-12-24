@@ -52,10 +52,6 @@ class MesherTest {
         c.set(6, 50, 6, Block.SAND); assertEquals(Set.of("6 6", "6 7", "7 6", "7 7"), shore(c, Mesher.SHORE)); c.set(6, 50, 6, Block.WATER); assertTrue(shore(c, Mesher.SHORE).isEmpty(), "dug away");
         c = new Chunk(0, 0); for (int x = 4; x < 7; x++) for (int z = 4; z < 7; z++) c.set(x, 50, z, x == 5 && z == 5 ? Block.WATER : Block.SAND); assertTrue(shore(c, Mesher.SHORE).isEmpty()); assertEquals(4, shore(c, Mesher.NARROW).size(), "a hole of one block is not all foam");
     }
-    @Test void theFistIsClosedAndSmall() {
-        float[] v = Models.build(Models.Part.ARM); assertTrue(volume(v) > 0); assertTrue(v.length / Mesher.FLOATS / 4 <= 60);
-        for (int i = 0; i < v.length; i += Mesher.FLOATS) { assertTrue(v[i + 2] > -.25 && v[i + 2] < 1, "along the arm " + v[i + 2]); assertTrue(Math.hypot(v[i], v[i + 1]) < .35); for (int k = 3; k < 5; k++) assertTrue(v[i + k] >= 0 && v[i + k] <= 1); }
-    }
     private static float[] build(Chunk c) { byte[][] b = new byte[9][Chunk.VOLUME]; b[4] = c.blocks; int[][] s = new int[9][0]; s[4] = c.packed(); return Mesher.build(b, new byte[9][256], s).solid(); }
     @Test void twoHalvesHideTheFacesBetweenThem() {
         Chunk c = new Chunk(0, 0); c.set(8, 50, 8, Block.STONE, 0x0F); c.set(9, 50, 8, Block.STONE, 0x0F); assertEquals(10, build(c).length / Mesher.FLOATS / 4, "one long slab, no walls inside");

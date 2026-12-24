@@ -35,6 +35,12 @@ void main() {
         vec4 s = lamp(dir, uSunDir, .1, 0.), m = lamp(dir, -uSunDir, .075, 1.);
         c = mix(c, s.rgb, step(.5, s.a) * uClear); c = mix(c, m.rgb, step(.5, m.a) * uClear);
     }
+    if (uMood > 0. && uStars > 0. && dir.y > .02) {   // northern lights: hanging curtains that wander
+        float a = atan(dir.x, -dir.z), t = uTurned * 9., glow = 0.;
+        for (int i = 0; i < 3; i++) { float k = float(i), foot = .16 + .10 * k + .07 * sin(a * (2.3 + k) + t + k * 2.) + .03 * sin(a * 9. - t * 2. + k); float up = dir.y - foot;
+            glow += step(0., up) * exp(-up * (7. + 3. * k)) * (.45 + .55 * sin(a * (5. - k) + k * 1.7 + t)) * (.75 + .25 * speck(floor(a * 70. + k * 13.))); }
+        c += max(0., glow) * mix(vec3(.10, .62, .38), vec3(.22, .25, .55), smoothstep(.2, .75, dir.y)) * uStars * (.35 + .65 * smoothstep(-.6, .7, cos(a)));
+    }
     if (uRain.a > 0.) c = mix(c, rainColour(dir), wet(dir, 1e4));
     colour = vec4(c, 1);
 }

@@ -15,7 +15,7 @@ final class Heaven {
     // From the horizon up. Day comes from the land instead, see Biome.
     private static final float[][] DAWN = rgb(0xF7C48A, 0xE79A9C, 0xA08CC2, 0x5470B4), DUSK = rgb(0xF4A552, 0xDD7458, 0x91608F, 0x3D3667), NIGHT = rgb(0x222A46, 0x182038, 0x0F152B, 0x080B1A);
     private static final float[] DAWN_SUN = {.86f, .74f, .70f}, DUSK_SUN = {.90f, .70f, .56f}, NIGHT_SUN = {.46f, .56f, .78f};
-    private static final float TILT = .34f, BOX = 32, TALL = 22;
+    private static final float TILT = Trial.MOOD ? 1.9f : .34f, BOX = 32, TALL = 22;
 
     /** @param clouds 0 for a clear sky to 1 for a closed one */
     static Look look(double time, double clouds, float[] high, float[] low) {
@@ -62,6 +62,7 @@ final class Heaven {
     }
     /** Moves the sky on. High and low are the colours of a day sky over this land. */
     void update(ClientWorld cw, double x, double y, double z, float[] high, float[] low, double dt) {
+        if (Trial.MOOD) { high = new float[]{.33f, .52f, .72f}; low = new float[]{.80f, .85f, .88f}; }
         sky = cw.sky; sky.run(dt); clock += dt; eye = (float) y;
         clouds = sky.clouds(x, z); look = lit(look(sky.time, clouds, high, low), cw.stars.flash()); sun = sunAt(sky.time);
         Sky.Storm s = sky.storm; if (s == null) { rain[3] = 0; return; }
@@ -74,7 +75,7 @@ final class Heaven {
 
     private Shader common(Shader s, float[] inside) {
         for (int i = 0; i < 4; i++) s.set("uBand[" + i + "]", look.bands[i]);
-        s.set("uSunDir", sun).set("uGlow", (float) look.glow).set("uRain", rain[0], rain[1], rain[2], rain[3]).set("uFront", front[0], front[1], front[2], front[3]).set("uEyeY", eye).set("uUnder", inside != null);
+        s.set("uSunDir", sun).set("uGlow", (float) look.glow).set("uRain", rain[0], rain[1], rain[2], rain[3]).set("uFront", front[0], front[1], front[2], front[3]).set("uEyeY", eye).set("uUnder", inside != null).set("uMood", Trial.MOOD ? 1f : 0f);
         if (inside != null) s.set("uFogColour", inside[0] * dim(), inside[1] * dim(), inside[2] * dim());
         return s;
     }
