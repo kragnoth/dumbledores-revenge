@@ -1,3 +1,3 @@
 state: working
-now: 8 is ready for a look; 16 is brought up to date now, then 21 (failed save, standing on a raft) and 25; steady frames after that.
+now: 16 is ready with the newest main (peg drum, history, motor); 21 follows on top of it, then 25; the steady frames wait finished but for their pull request.
 waiting: nothing

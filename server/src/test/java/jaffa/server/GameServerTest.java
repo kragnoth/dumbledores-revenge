@@ -489,7 +489,7 @@ class GameServerTest {
             a.link.send(new ToServer.Give(beans, 2)); for (int i = 1; i <= 4; i++) a.link.send(new ToServer.Place(x, y + i, z, Block.TRELLIS.id(), (byte) 2)); run(s, 1, a);
             for (int i = 1; i <= 3; i++) assertEquals(Block.TRELLIS, a.world.get(x, y + i, z)); assertEquals(Block.AIR, a.world.get(x, y + 4, z), "three high at most"); assertEquals(Farming.ALONG_Z, a.world.note(x, y + 2, z)); assertEquals(0, a.world.shape(x, y + 2, z));
             for (int i = 0; i < 2; i++) a.link.send(new ToServer.Use(x, y + 2, z, beans, true)); run(s, 1, a); assertEquals(Farming.ALONG_Z | p.note(3), a.world.note(x, y + 1, z), "planted at the foot"); assertEquals(1, a.bag.get(beans), "only once");
-            int n = 0; while ((Farming.plant(a.world.note(x, y + 3, z)) != p || a.world.stage(x, y + 3, z) > 0) && n++ < 200_000) run(s, 1, a);
+            int n = 0; while ((Farming.plant(a.world.note(x, y + 3, z)) != p || a.world.stage(x, y + 3, z) > 0 || a.world.stage(x, y + 1, z) > 0) && n++ < 200_000) run(s, 1, a);
             for (int i = 1; i <= 3; i++) { assertEquals(p, Farming.plant(a.world.note(x, y + i, z))); assertNotEquals(0, a.world.note(x, y + i, z) & Farming.ALONG_Z); } assertEquals(0, a.world.stage(x, y + 1, z));
             int had = beans(s, a, beans); a.link.send(new ToServer.Use(x, y + 1, z, 0, true)); a.link.send(new ToServer.Use(x, y + 1, z, 0, true)); run(s, 1, a); assertEquals(had + p.gives, beans(s, a, beans), "picked once"); assertEquals(p.again, a.world.stage(x, y + 1, z)); assertEquals(Block.TRELLIS, a.world.get(x, y + 1, z));
             had = beans(s, a, beans); a.link.send(new ToServer.Break(x, y + 1, z)); run(s, 1, a); for (int i = 1; i <= 3; i++) assertEquals(Block.AIR, a.world.get(x, y + i, z), "falls with its foot"); assertTrue(beans(s, a, beans) >= had + 1 + p.gives);
@@ -525,5 +525,16 @@ class GameServerTest {
             a.link.send(new ToServer.Place(p[0], p[1], p[2], Block.TNT.id())); a.link.send(new ToServer.Ignite(p[0], p[1], p[2])); run(s, 5, a); assertEquals(Block.AIR, s.world().get(p[0], p[1], p[2]));
         }
         try (GameServer s = new GameServer(dir, 42)) { assertEquals(1, s.drops().stream().filter(d -> d.item == tnt).mapToInt(d -> d.count).sum()); }
+    }
+    @Test void thePastOfAPlaceIsKeptAndADamagedFileIsNoHarm() throws Exception {
+        List<String> told = null; java.nio.file.Path f = dir.resolve("history.bin");
+        for (int round = 0; round < 3; round++) {
+            try (GameServer s = new GameServer(dir, 42)) {
+                Fake a = new Fake(s, "a"); ready(s, a); a.notes.clear(); a.link.send(new ToServer.Say("/past")); run(s, 1, a); assertFalse(a.notes.isEmpty()); assertFalse(a.notes.get(0).startsWith("Unknown"));
+                if (told != null) assertEquals(told, a.notes, "round " + round); told = List.copyOf(a.notes);
+            }
+            assertTrue(java.nio.file.Files.exists(f)); if (round == 1) java.nio.file.Files.write(f, new byte[]{9, 9, 9});
+        }
+        assertTrue(java.nio.file.Files.exists(dir.resolve("history.unreadable")));
     }
 }
