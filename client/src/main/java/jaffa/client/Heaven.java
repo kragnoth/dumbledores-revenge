@@ -52,10 +52,18 @@ final class Heaven {
         return id;
     }
 
+    /** Firelight on the sky, from the horizon up. */
+    private static final float[][] FLASH = rgb(0xFFD57C, 0xFFB866, 0xF79A55, 0xDC7446);
+    /** A flash lights everything up for a moment. Blue goes first and comes back last, else the sky would turn grey on the way. */
+    static Look lit(Look l, double flash) {
+        if (flash <= 0) return l; float k = (float) flash; float[][] b = new float[4][3]; float[] s = new float[3], hot = {1.25f, 1.1f, .85f};
+        for (int c = 0; c < 3; c++) { float much = c == 2 ? 1 - (1 - k) * (1 - k) * (1 - k) : k; s[c] = l.sun[c] + (hot[c] - l.sun[c]) * k; for (int i = 0; i < 4; i++) b[i][c] = l.bands[i][c] + (FLASH[i][c] - l.bands[i][c]) * much; }
+        return new Look(b, s, l.glow, l.stars * (1 - k));
+    }
     /** Moves the sky on. High and low are the colours of a day sky over this land. */
     void update(ClientWorld cw, double x, double y, double z, float[] high, float[] low, double dt) {
         sky = cw.sky; sky.run(dt); clock += dt; eye = (float) y;
-        clouds = sky.clouds(x, z); look = look(sky.time, clouds, high, low); sun = sunAt(sky.time);
+        clouds = sky.clouds(x, z); look = lit(look(sky.time, clouds, high, low), cw.stars.flash()); sun = sunAt(sky.time);
         Sky.Storm s = sky.storm; if (s == null) { rain[3] = 0; return; }
         float[] c = colour(Sky.falls(biome(cw.world, (int) Math.floor(x), (int) Math.floor(z)))); double[] day = Sky.shares(sky.time); float k = rain[3] == 0 || dt == 0 ? 1 : (float) (1 - Math.exp(-dt * .7));
         for (int i = 0; i < 3; i++) { float to = c[i] * (float) (day[0] + day[1] * (i == 2 ? .72 : .66) + day[2] * (i == 2 ? .34 : .24)); rain[i] += (to - rain[i]) * k; }

@@ -30,6 +30,7 @@ public final class Digging {
     /** No default on purpose: a new block does not compile until somebody has said what it is made of. */
     public static Matter matter(Block b) {
         return switch (b) {
+            case HOT_METEOR -> Matter.NONE; // too hot to dig until it is METEOR
             case AIR, BEDROCK, WATER, LAVA, OIL, BLOOD, WATER_7, WATER_6, WATER_5, WATER_4, WATER_3, WATER_2, WATER_1, WATER_FALL, LAVA_3, LAVA_2, LAVA_1, LAVA_FALL -> Matter.NONE;
             case TALL_GRASS, DANDELION, ROSE, INDIGO, DEAD_BUSH, LILY_PAD, VINES, SLIMY_TUFT, SHIMMERLEAF, AIR_CRYSTAL, FIRE_CRYSTAL, WATER_CRYSTAL, EARTH_CRYSTAL, TNT -> Matter.PLANT;
             case WHEAT_CROP, BARLEY_CROP, CROP -> Matter.CROP;
