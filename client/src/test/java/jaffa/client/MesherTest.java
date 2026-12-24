@@ -32,6 +32,13 @@ class MesherTest {
         Chunk c = new Chunk(0, 0); c.set(8, 50, 8, Block.STONE, 0x0F); c.set(9, 50, 8, Block.STONE, 0x0F); assertEquals(10, build(c).length / Mesher.FLOATS / 4, "one long slab, no walls inside");
         c = new Chunk(0, 0); c.set(8, 50, 8, Block.STONE, 0xF0); c.set(8, 51, 8, Block.STONE); assertEquals(10, build(c).length / Mesher.FLOATS / 4);
     }
+    @Test void postEndsShowUnlessTheNextOneCoversThem() {
+        int lying = Shapes.pillar(0, 8);
+        for (int[] c : new int[][]{{Shapes.pillar(1, 8), 1, 12}, {Shapes.pillar(0, 8), 0, 10}, {Shapes.pillar(0, 6), 1, 11}, {Shapes.pillar(2, 14), 1, 12}, {Shapes.POST | Shapes.FENCE, 1, 0}}) {
+            Chunk k = new Chunk(0, 0); k.set(8, 50, 8, Block.STONE, lying); k.set(9, 50, 8, Block.STONE, c[0]); float[] v = build(k); boolean end = false; int f = Mesher.FLOATS;
+            for (int q = 0; q < v.length; q += 4 * f) { boolean flat = true; float most = 0; for (int i = 0; i < 4; i++) { flat &= v[q + i * f] == 9; most = Math.max(most, v[q + i * f + 1]); } end |= flat && most == 50.75f; } assertEquals(c[1] == 1, end, Integer.toHexString(c[0]));
+        }
+    }
     /** Greatest daylight on the floor of the room. */
     private static float light(float[] v) { float most = 0; int seen = 0; for (int i = 0; i < v.length; i += Mesher.FLOATS) if (v[i] > 5 && v[i] < 10 && v[i + 2] > 5 && v[i + 2] < 10 && v[i + 1] == 50) { seen++; most = Math.max(most, v[i + 6]); } assertTrue(seen > 50); return most; }
     @Test void aRoomOfSlabsAndSlopesIsDark() {

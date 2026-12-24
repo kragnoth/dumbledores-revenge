@@ -162,7 +162,7 @@ public final class Main {
         int x = (int) Math.floor(player.body.x), z = (int) Math.floor(player.body.z); Chunk c = cw.world.chunkAt(x, z);
         renderer.minimap(map, fresh, player.yaw, x + " " + (int) Math.floor(player.body.y) + " " + z, c == null ? "" : Ui.nice(Biome.of(c.biomes[(z & 15) << 4 | x & 15]).name()));
         if (held() != lastHeld) { lastHeld = held(); heldAt = now; }
-        if (now - heldAt < 2 && held() != 0) { String s = Ui.nice(Items.name(held())) + (family() == Placing.Family.BLOCK || !Items.block(held()).shapeable() ? "" : " " + Ui.nice(family().name())) + (bag ? "" : " (free)"); ui.text(s, (ui.width() - Ui.width(s)) / 2, ui.height() - 38, 0xFFFFFFFF); }
+        if (now - heldAt < 2 && held() != 0) { String s = Ui.nice(Items.name(held())) + (family() == Placing.Family.BLOCK || !Items.block(held()).shapeable() ? "" : " " + Ui.nice(family().name())) + (bag ? "" : " (free)") + (laying.mode == Laying.Mode.AUTO ? "" : ", " + laying.mode.name().toLowerCase(Locale.ROOT)); ui.text(s, (ui.width() - Ui.width(s)) / 2, ui.height() - 38, 0xFFFFFFFF); }
         if (shaping()) chooser(ui);
         console.draw(ui, now);
     }
@@ -172,7 +172,7 @@ public final class Main {
     private void act(double now) {
         boolean left = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS, right = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS;
         if (!left) nextBreak = 0;
-        if (!right) nextPlace = 0;
+        if (!right) { nextPlace = 0; laying.release(); }
         if (!left && !right) { filled.clear(); sweep = null; }
         if (held() == CHISEL) {
             World.Hit t = target(); boolean first = left ? nextBreak == 0 : nextPlace == 0;
@@ -189,6 +189,14 @@ public final class Main {
         renderer.burst(b, t.x() + .5, t.y() + .5, t.z() + .5, 10, 1.5);
         cw.set(t.x(), t.y(), t.z(), Block.AIR); link.send(new ToServer.Break(t.x(), t.y(), t.z()));
     }
+    private final Laying laying = new Laying();
+    /** Whether the button may lay a block here now. Unlike opening a chest this is asked again in every frame. */
+    private boolean lays(World.Hit t, int x, int y, int z) {
+        nextPlace = glfwGetTime(); if (robot) laying.release(); int axis = t.nx() != 0 ? 0 : t.ny() != 0 ? 1 : 2; boolean wet = player.eyesIn(cw.world).liquid();
+        if (!laying.may(glfwGetTime(), axis, x, y, z, player.fly ? 0 : Math.hypot(player.body.vx, player.body.vz), !player.fly && !wet && !player.body.onGround)) return false;
+        laying.laid(glfwGetTime(), x, y, z); return true;
+    }
+    private boolean robot;
     private void use() {
         World.Hit t = target(); if (t == null) return;
         boolean sneak = glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS;
@@ -220,6 +228,7 @@ public final class Main {
             if (axis == 1 && (b == Block.BELT || b == Block.WATER_WHEEL || b == Block.PRESS || b == Block.CRUSHING_WHEEL)) axis = 2 - look;
         }
         if (y >= Chunk.HEIGHT || !cw.world.get(x, y, z).replaceable() || b.solid() && player.body.overlaps(x, y, z) || !b.standsOn(cw.world.get(x, y - 1, z))) return;
+        if (!lays(t, x, y, z)) return;
         cw.set(x, y, z, b); if (b.machine()) cw.place(x, y, z, new ClientWorld.Machine(b, axis, 0, 0));
         link.send(new ToServer.Place(x, y, z, b.id(), (byte) axis, bag));
     }
@@ -247,6 +256,7 @@ public final class Main {
     private Placing.Plan plan(World.Hit t, Block b) { Placing.Plan p = Placing.at(cw.world, t, player.lookX(), player.lookZ(), b, family(), exact); return p == null || player.body.overlaps(p.x(), p.y(), p.z(), p.shape()) || !affords(b, p.cost()) ? null : p; }
     private void build(World.Hit t, Block b) {
         Placing.Plan p = plan(t, b); if (p == null || !cw.world.get(p.x(), p.y(), p.z()).replaceable() && filled.contains(Gears.key(p.x(), p.y(), p.z()))) return;
+        if (!lays(t, p.x(), p.y(), p.z())) return;
         filled.add(Gears.key(p.x(), p.y(), p.z())); cw.set(p.x(), p.y(), p.z(), b, p.shape()); link.send(new ToServer.Place(p.x(), p.y(), p.z(), b.id(), (byte) 1, bag, p.shape()));
     }
     /** The cell and shape that C and a mouse button would make, or null. */
@@ -266,18 +276,21 @@ public final class Main {
         Block b = cw.world.get(x, y, z); int before = cw.world.shape(x, y, z), more = Shapes.volume(after) - Shapes.volume(before);
         if (!b.shapeable()) { if (say) console.add("That cannot be reshaped."); return false; }
         if (after == before || !Shapes.legal(after) || b.loose() && !Placing.lies(after) || player.body.overlaps(x, y, z, after)) return false;
-        if (more > 0 && !affords(b, more)) { if (say) console.add("Not enough " + Ui.nice(b.name()) + "."); return false; }
-        send(x, y, z, b, before, after, held()); undo.push(new int[]{x, y, z, b.ordinal(), before, after}); if (undo.size() > 32) undo.removeLast();
+        // What was just cut off goes back with the crumbs it gave.
+        int[] u = undo.peek(); boolean back = u != null && u[0] == x && u[1] == y && u[2] == z && u[4] == after && u[5] == before && recent(u) && affords(Items.crumbs(b), more);
+        if (more > 0 && !back && !affords(b, more)) { if (say) console.add("Not enough " + Ui.nice(b.name()) + "."); return false; }
+        send(x, y, z, b, before, after, held()); undo.push(new int[]{x, y, z, b.ordinal(), before, after, (int) glfwGetTime()}); if (undo.size() > Rules.TAKE_BACK_COUNT) undo.removeLast();
         return true;
     }
     private void send(int x, int y, int z, Block b, int before, int after, int tool) {
         renderer.burst(b, x + .5, y + .5, z + .5, 4, .6); cw.set(x, y, z, b, after); link.send(new ToServer.Carve(x, y, z, before, after, tool, bag));
     }
+    private static boolean recent(int[] change) { return glfwGetTime() - change[6] < Rules.TAKE_BACK_SECONDS - 1; }
     private void undo() {
         if (undo.isEmpty()) return;
         int[] u = undo.pop(); Block b = Block.of(u[3]); if (cw.world.get(u[0], u[1], u[2]) != b || cw.world.shape(u[0], u[1], u[2]) != u[5]) { console.add("That block has changed since."); return; }
         int tool = !bag || screen.count(CHISEL) > 0 ? CHISEL : 0;
-        int more = Shapes.volume(u[4]) - Shapes.volume(u[5]); if (tool == 0 || more > 0 && !affords(b, more)) { undo.push(u); console.add("That takes a chisel and the pieces again."); return; }
+        int more = Shapes.volume(u[4]) - Shapes.volume(u[5]); if (tool == 0 || more > 0 && !affords(b, more) && !(recent(u) && affords(Items.crumbs(b), more))) { undo.push(u); console.add("That takes a chisel and the pieces again."); return; }
         send(u[0], u[1], u[2], b, u[5], u[4], tool);
     }
     /** Digit or wheel while C is down. */
@@ -292,7 +305,7 @@ public final class Main {
     private void preview() {
         World.Hit t = screenOpen ? null : target(); if (t == null || !spawned) return;
         Block b = Items.block(held());
-        if (b.shapeable()) { if (family() == Placing.Family.BLOCK && cw.world.shape(t.x(), t.y(), t.z()) == 0) return; Placing.Plan p = plan(t, b); if (p != null) renderer.marks.add(new Renderer.Mark(p.x(), p.y(), p.z(), p.shape(), 0xD0FFFFFF)); return; }
+        if (b.shapeable()) { if (!laying.outline() && family() == Placing.Family.BLOCK && cw.world.shape(t.x(), t.y(), t.z()) == 0) return; Placing.Plan p = plan(t, b); if (p != null) renderer.marks.add(new Renderer.Mark(p.x(), p.y(), p.z(), p.shape(), 0xD0FFFFFF)); return; }
         if (held() != CHISEL || !cw.world.get(t.x(), t.y(), t.z()).shapeable()) return;
         for (int i = 0; i < 2; i++) {
             int[] c = carved(t, i == 0); if (c == null) continue; int s = cw.world.shape(c[0], c[1], c[2]);
@@ -325,6 +338,7 @@ public final class Main {
     }
     /** One random but repeatable action for the hidden play test. */
     private void robot(int n) {
+        robot = true; laying.mode = Laying.Mode.values()[n % 3];
         Random r = new Random(n); player.pitch = 60; player.yaw = n * 25; screen.row = n / 9 % Screen.ROWS; screen.slot = n % 9;
         if (n % 12 == 5) openScreen(true);
         if (screenOpen) {
@@ -386,6 +400,7 @@ public final class Main {
             }
             if (k >= GLFW_KEY_1 && k <= GLFW_KEY_9) { if (shaping()) shape(k - GLFW_KEY_1, 0); else screen.slot = k - GLFW_KEY_1; }
             else if (k == GLFW_KEY_Z && (mods & GLFW_MOD_CONTROL) != 0) undo();
+            else if (k == GLFW_KEY_V) { laying.next(); console.add(laying.mode.says); }
             else if (k == GLFW_KEY_X) { exact = !exact; console.add(exact ? "Exact: nothing joins or turns by itself." : "Blocks join and turn by themselves."); }
             else if (k == GLFW_KEY_ESCAPE) { if (grabbed) grab(false); else glfwSetWindowShouldClose(window, true); }
             else if (k == GLFW_KEY_F1) style = style.next();
