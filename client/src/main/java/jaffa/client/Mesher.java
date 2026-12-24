@@ -9,7 +9,9 @@ final class Mesher {
     static final int FLOATS = 10;
     private static final int W = 48, H = Chunk.HEIGHT, LAYER = W * W;
     private static final int[][] N = {{0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}, {1, 0, 0}, {-1, 0, 0}};
-    private static final float[] SHADE = {1, .5f, .8f, .8f, .64f, .64f}, AO = {.5f, .7f, .85f, 1};
+    /** Shade of each face as it is baked in; {@link Heaven} moves it with the sun. */
+    static final float[] SHADE = {1, .5f, .8f, .8f, .64f, .64f};
+    private static final float[] AO = {.5f, .7f, .85f, 1};
     private static final boolean[] OPAQUE = new boolean[256], CLEAR = new boolean[256];
     static { for (Block b : Block.values()) { OPAQUE[b.ordinal()] = b.opaque(); CLEAR[b.ordinal()] = b.replaceable() && !b.liquid() || b.machine() || b.shape == Block.Shape.FITTING || b == Block.GLASS || b == Block.TRELLIS; } }
     private static final ThreadLocal<Mesher> LOCAL = ThreadLocal.withInitial(Mesher::new);
@@ -77,6 +79,8 @@ final class Mesher {
 
     /** Plain white: half of the range, because the shader doubles it. The top byte keeps the bits a valid float. */
     static final float NO_TINT = pack(0x7F, 0x7F, 0x7F);
+    /** Notes in the top byte of a tint which way a face looks, so that the shader can follow the sun: a face, or 8 to 11 for ground that leans to the face 2 to 5. Without it the baked shade stays. */
+    static float look(float tint, int way) { return Float.intBitsToFloat(Float.floatToRawIntBits(tint) & 0xFFFFFF | 0x30 + way << 24); }
     private static float pack(int r, int g, int b) { return Float.intBitsToFloat(0x3F << 24 | b << 16 | g << 8 | r); }
     private float tint(Block b, int x, int z) { return b.tint == Block.Tint.NONE ? NO_TINT : Float.intBitsToFloat(tints[b.tint.ordinal()][(z & 15) << 4 | x & 15]); }
 
@@ -172,19 +176,31 @@ final class Mesher {
         }
     }
 
+    /** Notes on corners of water that touch land, in place of a face; the second for water with land all round, which would be nothing but foam. */
+    static final int SHORE = 14, NARROW = 13;
+    /** Whether any of the cells round a corner of the water at x, z is land; ax, az is the one across. */
+    private boolean land(int ax, int y, int az, int x, int z) { return at(ax, y, z).solid() || at(x, y, az).solid() || at(ax, y, az).solid(); }
+    private static final float[] CROWN = {1.2f, 1, .85f, .74f};
+    /** Leaves get darker the more of them are above, so a crown looks round. */
+    private void crown(int f, int x, int y, int z) {
+        int n = 0; while (n < 3 && at(x, y + n + 1, z).leafy()) n++;
+        for (int c = 0; c < 4; c++) shade[c] *= f == 1 ? .85f : CROWN[n] * (f == 0 || c > 1 ? 1 : .88f);
+    }
     private void face(Block b, int f, int x, int y, int z, int layer, float tint) {
         int nx = N[f][0], ny = N[f][1], nz = N[f][2], ux = 0, uy = ny == 0 ? 1 : 0, uz = -ny, rx = uy * nz - uz * ny, ry = uz * nx - ux * nz, rz = ux * ny - uy * nx;
-        corners(b, f, x + nx, y + ny, z + nz);
+        corners(b, f, x + nx, y + ny, z + nz); if (b.light == 0) tint = look(tint, f); if (b.leafy()) crown(f, x, y, z);
         // Split the square along its brighter diagonal, or corners shade unevenly.
         int start = shade[0] + shade[2] < shade[1] + shade[3] ? 1 : 0;
         boolean w = b.fluid() == Block.WATER;
         // Sides of running liquid slide downwards; the fraction tells the shader how fast.
         float slide = !b.liquid() || b.source() || ny != 0 ? 0 : w ? .25f : .4f;
+        int coast = 0; if (w && f == 0) for (int c = 0; c < 4; c++) if (land(x + ((c == 1 || c == 2 ? 1 : -1) * rx + (c > 1 ? 1 : -1) * ux), y, z + ((c == 1 || c == 2 ? 1 : -1) * rz + (c > 1 ? 1 : -1) * uz), x, z)) coast |= 1 << c;
         for (int k = 0; k < 4; k++) {
             int c = k + start & 3; float r = c == 1 || c == 2 ? .5f : -.5f, u = c >= 2 ? .5f : -.5f;
             float py = y + .5f + ny * .5f + r * ry + u * uy;
             if (b.liquid() && py > y + .5f) py = y + surface(b, x, z, y, nx * .5f + r * rx + u * ux > 0 ? 1 : -1, nz * .5f + r * rz + u * uz > 0 ? 1 : -1);
-            put(w, x - 16 + .5f + nx * .5f + r * rx + u * ux, py, z - 16 + .5f + nz * .5f + r * rz + u * uz, r + .5f, .5f - u, layer + slide, lit[c], shade[c], warm[c], tint);
+            float to = w && f == 0 && (coast & 1 << c) != 0 ? look(tint, coast == 15 ? NARROW : SHORE) : tint;
+            put(w, x - 16 + .5f + nx * .5f + r * rx + u * ux, py, z - 16 + .5f + nz * .5f + r * rz + u * uz, r + .5f, .5f - u, layer + slide, lit[c], shade[c], warm[c], to);
         }
     }
     // ---- parts of blocks ----
@@ -243,7 +259,7 @@ final class Mesher {
             return;
         }
         float l = sky(x, y, z) / 15f, g = Math.max(b.light, glow(x, y, z)) / 15f; int layer = Textures.layer(b, 1);
-        for (FittingModel.Quad q : FittingModel.of(b, s)) for (int k = 0; k < 4; k++) { float[] p = q.p(); int i = k * 5; put(false, x - 16 + p[i], y + p[i + 1], z - 16 + p[i + 2], p[i + 3], p[i + 4], layer, l, b.light > 0 ? 1 : SHADE[q.face()], g, NO_TINT); }
+        for (FittingModel.Quad q : FittingModel.of(b, s)) for (int k = 0; k < 4; k++) { float[] p = q.p(); int i = k * 5; put(false, x - 16 + p[i], y + p[i + 1], z - 16 + p[i + 2], p[i + 3], p[i + 4], layer, l, b.light > 0 ? 1 : SHADE[q.face()], g, b.light > 0 ? NO_TINT : look(NO_TINT, q.face())); }
     }
     // ---- living wood ----
 
@@ -297,9 +313,9 @@ final class Mesher {
         }
     }
     private void bark(Block b, int f, int along, int x, int y, int z, float[] p) {
-        corners(b, f, x, y, z); sideways = along != (N[f][1] != 0 ? 2 : 1); poly(f, x, y, z, Textures.layer(b, 1), tint(b, x, z), 1, 0, p); sideways = false;
+        corners(b, f, x, y, z); sideways = along != (N[f][1] != 0 ? 2 : 1); poly(b, f, x, y, z, Textures.layer(b, 1), tint(b, x, z), 1, 0, p); sideways = false;
     }
-    private void cap(Block b, int d, float at, float r, int x, int y, int z) { corners(b, FACE[d], x, y, z); poly(FACE[d], x, y, z, Textures.layer(b, 0), tint(b, x, z), 1, 0, rect(axis(d), at, .5f - r, .5f - r, .5f + r, .5f + r)); }
+    private void cap(Block b, int d, float at, float r, int x, int y, int z) { corners(b, FACE[d], x, y, z); poly(b, FACE[d], x, y, z, Textures.layer(b, 0), tint(b, x, z), 1, 0, rect(axis(d), at, .5f - r, .5f - r, .5f + r, .5f + r)); }
     /** Turns the picture a quarter, for limbs that lie. */
     private boolean sideways;
 
@@ -338,20 +354,26 @@ final class Mesher {
     }
     /** Draws a piece of a face in the pictures of its block, as if it were cut out of the whole one. */
     private void skin(Block b, int f, int x, int y, int z, float bright, int mix, float... p) {
-        poly(f, x, y, z, Textures.layer(b, f == 0 ? 0 : f == 1 ? 2 : 1), b == Block.GRASS && f != 0 ? NO_TINT : tint(b, x, z), bright, mix, p);
-        if (b == Block.GRASS && f > 1) poly(f, x, y, z, Textures.GRASS_FRINGE, tint(b, x, z), bright, mix, p);
+        poly(b, f, x, y, z, Textures.layer(b, f == 0 ? 0 : f == 1 ? 2 : 1), b == Block.GRASS && f != 0 ? NO_TINT : tint(b, x, z), bright, mix, p);
+        if (b == Block.GRASS && f > 1) poly(b, f, x, y, z, Textures.GRASS_FRINGE, tint(b, x, z), bright, mix, p);
     }
     /** @param mix 1 or 2 to blend towards the second light with height, upwards or downwards  @param p three or four points in the cell, in any direction round */
-    private void poly(int f, int x, int y, int z, int layer, float tint, float bright, int mix, float[] p) {
+    private void poly(Block b, int f, int x, int y, int z, int layer, float tint, float bright, int mix, float[] p) {
         int nx = N[f][0], ny = N[f][1], nz = N[f][2], uy = ny == 0 ? 1 : 0, uz = -ny, rx = uy * nz - uz * ny, ry = uz * nx, rz = -uy * nx, n = p.length / 3;
         float ax = p[3] - p[0], ay = p[4] - p[1], az = p[5] - p[2], bx = p[6] - p[0], by = p[7] - p[1], bz = p[8] - p[2];
         boolean back = (ay * bz - az * by) * nx + (az * bx - ax * bz) * ny + (ax * by - ay * bx) * nz < 0; float[][] v = new float[4][];
+        if (b.light == 0) tint = look(tint, way(f, ay * bz - az * by, ax * by - ay * bx, back));
         for (int k = 0; k < 4; k++) {
             int i = Math.min(k, n - 1); if (back) i = n - 1 - i; float px = p[i * 3], py = p[i * 3 + 1], pz = p[i * 3 + 2];
             float r = .5f + (px - .5f) * rx + (py - .5f) * ry + (pz - .5f) * rz, u = .5f + (py - .5f) * uy + (pz - .5f) * uz, m = mix == 0 ? 0 : mix == 1 ? py : 1 - py;
             v[k] = new float[]{x - 16 + px, y + py, z - 16 + pz, sideways ? u : r, sideways ? r : 1 - u, layer, blend(lit, lit2, r, u, m), Math.min(1, bright * blend(shade, shade2, r, u, m)), blend(warm, warm2, r, u, m), tint};
         }
         int start = n == 4 && v[0][7] + v[2][7] < v[1][7] + v[3][7] ? 1 : 0; for (int k = 0; k < 4; k++) put(false, v[k + start & 3]);
+    }
+    /** Sloping ground counts by the side it leans to, all else by its face. */
+    private static int way(int f, float mx, float mz, boolean back) {
+        if (f != 0 || Math.abs(mx) + Math.abs(mz) < .01f) return f; if (back) { mx = -mx; mz = -mz; }
+        return 6 + (Math.abs(mz) >= Math.abs(mx) ? mz > 0 ? 2 : 3 : mx > 0 ? 4 : 5);
     }
     private static float blend(float[] a, float[] b, float r, float u, float m) { float v = across(a, r, u); return m == 0 ? v : v + (across(b, r, u) - v) * m; }
     private static float across(float[] c, float r, float u) { return (c[0] * (1 - r) + c[1] * r) * (1 - u) + (c[3] * (1 - r) + c[2] * r) * u; }
