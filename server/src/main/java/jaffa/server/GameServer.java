@@ -125,6 +125,7 @@ public final class GameServer implements AutoCloseable {
                 int cost = adds ? Shapes.volume(shape) - Shapes.volume(was) : Shapes.volume(shape);
                 boolean fits = block.placeable() && (shape == 0 || block.shapeable() && Shapes.legal(shape) && (!block.loose() || Placing.lies(shape))) && inReach(s, p.x(), p.y(), p.z()) && (adds || there.replaceable() && world.stands(block, p.x(), p.y(), p.z())) && !(block.solid() && occupied(p.x(), p.y(), p.z(), shape));
                 if (fits && (!p.bag() || pay(s, block, cost))) {
+                    if (there.crop()) dug(there, 0, p.x() + .5, p.y() + .35, p.z() + .5);
                     set(p.x(), p.y(), p.z(), block, block.leafy() ? Shapes.PLACED : shape); if (p.bag() && !adds) lay(s, p.x(), p.y(), p.z(), block); if (block.machine() || block.solid()) level(p.x(), p.y() - 1, p.z()); adjust(p.x(), p.y(), p.z(), true, p.bag() ? s : null);
                     if (block.machine() && !install(p, block) && p.bag()) drop(p.block(), 1, p.x() + .5, p.y() + .35, p.z() + .5);
                 } else correct(s, p.x(), p.y(), p.z());
