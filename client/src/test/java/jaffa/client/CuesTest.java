@@ -28,6 +28,15 @@ class CuesTest {
         cues.broke(Block.STONE, 1, 2, 3); cues.placed(Block.LOG, 1, 2, 3); cues.chiselled(Block.MARBLE, 1, 2, 3); cues.placed(Block.WATER, 1, 2, 3); cues.broke(Block.PRESS, 1, 2, 3);
         assertEquals(List.of("stone_break", "wood_place", "stone_dig", "metal_break"), paper.heard());
     }
+    /** Ten seconds of holding the button; returns the number of contacts. */
+    private int swing(Swing.Kind k, int fps, boolean atBlock) { Swing s = new Swing(); cues.swung(s, false, false, p); int n = 0; for (int i = 0; i < fps * 10; i++) { boolean c = s.update(1.0 / fps, true, k, atBlock ? .3 : 0); if (c) n++; cues.swung(s, c, atBlock, p); if (c && atBlock) cues.struck(Block.STONE, 0, 0, 0); } return n; }
+    @Test void everyBlowIsHeardOnceAtAnyFrameRate() {
+        for (int fps : new int[]{8, 15, 30, 60, 144, 300}) {
+            int n = swing(Swing.Kind.PICKAXE, fps, true); assertTrue(n >= 28 && n <= 34, fps + " fps: " + n); assertEquals(Collections.nCopies(n, "stone_dig"), paper.heard());
+            for (Swing.Kind k : List.of(Swing.Kind.HAMMER, Swing.Kind.SWORD, Swing.Kind.HAND)) { n = swing(k, fps, false); List<String> h = paper.heard(); assertEquals(Set.of(k == Swing.Kind.HAMMER ? "swing_heavy" : "swing_light"), Set.copyOf(h)); assertTrue(h.size() == n || h.size() == n + 1, fps + " fps, " + k + ": " + n + " strokes, " + h.size() + " heard"); }
+        }
+        assertTrue(paper.loud.stream().allMatch(l -> l == 1 || l <= .5), "the whoosh is soft"); Swing s = new Swing(); s.tap(Swing.Kind.CHISEL); for (int i = 0; i < 60; i++) cues.swung(s, s.update(1 / 60.0, false, Swing.Kind.CHISEL, 0), false, p); assertEquals(List.of(), paper.heard());
+    }
     @Test void blastsAndFallingSand() {
         cues.exploded(new ToClient.Explosion(1, 0, 0, 0, 4)); ClientWorld.Fall f = new ClientWorld.Fall(); f.block = Block.SAND; f.landed = 5; cues.landed(f); f.landed = 50; cues.landed(f);
         assertEquals(List.of("explosion", "land_sand", "land_sand"), paper.heard()); assertEquals(.5, paper.loud.get(1), 1e-9); assertEquals(1, paper.loud.get(2));

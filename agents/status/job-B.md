@@ -1,3 +1,3 @@
 state: done
-now: The peg drum is up for review (agent/peg-drum); swing sounds and animals are in pull requests 20 and 17.
-waiting: someone to listen to the sounds and the music
+now: Peg drum (agent/peg-drum) has main in it, tests pass, ready for a look.
+waiting: animals wait for agent/herds with main, weather sounds for agent/sky with main; nobody has listened to the sounds yet

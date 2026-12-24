@@ -73,6 +73,25 @@ final class Storage {
         replace(dir.resolve("machines.bin"), bytes.toByteArray());
     }
 
+    java.util.Map<Long, Furnace> loadFurnaces() throws IOException {
+        var out = new java.util.HashMap<Long, Furnace>(); Path f = dir.resolve("furnaces.bin"); if (!Files.exists(f)) return out;
+        try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(f)))) {
+            int v = in.readInt(); if (v != 1) throw new IOException(f + " has unknown version " + v);
+            for (int n = in.readInt(); n > 0; n--) { Furnace o = new Furnace(); out.put(in.readLong(), o); for (int i = 0; i < 3; i++) { o.item[i] = in.readInt(); o.count[i] = in.readInt(); } o.fire = in.readInt(); o.full = in.readInt(); o.done = in.readInt(); }
+        }
+        return out;
+    }
+    void saveFurnaces(java.util.Map<Long, Furnace> all) throws IOException {
+        var bytes = new ByteArrayOutputStream(); var out = new DataOutputStream(bytes); out.writeInt(1); out.writeInt(all.size());
+        for (var e : all.entrySet()) { Furnace o = e.getValue(); out.writeLong(e.getKey()); for (int i = 0; i < 3; i++) { out.writeInt(o.item[i]); out.writeInt(o.count[i]); } out.writeInt(o.fire); out.writeInt(o.full); out.writeInt(o.done); }
+        replace(dir.resolve("furnaces.bin"), bytes.toByteArray());
+    }
+
+    /** The bed of a player as x, y, z, or null. */
+    int[] loadBed(String name) throws IOException {
+        String s = read(playerFile(name)).getProperty("bed"); return s == null ? null : java.util.Arrays.stream(s.split(" ")).mapToInt(Integer::parseInt).toArray();
+    }
+
     /** x, y, z, yaw, pitch, or null for someone new. */
     double[] loadPlayer(String name) throws IOException {
         Properties p = read(playerFile(name));
@@ -89,9 +108,10 @@ final class Storage {
         return bag;
     }
 
-    void savePlayer(String name, java.util.Map<Integer, Integer> bag, double... v) throws IOException {
+    void savePlayer(String name, java.util.Map<Integer, Integer> bag, int[] bed, double... v) throws IOException {
         Properties p = new Properties();
         var s = new StringBuilder(); bag.forEach((item, n) -> s.append(item).append('x').append(n).append(' ')); p.setProperty("bag", s.toString().trim());
+        if (bed != null) p.setProperty("bed", bed[0] + " " + bed[1] + " " + bed[2]);
         p.setProperty("position", v[0] + " " + v[1] + " " + v[2] + " " + v[3] + " " + v[4]);
         write(playerFile(name), p);
     }

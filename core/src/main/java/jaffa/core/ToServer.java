@@ -13,11 +13,11 @@ public sealed interface ToServer {
     }
     /** Changes a block's shape with a tool. Refused if the shape is no longer the one the player saw. */
     record Carve(int x, int y, int z, int before, int after, int tool, boolean bag) implements ToServer {}
-    /** Right click on a machine, holding an item (0 for nothing). */
+    /** Right click on a machine, chest, furnace, door or bed, holding an item (0 for nothing). A bucket is used on the cell to empty or fill. */
     record Use(int x, int y, int z, int item, boolean bag) implements ToServer {}
     /** Makes a recipe from the bag by hand, or lays its ingredients out in empty crafters of the right shape nearby. */
     record Craft(int recipe, int times, boolean crafters) implements ToServer {}
-    /** Moves things between the bag and a chest. */
+    /** Moves things between the bag and a chest or furnace. */
     record Stow(int x, int y, int z, int item, int count, boolean in) implements ToServer {}
     /** Sandbox: things for the bag from nowhere. */
     record Give(int item, int count) implements ToServer {}
