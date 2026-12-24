@@ -261,8 +261,9 @@ final class Renderer implements Ui {
             Vector3f back = new Vector3f(.62f, -.95f, .35f).sub(o).normalize(); worldShader.set("uOffset", o.x, o.y, o.z).set("uScale", .5f).set("uTurn", new Matrix3f().rotationTowards(back, new Vector3f(0, 1, 0))); models.get(Models.Part.ARM).draw();
         }
         if (shown == 0) return;
-        boolean flat = card(shown), tool = k != Swing.Kind.HAND || Items.tool(shown) != Items.Tool.NONE || flat && (shown == Items.of(Items.Material.STICK) || shown == Items.of(Items.Material.CHISEL)); float size = !flat ? shown >= Items.PIECES ? .22f : .26f : tool ? .68f : .36f; Vector3f grip;
-        if (tool) { turn.rotateZ(Math.PI_OVER_2_f / 2); grip = new Vector3f(-.33f, -.33f, 0); } else { turn.rotateY(flat ? -.5f : .7f); grip = new Vector3f(0, flat ? -.36f : -.62f, 0); }
+        boolean flat = card(shown), tool = k != Swing.Kind.HAND || Items.tool(shown) != Items.Tool.NONE || flat && (shown == Items.of(Items.Material.STICK) || shown == Items.of(Items.Material.CHISEL)); float size = !flat ? shown >= Items.PIECES ? .17f : .19f : tool ? .60f : .36f; Vector3f grip;
+        if (tool) { turn.rotateZ(Math.PI_OVER_2_f / 2); grip = new Vector3f(-.24f, -.24f, 0); } else { turn.rotateY(flat ? -.5f : .7f); grip = new Vector3f(0, flat ? -.36f : -.62f, 0); }
+        if (!flat) o.add(.06f, -.03f, -.06f);
         turn.transform(grip).mul(size); worldShader.set("uOffset", o.x - grip.x, o.y - grip.y, o.z - grip.z).set("uScale", size).set("uTurn", turn);
         (flat ? held.computeIfAbsent(shown, i -> upload(Models.thick(Textures.picture(i)))) : item(shown)).draw();
     }
