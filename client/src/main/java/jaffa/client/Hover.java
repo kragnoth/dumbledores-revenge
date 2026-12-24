@@ -43,6 +43,10 @@ final class Hover {
             if (m.kind == Block.CRUSHING_WHEEL && !paired(cw, t, m)) out.add("needs a partner turning inwards");
             if (m.kind == Block.WATER_WHEEL && m.speed == 0) out.add("needs water below or on one side");
             if (m.kind == Block.MOTOR) out.add("right click for speed");
+            if (m.kind == Block.PEG_DRUM) {
+                Music.Hole h = cw.music.aimed; if (Math.abs(m.speed) > Tune.TOO_FAST) out.add("too fast to play");
+                if (h != null) out.add(h.note() < 0 ? "right click turns it by hand" : "step " + (h.step() + 1) + ", note " + (h.note() + 1) + " of " + Tune.NOTES);
+            }
             if (m.work > 0) out.add("working " + Math.round(m.work * 100) + "%");
         }
         if (kind == Block.SPRING_PAD && m != null && m.item != 0) {
@@ -50,6 +54,7 @@ final class Hover {
             if (Springs.path(cw.world, t.x(), t.y(), t.z(), m.item, Rules.PLAYER_WIDTH, Rules.PLAYER_HEIGHT).isEmpty()) out.add("no room to throw you");
             out.add("hammer: right click for strength,"); out.add("with left shift to turn it");
         }
+        if (kind == Block.CHIME) { out.removeLast(); Block under = cw.world.get(t.x(), t.y() - 1, t.z()); out.add("sounds of " + Music.voice(under) + (Music.loud(under) < 1 ? ", muffled" : "")); }
         if (kind == Block.TNT) out.add("right click to light");
         return new Info(plant != null ? plant.item() : Items.of(kind), out);
     }

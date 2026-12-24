@@ -144,6 +144,9 @@ What you dig drops as an item; walk over it to put it in the bag. Things left ly
 - **Chests**: 48 kinds, 4096 things. A press over a belt holds what it can stamp until it is done.
 - **Spring pads**: step on one and it throws you, 6, 12, 24 or 40 blocks far, or 3 to 20 high. Items, falling sand and lit TNT fly just as far. Put on the floor it throws the way you look, on a wall away from it, under a ceiling down.
   Right click with a hammer for more strength, with left Shift to turn it. With a hammer or a pad in the hand, dotted lines show where you will land. Keys do not steer a throw; hold left Shift to stand still on a pad or to let go in mid-air. Back on the same pad, just walk off.
+- **Peg drum**: a music machine, 16 steps round and 5 notes along. Put it on a turning shaft and a **chime** beside, above or below it, then right click its holes to put pegs in or take them out. 16 rpm is a good tempo; above 64 it only rattles.
+  What the chime stands on is its voice: wood, stone, metal, crystal or slime; other ground muffles it. A second chime on the far side answers half a turn later, and drums on one shaft stay in time.
+  Turned the other way, the tune runs backwards. Right click the flat end to turn the drum a quarter by hand. A drum you dig up keeps its tune for the next one you put down.
 - Faster turning means faster work.
 
 ## Layout

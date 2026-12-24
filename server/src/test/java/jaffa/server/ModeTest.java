@@ -150,6 +150,12 @@ class ModeTest {
             was = a.items.get(key); a.link.send(new ToServer.Turn(x + 2, y, z)); run(s, 1, a); assertEquals(may ? Springs.turned(was) : was, a.items.get(key), mode + " " + owns);
         }
     }
+    @Test void anybodyButASpectatorSetsPegs() throws Exception {
+        for (Mode mode : Mode.values()) try (GameServer s = new GameServer(dir.resolve("d" + mode), 42)) {
+            var a = on(s, "a"); a.link.send(new ToServer.Place(x + 2, y, z, Block.PEG_DRUM.id(), (byte) 0)); run(s, 2, a); say(s, a, "/" + mode.name().toLowerCase(Locale.ROOT)); boolean may = mode != Mode.SPECTATOR;
+            a.link.send(new ToServer.Peg(x + 2, y, z, (byte) 3, (byte) 4)); a.link.send(new ToServer.Crank(x + 2, y, z)); run(s, 2, a); Tune t = a.tunes.get(Gears.key(x + 2, y, z)); assertEquals(may, t.has(3, 4), mode + ""); assertEquals(may ? 1 : 0, t.turn, mode + "");
+        }
+    }
     @Test void aSpectatorTouchesNothing() throws Exception {
         try (GameServer s = new GameServer(dir, 42)) {
             var a = on(s, "a"); say(s, a, "/give stone 10", "/give log 10", "/give chisel"); block(s, a, 1, 0, 0, Block.STONE); a.link.send(new ToServer.Place(x + 2, y, z, Block.CHEST.id())); a.link.send(new ToServer.Place(x + 3, y, z, Block.TNT.id())); a.link.send(new ToServer.Place(x + 2, y, z + 1, Block.MOTOR.id(), (byte) 0)); run(s, 2, a); float speed = a.speeds.get(Gears.key(x + 2, y, z + 1));

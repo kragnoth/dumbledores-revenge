@@ -23,6 +23,8 @@ public sealed interface ToClient {
     record DropGone(int id) implements ToClient {}
     /** What is in a chest. Open is set when the player just asked to look inside. */
     record Chest(int x, int y, int z, int[] items, int[] counts, boolean open) implements ToClient {}
+    /** The pegs of a peg drum, see {@link Tune}. */
+    record Drum(int x, int y, int z, byte[] pegs, byte turn) implements ToClient {}
     /** What is in a furnace: what goes in, fuel, what came out. Fire is what is left of the last fuel and done how far the next thing is, 0 to 1. */
     record Furnace(int x, int y, int z, int[] items, int[] counts, float fire, float done, boolean open) implements ToClient {}
     /** A line of text for the player. */
