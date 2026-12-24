@@ -81,7 +81,7 @@ public final class GameServer implements AutoCloseable {
 
     public GameServer(Path folder, long seedIfNew) throws IOException {
         storage = new Storage(folder);
-        terrain = new Terrain(storage.seed(seedIfNew));
+        terrain = new Terrain(storage.seed(seedIfNew), storage::made);
         storage.loadMachines(gears, drops, chests); gears.changed.clear(); Properties p = storage.loadSky(); sky.load(p); stars.load(p); furnaces = storage.loadFurnaces(); tunes = Tune.load(storage.load("drums.bin")); history = storage.loadHistory(terrain.seed, terrain::biome);
         herds = new Herds(world, terrain.seed, this::nextId, this::drop); herds.load(storage.load("animals.bin"));
         rafts = new Rafts(world, this::nextId, this::crunch); rafts.load(storage.load("rafts.bin"));
@@ -407,7 +407,7 @@ public final class GameServer implements AutoCloseable {
                     if (item == 0) note(s, "There is no " + (name.isEmpty() ? "item without a name" : name) + "."); else { give(s, item, n); note(s, n + " " + Items.name(item).replace('_', ' ') + " put in your bag."); }
                 }
                 case "/tp" -> { if (honest(s)) return; move(s, "tp", Double.parseDouble(w[1]), Double.parseDouble(w[2]), Double.parseDouble(w[3])); }
-                case "/visit" -> { if (honest(s)) return; String place = w[1].toUpperCase(Locale.ROOT); if (!visit(s, place)) note(s, "No such place. Try volcano, sea_pagoda, swamp or jungle."); }
+                case "/visit" -> { if (honest(s)) return; String place = w[1].toUpperCase(Locale.ROOT); if (!visit(s, place)) note(s, "No such place. Try volcano, sea_pagoda, old_bridge, swamp or jungle."); }
                 case "/where" -> note(s, String.format(Locale.ROOT, "%.0f %.0f %.0f, %s", s.x, s.y, s.z, terrain.biome((int) Math.floor(s.x), (int) Math.floor(s.z)).name().toLowerCase(Locale.ROOT).replace('_', ' ')));
                 case "/what", "/wits" -> whatIsThat(s);
                 case "/time", "/weather" -> { if (w.length > 1 && honest(s)) return; note(s, sky.command(w, random, s.x, s.z)); }
@@ -853,10 +853,10 @@ public final class GameServer implements AutoCloseable {
     private boolean visit(Session s, String place) throws IOException {
         Landmark m = terrain.find(place, (int) s.x, (int) s.z);
         if (m == null) return false;
-        int x = m.x(), z = m.z() + (m.kind() == null ? 0 : m.kind().radius + 26), y = Math.max(Math.max(terrain.height(x, z), m.ground()), Terrain.SEA) + 18;
+        int x = m.x(), z = m.z() + (m.kind() == null ? 0 : m.kind().radius + 26), y = Math.max(Math.max(terrain.height(x, z), m.ground()), Terrain.SEA) + (Ruins.known(place) ? 7 : 18);
         load(x >> 4, z >> 4);
         while (y < Chunk.HEIGHT && (world.get(x, y, z) != Block.AIR || world.get(x, y + 1, z) != Block.AIR)) y++;
-        s.x = x + .5; s.y = y; s.z = z + .5; s.yaw = 0; s.pitch = 12; s.footing.reset(s.x, s.y, s.z, now());
+        s.x = x + .5; s.y = y; s.z = z + .5; s.yaw = 0; s.pitch = Ruins.known(place) ? 28 : 12; s.footing.reset(s.x, s.y, s.z, now());
         s.link.send(new ToClient.Teleport(place, s.x, s.y, s.z, s.yaw, s.pitch));
         return true;
     }
@@ -1038,10 +1038,15 @@ public final class GameServer implements AutoCloseable {
         if (ticks % 100 == 0) world.chunks.keySet().removeIf(k -> !unsaved.contains(k) && sessions.stream().noneMatch(s -> s.known.contains(k)));
     }
 
+    /** Sets up what stands in the ruins of new land. The chunk is saved from then on, so this happens once. */
+    private void furnish(Chunk c) {
+        for (Gears.Part p : terrain.ruins.parts(c.cx, c.cz)) { gears.add(p); unsaved.add(Chunk.key(c.cx, c.cz)); }
+        for (Ruins.Find f : terrain.ruins.finds(c.cx, c.cz)) { Chest h = new Chest(); f.items().forEach(h::put); chests.put(Gears.key(f.x(), f.y(), f.z()), h); unsaved.add(Chunk.key(c.cx, c.cz)); }
+    }
     private Chunk load(int cx, int cz) throws IOException {
         Chunk c = world.chunk(cx, cz);
         if (c == null) {
-            c = storage.loadChunk(cx, cz); boolean stored = c != null; if (!stored) c = terrain.generate(cx, cz); world.put(c);
+            c = storage.loadChunk(cx, cz); boolean stored = c != null; if (!stored) c = terrain.generate(cx, cz); world.put(c); if (!stored) furnish(c);
             // A glowing stone that nobody remembers, after a crash, would stay hot for ever.
             if (stored) for (int i = 256; i < Chunk.VOLUME; i++) if (c.blocks[i] == Block.HOT_METEOR.id() && !stars.cooling(cx * 16 + (i & 15), i >> 8, cz * 16 + (i >> 4 & 15))) set(cx * 16 + (i & 15), i >> 8, cz * 16 + (i >> 4 & 15), Block.METEOR);
             if (stored) for (int i = 256; i < Chunk.VOLUME; i++) { Block b = Block.of(c.blocks[i]); if (b.farmland() || b.noted()) fields.add(Gears.key(cx * 16 + (i & 15), i >> 8, cz * 16 + (i >> 4 & 15))); }

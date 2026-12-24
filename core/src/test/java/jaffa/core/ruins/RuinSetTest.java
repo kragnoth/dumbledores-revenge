@@ -12,8 +12,8 @@ class RuinSetTest {
     private static final List<RuinSet.Ruin> ALL = RuinSet.standard().all();
     private static String text() throws IOException { try (InputStream in = RuinSet.class.getResourceAsStream("/ruins/ruins.txt")) { return new String(in.readAllBytes(), StandardCharsets.UTF_8); } }
 
-    @Test void thereAreFifteenAndEveryLandHasSome() throws IOException {
-        assertEquals(15, ALL.size()); assertEquals(ALL, RuinSet.read(new StringReader(text())).all());
+    @Test void thereAreSixteenAndEveryLandHasSome() throws IOException {
+        assertEquals(16, ALL.size()); assertEquals(ALL, RuinSet.read(new StringReader(text())).all());
         for (Biome b : Biome.values()) assertFalse(RuinSet.standard().in(b).isEmpty(), b + " has no ruin");
         for (RuinSet.Meets m : RuinSet.Meets.values()) assertTrue(ALL.stream().anyMatch(r -> r.meets() == m), m + " is never used");
     }
@@ -35,7 +35,7 @@ class RuinSetTest {
         for (RuinSet.Ruin r : ALL) for (Biome land : r.lands()) for (int y = r.first(); y <= r.last(); y++) for (int z = 0; z < r.deep(); z++) for (int x = 0; x < r.wide(); x++) {
             char c = r.at(x, y, z); Block b = r.block(c, land); if (b == null) continue; String at = r.name() + " at " + x + ", layer " + y + ", " + z;
             if (b.shape == Block.Shape.CROSS && !(y == 1 && r.at(x, 0, z) == '.')) { Block below = r.block(r.at(x, y - 1, z), land); assertTrue(below != null && b.standsOn(below) && "?%".indexOf(r.at(x, y - 1, z)) < 0, at + " a plant or crystal has no ground"); }
-            if (b == Block.WATER) assertTrue(land == Biome.OCEAN, at + " water on dry land would run out");
+            if (b == Block.WATER && land != Biome.OCEAN) for (int[] s : SIDES) if (s[1] <= 0) { char n = r.at(x + s[0], y + s[1], z + s[2]); assertTrue(n == '~' || solid(r, n) && "?%".indexOf(n) < 0, at + " water on dry land would run out"); }
             if (b == Block.CHEST) {
                 assertTrue(solid(r, r.at(x, y - 1, z)) || y == 1, at + " the chest hangs in the air"); boolean open = false;
                 for (int[] s : SIDES) { Block n = r.block(r.at(x + s[0], y + s[1], z + s[2]), land); open |= n == Block.AIR || n == Block.WATER || n == null && y > 0; }
