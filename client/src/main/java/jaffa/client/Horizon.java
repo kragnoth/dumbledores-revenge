@@ -47,8 +47,8 @@ final class Horizon {
     }
     private static long key(Skyline.Tall t) { return Gears.key(t.x(), 0, t.z()); }
 
-    /** Call after the land and before the water, with the depth of the land still there. */
-    void draw(List<Skyline.Tall> places, Matrix4f vp, double ex, double ey, double ez, Heaven heaven, double hazeFrom, double hazeTo) {
+    /** Call after the land and before the water, with the depth of the land still there. @param dot half as wide as one dot of the picture, one block away */
+    void draw(List<Skyline.Tall> places, Matrix4f vp, double ex, double ey, double ez, Heaven heaven, double hazeFrom, double hazeTo, double dot) {
         if (places != filled) fill(places); long now = System.nanoTime(); double ease = 1 - Math.exp(-(now - drawn) / 1e9 * 2); drawn = now; boolean any = false;
         float[] strong = new float[feet.length];
         for (int i = 0; i < feet.length; i++) {
@@ -56,7 +56,7 @@ final class Horizon {
             any |= (strong[i] = strength(t.distance(ex, ez), hazeFrom, hazeTo)) > 0;
         }
         if (!any) return;
-        heaven.tint(flat.use()).set("uMatrix", vp).set("uHaze", (float) hazeTo * .98f);
+        heaven.tint(flat.use()).set("uMatrix", vp).set("uHaze", (float) hazeTo * .98f).set("uDot", (float) dot);
         for (int i = 0; i < feet.length; i++) { Skyline.Tall t = places.get(i); flat.set(PLACE[i], (float) (t.x() + .5 - ex), (float) (t.z() + .5 - ez), strong[i], (float) cuts[i]).set(FOOT[i], feet[i][0], feet[i][1]); }
         glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDisable(GL_CULL_FACE); glDepthMask(false); glEnable(GL_DEPTH_CLAMP);
         glBindVertexArray(vao); glDrawArrays(GL_TRIANGLES, 0, size);
