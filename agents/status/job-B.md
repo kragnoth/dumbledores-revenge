@@ -1,3 +1,3 @@
 state: working
-now: The animals passed a trial with the real server; swing sounds are next (agent/swing-sounds), then the peg drum.
-waiting: someone to listen to all 75 sounds
+now: Animals (17) are up to date with herds, farming and swing; the sounds of the weather are next (agent/sky-sounds).
+waiting: someone to listen to the sounds
