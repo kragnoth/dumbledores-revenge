@@ -11,3 +11,4 @@
 | Weight, swing, sound | main | waiting | feel notes, tools | |
 | Hallmarked-style loot, generated dungeons, adventure | main | waiting | weight and tools | |
 | Belts, funnels, chests, cliffs, biome colours, `/what` | main | done | | |
+| Job B: weight of an open block game, measured | job B | working | | `research/feel/OPEN_BLOCK_GAME_FEEL.md` |
