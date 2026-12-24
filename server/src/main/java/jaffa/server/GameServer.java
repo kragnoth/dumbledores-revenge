@@ -4,7 +4,7 @@ import jaffa.core.*;
 import java.io.*;
 import java.nio.file.Path;
 import java.util.*;
-import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.*;
 
 /** The only place where the world changes. Clients ask; this decides and tells everyone who can see the result. */
 public final class GameServer implements AutoCloseable {
@@ -80,23 +80,38 @@ public final class GameServer implements AutoCloseable {
     /** Why the server stopped by itself, or null. */
     public Throwable failure() { return failure; }
 
+    private volatile boolean stopped, discard; private final Queue<CompletableFuture<Void>> asked = new ConcurrentLinkedQueue<>();
+    /** Holds the world still, as long as nobody else is in it. From any thread. */
+    public void hold(boolean on) { stopped = on; }
+    /** Saves as soon as it can, also while the world is held. Fails without harm: the game goes on, and it can be tried again. From any thread. */
+    public Future<Void> saveNow() { var f = new CompletableFuture<Void>(); asked.add(f); if (thread == null || !thread.isAlive()) refuseSaves(); return f; }
+    private void saveAsked() {
+        List<CompletableFuture<Void>> now = new ArrayList<>(); for (CompletableFuture<Void> f; (f = asked.poll()) != null; ) now.add(f); if (now.isEmpty()) return;
+        // First what was sent before somebody asked.
+        try { if (stopped) tick(); save(); for (var f : now) f.complete(null); } catch (IOException e) { for (var f : now) f.completeExceptionally(e); } catch (RuntimeException e) { for (var f : now) f.completeExceptionally(e); throw e; }
+    }
+    private void refuseSaves() { for (CompletableFuture<Void> f; (f = asked.poll()) != null; ) f.completeExceptionally(new IOException("the world has stopped")); }
+    /** Ends the game without saving. */
+    public void abandon() { discard = true; }
+
     private void loop() {
         long step = 1_000_000_000L / Rules.TICKS_PER_SECOND, next = System.nanoTime();
         try {
             while (running) {
-                tick();
+                if (!stopped || sessions.size() > 1) tick(); saveAsked();
                 next += step;
                 long wait = next - System.nanoTime();
                 if (wait > 0) Thread.sleep(wait / 1_000_000, (int) (wait % 1_000_000));
                 else if (wait < -10 * step) next = System.nanoTime(); // far behind: skip ahead, don't race to catch up
             }
         } catch (Throwable t) { failure = t; t.printStackTrace(); }
+        refuseSaves();
     }
 
     @Override public void close() throws IOException {
         running = false;
         if (thread != null) try { thread.join(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-        save();
+        if (!discard) save();
     }
 
     /** One twentieth of a second. Tests call this directly instead of start(). */
@@ -971,6 +986,7 @@ public final class GameServer implements AutoCloseable {
     }
 
     World world() { return world; }
+    double time() { return sky.time; }
     List<Drop> drops() { return drops; }
     /** For tests: a thing that lies still in the air for a moment. */
     void throwDown(int item, int n, double x, double y, double z) { drops.add(still(item, n, x, y, z)); }

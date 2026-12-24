@@ -85,6 +85,22 @@ final class Renderer implements Ui {
         }
     }
 
+    /** Lets go of everything that belongs to one world, before another is shown. */
+    void forget() {
+        for (ChunkMesh m : chunks.values()) m.free(); chunks.clear(); for (Drawable d : trees.values()) d.free(); trees.clear(); bits.clear(); marks.clear(); dots.clear();
+        shake = 0; swing = null; cracks = 0; inHand = shown = 0; poke = 9; handSet = airSet = mapReady = false;
+    }
+    private ClientWorld nowhere;
+    /** Only the sky, and what is laid over it. */
+    void empty(Style style, int winW, int winH, double dt, java.util.function.Consumer<Ui> over) {
+        if (nowhere == null) nowhere = new ClientWorld(); resize(Math.max(1, Math.round((float) winW / winH * style.lines)), style.lines); clock += dt;
+        heaven.update(nowhere, 0, 80, 0, rgb(Biome.PLAINS.skyHigh), rgb(Biome.PLAINS.skyLow), dt);
+        Matrix4f vp = new Matrix4f().perspective(Math.toRadians(70f), (float) w / h, .05f, 300).rotateX(Math.toRadians(-14f)).rotateY(Math.toRadians((float) (clock * 1.5 % 360)));
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo); glViewport(0, 0, w, h); glDepthMask(true); glClear(GL_DEPTH_BUFFER_BIT); glDisable(GL_DEPTH_TEST); glDisable(GL_BLEND); heaven.sky(vp, null, emptyVao);
+        worldShader.use().set("uThreePoint", style.threePoint).set("uFlash", 0).set("uEyeY", 0f).set("uTurn", new Matrix3f()).set("uLit", -1, 0).set("uModel", false).set("uTime", (float) (clock % 4)); heaven.light(worldShader, null);
+        glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDisable(GL_CULL_FACE); over.accept(this); layer(); glDisable(GL_BLEND); glEnable(GL_CULL_FACE);
+    }
+
     private void resize(int nw, int nh) {
         if (nw == w && nh == h) return;
         if (fbo != 0) { glDeleteFramebuffers(fbo); glDeleteTextures(colour); glDeleteRenderbuffers(depth); }
