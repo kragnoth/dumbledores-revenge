@@ -17,9 +17,9 @@ public final class Items {
     public enum Tool { NONE, PICKAXE, AXE, SHOVEL, SWORD, HAMMER, HOE }
     private static int hoe(int item) { int i = item - FIRST_MATERIAL - Material.WOODEN_HOE.ordinal(); return i >= 0 && i < 3 ? i : -1; }
     /** What kind of tool this is. */
-    public static Tool tool(int item) { if (hoe(item) >= 0) return Tool.HOE; int i = make(item); return i < 0 ? Tool.NONE : Tool.values()[1 + i % 5]; }
+    public static Tool tool(int item) { item = plain(item); if (hoe(item) >= 0) return Tool.HOE; int i = make(item); return i < 0 ? Tool.NONE : Tool.values()[1 + i % 5]; }
     /** 0 for bare hands, 1 wood, 2 stone, 3 iron and bronze, 4 diamond. */
-    public static int tier(int item) { if (hoe(item) >= 0) return 1 + hoe(item); int i = make(item); return i < 0 ? 0 : i < 15 ? 1 + i / 5 : i / 5; }
+    public static int tier(int item) { item = plain(item); if (hoe(item) >= 0) return 1 + hoe(item); int i = make(item); return i < 0 ? 0 : i < 15 ? 1 + i / 5 : i / 5; }
     /** Number of a tool, five to each stuff in the order they came into the game, or -1. */
     private static int make(int item) {
         int i = item - FIRST_MATERIAL - Material.WOODEN_PICKAXE.ordinal(), j = item - FIRST_MATERIAL - Material.BRONZE_PICKAXE.ordinal(); return i >= 0 && i < 15 ? i : j >= 0 && j < 10 ? 15 + j : -1;
@@ -28,6 +28,11 @@ public final class Items {
     public static final int PIECES = 4096;
     public static int pieces(Block b) { return PIECES + b.ordinal(); }
     public static final int FIRST_MATERIAL = 128;
+    /** From here up every number is one single graded piece, see {@link jaffa.core.loot.Gear}. No client can ask for one: {@link #valid} says no. */
+    public static final int GEAR = 1 << 20;
+    public static boolean gear(int item) { return item >= GEAR; }
+    /** The ordinary thing a graded piece is made as; anything else is itself. */
+    public static int plain(int item) { return gear(item) ? jaffa.core.loot.Gear.base(item).item() : item; }
     private static final Material[] MATERIALS = Material.values();
     /** @param chance of getting the last one of count */
     public record Result(int item, int count, double chance) {}
@@ -38,7 +43,7 @@ public final class Items {
     public static boolean valid(int item) { if (item >= PIECES) return item < PIECES + Block.values().length && Block.of(item - PIECES).shapeable(); return item >= FIRST_MATERIAL ? item < FIRST_MATERIAL + MATERIALS.length : item > 0 && item < Block.values().length && Block.of(item).placeable(); }
     /** The block this item places, or AIR for a material. */
     public static Block block(int item) { return item > 0 && item < FIRST_MATERIAL ? Block.of(item) : Block.AIR; }
-    public static String name(int item) { return (item >= PIECES ? Block.of(item - PIECES).name() + "_pieces" : item == 0 ? "nothing" : item < FIRST_MATERIAL ? Block.of(item).name() : MATERIALS[item - FIRST_MATERIAL].name()).toLowerCase(Locale.ROOT); }
+    public static String name(int item) { item = plain(item); return (item >= PIECES ? Block.of(item - PIECES).name() + "_pieces" : item == 0 ? "nothing" : item < FIRST_MATERIAL ? Block.of(item).name() : MATERIALS[item - FIRST_MATERIAL].name()).toLowerCase(Locale.ROOT); }
 
     /** Puts things in a bag or chest. Pieces turn into whole blocks as soon as there are eight. */
     public static void gain(Map<Integer, Integer> bag, int item, int n) {

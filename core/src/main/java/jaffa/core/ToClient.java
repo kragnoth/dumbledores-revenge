@@ -31,6 +31,8 @@ public sealed interface ToClient {
     record Note(String text) implements ToClient {}
     /** Everything in this player's bag. */
     record Bag(int[] items, int[] counts) implements ToClient {}
+    /** One graded piece, sent before the first message that has its number, and what is told about it. */
+    record Gear(jaffa.core.loot.Gear.Piece piece, String[] story) implements ToClient {}
     /** A loose block on its way down, sent every tick. */
     record Falling(int id, byte block, int shape, double x, double y, double z) implements ToClient {}
     /** It landed, at this speed, or broke up. */

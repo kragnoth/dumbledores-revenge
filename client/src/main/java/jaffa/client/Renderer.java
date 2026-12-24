@@ -377,7 +377,7 @@ final class Renderer implements Ui {
     private Drawable block(Block b, int shape) { return shape == 0 ? cubes.get(b) : shaped.computeIfAbsent(b.ordinal() << 16 | shape, k -> upload(Mesher.cube(b, shape))); }
     /** Shown as a flat picture. */
     private static boolean card(int item) { return Textures.picture(item) >= 0; }
-    private Drawable item(int id) { return id >= Items.PIECES ? shaped.computeIfAbsent(-id, k -> upload(Mesher.piece(Block.of(id - Items.PIECES)))) : id < Items.FIRST_MATERIAL ? cubes.get(Block.of(id)) : materials.get(id - Items.FIRST_MATERIAL); }
+    private Drawable item(int item) { int id = Items.plain(item); return id >= Items.PIECES ? shaped.computeIfAbsent(-id, k -> upload(Mesher.piece(Block.of(id - Items.PIECES)))) : id < Items.FIRST_MATERIAL ? cubes.get(Block.of(id)) : materials.get(id - Items.FIRST_MATERIAL); }
 
     private void rafts(ClientWorld cw, Player p, double ex, double ey, double ez) {
         worldShader.set("uModel", true).set("uScale", 1);

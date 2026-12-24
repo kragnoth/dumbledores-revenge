@@ -75,7 +75,7 @@ public final class Main {
         this.opt = opt; this.stage = stage; renderer = stage.renderer; window = stage.window; sounds = stage.sounds; cues = new Cues(sounds); weather = new WeatherSounds(sounds);
         server = new GameServer(SAVES.resolve(opt.world), opt.seed);
         Link.Pair pair = Link.pair(); link = pair.client(); server.connect(pair.server());
-        link.send(new ToServer.Join("player", opt.view)); if (opt.mode != null) link.send(new ToServer.Say("/" + opt.mode.name().toLowerCase(Locale.ROOT))); screen = new Screen(loadHotbars(), link::send); for (int r = 0; r < Screen.ROWS; r++) System.arraycopy(savedFamilies[r], 0, screen.families[r], 0, Screen.COLUMNS);
+        link.send(new ToServer.Join("player", opt.view)); if (opt.mode != null) link.send(new ToServer.Say("/" + opt.mode.name().toLowerCase(Locale.ROOT))); screen = new Screen(cw, loadHotbars(), link::send); for (int r = 0; r < Screen.ROWS; r++) System.arraycopy(savedFamilies[r], 0, screen.families[r], 0, Screen.COLUMNS);
     }
 
     public static void main(String[] args) throws IOException {
@@ -231,14 +231,18 @@ public final class Main {
         int x = (int) Math.floor(player.body.x), z = (int) Math.floor(player.body.z); Chunk c = cw.world.chunkAt(x, z);
         renderer.minimap(map, fresh, player.yaw, x + " " + (int) Math.floor(player.body.y) + " " + z, c == null ? "" : Ui.nice(Biome.of(c.biomes[(z & 15) << 4 | x & 15]).name()));
         if (held() != lastHeld) { lastHeld = held(); heldAt = now; link.send(new ToServer.Hold(lastHeld)); }
-        if (now - heldAt < 2 && held() != 0) { String s = Ui.nice(Items.name(held())) + (family() == Placing.Family.BLOCK || !Items.block(held()).shapeable() ? "" : " " + Ui.nice(family().name())) + (bag ? "" : " (free)") + (laying.mode == Laying.Mode.AUTO ? "" : ", " + laying.mode.name().toLowerCase(Locale.ROOT)); ui.text(s, (ui.width() - Ui.width(s)) / 2, ui.height() - 38, 0xFFFFFFFF); }
+        if (now - heldAt < 2 && held() != 0) { String s = cw.name(held()) + (family() == Placing.Family.BLOCK || !Items.block(held()).shapeable() ? "" : " " + Ui.nice(family().name())) + (bag ? "" : " (free)") + (laying.mode == Laying.Mode.AUTO ? "" : ", " + laying.mode.name().toLowerCase(Locale.ROOT)); ui.text(s, (ui.width() - Ui.width(s)) / 2, ui.height() - 38, 0xFFFFFFFF); }
         // Survival is the usual thing and needs no sign.
         if (mode != Mode.SURVIVAL) { String s = Ui.nice(mode.name()); ui.text(s, mode.touches() ? ui.width() / 2 - 106 - Ui.width(s) : (ui.width() - Ui.width(s)) / 2, ui.height() - 16, 0xFFFFC24A); }
         if (shaping()) chooser(ui);
         console.draw(ui, now);
     }
 
-    private World.Hit target() { return !mode.touches() ? null : cw.world.raycast(player.body.x, player.eyeY(), player.body.z, player.lookX(), player.lookY(), player.lookZ(), Rules.REACH); }
+    private jaffa.core.loot.Gear.Piece piece() { return screen.count(held()) == 0 ? null : cw.piece(held()); }
+    private double reach() { return Rules.REACH + (piece() == null ? 0 : new jaffa.core.loot.Sums(piece(), List.of()).get(jaffa.core.loot.Stat.REACH)); }
+    /** Seconds for one swing at this block with what is in the hand. */
+    private double beat(World.Hit t) { return jaffa.core.loot.Sums.swing(piece(), cw.world.get(t.x(), t.y(), t.z()), t.y()); }
+    private World.Hit target() { return !mode.touches() ? null : cw.world.raycast(player.body.x, player.eyeY(), player.body.z, player.lookX(), player.lookY(), player.lookZ(), reach()); }
 
     /** The animal pointed at, or null. */
     private Herd.Hit animal() { return mode.touches() ? aim().animal() : null; }
@@ -292,7 +296,7 @@ public final class Main {
         if (!mode.touches()) { renderer.swing = null; renderer.cracks = 0; return; }
         // An arm swung at an animal must not dig what is behind it.
         World.Hit t = petting || animal() != null ? null : target(); boolean at = t != null && cw.world.get(t.x(), t.y(), t.z()).breakable();
-        boolean contact = swing.update(dt, held, Swing.Kind.of(owned()), !at ? 0 : bag ? Digging.SWING : REPEAT); cues.swung(swing, contact, t != null, player); if (contact && t != null) blow(t);
+        boolean contact = swing.update(dt, held, Swing.Kind.of(owned()), !at ? 0 : bag ? beat(t) : REPEAT); cues.swung(swing, contact, t != null, player); if (contact && t != null) blow(t);
         renderer.swing = screenOpen ? null : swing; renderer.inHand = owned(); double now = glfwGetTime();
         renderer.cracks = t == null ? 0 : mining.cracks(t.x(), t.y(), t.z(), cw.world.get(t.x(), t.y(), t.z()), now); if (t != null) { renderer.crackX = t.x(); renderer.crackY = t.y(); renderer.crackZ = t.z(); }
     }
@@ -300,7 +304,7 @@ public final class Main {
     private void blow(World.Hit t) {
         Block b = cw.world.get(t.x(), t.y(), t.z()); if (b == Block.AIR) return;
         if (!mining.blow(t.x(), t.y(), t.z(), b, owned(), !bag, glfwGetTime())) { if (mining.began()) link.send(new ToServer.Dig(t.x(), t.y(), t.z())); renderer.chips(b, t, 6); cues.struck(b, t.x(), t.y(), t.z()); return; }
-        if (bag) swing.rest(Digging.pause(mining.blows() * Digging.SWING));
+        if (bag) swing.rest(Digging.pause(mining.blows() * jaffa.core.loot.Sums.swing(piece(), b, t.y())));
         renderer.chips(b, t, 6); renderer.burst(b, t.x() + .5, t.y() + .5, t.z() + .5, bag ? 22 : 10, 1.5); cues.broke(b, t.x(), t.y(), t.z());
         cw.set(t.x(), t.y(), t.z(), Block.AIR); link.send(new ToServer.Break(t.x(), t.y(), t.z(), owned()));
     }
@@ -645,7 +649,7 @@ public final class Main {
         if (opt.page < 0) bag = true; else screen.row = opt.page % Screen.ROWS;
         if (opt.shape >= 0) { robotShapes = true; screen.slot = 8; screen.families[screen.row][8] = opt.shape % 9; }
         if (opt.say != null) for (String line : opt.say.split(";")) say(line.trim());
-        if (opt.screen != null) { openScreen(true); screen.show(Items.named(opt.screen), false); }
+        if (opt.screen != null) { openScreen(true); screen.show(opt.screen.equals("gear") ? screen.finest() : Items.named(opt.screen), false); }
         if (opt.hold != null) screen.hotbars[screen.row][screen.slot] = Items.named(opt.hold);
         strike(0, false);
         if (opt.after > 0) {

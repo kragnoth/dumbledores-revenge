@@ -14,11 +14,13 @@ public final class Toil {
     /** The first blow on a block has landed. */
     public void begin(long cell, Block b, double now) { this.cell = cell; block = b; began = now; }
     /** The last of so many blows is said to have landed now. Returns when that can be true, now or later. */
-    public double due(long cell, Block b, int blows, double now) {
-        double start = cell == this.cell && b == block ? began : now, work = blows * Digging.SWING; this.cell = -1;
+    public double due(long cell, Block b, int blows, double now) { return due(cell, b, blows, Digging.SWING, now); }
+    /** @param swing seconds for one blow with what is in the hand */
+    public double due(long cell, Block b, int blows, double swing, double now) {
+        double start = cell == this.cell && b == block ? began : now, work = blows * swing; this.cell = -1;
         // One arm: the blows on all blocks together take their time, too.
         spent = Math.max(spent, now - BANK - work) + work;
-        return Math.max(now, Math.max(spent, start + (blows - 1) * Digging.SWING - SLACK));
+        return Math.max(now, Math.max(spent, start + (blows - 1) * swing - SLACK));
     }
     /** Forgets what was begun. The arm stays as tired as it was. */
     public void stop() { cell = -1; }

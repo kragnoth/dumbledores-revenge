@@ -37,7 +37,7 @@ final class Textures {
     /** Mean colour of a block seen from above; known once the textures are loaded. */
     static int average(Block b) { return AVERAGE[layer(b, 0)]; }
     /** The picture of a thing that is shown flat, in the bag and in the hand: materials and what hangs on walls. -1 for what is shown as a block. */
-    static int picture(int item) { return item >= Items.PIECES ? -1 : item >= Items.FIRST_MATERIAL ? MATERIALS[item - Items.FIRST_MATERIAL] : Items.block(item).shape == Block.Shape.FITTING ? layer(Items.block(item), 1) : -1; }
+    static int picture(int item) { item = Items.plain(item); return item >= Items.PIECES ? -1 : item >= Items.FIRST_MATERIAL ? MATERIALS[item - Items.FIRST_MATERIAL] : Items.block(item).shape == Block.Shape.FITTING ? layer(Items.block(item), 1) : -1; }
     static int layer(Block b, int group) { return LAYERS[b.ordinal()][group]; }
 
     static int load() {

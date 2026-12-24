@@ -40,7 +40,10 @@ final class Screen {
     /** The same for a furnace; never both. */
     private ToClient.Furnace furnace;
 
-    Screen(int[][] hotbars, Consumer<ToServer> send) { this.hotbars = hotbars; this.send = send; }
+    private final ClientWorld cw;
+    /** The best graded piece in the bag, or 0. */
+    int finest() { return bag.keySet().stream().filter(i -> cw.piece(i) != null).max(Comparator.comparing(i -> cw.piece(i).grade())).orElse(0); }
+    Screen(ClientWorld cw, int[][] hotbars, Consumer<ToServer> send) { this.cw = cw; this.hotbars = hotbars; this.send = send; }
 
     void bag(int[] items, int[] counts) { bag.clear(); for (int i = 0; i < items.length; i++) bag.put(items[i], counts[i]); }
     int count(int item) { return bag.getOrDefault(item, 0); }
@@ -127,11 +130,24 @@ final class Screen {
         if (held != 0) ui.icon(held, mx + 4, my + 4, 15, 1);
         Spot s = under();
         if (s != null && s.item != 0 && held == 0) {
+            if (cw.piece(s.item) != null) { about(ui, s.item, w, h); ui.layer(); return; }
             String name = Ui.nice(Items.name(s.item)) + (s.place == Place.LIST ? "" : count(s.item) > 0 ? "  " + count(s.item) + " IN BAG" : ""), hint = switch (s.place) { case BAG -> inside ? furnace != null ? "CLICK TAKE  SHIFT TO FURNACE" : "CLICK TAKE  SHIFT TO CHEST" : "CLICK TAKE  SHIFT TO BAR"; case CHEST -> "CLICK 64  SHIFT ALL"; case HOTBAR -> "CLICK TO MOVE"; default -> "RIGHT TAKE  SHIFT 64 TO BAG"; };
             float tw = Math.max(Ui.width(name), Ui.width(hint)) + 8, x = Math.min(mx + 10, w - tw - 2), y = my > h - 40 ? my - 26 : my + 12;
             ui.panel(x, y, tw, 23); ui.text(name, x + 4, y + 4, INK); ui.text(hint, x + 4, y + 13, DIM);
         }
         ui.layer();
+    }
+
+    /** Everything there is to say about a graded piece, wrapped: first what it does, then its story. */
+    private List<jaffa.core.loot.GearText.Line> lines(int item, int letters) {
+        List<jaffa.core.loot.GearText.Line> all = new ArrayList<>(jaffa.core.loot.GearText.digger(cw.piece(item))), out = new ArrayList<>();
+        for (String s : cw.gear.get(item).story()) all.add(new jaffa.core.loot.GearText.Line(s, GOLD));
+        for (var l : all) { StringBuilder row = new StringBuilder(); for (String word : l.text().split(" ")) { if (row.length() > 0 && row.length() + 1 + word.length() > letters) { out.add(new jaffa.core.loot.GearText.Line(row.toString(), l.colour())); row = new StringBuilder("  "); } else if (row.length() > 0) row.append(' '); row.append(word); } out.add(new jaffa.core.loot.GearText.Line(row.toString(), l.colour())); }
+        return out;
+    }
+    private void about(Ui ui, int item, float w, float h) {
+        var all = lines(item, 34); float tw = 0; for (var l : all) tw = Math.max(tw, Ui.width(l.text())); tw += 8; float th = 6 + all.size() * 10, x = Math.min(mx + 10, w - tw - 2), y = Math.max(2, Math.min(my + 12, h - th - 2));
+        ui.panel(x, y, tw, th); for (int i = 0; i < all.size(); i++) ui.text(all.get(i).text(), x + 4, y + 4 + i * 10, all.get(i).colour());
     }
 
     private void slot(Ui ui, float x, float y, int item, Place place, int index, int number, float alpha, int frame) {
@@ -209,6 +225,9 @@ final class Screen {
         ui.panel(x - 2, 3, w + 2, ui.height() - 18);
         if (chest != null) button(ui, "CHEST", x + w - 36, 6, 33, false, () -> inside = true); else if (furnace != null) button(ui, "FIRE", x + w - 36, 6, 33, false, () -> inside = true);
         if (shown == 0) { String[] t = {"CLICK A THING", "TO SEE HOW IT", "IS MADE AND", "WHAT IT IS", "GOOD FOR."}; for (int i = 0; i < t.length; i++) ui.text(t[i], x + 4, 40 + i * 11, DIM); return; }
+        if (cw.piece(shown) != null) {
+            ui.icon(shown, x + w / 2 - 1, 32, 32, 1); var all = lines(shown, (int) ((w - 8) / Ui.ADVANCE)); for (int i = 0; i < all.size(); i++) ui.text(all.get(i).text(), x + 3, 56 + i * 10, all.get(i).colour()); return;
+        }
         String name = Ui.nice(Items.name(shown)); int fit = (int) ((w - (chest == null && furnace == null ? 18 : 56)) / Ui.ADVANCE); ui.icon(shown, x + 8, 11, 13, 1); ui.text(name.length() > fit ? name.substring(0, Math.max(1, fit)) : name, x + 18, 8, GOLD);
         float half = (w - 6) / 2; button(ui, "MADE BY", x + 1, 20, half, !uses, () -> { uses = false; which = 0; }); button(ui, "USED IN", x + 3 + half, 20, half, uses, () -> { uses = true; which = 0; });
         List<Integer> ways = found();

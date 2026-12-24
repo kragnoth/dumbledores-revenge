@@ -2,6 +2,7 @@ package jaffa.server;
 
 import jaffa.core.*;
 import jaffa.core.history.*;
+import jaffa.core.loot.Stat;
 import java.io.*;
 import java.nio.file.Path;
 import java.util.*;
@@ -27,7 +28,7 @@ public final class GameServer implements AutoCloseable {
         /** What they did while a break still has to wait, in order, and when the first of it may happen. */
         final Deque<Late> queue = new ArrayDeque<>(); double busyUntil = -1;
         /** What the client says is in the hand; in survival it counts only if it is in the bag too. */
-        int held; Herds.Eye eye() { return new Herds.Eye(id, x, y, z, mode == Mode.SURVIVAL && !bag.containsKey(held) ? 0 : held, known, link::send, mode == Mode.SPECTATOR); }
+        int held; /** graded pieces this client has been told about */ final Set<Integer> told = new HashSet<>(); Herds.Eye eye() { return new Herds.Eye(id, x, y, z, mode == Mode.SURVIVAL && !bag.containsKey(held) ? 0 : held, known, link::send, mode == Mode.SPECTATOR); }
         Session(Link<ToServer, ToClient> link, int id) { this.link = link; this.id = id; }
     }
     private static final class LitTnt {
@@ -43,6 +44,7 @@ public final class GameServer implements AutoCloseable {
     private final Herds herds;
     private final Rafts rafts;
     private final HistoryBook history;
+    private final Armoury armoury;
     private double[] start;
     private final Storage storage;
     private final Sky sky = new Sky();
@@ -78,7 +80,7 @@ public final class GameServer implements AutoCloseable {
     public GameServer(Path folder, long seedIfNew) throws IOException {
         storage = new Storage(folder);
         terrain = new Terrain(storage.seed(seedIfNew), storage::made);
-        storage.loadMachines(gears, drops, chests); gears.changed.clear(); Properties p = storage.loadSky(); sky.load(p); stars.load(p); furnaces = storage.loadFurnaces(); tunes = Tune.load(storage.load("drums.bin")); history = storage.loadHistory(terrain.seed, terrain::biome);
+        storage.loadMachines(gears, drops, chests); gears.changed.clear(); Properties p = storage.loadSky(); sky.load(p); stars.load(p); furnaces = storage.loadFurnaces(); tunes = Tune.load(storage.load("drums.bin")); history = storage.loadHistory(terrain.seed, terrain::biome); armoury = new Armoury(storage.load("gear.bin"), history);
         herds = new Herds(world, terrain.seed, this::nextId, this::drop); herds.load(storage.load("animals.bin"));
         rafts = new Rafts(world, this::nextId, this::crunch); rafts.load(storage.load("rafts.bin"));
     }
@@ -166,7 +168,7 @@ public final class GameServer implements AutoCloseable {
             if (l.what instanceof ToServer.Break b && s.busyUntil < 0) {
                 Block was = world.get(b.x(), b.y(), b.z()); long cell = Gears.key(b.x(), b.y(), b.z()); int item = s.bag.containsKey(b.item()) ? b.item() : 0;
                 int blows = fresh(s, cell, was) || Shapes.grown(world.shape(b.x(), b.y(), b.z())) && s.warned == cell && ticks - s.warnedAt < 200 ? 1 : Digging.swings(was, Items.tool(item), Items.tier(item));
-                double due = blows == 0 ? l.at : s.toil.due(cell, was, blows, l.at); s.busyUntil = due;
+                double due = blows == 0 ? l.at : s.toil.due(cell, was, blows, armoury.swing(item, was, b.y()), l.at); s.busyUntil = due;
                 // So long a wait is no hiccup: show what is really there meanwhile.
                 if (due > now() + 1) correct(s, b.x(), b.y(), b.z());
                 if (due > now()) return;
@@ -285,7 +287,7 @@ public final class GameServer implements AutoCloseable {
             }
             case ToServer.Stow w -> {
                 long key = Gears.key(w.x(), w.y(), w.z()); Chest c = chests.get(key); if (furnaces.containsKey(key)) { stoke(s, w, key); return; }
-                if (c == null || w.count() < 1 || !Items.valid(w.item()) || !inReach(s, w.x(), w.y(), w.z())) return;
+                if (c == null || w.count() < 1 || !Items.valid(w.item()) && !Items.gear(w.item()) || !inReach(s, w.x(), w.y(), w.z())) return;
                 if (w.in()) { int n = c.put(w.item(), Math.min(w.count(), s.bag.getOrDefault(w.item(), 0))); if (n > 0 && s.bag.merge(w.item(), -n, Integer::sum) <= 0) s.bag.remove(w.item()); else if (n == 0) note(s, "The chest is full."); }
                 else { int n = c.take(w.item(), w.count()); if (n > 0) Items.gain(s.bag, w.item(), n); }
                 showBag(s); showChest(key);
@@ -309,8 +311,8 @@ public final class GameServer implements AutoCloseable {
                 for (int i = 1; i <= MOTOR_SPEEDS.length && !gears.drive(p, MOTOR_SPEEDS[(at + i) % MOTOR_SPEEDS.length]); i++) { }
             }
             case ToServer.Throw t -> {
-                if (!Items.valid(t.item()) || t.count() < 1 || t.count() > 64) return;
-                int n = 0; while (n < t.count() && (!t.bag() || take(s, t.item()))) n++;
+                boolean gear = Items.gear(t.item()); if (!gear && !Items.valid(t.item()) || t.count() < 1 || t.count() > 64) return;
+                int n = 0; while (n < t.count() && (!t.bag() && !gear || take(s, t.item()))) n++;
                 if (n == 0) return;
                 double yaw = Math.toRadians(s.yaw), pitch = Math.toRadians(s.pitch);
                 Drop d = drop(t.item(), n, s.x, s.y + Rules.EYE - .3, s.z); d.wait = 30;
@@ -448,9 +450,9 @@ public final class GameServer implements AutoCloseable {
     /** Uses up one of a pile. */
     private void useOne(Drop d) { if (--d.count <= 0) lose(d); else show(d); }
     private void show(Drop d) { broadcast(d.body, new ToClient.Drop(d.id, d.item, d.count, d.body.x, d.body.y, d.body.z)); }
-    private void showBag(Session s) { s.link.send(new ToClient.Bag(s.bag.keySet().stream().mapToInt(i -> i).toArray(), s.bag.values().stream().mapToInt(i -> i).toArray())); }
+    private void showBag(Session s) { armoury.tell(s.bag.keySet(), true, s.told, s.link::send); s.link.send(new ToClient.Bag(s.bag.keySet().stream().mapToInt(i -> i).toArray(), s.bag.values().stream().mapToInt(i -> i).toArray())); }
     private void sendChest(Session s, boolean open) {
-        Chest c = chests.get(s.chest); if (c == null) return; long k = s.chest;
+        Chest c = chests.get(s.chest); if (c == null) return; long k = s.chest; armoury.tell(c.items.keySet(), false, s.told, s.link::send);
         s.link.send(new ToClient.Chest((int) (k >> 38), (int) (k << 52 >> 52), (int) (k << 26 >> 38), c.items.keySet().stream().mapToInt(i -> i).toArray(), c.items.values().stream().mapToInt(i -> i).toArray(), open));
     }
     private void showChest(long key) { for (Session s : sessions) if (s.chest != null && s.chest == key) sendChest(s, false); }
@@ -670,9 +672,10 @@ public final class GameServer implements AutoCloseable {
             if (d.count <= 0) continue; // merged into another pile earlier in this tick
             Body b = d.body; int x = (int) Math.floor(b.x), y = (int) Math.floor(b.y + .1), z = (int) Math.floor(b.z);
             if (world.chunkAt(x, z) == null) continue;
+            boolean gear = Items.gear(d.item); if (gear) d.age = Math.min(d.age, 1); // there is only one of it, so it waits for ever and fire does nothing to it
             if (++d.age > Drop.LIFE || b.y < -20) { lose(d); continue; }
             Block in = world.get(x, y, z);
-            if (in.fluid() == Block.LAVA) { lose(d); continue; }
+            if (in.fluid() == Block.LAVA && !gear) { lose(d); continue; }
             if (in.liquid()) { double[] c = Fluids.current(world, x, y, z); b.vx += c[0] * .45; b.vz += c[1] * .45; }
             Gears.Part belt = b.onGround ? gears.get(x, (int) Math.floor(b.y - .1), z) : null; boolean carried = belt != null && belt.kind == Block.BELT;
             if (carried && belt.speed != 0) {
@@ -699,9 +702,9 @@ public final class GameServer implements AutoCloseable {
                 d.count += o.count; o.count = 0; d.wait = Math.max(d.wait, o.wait); lose(o); show(d);
             }
             if (d.count <= 0 || --d.wait > 0 || carried) continue;
-            for (Session s : sessions) if (s.name != null && s.mode.touches() && near(b, s.x, s.y + .7, s.z, 1.3)) { Items.gain(s.bag, d.item, d.count); showBag(s); lose(d); break; }
+            for (Session s : sessions) if (s.name != null && s.mode.touches() && near(b, s.x, s.y + .7, s.z, 1.3 + armoury.more(inHand(s), Stat.PICKUP))) { Items.gain(s.bag, d.item, d.count); showBag(s); lose(d); break; }
         }
-        while (drops.size() > 800) lose(drops.getFirst());
+        while (drops.size() > 800) { Drop old = drops.stream().filter(d -> !Items.gear(d.item)).findFirst().orElse(null); if (old == null) break; lose(old); }
     }
     private static boolean near(Body b, double x, double y, double z, double r) { return sq(b.x - x) + sq(b.y - y) + sq(b.z - z) < r * r; }
     private Drop lying(int x, int y, int z, java.util.function.Predicate<Drop> which) {
@@ -761,7 +764,7 @@ public final class GameServer implements AutoCloseable {
     private int store(int x, int y, int z, int item, int count) {
         long key = Gears.key(x, y, z); Furnace o = furnaces.get(key); if (o != null) { int n = o.put(item, count); if (n > 0) showFurnace(key); return n; }
         Chest c = chests.get(Gears.key(x, y, z)); if (c != null) { int n = c.put(item, count); if (n > 0) showChest(Gears.key(x, y, z)); return n; }
-        Gears.Part q = gears.get(x, y, z); if (q == null || q.kind != Block.CRAFTER || q.item != 0 || q.work != 0) return 0;
+        Gears.Part q = gears.get(x, y, z); if (q == null || q.kind != Block.CRAFTER || q.item != 0 || q.work != 0 || Items.gear(item)) return 0;
         q.item = item; gears.changed.add(q); return 1;
     }
     /** Takes one thing out of the chest and pushes it out of the other end. */
@@ -797,8 +800,10 @@ public final class GameServer implements AutoCloseable {
         if (y >= 0 && y < Chunk.HEIGHT && world.chunkAt(x, z) != null) s.link.send(new ToClient.BlockSet(x, y, z, world.get(x, y, z).id(), world.get(x, y, z).noted() ? world.note(x, y, z) : world.shape(x, y, z)));
     }
 
+    /** What they really hold. */
+    private static int inHand(Session s) { return s.bag.containsKey(s.held) ? s.held : 0; }
     private boolean inReach(Session s, int x, int y, int z) {
-        double dx = x + .5 - s.x, dy = y + .5 - s.y - Rules.EYE, dz = z + .5 - s.z, r = Rules.REACH + 1.5;
+        double dx = x + .5 - s.x, dy = y + .5 - s.y - Rules.EYE, dz = z + .5 - s.z, r = Rules.REACH + 1.5 + armoury.more(inHand(s), Stat.REACH);
         return y >= 0 && y < Chunk.HEIGHT && dx * dx + dy * dy + dz * dz <= r * r;
     }
 
@@ -1022,7 +1027,7 @@ public final class GameServer implements AutoCloseable {
         for (Fall f : falls) { int[] y = loot(f.block, f.shape); if (y != null) lying.add(still(y[0], y[1], f.body.x, f.body.y, f.body.z)); }
         for (LitTnt t : lit) lying.add(still(Items.of(Block.TNT), 1, t.body.x, t.body.y, t.body.z));
         for (Felled f : felled) for (var e : f.eighths.entrySet()) { double[] at = free(f.spots.get(0)); if (e.getValue() >= 8) lying.add(still(Items.of(e.getKey()), e.getValue() / 8, at[0], at[1], at[2])); if (e.getValue() % 8 > 0) lying.add(still(Items.pieces(e.getKey()), e.getValue() % 8, at[0], at[1], at[2])); }
-        storage.saveMachines(gears, lying, chests); storage.saveFurnaces(furnaces); Properties p = sky.save(); stars.save(p); storage.saveSky(p); storage.save("drums.bin", Tune.save(tunes)); storage.saveHistory(history); storage.save("animals.bin", herds.save());
+        storage.saveMachines(gears, lying, chests); storage.saveFurnaces(furnaces); Properties p = sky.save(); stars.save(p); storage.saveSky(p); storage.save("drums.bin", Tune.save(tunes)); storage.saveHistory(history); storage.save("gear.bin", armoury.save()); storage.save("animals.bin", herds.save());
         Map<Integer, String> names = new HashMap<>(); for (Session s : sessions) if (s.name != null) names.put(s.id, s.name); storage.save("rafts.bin", rafts.save(names));
         for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.mode, s.bed, s.x, s.y, s.z, s.yaw, s.pitch);
     }
@@ -1030,6 +1035,7 @@ public final class GameServer implements AutoCloseable {
     World world() { return world; }
     Herds herds() { return herds; }
     Rafts rafts() { return rafts; }
+    Armoury armoury() { return armoury; }
     double time() { return sky.time; }
     List<Drop> drops() { return drops; }
     /** For tests: a thing that lies still in the air for a moment. */
