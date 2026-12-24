@@ -125,7 +125,7 @@ Flaws: Warped (W, -5 to -15 % damage), Dull (D, -8 to -20 % digging), Brittle (a
 ## 5. After the find
 **Appraisal.** Found Masterwork and better is unappraised: grade colour and base show, affixes sleep. Free at a marking bench; the walk home is the drum roll.
 
-**Salvage.** Scrap by grade, -1 for workmanship 1-3 (never below 1), +1 for 7-9, +2 for 10 [R WORKMANSHIP]. By hand at the bench, or let crushing wheels do it at 75 %, rounded down but at least 1. Funnels filter by grade, so a belt can sort a haul and crush the poor pieces: loot becomes something to build a machine for.
+**Salvage.** Only found gear gives scrap; crafted gear gives none, by hand, by crushing wheels or at the altar, or planks would become scrap without end. Scrap by grade, -1 for workmanship 1-3 (never below 1), +1 for 7-9, +2 for 10 [R WORKMANSHIP]. By hand at the bench, or let crushing wheels do it at 75 %, rounded down but at least 1. Funnels filter by grade, so a belt can sort a haul and crush the poor pieces: loot becomes something to build a machine for.
 | Use of scrap | Cost |
 |---|---|
 | Mend a quarter of the durability | 1, or 2 from Masterwork up |
@@ -140,7 +140,7 @@ Flaws: Warped (W, -5 to -15 % damage), Dull (D, -8 to -20 % digging), Brittle (a
 | Forbidden | 25 | 30 | a sixth or seventh affix with a price, e.g. +25 % digging but it eats durability twice as fast |
 | Marred | 30 | - | adds a flaw |
 | Silent | 20 | - | nothing |
-| Shattered | - | 30 | the piece is gone and leaves twice its scrap |
+| Shattered | - | 30 | the piece is gone and leaves twice its scrap (none if it was crafted) |
 
 The low flame is Hallmarked's table [R LOOT_LOOP]; the high flame is new. Fine work helps: good results x `1 + (W - 5.5) x 0.08`, bad ones x `1 -` the same [R WORKMANSHIP]. In percent [M, calculated]:
 | Workmanship | Low: ascend / forbidden / marred / silent | High: ascend / forbidden / shattered |

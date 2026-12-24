@@ -39,5 +39,5 @@ Pure Java, connected to nothing. Numbers come from `research/design/LOOT_AND_DUN
 - Altar, bench and appraisal keep the *share* of wear, so none of them can break a working tool.
 - A broken tool's text says "once mended". `Sums` counts it as an empty hand, so whoever connects digging must ask `broken()`, or it works like a plain tool.
 - If `GearBook.read` refuses a file, stop, and do not save an empty book over it.
-- Open, waiting for a decision: crafted wooden tools give scrap too (1.5 each on average), so planks become scrap without end.
+- Decided: only gear marked `FOUND` gives scrap. Crafted gear gives none by hand, crushed or shattered, and nothing at the bench or altar sets that mark.
 - Scrap per find is 1.7 at danger 0 and 3.8 at danger 8 for iron gear; the design's table left out the bonus for workmanship and is corrected.

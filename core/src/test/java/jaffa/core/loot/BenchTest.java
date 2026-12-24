@@ -57,6 +57,23 @@ class BenchTest {
             assertEquals(want[g][w], Bench.scrap(p)); assertEquals(Math.max(1, want[g][w] * 3 / 4), Bench.crushed(p));
         }
     }
+    @Test void craftingNeverMakesScrap() {
+        Random r = new Random(4); boolean shattered = false;
+        for (int i = 0; i < 20_000; i++) {
+            Base b = Base.values()[i % 18]; boolean stamp = i % 3 == 0; Piece p = Loot.craft(i, Gear.FIRST, b, stamp, ALL); int balance = stamp ? -Bench.STAMP_COST : 0;
+            for (int step = 0; step < 6 && p != null; step++) {
+                assertFalse(p.has(Gear.FOUND), "nothing turns crafted gear into a find"); assertEquals(0, Bench.scrap(p)); assertEquals(0, Bench.crushed(p));
+                switch (r.nextInt(4)) {
+                    case 0 -> { p = p.withWear(r.nextInt(400)); balance -= Bench.mendCost(p); p = Bench.mend(p); }
+                    case 1 -> { if (Bench.refusal(p, 0) == null) { balance -= Bench.rerollCost(p); p = Bench.reroll(p, 0, ALL); } }
+                    case 2 -> p = p.appraised();
+                    default -> { if (Altar.refusal(p) == null) { boolean steady = r.nextBoolean(); if (steady) balance -= Altar.STEADY_COST; Result q = Altar.offer(p, Flame.values()[r.nextInt(2)], steady, ALL); shattered |= q.piece() == null; balance += q.scrap(); p = q.piece(); } }
+                }
+            }
+            if (p != null) balance += Math.max(Bench.scrap(p), Bench.crushed(p)); assertTrue(balance <= 0, "gained " + balance);
+        }
+        assertTrue(shattered);
+    }
     @Test void changesNeverBreakAWorkingTool() {
         for (Base b : Base.values()) for (int i = 0; i < 400; i++) {
             Piece p = LootTest.plain(b, Loot.capped(Grade.GEARWROUGHT, b), i); p = p.withWear(p.durability() - 1 - i % 3);
@@ -84,7 +101,7 @@ class BenchTest {
         List<Piece> own = new ArrayList<>(); Base[] have = { Base.IRON_HELMET, Base.IRON_HELMET, Base.IRON_HELMET, Base.IRON_BOOTS };
         for (int i = 0; i < 4; i++) own.add(new Piece(Gear.FIRST + i, have[i], Grade.SET, 0, 0, 0, 0, -1, i, List.of(1), List.of()));
         assertTrue(Bench.spares(own.get(0), own.get(1), own)); assertFalse(Bench.spares(own.get(0), own.get(3), own)); assertFalse(Bench.spares(own.get(0), own.get(0), own)); assertFalse(Bench.spares(own.get(0), own.get(1), own.subList(0, 2)));
-        Piece got = Bench.trade(own.get(0), own.get(1), Base.IRON_CHESTPLATE, own, Gear.FIRST + 9, ALL); assertSame(GearSet.FORGE, got.set()); assertSame(Base.IRON_CHESTPLATE, got.base()); assertNull(Loot.problem(got));
+        Piece got = Bench.trade(own.get(0), own.get(1), Base.IRON_CHESTPLATE, own, Gear.FIRST + 9, ALL); assertSame(GearSet.FORGE, got.set()); assertFalse(got.has(Gear.FOUND)); assertSame(Base.IRON_CHESTPLATE, got.base()); assertNull(Loot.problem(got));
         assertThrows(IllegalArgumentException.class, () -> Bench.trade(own.get(0), own.get(1), Base.IRON_BOOTS, own, Gear.FIRST + 9, ALL)); assertThrows(IllegalArgumentException.class, () -> Bench.trade(own.get(0), own.get(1), Base.IRON_SWORD, own, Gear.FIRST + 9, ALL));
     }
 }
