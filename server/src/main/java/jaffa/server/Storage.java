@@ -138,7 +138,7 @@ final class Storage {
 
     static Properties read(Path f) throws IOException {
         Properties p = new Properties();
-        if (Files.exists(f)) try (var r = Files.newBufferedReader(f)) { p.load(r); }
+        if (Files.exists(f)) try (var r = Files.newBufferedReader(f)) { p.load(r); } catch (IllegalArgumentException e) { throw new IOException(f + " is damaged", e); }
         return p;
     }
     private void write(Path f, Properties p) throws IOException {
