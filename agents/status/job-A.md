@@ -1,3 +1,3 @@
 state: done
-now: Game modes are finished, pull request #28 (on top of #24). Steady frames went to job C; my measurements stay on agent/frames.
-waiting: review of #18, #23 and #28
+now: Game modes (#28), firelight (#30) and falling stars (#23) are ready for a look, each with the newest main it needs.
+waiting: review of #28 first, then #30 and #23
