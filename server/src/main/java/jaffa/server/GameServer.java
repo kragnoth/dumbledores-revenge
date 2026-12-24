@@ -381,8 +381,10 @@ public final class GameServer implements AutoCloseable {
         return true;
     }
     /** What a plant gives when it comes off, or is picked and goes on growing. Wild ones give less, but always enough to start with. */
-    private void reap(boolean stays, double x, double y, double z) {
-        int cx = (int) Math.floor(x), cy = (int) Math.floor(y), cz = (int) Math.floor(z), note = world.note(cx, cy, cz); Block b = world.get(cx, cy, cz), below = world.get(cx, cy - 1, cz); boolean ripe = (note & 3) == 0, tended = below.farmland();
+    private void reap(boolean stays, double x, double y, double z) { reap(stays, world.get((int) Math.floor(x), (int) Math.floor(y) - 1, (int) Math.floor(z)).farmland(), x, y, z); }
+    /** @param tended whether it stands on farmland, or did until just now */
+    private void reap(boolean stays, boolean tended, double x, double y, double z) {
+        int cx = (int) Math.floor(x), cy = (int) Math.floor(y), cz = (int) Math.floor(z), note = world.note(cx, cy, cz); Block b = world.get(cx, cy, cz); boolean ripe = (note & 3) == 0;
         if (b == Block.TRELLIS) {
             Farming.Plant p = Farming.plant(note); if (!stays) drop(Items.of(b), 1, x, y, z);
             // Only the foot was planted; what climbed up gives nothing before it bears.
@@ -585,7 +587,7 @@ public final class GameServer implements AutoCloseable {
         long key = Chunk.key(x >> 4, z >> 4);
         unsaved.add(key);
         for (Session s : sessions) if (s.known.contains(key)) s.link.send(new ToClient.BlockSet(x, y, z, b.id(), shape));
-        if (y + 1 < Chunk.HEIGHT && !world.stands(world.get(x, y + 1, z), x, y + 1, z)) { Block up = world.get(x, y + 1, z); if (up.noted()) dug(up, 0, x + .5, y + 1.35, z + .5); set(x, y + 1, z, Block.AIR); }
+        if (y + 1 < Chunk.HEIGHT && !world.stands(world.get(x, y + 1, z), x, y + 1, z)) { Block up = world.get(x, y + 1, z); if (up.noted()) reap(false, before.farmland(), x + .5, y + 1.35, z + .5); set(x, y + 1, z, Block.AIR); }
         fluids.touched(x, y, z);
         if (b.farmland() || b.noted() && shape > 0) fields.add(at); if (b == Block.TRELLIS && world.get(x, y - 1, z) == b) fields.add(Gears.key(x, y - 1, z));
         if (b.loose()) shaky.putIfAbsent(Gears.key(x, y, z), ticks + FALL_DELAY);

@@ -454,4 +454,12 @@ class GameServerTest {
             a.link.send(new ToServer.Use(x, y + 1, z, hoe, false)); run(s, 1, a); assertEquals(p.note(3), a.world.note(x, y + 1, z)); assertEquals(had + p.gives, beans(s, a, c));
         }
     }
+    @Test void diggingTheSoilAwayGivesThePlantedBeanBack() throws Exception {
+        int beans = Items.of(Items.Material.BEANS); Farming.Plant p = Farming.Plant.BEANS;
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int x = a.x() + 2, y = a.y() + 1, z = a.z(); World w = s.world();
+            w.set(x, y, z, Block.FARMLAND); for (int i = 1; i <= 3; i++) w.set(x, y + i, z, Block.TRELLIS, p.note(2)); a.link.send(new ToServer.Break(x, y, z)); run(s, 1, a);
+            for (int i = 1; i <= 3; i++) assertEquals(Block.AIR, w.get(x, y + i, z)); assertEquals(1, beans(s, a, beans), "one was planted, the rest climbed"); assertEquals(3, beans(s, a, Items.of(Block.TRELLIS)));
+        }
+    }
 }
