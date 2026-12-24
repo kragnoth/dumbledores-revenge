@@ -12,7 +12,7 @@ class GameServerTest {
 
     /** A client without graphics: keeps its own copy of the world, built only from messages. */
     static final class Fake {
-        final Link<ToClient, ToServer> link; final World world = new World(); final List<ToClient.Explosion> bangs = new ArrayList<>(); ToClient.Welcome me; ToClient.Teleport moved; final Map<Long, Float> speeds = new HashMap<>(); final Map<Integer, Integer> bag = new HashMap<>(); final Map<Integer, ToClient.Drop> drops = new HashMap<>(); int cycles; final Set<Integer> falling = new HashSet<>(), landed = new HashSet<>(); Map<Integer, Integer> chest; final List<String> notes = new ArrayList<>();
+        final Link<ToClient, ToServer> link; final World world = new World(); final List<ToClient.Explosion> bangs = new ArrayList<>(); ToClient.Welcome me; ToClient.Teleport moved; final Map<Long, Float> speeds = new HashMap<>(); final Map<Integer, Integer> bag = new HashMap<>(); final Map<Integer, ToClient.Drop> drops = new HashMap<>(); int cycles; final List<ToClient.Fell> felled = new ArrayList<>(); final Set<Integer> falling = new HashSet<>(), landed = new HashSet<>(); Map<Integer, Integer> chest; final List<String> notes = new ArrayList<>();
         Fake(GameServer s, String name) { var p = Link.pair(); link = p.client(); s.connect(p.server()); link.send(new ToServer.Join(name, 2)); }
         void read() {
             for (ToClient m; (m = link.poll()) != null; ) switch (m) {
@@ -22,6 +22,7 @@ class GameServerTest {
                 case ToClient.BlockSet b -> world.set(b.x(), b.y(), b.z(), Block.of(b.block()), b.shape());
                 case ToClient.Explosion e -> bangs.add(e);
                 case ToClient.Tnt t -> { }
+                case ToClient.Fell f -> felled.add(f);
                 case ToClient.Falling f -> falling.add(f.id()); case ToClient.Landed f -> landed.add(f.id());
                 case ToClient.Teleport t -> moved = t;
                 case ToClient.Machine q -> speeds.put(Gears.key(q.x(), q.y(), q.z()), q.speed());
@@ -104,6 +105,36 @@ class GameServerTest {
             a.link.send(new ToServer.Place(x, y + 1, z, Block.PLANKS.id())); for (int i = 2; i < 5; i++) if (s.world().get(x, y + i, z) == Block.AIR) { a.link.send(new ToServer.Place(x, y + i, z, Block.SAND.id())); n++; }
             run(s, 1, a); assertTrue(n >= 2); a.link.send(new ToServer.Break(x, y + 1, z)); run(s, 4, a); assertEquals(n, a.falling.size(), "all start together");
             run(s, 16, a); assertEquals(a.falling, a.landed); for (int i = 0; i < n; i++) assertEquals(Block.SAND, a.world.get(x, y + i, z)); assertEquals(0, lying(a, Items.of(Block.SAND)));
+        }
+    }
+
+    @Test void aTreeTopplesAwayAndLeavesItsWood() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 7, y = o[1], z = o[2] + 4; World w = s.world(); int trunk = Shapes.NATURAL | Shapes.POST | 7 << 6;
+            for (int i = 0; i < 5; i++) w.set(x, y + i, z, Block.LOG, trunk | (i == 4 ? 1 : 3)); w.set(x, y + 4, z + 1, Block.LEAVES);
+            a.link.send(new ToServer.Break(x, y, z)); run(s, 2, a); assertEquals(1, a.felled.size()); ToClient.Fell f = a.felled.get(0);
+            assertEquals(Math.PI / 2, f.yaw(), 1e-9, "away from the player"); assertTrue(f.stop() > 60, "" + f.stop()); assertEquals(5 * 5, f.cells().length); assertEquals(Block.AIR, a.world.get(x, y + 3, z)); assertEquals(Block.AIR, a.world.get(x, y + 4, z + 1));
+            run(s, 60, a); assertEquals(5, lying(a, Items.of(Block.LOG)) + a.bag.getOrDefault(Items.of(Block.LOG), 0));
+        }
+    }
+    @Test void aTreeUnderAHouseAsksFirst() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 7, y = o[1], z = o[2] + 4; World w = s.world(); int trunk = Shapes.NATURAL | Shapes.POST | 7 << 6;
+            for (int i = 0; i < 4; i++) { w.set(x, y + i, z, Block.LOG, trunk | (i == 3 ? 1 : 3)); w.set(x + 1, y + i, z, Block.PLANKS); }
+            a.link.send(new ToServer.Break(x, y, z)); run(s, 2, a); assertEquals(0, a.felled.size()); assertEquals(Block.LOG, w.get(x, y, z)); assertEquals(trunk | 3, w.shape(x, y + 1, z)); assertTrue(a.notes.stream().anyMatch(n -> n.contains("holds up")));
+            for (int i = 0; i < 20; i++) { a.link.send(new ToServer.Break(x, y, z)); run(s, 4, a); } assertEquals(0, a.felled.size(), "holding the button is no answer");
+            run(s, 12, a); a.link.send(new ToServer.Break(x, y, z)); run(s, 2, a); assertEquals(1, a.felled.size()); assertEquals(Block.PLANKS, w.get(x + 1, y + 2, z));
+        }
+    }
+    @Test void aBlastLeavesNoTreeHanging() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 7, y = o[1], z = o[2] + 4; World w = s.world(); int trunk = Shapes.NATURAL | Shapes.POST | 7 << 6;
+            for (int side = 1; side < 3; side++) {
+                for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) { w.set(x + dx, y - 1, z + dz, Block.DIRT); w.set(x + dx, y - 2, z + dz, Block.DIRT); }
+                for (int i = 0; i < 9; i++) w.set(x, y + i, z, Block.LOG, trunk | (i == 8 ? 1 : 3));
+                w.set(x + side, y, z, Block.TNT); a.link.send(new ToServer.Ignite(x + side, y, z)); run(s, 200, a);
+                assertNotEquals(Block.DIRT, w.get(x, y - 1, z), "the blast took the ground"); for (int i = 0; i < 9; i++) assertEquals(Block.AIR, w.get(x, y + i, z), "wood left at " + i);
+            }
         }
     }
 

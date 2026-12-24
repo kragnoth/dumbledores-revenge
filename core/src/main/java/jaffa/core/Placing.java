@@ -21,7 +21,7 @@ public final class Placing {
     public static Plan at(World w, World.Hit t, double lookX, double lookZ, Block b, Family f, boolean exact) {
         Block on = w.get(t.x(), t.y(), t.z()); int x = t.x(), y = t.y(), z = t.z(), d = side(lookX, lookZ); double e = 1e-4;
         double px = t.px() + t.nx() * e - x, py = t.py() + t.ny() * e - y, pz = t.pz() + t.nz() * e - z;
-        boolean inner = px > 0 && px < 1 && py > 0 && py < 1 && pz > 0 && pz < 1 && on == b && w.shape(x, y, z) != 0;
+        boolean inner = px > 0 && px < 1 && py > 0 && py < 1 && pz > 0 && pz < 1 && on == b && w.shape(x, y, z) != 0 && !Shapes.post(w.shape(x, y, z));
         if (!inner && !on.replaceable()) { x += t.nx(); y += t.ny(); z += t.nz(); px -= t.nx(); py -= t.ny(); pz -= t.nz(); }
         px = Math.max(e, Math.min(1 - e, px)); py = Math.max(e, Math.min(1 - e, py)); pz = Math.max(e, Math.min(1 - e, pz));
         if (y < 0 || y >= Chunk.HEIGHT || w.chunkAt(x, z) == null) return null;
