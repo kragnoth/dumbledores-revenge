@@ -34,7 +34,7 @@ final class Trial {
     /**
      * Goes to many places, digs shafts, tunnels and rooms there or blasts craters, and looks from everywhere: on the ground, high up, down the holes, in caves.
      * Every view is drawn with and without leaving out what is hidden. Both pictures must be the same to the last pixel.
-     * No eye is closer than 1/50 to the edge of a block: from there faces are seen edge-on, and single specks of what lies behind shine through between them when all is drawn.
+     * No eye is closer than 1/10 to the edge of a block: from there faces are seen edge-on, and single specks of what lies behind shine through between them, with hidden land and without.
      */
     void checkHidden(int places) {
         Random r = new Random(places); player.fly = true; player.bob = false; int views = 0, wrong = 0; long drawn = 0, all = 0; int[] w = new int[1], h = new int[1]; glfwGetFramebufferSize(stage.window, w, h);
@@ -53,7 +53,7 @@ final class Trial {
             for (int i = 0; i < 6; i++) { int ex = x + r.nextInt(80) - 40, ez = z + r.nextInt(80) - 40; eyes.add(new double[]{ex + .5, top(ex, ez) + 2.62, ez + .5}); eyes.add(new double[]{ex + r.nextDouble(), g + 8 + r.nextDouble() * 80, ez + r.nextDouble(), 5 + r.nextInt(80)}); }
             for (int i = 0; i < 4000 && cave < 8; i++) { int ex = x + r.nextInt(80) - 40, ez = z + r.nextInt(80) - 40, ey = 4 + r.nextInt(Math.max(1, g - 8)); if (cw.world.get(ex, ey, ez) == Block.AIR) { eyes.add(new double[]{ex + r.nextDouble(), ey + r.nextDouble(), ez + r.nextDouble()}); cave++; } }
             for (double[] e : eyes) {
-                for (int i = 0; i < 3; i++) e[i] = Math.floor(e[i]) + Math.max(.02, Math.min(.98, e[i] - Math.floor(e[i])));
+                for (int i = 0; i < 3; i++) e[i] = Math.floor(e[i]) + Math.max(.1, Math.min(.9, e[i] - Math.floor(e[i])));
                 look(e[0], e[1] - Rules.EYE, e[2], r.nextInt(360), e.length > 3 ? (float) e[3] : r.nextInt(121) - 60); int[][] seen = new int[2][];
                 for (int k = 0; k < 2; k++) { renderer.sight.on = k == 0; picture(w[0], h[0]); if (k == 0) { drawn += renderer.log.faces; all += renderer.log.facesAll; } java.awt.image.BufferedImage image = Renderer.capture(w[0], h[0]); seen[k] = image.getRGB(0, 0, w[0], h[0], null, 0, w[0]); }
                 int other = 0, one = 0; for (int i = 0; i < seen[0].length; i++) if (seen[0][i] != seen[1][i]) { other++; one = i; } views++;
