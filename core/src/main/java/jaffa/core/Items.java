@@ -131,6 +131,7 @@ public final class Items {
         craft(Block.TNT, 1, "KAK", "AKA", "KAK");
         craft(Block.BELT, 4, "S#S"); craft(Block.CHEST, 1, "PPP", "P P", "PPP"); craft(Block.FUNNEL_IN, 2, "P", "#"); craft(Block.FUNNEL_OUT, 2, "#", "P");
         craft(Block.SPRING_PAD, 1, "###", "I I", "###");
+        craft(Block.PEG_DRUM, 1, "#P#", "PSP", "#P#"); craft(Block.CHIME, 1, "###", "PPP");
         craft(of(Material.STICK), 4, "P", "P");
         craft(of(Material.CHISEL), 1, "I", "/");
         craft(of(Material.BREAD), 1, "WWW"); craft(of(Material.BREAD), 1, "YYY");

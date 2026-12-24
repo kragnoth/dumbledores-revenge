@@ -134,6 +134,15 @@ def spring(rng, i):
     """A clack, then a tight coil that wobbles as it settles; stronger springs start higher and swing longer."""
     n = .55 + .15 * i; t = clock(n); f = (150 + 45 * i) * (1 + .5 * np.exp(-t / .05) + .16 * np.exp(-t / (.16 + .05 * i)) * np.sin(2 * np.pi * (13 + i) * t)); p = 2 * np.pi * np.cumsum(f) / RATE
     x = (np.sin(p) + .5 * np.sin(2.76 * p) * np.exp(-t / .12) + .3 * np.sin(5.4 * p) * np.exp(-t / .06)) * fade(n, .12 + .04 * i, .002) * (.7 + .3 * np.cos(2 * np.pi * (13 + i) * t)); put(x, blow(rng, "metal", .1, .8), 0, .35); return x, .16 + .015 * i
+# Five notes that fit together in any order: C D E G A.
+NOTES = (523.25, 587.33, 659.26, 783.99, 880.0)
+def chime_wood(rng, f): return ring(rng, .5, [f / 2, f * 2, f * 5.02], .11) + .25 * noise(rng, .5, 700, 3000) * fade(.5, .006), .16
+def chime_stone(rng, f): return ring(rng, .22, [f, f * 2.76, f * 4.1], .028) + .5 * noise(rng, .22, 1800, 6000) * fade(.22, .005), .14
+def chime_metal(rng, f): return ring(rng, 1.4, [f, f * 2, f * 2.99, f * 4.17, f * 5.43], .42) * fade(1.4, 1.2, .001) + .12 * noise(rng, 1.4, 3000, 7000) * fade(1.4, .004), .13
+def chime_glass(rng, f): return ring(rng, 1.0, [f * 2, f * 4.02, f * 6.4], .28), .11
+def chime_slime(rng, f):
+    t = clock(.5); bend = f / 2 * (1 + .55 * np.exp(-t / .035) + .05 * np.sin(2 * np.pi * 11 * t) * np.exp(-t / .2)); w = np.sin(2 * np.pi * np.cumsum(bend) / RATE)
+    return (w + .3 * np.sin(2 * np.pi * np.cumsum(bend * 2) / RATE)) * fade(.5, .13, .004), .17
 
 def drops(rng, x, n, seconds, low, high, long, loud):
     """Single drops over a rush of them, going round the seam of a loop."""
@@ -182,6 +191,8 @@ def build():
         for kind, f in (("dig", dig), ("break", broken), ("place", place), ("step1", step), ("step2", step), ("step3", step)): made[f"{m}_{kind}"] = lambda rng, m=m, f=f: f(m, rng)
     for i in range(4): made[f"spring_{i + 1}"] = lambda rng, i=i: spring(rng, i)
     for i in range(3): made[f"bird_{i + 1}"] = lambda rng, i=i: bird(rng, i)
+    for f in (chime_wood, chime_stone, chime_metal, chime_glass, chime_slime):
+        for i, pitch in enumerate(NOTES): made[f"{f.__name__}_{i + 1}"] = lambda rng, f=f, pitch=pitch: f(rng, pitch)
     return {name: finish(*f(np.random.default_rng(zlib.crc32(name.encode()))), name in LOOPS) for name, f in sorted(made.items())}
 def read(path):
     with wave.open(str(path)) as w: return np.frombuffer(w.readframes(w.getnframes()), "<i2")

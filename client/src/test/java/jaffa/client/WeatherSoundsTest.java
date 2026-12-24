@@ -9,6 +9,7 @@ class WeatherSoundsTest {
     private record Heard(String name, double at, double loud) {}
     private final World w = new World(); private final Sky sky = new Sky(); private final Player p = new Player(); private final Map<String, Double> loops = new TreeMap<>(); private final List<Heard> once = new ArrayList<>(); private double now;
     private final WeatherSounds ears = new WeatherSounds(new Cues.Output() {
+        public void note(String n, double x, double y, double z, double l) { fail(n); }
         public void play(String n, double x, double y, double z, double l) { assertTrue(Sounds.names().contains(n) && !Sounds.LOOPS.contains(n), n); assertTrue(l >= 0 && l <= 1, n + " " + l); once.add(new Heard(n, now, l)); }
         public void here(String n) { fail(n); }
         public void loop(String n, double x, double y, double z, double l, double q) { assertTrue(Sounds.LOOPS.contains(n), n); assertTrue(l >= 0 && l <= 1, n + " " + l); assertEquals(p.eyeY(), y, 0, "all around, not from one side"); loops.put(n, l); }

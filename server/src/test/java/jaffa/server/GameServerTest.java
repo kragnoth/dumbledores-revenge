@@ -12,7 +12,7 @@ class GameServerTest {
 
     /** A client without graphics: keeps its own copy of the world, built only from messages. */
     static final class Fake {
-        final Link<ToClient, ToServer> link; final World world = new World(); final List<ToClient.Explosion> bangs = new ArrayList<>(); ToClient.Welcome me; ToClient.Teleport moved; final Map<Long, Integer> items = new HashMap<>(); final Map<Long, Float> speeds = new HashMap<>(); final Map<Integer, Integer> bag = new HashMap<>(); final Map<Integer, ToClient.Drop> drops = new HashMap<>(); int cycles; final List<ToClient.Fell> felled = new ArrayList<>(); final Set<Integer> falling = new HashSet<>(), landed = new HashSet<>(); Map<Integer, Integer> chest; ToClient.Furnace furnace; final List<String> notes = new ArrayList<>();
+        final Link<ToClient, ToServer> link; final World world = new World(); final List<ToClient.Explosion> bangs = new ArrayList<>(); ToClient.Welcome me; ToClient.Teleport moved; final Map<Long, Tune> tunes = new HashMap<>(); final Map<Long, Integer> items = new HashMap<>(); final Map<Long, Float> speeds = new HashMap<>(); final Map<Integer, Integer> bag = new HashMap<>(); final Map<Integer, ToClient.Drop> drops = new HashMap<>(); int cycles; final List<ToClient.Fell> felled = new ArrayList<>(); final Set<Integer> falling = new HashSet<>(), landed = new HashSet<>(); Map<Integer, Integer> chest; ToClient.Furnace furnace; final List<String> notes = new ArrayList<>();
         Mode mode;
         ToClient.Sky sky; final List<ToClient.Star> stars = new ArrayList<>();
         /** Builds for free, as most tests need it. */
@@ -36,6 +36,7 @@ class GameServerTest {
                 case ToClient.DropGone d -> drops.remove(d.id());
                 case ToClient.Work k -> cycles++;
                 case ToClient.Mode k -> mode = k.mode();
+                case ToClient.Drum d -> tunes.put(Gears.key(d.x(), d.y(), d.z()), new Tune(d.pegs(), d.turn()));
                 case ToClient.Sky k -> sky = k;
                 case ToClient.Star k -> stars.add(k);
                 case ToClient.Note n -> notes.add(n.text());
@@ -71,6 +72,27 @@ class GameServerTest {
     @Test void aPadKeepsItsSettingAndComesUpWhole() throws Exception {
         int[] p; try (GameServer s = new GameServer(dir, 42)) { Fake a = new Fake(s, "a"); ready(s, a); p = runway(s, a, Springs.NORTH, 2); a.link.send(new ToServer.Turn(p[0], p[1], p[2])); a.link.send(new ToServer.Use(p[0], p[1], p[2], 0, false)); run(s, 1, a); }
         try (GameServer s = new GameServer(dir, 7)) { Fake a = new Fake(s, "a"); ready(s, a); assertEquals(Springs.item(Springs.EAST, 2), a.items.get(Gears.key(p[0], p[1], p[2]))); a.link.send(new ToServer.Break(p[0], p[1], p[2])); run(s, 1, a); assertEquals(1, lying(s, Items.of(Block.SPRING_PAD))); assertEquals(0, lying(s, Items.pieces(Block.SPRING_PAD))); }
+    }
+    @Test void everyMotorSpeedCanBeReached() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int x = a.x() + 2, y = a.y() + 2, z = a.z(); a.link.send(new ToServer.Place(x, y, z, Block.MOTOR.id(), (byte) 0)); Set<Float> seen = new HashSet<>();
+            for (int i = 0; i < 9; i++) { a.link.send(new ToServer.Use(x, y, z, 0, false)); run(s, 1, a); seen.add(a.speeds.get(Gears.key(x, y, z))); } assertEquals(Set.of(0f, 16f, 32f, 64f, 128f, -16f, -32f, -64f, -128f), seen);
+        }
+    }
+    @Test void aDrumKeepsItsPegsThroughARestartAndWhenItIsMoved() throws Exception {
+        int x, y, z; long at;
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"), b = new Fake(s, "b"); ready(s, a, b); x = a.x() + 2; y = a.y() + 2; z = a.z(); at = Gears.key(x, y, z);
+            a.link.send(new ToServer.Place(x, y, z, Block.PEG_DRUM.id(), (byte) 0)); run(s, 1, a, b); assertTrue(b.tunes.get(at).empty());
+            a.link.send(new ToServer.Peg(x, y, z, (byte) 3, (byte) 4)); a.link.send(new ToServer.Peg(x, y, z, (byte) 5, (byte) 0)); a.link.send(new ToServer.Peg(x, y, z, (byte) 5, (byte) 0)); a.link.send(new ToServer.Peg(x, y, z, (byte) 16, (byte) 0)); a.link.send(new ToServer.Peg(x, y, z, (byte) 0, (byte) -1)); a.link.send(new ToServer.Crank(x, y, z)); a.link.send(new ToServer.Peg(x + 1, y, z, (byte) 1, (byte) 1)); run(s, 1, a, b);
+            Tune t = b.tunes.get(at); assertTrue(t.has(3, 4)); assertFalse(t.has(5, 0)); assertEquals(1, t.turn);
+            a.link.send(new ToServer.Place(x, y, z + 1, Block.CHIME.id(), (byte) 1)); run(s, 1, a, b); assertEquals(Block.CHIME, b.world.get(x, y, z + 1));
+        }
+        try (GameServer s = new GameServer(dir, 7)) {
+            Fake a = new Fake(s, "a"); ready(s, a); assertTrue(a.tunes.get(at).has(3, 4)); assertEquals(1, a.tunes.get(at).turn);
+            a.link.send(new ToServer.Break(x, y, z)); a.link.send(new ToServer.Place(x, y + 1, z, Block.PEG_DRUM.id(), (byte) 0)); a.link.send(new ToServer.Place(x + 1, y + 1, z, Block.PEG_DRUM.id(), (byte) 0)); run(s, 1, a);
+            assertTrue(a.tunes.get(Gears.key(x, y + 1, z)).has(3, 4), "it takes its tune along"); assertTrue(a.tunes.get(Gears.key(x + 1, y + 1, z)).empty(), "but only once");
+        }
     }
     @Test void bothPlayersSeeAChangeAndItSurvivesARestart() throws Exception {
         int x, y, z;

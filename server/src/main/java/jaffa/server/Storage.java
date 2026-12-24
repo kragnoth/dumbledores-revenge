@@ -136,6 +136,10 @@ final class Storage {
         var w = new StringWriter(); p.store(w, null); replace(f, w.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
     /** Writes beside the old file and swaps, so a crash never leaves half a file. */
+    /** A file of its own for a part of the game that writes its own format; null if there is none yet. */
+    byte[] load(String name) throws IOException { Path f = dir.resolve(name); return Files.exists(f) ? Files.readAllBytes(f) : null; }
+    void save(String name, byte[] data) throws IOException { replace(dir.resolve(name), data); }
+
     private static void replace(Path f, byte[] data) throws IOException {
         Path tmp = f.resolveSibling(f.getFileName() + ".tmp");
         Files.write(tmp, data);

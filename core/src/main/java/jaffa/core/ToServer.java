@@ -31,5 +31,9 @@ public sealed interface ToServer {
     record Visit(String place) implements ToServer {}
     /** Turns a spring pad to throw the next way. {@link Use} with a hammer makes it stronger. */
     record Turn(int x, int y, int z) implements ToServer {}
+    /** Puts a peg into a hole of a peg drum, or takes it out. */
+    record Peg(int x, int y, int z, byte step, byte note) implements ToServer {}
+    /** Turns a peg drum by hand, a quarter against its shaft. */
+    record Crank(int x, int y, int z) implements ToServer {}
     record Ignite(int x, int y, int z) implements ToServer {}
 }

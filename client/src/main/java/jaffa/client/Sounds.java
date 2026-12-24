@@ -37,6 +37,7 @@ final class Sounds implements Cues.Output, AutoCloseable {
     static List<String> names() {
         List<String> n = new ArrayList<>(LOOPS); n.addAll(ONCE);
         for (String m : MATERIALS) { for (String k : List.of("dig", "break", "place")) n.add(m + "_" + k); for (int i = 1; i <= STEPS; i++) n.add(m + "_step" + i); }
+        for (String v : Music.VOICES) for (int i = 1; i <= Tune.NOTES; i++) n.add("chime_" + v + "_" + i);
         return n;
     }
     /** What a block sounds like: with "_dig", "_break", "_place" or "_step" behind it, a name for {@link #play}. */
@@ -44,7 +45,7 @@ final class Sounds implements Cues.Output, AutoCloseable {
         return switch (b) {
             case SAND, GRAVEL, SNOW -> "sand";
             case DIRT, GRASS, SNOWY_GRASS, SLIMY_GRASS, SLIME_DIRT, CONGEALED_SLIME, TNT -> "earth";
-            case SHAFT, COG, LARGE_COG, WATER_WHEEL, CRAFTER -> "wood";
+            case SHAFT, COG, LARGE_COG, WATER_WHEEL, CRAFTER, PEG_DRUM, CHIME -> "wood";
             case AIR_CRYSTAL, FIRE_CRYSTAL, WATER_CRYSTAL, EARTH_CRYSTAL -> "glass";
             default -> b.machine() ? "metal" : b.leafy() || b.shape == Block.Shape.CROSS || b.shape == Block.Shape.PAD || b.shape == Block.Shape.VINE ? "leaves" : b.tool() == Items.Tool.AXE ? "wood" : "stone";
         };
@@ -90,13 +91,14 @@ final class Sounds implements Cues.Output, AutoCloseable {
     private static double clamp(double v) { return Math.max(0, Math.min(1, v)); }
 
     /** How far away a sound can still be heard. */
-    static double reach(String name) { return switch (name) { case "explosion", "thunder_near", "thunder_far1", "thunder_far2" -> 120; case "trunk_crash" -> 72; case "tree_creak", "leaves_rush" -> 40; case "water", "lava", "fuse", "cog" -> 16; default -> 28; }; }
+    static double reach(String name) { return switch (name) { case "explosion", "thunder_near", "thunder_far1", "thunder_far2" -> 120; case "trunk_crash" -> 72; case "tree_creak", "leaves_rush" -> 40; case "water", "lava", "fuse", "cog" -> 16; default -> name.startsWith("chime") ? 36 : 28; }; }
     /** Loudness from 1 close by to 0 at the edge of its reach. */
     static double heard(String name, double distance) { double k = Math.max(0, 1 - Math.max(0, distance - 1) / reach(name)); return k * k; }
 
     /** Plays a sound once at a place. A name ending in "_step" takes one of the three footsteps, never the same twice running. */
     void play(String name, double x, double y, double z) { play(name, x, y, z, 1); }
     @Override public void play(String name, double x, double y, double z, double loud) { emit(name, x, y, z, loud, .94 + random.nextDouble() * .12, false); }
+    @Override public void note(String name, double x, double y, double z, double loud) { emit(name, x, y, z, loud, 1, false); }
     /** Plays a sound at the player's own ears, always at the same pitch: menus and picking things up. */
     @Override public void here(String name) { emit(name, earX, earY, earZ, 1, 1, true); }
     private void emit(String name, double x, double y, double z, double loud, double pitch, boolean own) {

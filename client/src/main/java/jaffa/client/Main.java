@@ -196,7 +196,7 @@ public final class Main {
         int[] w = new int[1], h = new int[1]; glfwGetFramebufferSize(window, w, h);
         if (w[0] == 0 || h[0] == 0) return;
         preview(); arcs();
-        renderer.draw(cw, player, stage.style, opt.view, screenOpen || menu != null ? null : target(), screenOpen || menu != null || !mode.touches() ? new int[0] : screen.hotbars[screen.row], screen.shapes(), bag && !screenOpen && menu == null ? Arrays.stream(screen.hotbars[screen.row]).map(screen::count).toArray() : null, screen.slot, w[0], h[0], dt, ui -> overlay(ui, dt)); renderer.present(stage.style, w[0], h[0]);
+        renderer.draw(cw, player, stage.style, opt.view, screenOpen || menu != null ? null : target(), screenOpen || menu != null || !mode.touches() ? new int[0] : screen.hotbars[screen.row], screen.shapes(), bag && !screenOpen && menu == null ? Arrays.stream(screen.hotbars[screen.row]).map(screen::count).toArray() : null, screen.slot, w[0], h[0], dt, ui -> overlay(ui, dt)); cw.music.play(cw, player, renderer.clock(), sounds); renderer.present(stage.style, w[0], h[0]);
     }
 
     /** Stops the game behind a menu, or lets it go on. */
@@ -312,6 +312,7 @@ public final class Main {
         if (cw.world.get(t.x(), t.y(), t.z()) == Block.TNT && !sneak) { if (!laying.touches()) return; link.send(new ToServer.Ignite(t.x(), t.y(), t.z())); nextPlace += .3; return; }
         if (cw.world.get(t.x(), t.y(), t.z()) == Block.MOTOR && !sneak) { if (!laying.touches()) return; link.send(new ToServer.Use(t.x(), t.y(), t.z(), 0, false)); nextPlace += .2; return; }
         if (cw.world.get(t.x(), t.y(), t.z()) == Block.SPRING_PAD && Items.tool(owned()) == Items.Tool.HAMMER) { nextPlace = Double.MAX_VALUE; link.send(sneak ? new ToServer.Turn(t.x(), t.y(), t.z()) : new ToServer.Use(t.x(), t.y(), t.z(), held(), bag)); return; }
+        if (cw.world.get(t.x(), t.y(), t.z()) == Block.PEG_DRUM && !sneak && peg(t)) return;
         if (cw.world.get(t.x(), t.y(), t.z()) == Block.CRAFTER && sneak == (held() == Items.of(Block.CRAFTER))) { if (!laying.touches()) return; link.send(new ToServer.Use(t.x(), t.y(), t.z(), held(), bag)); nextPlace += .1; return; }
         Block at = cw.world.get(t.x(), t.y(), t.z()), mine = Items.block(held()); boolean funnel = mine == Block.FUNNEL_IN || mine == Block.FUNNEL_OUT;
         // Funnels go onto chests, so only they need no sneaking there.
@@ -344,8 +345,9 @@ public final class Main {
             if (b == Block.CRAFTER && (on == null || on.kind != b)) axis = look; // its window faces the player
             // Away from the wall or down from the ceiling it is put on; on the floor, the way you look.
             if (b == Block.SPRING_PAD) axis = t.ny() < 0 ? Springs.DOWN : t.nx() != 0 ? t.nx() > 0 ? Springs.EAST : Springs.WEST : t.nz() != 0 ? t.nz() > 0 ? Springs.SOUTH : Springs.NORTH : look == 0 ? player.lookX() > 0 ? Springs.EAST : Springs.WEST : player.lookZ() > 0 ? Springs.SOUTH : Springs.NORTH;
+            if (b == Block.CHIME && on == null) axis = Music.beside(cw, x, y, z, 2 - look); // along the drum next to it
             if (b == Block.BELT && on == null) axis = 2 - look; // runs the way you look
-            if (axis == 1 && (b == Block.BELT || b == Block.WATER_WHEEL || b == Block.PRESS || b == Block.CRUSHING_WHEEL)) axis = 2 - look;
+            if (axis == 1 && (b == Block.BELT || b == Block.WATER_WHEEL || b == Block.PRESS || b == Block.CRUSHING_WHEEL || b == Block.PEG_DRUM || b == Block.CHIME)) axis = 2 - look;
         }
         if (b == Block.TRELLIS) {
             axis = at == b ? (cw.world.note(t.x(), t.y(), t.z()) & Farming.ALONG_Z) != 0 ? 2 : 0 : 2 - look; // goes on as it runs, or stands across the view
@@ -355,6 +357,18 @@ public final class Main {
         if (!lays(t, x, y, z)) return;
         cw.set(x, y, z, b, b == Block.TRELLIS && axis == 2 ? Farming.ALONG_Z : 0); cues.placed(b, x, y, z); if (b.machine()) cw.place(x, y, z, b == Block.SPRING_PAD ? new ClientWorld.Machine(b, 0, 0, Springs.item(axis, 0)) : new ClientWorld.Machine(b, axis, 0, 0));
         link.send(new ToServer.Place(x, y, z, b.id(), (byte) axis, bag));
+    }
+
+    /** The hole of a peg drum that is pointed at, or null. */
+    private Music.Hole hole(World.Hit t) {
+        ClientWorld.Machine m = t == null ? null : cw.machine(t.x(), t.y(), t.z()); if (m == null || m.kind != Block.PEG_DRUM) return null; Tune u = cw.music.tunes.get(Gears.key(t.x(), t.y(), t.z()));
+        return u == null ? null : Music.aim(player, t, m.axis, Music.angle(renderer.clock(), m.speed, u.turn));
+    }
+    /** Puts a peg in or out, once for each press. At the end of a drum it turns it by hand, unless there is a part in the hand to build on. */
+    private boolean peg(World.Hit t) {
+        Music.Hole h = hole(t); if (h == null || h.note() < 0 && Items.block(owned()).machine()) return false; if (!laying.touches()) return true; nextPlace = Double.MAX_VALUE;
+        if (h.note() < 0) link.send(new ToServer.Crank(h.x(), h.y(), h.z())); else { cues.pegged(cw, h); link.send(new ToServer.Peg(h.x(), h.y(), h.z(), (byte) h.step(), (byte) h.note())); }
+        return true;
     }
 
     /** Puts the block being looked at in the hand. */
@@ -439,7 +453,7 @@ public final class Main {
     }
     /** Shows what the next click would make. */
     private void preview() {
-        World.Hit t = screenOpen ? null : target(); if (t == null || !spawned) return;
+        World.Hit t = screenOpen ? null : target(); cw.music.aimed = hole(t); if (t == null || !spawned) return;
         Block b = Items.block(held());
         if (b.shapeable()) { int on = cw.world.shape(t.x(), t.y(), t.z()); if (!laying.outline() && family() == Placing.Family.BLOCK && (on == 0 || Shapes.fitting(on))) return; Placing.Plan p = plan(t, b); if (p != null) renderer.marks.add(new Renderer.Mark(p.x(), p.y(), p.z(), p.shape(), 0xD0FFFFFF)); return; }
         if (held() != CHISEL || !cw.world.get(t.x(), t.y(), t.z()).shapeable()) return;
