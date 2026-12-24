@@ -20,6 +20,7 @@ class GameServerTest {
         Fake(GameServer s, String name) { this(s, name, Mode.CREATIVE); }
         /** With null for the mode it starts as anybody does. */
         Fake(GameServer s, String name, Mode start) { var p = Link.pair(); link = p.client(); s.connect(p.server()); link.send(new ToServer.Join(name, 2)); if (start != null) link.send(new ToServer.Say("/" + start.name().toLowerCase(Locale.ROOT))); }
+        ToClient.Fed fed; int bites;
         void read() {
             for (ToClient m; (m = link.poll()) != null; ) switch (m) {
                 case ToClient.Welcome w -> me = w;
@@ -47,6 +48,7 @@ class GameServerTest {
                 case ToClient.DropGone d -> drops.remove(d.id());
                 case ToClient.Work k -> cycles++;
                 case ToClient.Mode k -> mode = k.mode();
+                case ToClient.Fed f -> { fed = f; if (f.bite()) bites++; }
                 case ToClient.Drum d -> tunes.put(Gears.key(d.x(), d.y(), d.z()), new Tune(d.pegs(), d.turn()));
                 case ToClient.Sky k -> sky = k;
                 case ToClient.Rest r -> lies = r.lies();

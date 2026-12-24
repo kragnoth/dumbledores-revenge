@@ -22,6 +22,8 @@ public sealed interface ToServer {
     record Carve(int x, int y, int z, int before, int after, int tool, boolean bag) implements ToServer {}
     /** Right click on a machine, chest, furnace, door or bed, holding an item (0 for nothing). A bucket is used on the cell to empty or fill. */
     record Use(int x, int y, int z, int item, boolean bag) implements ToServer {}
+    /** Right click with food in the hand, at nothing that it could be used on. */
+    record Eat(int item, boolean bag) implements ToServer {}
     /** Makes a recipe from the bag by hand, or lays its ingredients out in empty crafters of the right shape nearby. */
     record Craft(int recipe, int times, boolean crafters) implements ToServer {}
     /** The player has looked at the tall place there for a second. */

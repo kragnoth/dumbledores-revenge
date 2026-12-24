@@ -128,6 +128,20 @@ final class Storage {
         replace(dir.resolve("furnaces.bin"), bytes.toByteArray());
     }
 
+    java.util.Map<Long, jaffa.core.Cookware> loadCookware() throws IOException {
+        var out = new java.util.HashMap<Long, jaffa.core.Cookware>(); Path f = dir.resolve("cookware.bin"); if (!Files.exists(f)) return out;
+        try (var in = new DataInputStream(new BufferedInputStream(Files.newInputStream(f)))) {
+            int v = in.readInt(); if (v != 1) throw new IOException(f + " has unknown version " + v);
+            for (int n = in.readInt(); n > 0; n--) out.put(in.readLong(), jaffa.core.Cookware.read(in));
+        }
+        return out;
+    }
+    void saveCookware(java.util.Map<Long, jaffa.core.Cookware> all) throws IOException {
+        var bytes = new ByteArrayOutputStream(); var out = new DataOutputStream(bytes); out.writeInt(1); out.writeInt(all.size());
+        for (var e : all.entrySet()) { out.writeLong(e.getKey()); e.getValue().write(out); }
+        replace(dir.resolve("cookware.bin"), bytes.toByteArray());
+    }
+
     TravelBook loadBook(String name) throws IOException { return TravelBook.load(read(playerFile(name)).getProperty("book")); }
     /** The bed of a player as x, y, z, or null. */
     int[] loadBed(String name) throws IOException {
@@ -156,12 +170,19 @@ final class Storage {
     /** The hotbars and what is known, or null if they were never kept. */
     String[] loadBars(String name) throws IOException { Properties p = read(playerFile(name)); return p.containsKey("bars") ? new String[]{p.getProperty("bars"), p.getProperty("known", "")} : null; }
 
-    void savePlayer(String name, java.util.Map<Integer, Integer> bag, jaffa.core.Mode mode, int[] bed, String[] bars, TravelBook book, double... v) throws IOException {
+    /** What they had last and the ticks left of it, or null. */
+    java.util.Map.Entry<jaffa.core.Meal, Integer> loadMeal(String name) throws IOException {
+        String s = read(playerFile(name)).getProperty("meal"); if (s == null) return null; String[] w = s.split(" ");
+        for (jaffa.core.Meal m : jaffa.core.Meal.values()) if (m.name().equals(w[0])) return java.util.Map.entry(m, Math.min(m.ticks, Integer.parseInt(w[1]))); return null;
+    }
+
+    void savePlayer(String name, java.util.Map<Integer, Integer> bag, jaffa.core.Mode mode, int[] bed, String[] bars, TravelBook book, jaffa.core.Meal meal, int full, double... v) throws IOException {
         Properties p = new Properties(); p.setProperty("mode", mode.name());
         var s = new StringBuilder(); bag.forEach((item, n) -> s.append(item).append('x').append(n).append(' ')); p.setProperty("bag", s.toString().trim());
         p.setProperty("book", book.save());
         if (bed != null) p.setProperty("bed", bed[0] + " " + bed[1] + " " + bed[2]);
         if (bars != null) { p.setProperty("bars", bars[0]); p.setProperty("known", bars[1]); }
+        if (meal != null) p.setProperty("meal", meal + " " + full);
         p.setProperty("position", v[0] + " " + v[1] + " " + v[2] + " " + v[3] + " " + v[4]);
         write(playerFile(name), p);
     }

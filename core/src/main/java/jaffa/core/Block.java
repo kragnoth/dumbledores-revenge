@@ -43,7 +43,8 @@ public enum Block {
     // Music: the drum turns on a shaft, the chime stands beside it.
     PEG_DRUM("peg_drum", 2, MACHINE, NONE), CHIME("chime", 2, MACHINE, NONE),
     /** Holds nobody up for long, see {@link Clouds}. */
-    CLOUD("cloud", .2f, Shape.CLOUD, NONE);
+    CLOUD("cloud", .2f, Shape.CLOUD, NONE),
+    /** Pan or pot on a furnace, see {@link Cookware}. Its pictures are iron, copper and what is in it. */ COOKWARE("cook_iron", "cook_copper", "cook_food", 1, CROSS);
 
     public enum Shape { CUBE, LIQUID, /** two crossed cards */ CROSS, /** flat on water */ PAD, /** flat against walls */ VINE, /** drawn as a moving model, see {@link Gears} */ MACHINE, /** fixed to something, see {@link Fittings} */ FITTING, /** drawn like a cube, but nothing rests on it */ CLOUD }
     /** Which biome colour is mixed in. */
@@ -92,7 +93,7 @@ public enum Block {
     /** Can be pointed at. */
     public boolean target() { return this != AIR && !liquid(); }
     /** Can be built over. Cloud cannot, or it would be lost under what is put there. */
-    public boolean replaceable() { return !solid() && shape != FITTING && this != TRELLIS && this != CLOUD; }
+    public boolean replaceable() { return !solid() && shape != FITTING && this != TRELLIS && this != CLOUD && this != COOKWARE; }
     /** Lies only on something, and falls when that goes. */
     public boolean loose() { return this == SAND || this == GRAVEL; }
     /** Can be built and cut in other shapes than a whole block. */
@@ -102,16 +103,18 @@ public enum Block {
     public boolean farmland() { return this == FARMLAND || this == WET_FARMLAND; }
     public boolean crop() { return this == WHEAT_CROP || this == BARLEY_CROP || this == CROP; }
     /** Keeps a note about its state where other blocks have their shape, see {@link World#note}. */
-    public boolean noted() { return crop() || this == TRELLIS; }
+    public boolean noted() { return grows() || this == COOKWARE; }
+    /** Changes by itself in a field. */
+    public boolean grows() { return crop() || this == TRELLIS; }
     /** The tool that works this material best. */
     public Items.Tool tool() {
         return Digging.matter(this).tool;
     }
     public boolean breakable() { return target() && this != BEDROCK && this != HOT_METEOR; }
     /** Players may put this down. */
-    public boolean placeable() { return breakable() && !crop() && this != WET_FARMLAND || source(); }
+    public boolean placeable() { return breakable() && !crop() && this != COOKWARE && this != WET_FARMLAND || source(); }
     /** Whether this can stay on top of the given block. Plants, crystals and cacti need something under them. */
     public boolean standsOn(Block below) {
-        return shape == PAD ? below.liquid() : this == CACTUS ? below == CACTUS || below == SAND : this == TRELLIS ? below.opaque() || below == TRELLIS : crop() ? below.farmland() || Farming.tillable(below) : shape != CROSS || below.opaque();
+        return shape == PAD ? below.liquid() : this == CACTUS ? below == CACTUS || below == SAND : this == TRELLIS ? below.opaque() || below == TRELLIS : this == COOKWARE ? below == FURNACE : crop() ? below.farmland() || Farming.tillable(below) : shape != CROSS || below.opaque();
     }
 }

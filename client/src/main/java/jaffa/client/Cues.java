@@ -43,6 +43,8 @@ final class Cues {
     void chiselled(Block b, int x, int y, int z) { material(b, "_dig", x, y, z, .7); }
     void exploded(ToClient.Explosion e) { out.play("explosion", e.x(), e.y(), e.z(), 1); }
     void landed(ClientWorld.Fall f) { out.play("land_sand", f.x, f.y, f.z, Math.min(1, .3 + f.landed / 25)); }
+    /** A bite of something: dry leaves crunch just like it. */
+    void ate() { out.here("leaves_dig"); }
     /** A peg goes in, with its note as a foretaste, or comes out with a tick. */
     void pegged(ClientWorld cw, Music.Hole h) {
         Tune t = cw.music.tunes.get(Gears.key(h.x(), h.y(), h.z())); boolean out = t != null && t.has(h.step(), h.note());

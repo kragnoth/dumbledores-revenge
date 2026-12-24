@@ -56,6 +56,8 @@ final class ClientWorld implements AutoCloseable {
     Mode mode = Mode.CREATIVE;
     /** Whether the player lies in a bed. */
     boolean lies;
+    /** What they had last or null, how long it helped when that was said, and whether they just bit into something. */
+    Meal meal; int mealTicks; boolean bitten;
     /** Set when the server moved us; cleared once done. */
     ToClient.Teleport teleport;
     private final Set<Long> dirty = new LinkedHashSet<>();
@@ -91,6 +93,7 @@ final class ClientWorld implements AutoCloseable {
             case ToClient.Machine m2 -> { Block b = world.get(m2.x(), m2.y(), m2.z()); if (b.machine()) { Machine was = machine(m2.x(), m2.y(), m2.z()), now = new Machine(b, m2.axis(), m2.speed(), m2.item()); if (was != null && (b != Block.CRAFTER || m2.item() != 0)) now.work = was.work; place(m2.x(), m2.y(), m2.z(), now); } }
             case ToClient.Mode k -> mode = k.mode();
             case ToClient.Bars b -> bars = b;
+            case ToClient.Fed f -> { meal = f.meal(); mealTicks = f.ticks(); bitten |= f.bite(); }
             case ToClient.Drum d -> music.tunes.put(Gears.key(d.x(), d.y(), d.z()), new Tune(d.pegs(), d.turn()));
             case ToClient.Sky s -> sky.hear(s);
             case ToClient.Rest r -> lies = r.lies();

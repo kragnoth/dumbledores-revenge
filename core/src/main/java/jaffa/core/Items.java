@@ -15,7 +15,8 @@ public final class Items {
         BRONZE_PICKAXE, BRONZE_AXE, BRONZE_SHOVEL, BRONZE_SWORD, BRONZE_HAMMER, DIAMOND_PICKAXE, DIAMOND_AXE, DIAMOND_SHOVEL, DIAMOND_SWORD, DIAMOND_HAMMER,
         WOOL, /** for sheep */ SHEARS, /** goes on water */ RAFT,
         /** Brings far places near while the right button is down, and writes them into the travel book. */
-        SPYGLASS }
+        SPYGLASS,
+        PAN, POT, BAKED_APPLE, GOLDEN_BAKED_APPLE, JAM, PORRIDGE, SOUP, ODD_BROTH, HEARTY_STEW, FRIED_GREENS, GOLDEN_GREENS }
     public enum Tool { NONE, PICKAXE, AXE, SHOVEL, SWORD, HAMMER, HOE }
     private static int hoe(int item) { int i = item - FIRST_MATERIAL - Material.WOODEN_HOE.ordinal(); return i >= 0 && i < 3 ? i : -1; }
     /** What kind of tool this is. */
@@ -65,7 +66,7 @@ public final class Items {
     /** What digging a block up gives; 0 for nothing. */
     public static int dugUp(Block b) {
         if (b.leafy()) return 0;
-        return switch (b) { case GRASS, SNOWY_GRASS, FARMLAND, WET_FARMLAND -> of(Block.DIRT); case WHEAT_CROP, BARLEY_CROP -> Farming.grain(b); case CROP -> 0; case SLIMY_GRASS -> of(Block.SLIME_DIRT); case STONE -> of(Block.COBBLESTONE); case COAL_ORE -> of(Material.COAL); case COPPER_ORE -> of(Material.COPPER_LUMP); case TIN_ORE -> of(Material.TIN_LUMP); case DIAMOND_ORE -> of(Material.DIAMOND_LUMP); case TALL_GRASS, SLIMY_TUFT, DEAD_BUSH -> 0; default -> of(b); };
+        return switch (b) { case GRASS, SNOWY_GRASS, FARMLAND, WET_FARMLAND -> of(Block.DIRT); case WHEAT_CROP, BARLEY_CROP -> Farming.grain(b); case CROP, COOKWARE -> 0; case SLIMY_GRASS -> of(Block.SLIME_DIRT); case STONE -> of(Block.COBBLESTONE); case COAL_ORE -> of(Material.COAL); case COPPER_ORE -> of(Material.COPPER_LUMP); case TIN_ORE -> of(Material.TIN_LUMP); case DIAMOND_ORE -> of(Material.DIAMOND_LUMP); case TALL_GRASS, SLIMY_TUFT, DEAD_BUSH -> 0; default -> of(b); };
     }
 
     private static final Map<Integer, Integer> PRESS = Map.of(of(Material.IRON_INGOT), of(Material.IRON_PLATE), of(Block.SAND), of(Block.SANDSTONE), of(Block.GRASS), of(Block.DIRT));
@@ -158,6 +159,7 @@ public final class Items {
         craft(of(Material.BRONZE_LUMP), 4, "cc", "ct"); craft(of(Material.BRONZE_INGOT), 4, "QQ", "QN");
         craft(of(Material.DIAMOND), 1, "d", "A"); craft(of(Material.SPYGLASS), 1, "G", "Z", "Z"); craft(of(Material.BUCKET), 1, "# #", " # ");
         craft(of(Material.IRON_HELMET), 1, "###", "# #"); craft(of(Material.IRON_CHESTPLATE), 1, "# #", "###", "###"); craft(of(Material.IRON_LEGGINGS), 1, "###", "# #", "# #"); craft(of(Material.IRON_BOOTS), 1, "# #", "# #");
+        craft(of(Material.PAN), 1, "###", " / "); craft(of(Material.POT), 1, "# #", "###");
         ALL_RECIPES.addAll(CRAFT);
         for (int i : all()) {
             if (press(i) != 0) one(Method.PRESS, i, new Result(press(i), 1, 1));

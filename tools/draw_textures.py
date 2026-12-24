@@ -717,6 +717,40 @@ def armour(kind):
     else:
         for x in (2, 17): solid(img, area((x+3, 5), (x+11, 5), (x+11, 20), (x+12, 22), (x+12, 27), (x, 27), (x, 22), (x+3, 19)), "wrought", 2); img[9, x+4:x+11] = s[0]; img[10, x+4:x+11] = s[4]; img[25, x+1:x+12] = s[0]
     return img
+def pan():
+    """Black iron seen a little from above, with a worn bright rim and a long handle."""
+    img = clear(); r = [np.append(rgb(c), 255) for c in "#17181B #2B2D31 #3E4146 #5C6066 #A9AFB2".split()]; w = [np.append(c, 255) for c in R["wood"]]
+    for k in range(13):
+        for d in (-1, 0, 1): dot(img, 19 + k, 12 - k*.8 + d, w[3 - d - 1 if d else 2][:3])
+    yy, xx = np.mgrid[:N, :N]; e = ((xx - 12)/11.5)**2 + ((yy - 19)/8.5)**2; i = ((xx - 12)/9.2)**2 + ((yy - 18.4)/6.2)**2
+    img[e <= 1] = r[1]; img[(e <= 1) & (yy > 23)] = r[0]; img[(e <= 1) & (e > .82) & (yy < 22)] = r[4]; img[i <= 1] = r[2]; img[(i <= 1) & (xx - yy > -3)] = r[3]; img[(i <= 1) & (i > .8) & (yy < 16)] = r[0]
+    return img
+def pot():
+    """A round copper-brown belly with two ears and a lid."""
+    img = clear(); c = [np.append(rgb(k), 255) for k in "#3A1D10 #6A361C #94522B #BD7541 #E0A66E".split()]; yy, xx = np.mgrid[:N, :N]
+    for x0 in (3, 28): ear = (((xx - x0)/3.2)**2 + ((yy - 17)/3)**2 <= 1) & (((xx - x0)/1.3)**2 + ((yy - 17)/1.2)**2 > 1); img[ear] = c[1]
+    b = (((xx - 15.5)/12)**2 + ((yy - 17)/11)**2 <= 1) & (yy > 12) & (yy < 28); img[b] = c[2]; img[b & (xx < 12)] = c[3]; img[b & (xx > 21)] = c[1]; img[b & (xx > 6) & (xx < 9) & (yy > 14) & (yy < 22)] = c[4]; img[b & (yy > 25)] = c[0]
+    l = (((xx - 15.5)/11)**2 + ((yy - 12)/5)**2 <= 1) & (yy < 13); img[l] = c[3]; img[l & (xx > 18)] = c[2]; img[l & (yy == 12)] = c[0]; img[5:8, 14:18] = c[1]; img[5, 14:18] = c[4]
+    return img
+def cookware(ramp):
+    """Hammered sheet metal: small dents in rows."""
+    c = [rgb(k) for k in ramp.split()]; yy, xx = np.mgrid[:N, :N]; d = (xx + (yy//4 % 2)*3) % 6; e = yy % 4; i = np.full((N, N), 2); i[(d < 2) & (e == 1)] = 3; i[(d < 2) & (e == 2)] = 1
+    return np.array(c, np.uint8)[i]
+def food():
+    """Lumps in light grey; the game gives them the colour of the dish."""
+    i = np.full((N, N), 1); yy, xx = np.mgrid[:N, :N]
+    for cy, cx, q in ((5, 6, 4), (6, 20, 5), (15, 13, 5), (16, 27, 4), (24, 5, 5), (26, 20, 5)):
+        r = ((yy - cy + 16) % 32 - 16)**2 + ((xx - cx + 16) % 32 - 16)**2; i[r <= q*q] = 2; i[(r <= q*q) & (r > (q-1)**2) & (yy > cy)] = 0; i[(r <= (q-2)**2) & (yy < cy)] = 3
+    return np.array([rgb(k) for k in "#8A8A8A #B8B8B8 #D8D8D8 #F8F8F8".split()], np.uint8)[i]
+def bowl(food):
+    """A wooden bowl, and in it the food in four tones."""
+    img = clear(); w = [np.append(c, 255) for c in R["wood"]]; f = [np.append(rgb(c), 255) for c in food.split()]; yy, xx = np.mgrid[:N, :N]
+    b = (((xx - 15.5)/13.5)**2 + ((yy - 14)/13)**2 <= 1) & (yy >= 14); img[b] = w[2]; img[b & (xx < 10)] = w[3]; img[b & (xx > 22)] = w[1]; img[b & (yy > 24)] = w[0]
+    rim = ((xx - 15.5)/13.5)**2 + ((yy - 14)/5)**2; img[rim <= 1] = w[4]; s = ((xx - 15.5)/11.5)**2 + ((yy - 14)/3.7)**2 <= 1; img[s] = f[1]; img[s & ((xx*3 + yy*5) % 11 < 3)] = f[2]; img[s & ((xx*5 + yy*7) % 17 < 2)] = f[3]; img[s & (yy < 12)] = f[0]
+    return img
+def baked(golden):
+    img = apple().copy(); m = img[..., 3] > 0; yy, xx = np.mgrid[:N, :N]; r = [rgb(c) for c in ("#6B3A12 #A8641C #D9982E #F6CC58 #FFF0A8" if golden else "#40200F #6B3A1E #8F5630 #B27A48 #D0A274").split()]
+    lum = img[..., :3].astype(int).sum(-1); q = np.digitize(lum, np.quantile(lum[m], (.15, .4, .7, .92))); img[m, :3] = np.array(r, np.uint8)[q[m]]; return img
 def spyglass():
     """Three brass tubes, each narrower than the last, with a dark leather grip; lies across the picture, wide end at the upper right."""
     yy, xx = np.mgrid[:N, :N]; s = ((xx - 15.5) - (yy - 15.5))/2**.5; t = ((xx - 15.5) + (yy - 15.5))/2**.5; img = clear(); a = abs(t)
@@ -1144,7 +1178,7 @@ def build():
      "torch": torch(), "lantern": lantern(), "furnace_front": furnace(False), **turns("furnace_front_lit", lambda n: furnace(True, n)), "door": door(), "ladder": ladder(), "bed": bed(), "glass": glass(),
      "item_bucket": bucket(), "item_bucket_water": bucket("#234F86 #2C6199 #3873AC #6FA6D0"), "item_bucket_lava": bucket("#8E2A08 #D8560C #F79A24 #FFE07A"), "item_apple": apple(), "item_cooked_meat": cooked_meat(), **{f"item_iron_{k}": armour(k) for k in ("helmet", "chestplate", "leggings", "boots")},
      **{f"{k}_ore": vein(k) for k in ("copper", "tin", "diamond")},
-     **{f"item_{k}_lump": lump(k, seed) for k, seed in (("copper", 9), ("tin", 5), ("bronze", 2), ("diamond", 30))}, **{f"item_{k}_ingot": ingot(k) for k in ("copper", "tin", "bronze")}, "item_diamond": diamond(), "item_spyglass": spyglass(), 
+     **{f"item_{k}_lump": lump(k, seed) for k, seed in (("copper", 9), ("tin", 5), ("bronze", 2), ("diamond", 30))}, **{f"item_{k}_ingot": ingot(k) for k in ("copper", "tin", "bronze")}, "item_diamond": diamond(), "cook_iron": cookware("#17181B #2B2D31 #3E4146 #5C6066 #A9AFB2"), "cook_copper": cookware("#3A1D10 #6A361C #94522B #BD7541 #E0A66E"), "cook_food": food(), "item_hearty_stew": bowl("#3F2210 #6E3F1C #94592A #6F942E"), "item_fried_greens": bowl("#3A4A18 #5E7424 #86963A #B0702C"), "item_golden_greens": bowl("#7A6A18 #B09A2A #DCC04A #FFE98A"), "item_pan": pan(), "item_pot": pot(), "item_baked_apple": baked(False), "item_golden_baked_apple": baked(True), "item_jam": bowl("#5E0F22 #9C1F38 #C9405A #F08A98"), "item_porridge": bowl("#A88B58 #D3B984 #E9D7AC #FBF3DA"), "item_soup": bowl("#6E3512 #A85A20 #CF8A3C #8FA33A"), "item_odd_broth": bowl("#3B2454 #5E3C82 #8560AE #B7D06A"), "item_spyglass": spyglass(), 
      **{f"hide_{n}_{i}": paint(f(), ramp(c)) for n, f, coats in COATS for i, c in enumerate(coats)}, "hide_pig_1": spots(pig(), "#7E3F3C #B26A62 #D48D82 #E6AA9E #F5CDC3", "#1E1614 #33272A #473A3C #5C4C4D #77645F"), "hide_shorn": ramped(shorn(), "shorn"), "hide_parts": hide_parts(), "motor_hole": machine("wheel", "brass", "brass"),
      "farmland": farmland(False), "farmland_wet": farmland(True), **{f"{k}_crop_{i}": crop(k, i) for k in ("wheat", "barley") for i in range(4)}, **{f"item_{k}": sheaf(k) for k in ("wheat", "barley")}, **{f"item_{k}_seeds": seeds(k) for k in ("wheat", "barley")}, "item_bread": bread(), "item_wool": wool(), "item_shears": shears(), "item_raft": raft(), "cloud": cloud(), "trellis": trellis(), **{f"crop_cabbage_{i}": cabbage(i) for i in range(4)}, **{f"crop_pumpkin_{i}": pumpkin(i) for i in range(4)}, **{f"crop_{k}_{i}": climber(k, i) for k in ("beans", "tomato", "grapes") for i in range(4)}, **{f"item_{k}": produce(k) for k in ("cabbage", "pumpkin", "beans", "tomato", "grapes")},
      "glove": cloth("glove", (6, 24)), "sleeve": cloth("linen", (3, 27)), **{f"cracks_{i}": cracks(i) for i in range(1, 6)},

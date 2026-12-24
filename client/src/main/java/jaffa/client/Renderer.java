@@ -256,7 +256,7 @@ final class Renderer {
         if (!under) heaven.fall(cw.world, flat, vp, ex, ey, ez);
         glDepthMask(true);
 
-        if (target != null) marks.add(new Mark(target.x(), target.y(), target.z(), cw.world.shape(target.x(), target.y(), target.z()), 0xC0101010));
+        if (target != null) marks.add(new Mark(target.x(), target.y(), target.z(), cw.world.form(target.x(), target.y(), target.z()), 0xC0101010));
         for (Mark m : marks) outline(vp, (float) (m.x - ex), (float) (m.y - ey), (float) (m.z - ez), m.shape, m.argb);
         marks.clear();
         aim = !out ? new float[]{0, 0} : camera == Camera.FRONT ? null : aim(vp, target, p, ex, ey, ez); if (swing != null && !out) hand(cw.world, p, dt);

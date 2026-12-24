@@ -35,6 +35,7 @@ final class Hover {
         ClientWorld.Machine m = cw.machine(t.x(), t.y(), t.z());
         Farming.Plant plant = b == Block.CROP || b == Block.TRELLIS ? Farming.plant(cw.world.note(t.x(), t.y(), t.z())) : null; if (b == Block.CROP && plant != null) out.set(0, Ui.nice(plant.name())); if (b == Block.TRELLIS && plant != null) out.add(Ui.nice(plant.name()));
         if (b.crop() || b == Block.TRELLIS && plant != null) { int left = cw.world.stage(t.x(), t.y(), t.z()); out.add(left == 0 ? "ripe" : "growing, " + (Farming.STEPS - left + 1) + " of " + (Farming.STEPS + 1)); }
+        if (b == Block.COOKWARE) { int note = cw.world.note(t.x(), t.y(), t.z()); boolean fire = (cw.world.shape(t.x(), t.y() - 1, t.z()) & Fittings.LIT) != 0; return new Info(Cookware.item(Cookware.kind(note)), CookwareModel.says(note, fire)); }
         if (b.farmland()) out.add(b == Block.WET_FARMLAND ? "wet" : "dry, wants water within " + Farming.DAMP + " blocks");
         if (kind == Block.CHEST || kind == Block.FURNACE || kind == Block.DOOR) out.add("right click to open");
         if (kind == Block.BED) out.add("right click to come back here");

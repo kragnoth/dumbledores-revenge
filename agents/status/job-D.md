@@ -1,3 +1,4 @@
 state: waiting
-now: 34 (skyline): the review's points are done, 600 blocks, hidden by hills, dark at night, no stamps for spectators. For 32: trees beyond 40 blocks hide the geyser from the start in seeds 42, 7 and 1234, as `seen` looks at the first 40 only. 33 (cooking) waits for review
-waiting: word that the round is through, then main goes into 34 and after that into 33, once each
+vibe: the kitchen becomes a ship's galley and the travel book a ship's log: hints and notes are short and dry now, while shapes, pictures and new landmarks (a ship in the ice) wait for the word
+now: 34 (skyline) stands on agent/clouds 4b61cb6, 33 (cooking and eating) on 34; both tested, pictures from the new start are looked at
+waiting: word that sleep, hammer, interface and ruins are in; then one last merge, and the outlines and the list of tall places are checked against the new land

@@ -24,6 +24,8 @@ public final class World {
     private static final int PAD = 0x0F;
     /** What a crop or trellis remembers, 0 for everything else. It is kept where other blocks have their shape; the lowest two bits are the steps to ripe. */
     public int note(int x, int y, int z) { return get(x, y, z).noted() ? chunkAt(x, z).shape(x & 15, y, z & 15) : 0; }
+    /** What can be pointed at: the shape, but only the lower half of a cell with a pan or pot. */
+    public int form(int x, int y, int z) { return get(x, y, z) == Block.COOKWARE ? 0x0F : shape(x, y, z); }
     /** Steps a crop still has to grow, 0 when ripe. */
     public int stage(int x, int y, int z) { return note(x, y, z) & 3; }
 
@@ -52,7 +54,7 @@ public final class World {
         int nx = 0, ny = 0, nz = 0;
         while (t <= reach) {
             if (get(x, y, z).target() && (t > 0 || get(x, y, z) != Block.CLOUD)) { // out of a cloud one looks at what is beyond
-                int s = shape(x, y, z);
+                int s = form(x, y, z);
                 if (s == 0) return new Hit(x, y, z, nx, ny, nz, ox + dx * t, oy + dy * t, oz + dz * t);
                 double[] h = Shapes.ray(s, ox - x, oy - y, oz - z, dx, dy, dz);
                 if (h != null && h[0] <= reach) return new Hit(x, y, z, (int) h[1], (int) h[2], (int) h[3], ox + dx * h[0], oy + dy * h[0], oz + dz * h[0]);

@@ -8,6 +8,8 @@ public sealed interface ToClient {
     record Teleport(String place, double x, double y, double z, float yaw, float pitch) implements ToClient {}
     /** The player's own mode, on joining and whenever it changes. */
     record Mode(jaffa.core.Mode mode) implements ToClient {}
+    /** What the player had last, null when that is over, and for how many ticks it still helps. @param bite whether they have eaten something just now */
+    record Fed(Meal meal, int ticks, boolean bite) implements ToClient {}
     record ChunkGone(int cx, int cz) implements ToClient {}
     record BlockSet(int x, int y, int z, byte block, int shape) implements ToClient {}
     /** A machine's axis and speed, sent after its block and whenever the speed changes. */
