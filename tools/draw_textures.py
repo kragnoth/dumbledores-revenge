@@ -304,7 +304,7 @@ def water_index():
             for j in range(3): a[(y+j) % N, x] = 2
             a[(y+5) % N, x] = 0 if (x + 9*k + 5) % 32 < 14 else 1
             if (x + 13*k + 4) % 32 < 9: a[y % N, x] = 3
-    return a
+    return np.roll(a, 8, 1) # the widest step of the waves inside, not at the seam
 def bedrock():
     i, dx, dy, _ = cells(9, 41, 1); pal = [rgb(c) for c in "#121113 #2A282C #3D3A40 #57535B #77727C".split()]
     a = np.array([2, 1, 2, 3, 1, 2, 2, 1, 3])[i]; a[dx + dy < -5] += 1; a[borders(i)] = 0
