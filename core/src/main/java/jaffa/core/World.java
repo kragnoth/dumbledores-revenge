@@ -19,7 +19,9 @@ public final class World {
     }
 
     /** 0 for whole blocks, see {@link Shapes}. */
-    public int shape(int x, int y, int z) { if (y < 0 || y >= Chunk.HEIGHT) return 0; Chunk c = chunkAt(x, z); return c == null ? 0 : c.shape(x & 15, y, z & 15); }
+    public int shape(int x, int y, int z) { if (y < 0 || y >= Chunk.HEIGHT) return 0; Chunk c = chunkAt(x, z); int s = c == null ? 0 : c.shape(x & 15, y, z & 15); return s == 0 && c != null && c.get(x & 15, y, z & 15) == Block.SPRING_PAD ? PAD : s; }
+    /** A spring pad is always half a block high; nothing is stored for that. */
+    private static final int PAD = 0x0F;
 
     /** @return whether anything changed */
     public boolean set(int x, int y, int z, Block b) { return set(x, y, z, b, 0); }
