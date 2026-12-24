@@ -13,7 +13,7 @@ import org.lwjgl.system.MemoryUtil;
 
 /** Plays the sounds of art/sounds (made by tools/make_sounds.py) at places in the world. Without a sound device every call still works and does nothing.
  *  Use it from the window thread only. */
-final class Sounds implements AutoCloseable {
+final class Sounds implements Cues.Output, AutoCloseable {
     static final List<String> MATERIALS = List.of("stone", "wood", "earth", "sand", "leaves", "metal", "glass");
     /** These run round and round, see {@link #loop}. */
     static final List<String> LOOPS = List.of("fuse", "cog", "water", "lava");
@@ -96,9 +96,9 @@ final class Sounds implements AutoCloseable {
 
     /** Plays a sound once at a place. A name ending in "_step" takes one of the three footsteps, never the same twice running. */
     void play(String name, double x, double y, double z) { play(name, x, y, z, 1); }
-    void play(String name, double x, double y, double z, double loud) { emit(name, x, y, z, loud, .94 + random.nextDouble() * .12, false); }
+    @Override public void play(String name, double x, double y, double z, double loud) { emit(name, x, y, z, loud, .94 + random.nextDouble() * .12, false); }
     /** Plays a sound at the player's own ears, always at the same pitch: menus and picking things up. */
-    void here(String name) { emit(name, earX, earY, earZ, 1, 1, true); }
+    @Override public void here(String name) { emit(name, earX, earY, earZ, 1, 1, true); }
     private void emit(String name, double x, double y, double z, double loud, double pitch, boolean own) {
         if (name.endsWith("_step")) { int was = lastStep.getOrDefault(name, 0), i = 1 + (was + random.nextInt(STEPS - (was == 0 ? 0 : 1))) % STEPS; lastStep.put(name, i); name += i; }
         if (LOOPS.contains(name)) throw new IllegalArgumentException(name + " is a loop"); check(name);
@@ -108,7 +108,7 @@ final class Sounds implements AutoCloseable {
         if (own) alSource3f(v.source, AL_POSITION, 0, 0, 0); alSourcef(v.source, AL_PITCH, (float) pitch); alSourcef(v.source, AL_GAIN, (float) Math.min(1, heard * volume)); alSourcePlay(v.source);
     }
     /** Keeps one steady sound going. Ask again before every {@link #listen}; when nobody asks it fades out. One voice per name, so hand over the nearest source. */
-    void loop(String name, double x, double y, double z, double loud, double pitch) {
+    @Override public void loop(String name, double x, double y, double z, double loud, double pitch) {
         if (!LOOPS.contains(name)) throw new IllegalArgumentException(name + " is not a loop");
         double heard = loud * heard(name, distance(x, y, z)); if (!on()) return;
         Voice v = null; for (Voice o : voices) if (o.loop && name.equals(o.name)) v = o;
