@@ -24,7 +24,7 @@ public final class Main {
      *  With smoke set, it plays the normal loop in a hidden window for that many seconds, digging and building by itself. */
     private static final class Options {
         String world = "world"; long seed = new Random().nextLong(); int view = 10; Style style = Style.PS2;
-        Path shot; String visit; double[] at; boolean blast; int page, shape = -1; String screen, say; double after = 0, smoke = 0;
+        Path shot; String visit; double[] at; boolean blast, fell; int page, shape = -1; String screen, say; double after = 0, smoke = 0;
         Options(String[] args) {
             for (int i = 0; i < args.length; i++) switch (args[i]) {
                 case "--world" -> world = args[++i];
@@ -35,6 +35,7 @@ public final class Main {
                 case "--visit" -> visit = args[++i].toUpperCase(Locale.ROOT);
                 case "--at" -> at = Arrays.stream(args[++i].split(",")).mapToDouble(Double::parseDouble).toArray();
                 case "--blast" -> { blast = true; after = Double.parseDouble(args[++i]); }
+                case "--fell" -> { fell = true; after = Double.parseDouble(args[++i]); }
                 case "--wait" -> after = Double.parseDouble(args[++i]);
                 case "--page" -> page = Integer.parseInt(args[++i]);
                 case "--shape" -> shape = Integer.parseInt(args[++i]) - 1;
@@ -263,7 +264,7 @@ public final class Main {
     private int[] carved(World.Hit t, boolean less) {
         double k = less ? -.01 : .01, x = t.px() + t.nx() * k, y = t.py() + t.ny() * k, z = t.pz() + t.nz() * k; int cx = (int) Math.floor(x), cy = (int) Math.floor(y), cz = (int) Math.floor(z);
         Block b = cw.world.get(cx, cy, cz); if (b != cw.world.get(t.x(), t.y(), t.z())) return null;
-        int s = cw.world.shape(cx, cy, cz); return new int[]{cx, cy, cz, less ? Carving.less(s, x - cx, y - cy, z - cz) : Carving.more(s, x - cx, y - cy, z - cz)};
+        int s = cw.world.shape(cx, cy, cz); if (Shapes.grown(s)) return null; return new int[]{cx, cy, cz, less ? Carving.less(s, x - cx, y - cy, z - cz) : Carving.more(s, x - cx, y - cy, z - cz)};
     }
     private void carve(boolean less, boolean first) {
         World.Hit t = target(); if (t == null) return;
@@ -274,6 +275,7 @@ public final class Main {
     }
     private boolean reshape(int x, int y, int z, int after, boolean say) {
         Block b = cw.world.get(x, y, z); int before = cw.world.shape(x, y, z), more = Shapes.volume(after) - Shapes.volume(before);
+        if (Shapes.grown(before)) { if (say) console.add("That is still growing."); return false; }
         if (!b.shapeable()) { if (say) console.add("That cannot be reshaped."); return false; }
         if (after == before || !Shapes.legal(after) || b.loose() && !Placing.lies(after) || player.body.overlaps(x, y, z, after)) return false;
         // What was just cut off goes back with the crumbs it gave.
@@ -418,6 +420,22 @@ public final class Main {
         });
     }
 
+    /** Cuts the nearest tall trunk and steps back from it, to look at the fall from the side. */
+    private void fellNearest(Player.Wish still) {
+        int px = (int) Math.floor(player.body.x), pz = (int) Math.floor(player.body.z), far = Math.min(40, opt.view * 16 - 8); int[] best = null; double least = 1e9;
+        for (int x = px - far; x <= px + far; x++) for (int z = pz - far; z <= pz + far; z++) for (int y = 1; y < Chunk.HEIGHT - 8; y++) {
+            if (!trunk(x, y, z) || trunk(x, y - 1, z) || !cw.world.get(x, y - 1, z).solid()) continue; int tall = 1; while (trunk(x, y + tall, z)) tall++;
+            double d = Math.hypot(x - px, z - pz); if (tall >= 5 && d < least) { least = d; best = new int[]{x, y, z, tall}; }
+        }
+        if (best == null) throw new IllegalStateException("no tall tree here");
+        double back = Math.max(9, best[3] * 1.3); player.fly = true; player.body.vx = player.body.vy = player.body.vz = 0; player.body.x = best[0] + .5; player.body.y = best[1]; player.body.z = best[2] - 1.5;
+        for (int i = 0; i < 10; i++) { step(.06, still); player.body.x = best[0] + .5; player.body.y = best[1]; player.body.z = best[2] - 1.5; try { Thread.sleep(20); } catch (InterruptedException e) { return; } }
+        link.send(new ToServer.Break(best[0], best[1] + 1, best[2])); player.body.x = best[0] + .5 - back; player.body.y = best[1] + best[3] * .35; player.body.z = best[2] + best[3] * .5; player.yaw = 90; player.pitch = 0;
+        System.out.printf("felling %d %d %d, %d tall%n", best[0], best[1], best[2], best[3]);
+        double wait = glfwGetTime() + 5; while (cw.felled.isEmpty() && glfwGetTime() < wait) { step(0, still); frame(0); } if (cw.felled.isEmpty()) throw new IllegalStateException("the tree did not fall");
+    }
+    private boolean trunk(int x, int y, int z) { return cw.world.get(x, y, z).name().endsWith("LOG") && Shapes.grown(cw.world.shape(x, y, z)); }
+
     /** Loads the whole view, optionally sets off TNT ahead of the player, and writes one picture. */
     private void shoot() throws IOException {
         Player.Wish still = new Player.Wish(0, 0, false, false, false); boolean asked = false; long limit = System.nanoTime() + 60_000_000_000L;
@@ -433,6 +451,7 @@ public final class Main {
             int x = t.x() + t.nx(), y = t.y() + t.ny(), z = t.z() + t.nz();
             link.send(new ToServer.Place(x, y, z, Block.TNT.id())); link.send(new ToServer.Ignite(x, y, z));
         }
+        if (opt.fell) fellNearest(still);
         if (opt.page < 0) bag = true; else screen.row = opt.page % Screen.ROWS;
         if (opt.shape >= 0) { robotShapes = true; screen.slot = 8; screen.families[screen.row][8] = opt.shape % 9; }
         if (opt.say != null) say(opt.say);

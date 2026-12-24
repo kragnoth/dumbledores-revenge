@@ -18,7 +18,7 @@ public final class GameServer implements AutoCloseable {
     private static final class Session {
         final Deque<Cut> cuts = new ArrayDeque<>(); final Deque<Laid> laid = new ArrayDeque<>();
         final Link<ToServer, ToClient> link; final int id; final Set<Long> known = new HashSet<>();
-        String name; /** the chest this player looked into last */ Long chest; Map<Integer, Integer> bag = new LinkedHashMap<>(); int view; double x, y, z; float yaw, pitch;
+        String name; /** the chest this player looked into last */ Long chest; Map<Integer, Integer> bag = new LinkedHashMap<>(); int view; double x, y, z; float yaw, pitch; /** the cut that was refused once because it would bring a building down */ long warned; int warnedAt = -1000;
         Session(Link<ToServer, ToClient> link, int id) { this.link = link; this.id = id; }
     }
     private static final class LitTnt {
@@ -86,7 +86,7 @@ public final class GameServer implements AutoCloseable {
     void tick() throws IOException {
         for (Session s; (s = joining.poll()) != null; ) sessions.add(s);
         for (Session s : sessions) for (ToServer m; (m = s.link.poll()) != null; ) handle(s, m);
-        fluids.tick(ticks); tickTnt(); tickFalls(); tickDrops(); tickMachines();
+        fluids.tick(ticks); tickTnt(); tickFalls(); tickFelled(false); tickDrops(); tickMachines();
         for (Gears.Part p : gears.changed) tell(p);
         gears.changed.clear();
         streamChunks();
@@ -110,7 +110,7 @@ public final class GameServer implements AutoCloseable {
                 if (Double.isFinite(m.x()) && Double.isFinite(m.y()) && Double.isFinite(m.z())) { s.x = m.x(); s.y = m.y(); s.z = m.z(); s.yaw = m.yaw(); s.pitch = m.pitch(); }
             }
             case ToServer.Break b -> {
-                if (inReach(s, b.x(), b.y(), b.z()) && world.get(b.x(), b.y(), b.z()).breakable()) { Block was = world.get(b.x(), b.y(), b.z()); int shape = world.shape(b.x(), b.y(), b.z()); if (fresh(s, Gears.key(b.x(), b.y(), b.z()), was)) back(was, shape, b.x() + .5, b.y() + .35, b.z() + .5); else dug(was, shape, b.x() + .5, b.y() + .35, b.z() + .5); set(b.x(), b.y(), b.z(), Block.AIR); }
+                if (inReach(s, b.x(), b.y(), b.z()) && world.get(b.x(), b.y(), b.z()).breakable()) dig(s, b.x(), b.y(), b.z());
                 else correct(s, b.x(), b.y(), b.z());
             }
             case ToServer.Place p -> {
@@ -121,13 +121,13 @@ public final class GameServer implements AutoCloseable {
                 int cost = adds ? Shapes.volume(shape) - Shapes.volume(was) : Shapes.volume(shape);
                 boolean fits = block.placeable() && (shape == 0 || block.shapeable() && Shapes.legal(shape) && (!block.loose() || Placing.lies(shape))) && inReach(s, p.x(), p.y(), p.z()) && (adds || there.replaceable() && world.stands(block, p.x(), p.y(), p.z())) && !(block.solid() && occupied(p.x(), p.y(), p.z(), shape));
                 if (fits && (!p.bag() || pay(s, block, cost))) {
-                    set(p.x(), p.y(), p.z(), block, shape); if (p.bag() && !adds) lay(s, p.x(), p.y(), p.z(), block); adjust(p.x(), p.y(), p.z(), true, p.bag() ? s : null);
+                    set(p.x(), p.y(), p.z(), block, block.leafy() ? Shapes.PLACED : shape); if (p.bag() && !adds) lay(s, p.x(), p.y(), p.z(), block); adjust(p.x(), p.y(), p.z(), true, p.bag() ? s : null);
                     if (block.machine() && !install(p, block) && p.bag()) drop(p.block(), 1, p.x() + .5, p.y() + .35, p.z() + .5);
                 } else correct(s, p.x(), p.y(), p.z());
             }
             case ToServer.Carve c -> {
                 Block b = world.get(c.x(), c.y(), c.z());
-                boolean may = b.shapeable() && inReach(s, c.x(), c.y(), c.z()) && world.shape(c.x(), c.y(), c.z()) == c.before() && c.after() != c.before() && Shapes.legal(c.after()) && (!b.loose() || Placing.lies(c.after()))
+                boolean may = b.shapeable() && !Shapes.grown(c.before()) && inReach(s, c.x(), c.y(), c.z()) && world.shape(c.x(), c.y(), c.z()) == c.before() && c.after() != c.before() && Shapes.legal(c.after()) && (!b.loose() || Placing.lies(c.after()))
                     && c.tool() == Items.of(Items.Material.CHISEL) && (!c.bag() || s.bag.containsKey(c.tool())) && !occupied(c.x(), c.y(), c.z(), c.after());
                 int more = Shapes.volume(c.after()) - Shapes.volume(c.before());
                 long cell = Gears.key(c.x(), c.y(), c.z()); Block crumbs = fresh(s, cell, b) ? b : Items.crumbs(b); s.cuts.removeIf(o -> ticks - o.at > TAKE_BACK); Cut back = s.cuts.stream().filter(o -> o.undoes(cell, b, c.before(), c.after())).findFirst().orElse(null);
@@ -286,19 +286,75 @@ public final class GameServer implements AutoCloseable {
         s.link.send(new ToClient.Chest((int) (k >> 38), (int) (k << 52 >> 52), (int) (k << 26 >> 38), c.items.keySet().stream().mapToInt(i -> i).toArray(), c.items.values().stream().mapToInt(i -> i).toArray(), open));
     }
     private void showChest(long key) { for (Session s : sessions) if (s.chest != null && s.chest == key) sendChest(s, false); }
+    private void dig(Session s, int x, int y, int z) {
+        Block was = world.get(x, y, z); int shape = world.shape(x, y, z);
+        if (!Shapes.grown(shape)) { if (fresh(s, Gears.key(x, y, z), was)) back(was, shape, x + .5, y + .35, z + .5); else dug(was, shape, x + .5, y + .35, z + .5); set(x, y, z, Block.AIR); return; }
+        Map<Long, Integer> gone = Map.of(Gears.key(x, y, z), shape); world.set(x, y, z, Block.AIR);
+        List<int[]> arms = new ArrayList<>(); List<Felling.Part> parts = Felling.cut(world, gone, (ax, ay, az, b, to) -> { arms.add(new int[]{ax, ay, az, world.shape(ax, ay, az)}); world.set(ax, ay, az, b, to); });
+        int carried = 0; for (Felling.Part p : parts) carried += Felling.carried(world, p);
+        boolean warn = carried >= 3 && !(s.warned == Gears.key(x, y, z) && ticks - s.warnedAt < 60);
+        for (int[] a : arms) { Block b = world.get(a[0], a[1], a[2]); int to = world.shape(a[0], a[1], a[2]); world.set(a[0], a[1], a[2], b, a[3]); if (!warn) set(a[0], a[1], a[2], b, to); }
+        world.set(x, y, z, was, shape);
+        if (warn) { s.warned = Gears.key(x, y, z); s.warnedAt = ticks; correct(s, x, y, z); s.link.send(new ToClient.Note("This holds up your building. Dig again to fell it.")); return; }
+        dug(was, shape, x + .5, y + .35, z + .5); set(x, y, z, Block.AIR); for (Felling.Part p : parts) fell(p, x, y, z, s.x, s.z);
+    }
+
+    /** Wood in the air, and where its yield will lie. */
+    private record Felled(double at, Map<Block, Integer> eighths, List<double[]> spots) {}
+    private final List<Felled> felled = new ArrayList<>();
+    /** Takes part of a tree out of the world and shows it coming down, away from whoever stands at (fx, fz). */
+    private void fell(Felling.Part p, int cx, int cy, int cz, double fx, double fz) {
+        double ax = cx + .5 - fx, az = cz + .5 - fz; boolean alongX = Math.abs(ax) > Math.abs(az); int dx = alongX ? ax > 0 ? 1 : -1 : 0, dz = alongX ? 0 : az > 0 ? 1 : -1;
+        double hx = cx + .5 + dx * .5, hy = cy + 1, hz = cz + .5 + dz * .5; int n = p.wood().size() + p.leaves().size(), top = cy + 1, i = 0; int[] cells = new int[n * 5]; Map<Block, Integer> eighths = new EnumMap<>(Block.class);
+        Set<Long> part = new HashSet<>(p.wood()); part.addAll(p.leaves());
+        for (List<Long> l : List.of(p.wood(), p.leaves())) for (long k : l) {
+            int x = Felling.x(k), y = Felling.y(k), z = Felling.z(k), s = world.shape(x, y, z); Block b = world.get(x, y, z);
+            cells[i++] = x - cx; cells[i++] = y - cy; cells[i++] = z - cz; cells[i++] = b.ordinal(); cells[i++] = s;
+            if (l == p.wood()) { eighths.merge(b, Shapes.volume(s), Integer::sum); top = Math.max(top, y); }
+        }
+        double tall = top - cy, stop = 0, drop = 0, seconds; List<double[]> spots = new ArrayList<>();
+        if (p.trunk()) {
+            stop = 90;
+            find: for (int a = 5; a <= 90; a += 5) for (double h = 1; h <= tall; h += .5) {
+                double out = Math.sin(Math.toRadians(a)) * h, up = Math.cos(Math.toRadians(a)) * h; int x = (int) Math.floor(hx + dx * out), y = (int) Math.floor(hy + up), z = (int) Math.floor(hz + dz * out);
+                Block b = world.get(x, y, z); if (b.solid() && !b.leafy() && !part.contains(Gears.key(x, y, z))) { stop = Math.max(5, a - 5); break find; }
+            }
+            seconds = Math.max(1, Math.min(2.2, 1.2 * Math.sqrt(tall / 6))) * Math.pow(stop / 90, .4);
+            for (double h = .5; h < tall; h++) spots.add(new double[]{hx + dx * Math.sin(Math.toRadians(stop)) * h, hy + Math.cos(Math.toRadians(stop)) * h + .3, hz + dz * Math.sin(Math.toRadians(stop)) * h});
+        } else {
+            drop = 30; for (long k : p.wood()) { int d = 0; while (d < drop) { int y = Felling.y(k) - d - 1; Block b = world.get(Felling.x(k), y, Felling.z(k)); if (y < 0 || b.solid() && !part.contains(Gears.key(Felling.x(k), y, Felling.z(k)))) break; d++; } drop = d; }
+            seconds = Math.max(.15, Math.sqrt(2 * drop / Rules.GRAVITY)); for (long k : p.wood()) spots.add(new double[]{Felling.x(k) + .5, Felling.y(k) - drop + .3, Felling.z(k) + .5});
+        }
+        Body where = new Body(1, 1); where.x = hx; where.y = hy; where.z = hz;
+        broadcast(where, new ToClient.Fell(hx, hy, hz, cells, Math.atan2(dx, dz), stop, drop, seconds));
+        for (List<Long> l : List.of(p.leaves(), p.wood())) for (long k : l) set(Felling.x(k), Felling.y(k), Felling.z(k), Block.AIR);
+        felled.add(new Felled(ticks + (seconds + (p.trunk() ? .4 : 0)) * Rules.TICKS_PER_SECOND, eighths, spots));
+    }
+    private void tickFelled(boolean all) {
+        for (Felled f : List.copyOf(felled)) {
+            if (!all && f.at > ticks) continue; felled.remove(f); int i = 0;
+            for (var e : f.eighths.entrySet()) {
+                int whole = e.getValue() / 8, rest = e.getValue() % 8, piles = Math.min(24, Math.min(whole, f.spots.size()));
+                for (int k = 0; k < piles; k++) { double[] at = free(f.spots.get((int) ((k + .5) * f.spots.size() / piles))); drop(Items.of(e.getKey()), whole / piles + (k < whole % piles ? 1 : 0), at[0], at[1], at[2]); }
+                if (rest > 0) { double[] at = free(f.spots.get(0)); drop(Items.pieces(e.getKey()), rest, at[0], at[1], at[2]); }
+            }
+        }
+    }
+    /** Lifts a spot out of the ground. */
+    private double[] free(double[] p) { double y = p[1]; while (y < Chunk.HEIGHT && world.get((int) Math.floor(p[0]), (int) Math.floor(y), (int) Math.floor(p[2])).solid()) y++; return new double[]{p[0], y, p[2]}; }
     /** Uses up eighths of a block from the bag. */
     private boolean pay(Session s, Block b, int eighths) { if (!(b.shapeable() ? Items.pay(s.bag, b, eighths) : take(s, Items.of(b)))) return false; showBag(s); return true; }
-    /** Drops what a dug block leaves: the thing itself, or as many pieces as there was of it. */
     private static final int TAKE_BACK = Rules.TAKE_BACK_SECONDS * Rules.TICKS_PER_SECOND;
     /** Whether this player laid this block moments ago. */
     private boolean fresh(Session s, long cell, Block b) { s.laid.removeIf(l -> ticks - l.at > TAKE_BACK); return s.laid.stream().anyMatch(l -> l.cell == cell && l.block == b); }
     /** Only for cells filled from empty: added to old stone, nobody could tell the paid part from the rest. */
     private void lay(Session s, int x, int y, int z, Block b) { s.laid.addFirst(new Laid(Gears.key(x, y, z), b, ticks)); if (s.laid.size() > Rules.TAKE_BACK_COUNT) s.laid.removeLast(); }
     /** Gives a block back as it was laid. */
-    private void back(Block b, int shape, double x, double y, double z) { boolean whole = shape == 0 || !b.shapeable(); drop(whole ? Items.of(b) : Items.pieces(b), whole ? 1 : Shapes.volume(shape), x, y, z); }
+    private void back(Block b, int shape, double x, double y, double z) { boolean whole = Shapes.whole(shape) || !b.shapeable(); drop(whole ? Items.of(b) : Items.pieces(b), whole ? 1 : Shapes.volume(shape), x, y, z); }
+    /** Drops what a dug block leaves: the thing itself, or as many pieces as there was of it. */
     private static int[] loot(Block b, int shape) {
         int item = Items.dugUp(b); if (item == 0) return null;
-        return shape == 0 ? new int[]{item, 1} : new int[]{Items.pieces(Items.crumbs(b)), Shapes.volume(shape)};
+        return Shapes.whole(shape) ? new int[]{item, 1} : new int[]{Items.pieces(Items.crumbs(b)), Shapes.volume(shape)};
     }
     private static Drop still(int item, int count, double x, double y, double z) { Drop d = new Drop(0, item, count); d.body.x = x; d.body.y = y; d.body.z = z; return d; }
     private void dug(Block b, int shape, double x, double y, double z) {
@@ -534,13 +590,16 @@ public final class GameServer implements AutoCloseable {
         int r = (int) Math.ceil(Rules.TNT_POWER);
         broadcast(t.body, new ToClient.Explosion(t.id, cx, cy, cz, Rules.TNT_POWER));
         int bx = (int) Math.floor(cx), by = (int) Math.floor(cy), bz = (int) Math.floor(cz);
+        Map<Long, Integer> cut = new LinkedHashMap<>();
         for (int y = by - r; y <= by + r; y++) for (int z = bz - r; z <= bz + r; z++) for (int x = bx - r; x <= bx + r; x++) {
             Block b = world.get(x, y, z);
             if (!b.breakable()) continue;
             double d = Math.sqrt(sq(x + .5 - cx) + sq(y + .5 - cy) + sq(z + .5 - cz));
             if (d > Rules.TNT_POWER - b.resistance * .28 - random.nextDouble() * .9) continue;
-            if (b == Block.TNT) light(x, y, z, CHAIN_FUSE + random.nextInt(CHAIN_FUSE)); else set(x, y, z, Block.AIR);
+            if (b == Block.TNT) light(x, y, z, CHAIN_FUSE + random.nextInt(CHAIN_FUSE)); else { if (Shapes.grown(world.shape(x, y, z))) cut.put(Gears.key(x, y, z), world.shape(x, y, z)); set(x, y, z, Block.AIR); }
         }
+        // Lowest first in the map, so a felled trunk turns round its foot.
+        if (!cut.isEmpty()) { long at = cut.keySet().iterator().next(); for (Felling.Part p : Felling.cut(world, cut, this::set)) fell(p, Felling.x(at), Felling.y(at), Felling.z(at), cx, cz); }
         for (LitTnt o : lit) {
             double dx = o.body.x - cx, dy = o.body.y + .5 - cy, dz = o.body.z - cz, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
             if (d < .01 || d > 2 * Rules.TNT_POWER) continue;
@@ -609,6 +668,7 @@ public final class GameServer implements AutoCloseable {
         // What is in the air is written as things lying there, in case nothing is saved after it lands.
         List<Drop> lying = new ArrayList<>(drops);
         for (Fall f : falls) { int[] y = loot(f.block, f.shape); if (y != null) lying.add(still(y[0], y[1], f.body.x, f.body.y, f.body.z)); }
+        for (Felled f : felled) for (var e : f.eighths.entrySet()) { double[] at = free(f.spots.get(0)); if (e.getValue() >= 8) lying.add(still(Items.of(e.getKey()), e.getValue() / 8, at[0], at[1], at[2])); if (e.getValue() % 8 > 0) lying.add(still(Items.pieces(e.getKey()), e.getValue() % 8, at[0], at[1], at[2])); }
         storage.saveMachines(gears, lying, chests);
         for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.x, s.y, s.z, s.yaw, s.pitch);
     }

@@ -11,9 +11,14 @@ import java.util.*;
  */
 public final class Shapes {
     public static final int SLOPE = 0x1000, POST = 0x2000, CEILING = 0x100, UPRIGHT = 0x200, PILLAR = 3 << 9, FENCE = 4 << 9, FENCE_FIXED = 5 << 9;
+    /** Grown by the world, not built. Together with POST it is living wood, whose arms say what it holds on to. */
+    public static final int NATURAL = 0x4000;
+    /** A whole block that a player put down, for leaves: these never wither. */
+    public static final int PLACED = 0x3001;
+    static final int LEAFY = 1 << 9, LEAFY_B = 2 << 9;
     private static final int KIND = 0x3000, WIDTH = 7 << 6, STYLE = 7 << 9;
     private static final float[][][] CUT = new float[256][][];
-    private static final byte[][] COVER = new byte[0x4000][];
+    private static final byte[][] COVER = new byte[0x8000][];
     private Shapes() {}
 
     static {
@@ -43,6 +48,15 @@ public final class Shapes {
     /** Corner height of a sloped floor or ceiling, 0 to 2 halves. */
     public static int corner(int s, int i) { return s >> 2 * i & 3; }
     public static int base(int s) { return s & 0x300; }
+    public static boolean grown(int s) { return (s & (NATURAL | KIND)) == (NATURAL | POST); }
+    /** A branch hidden in a cube of leaves. */
+    public static boolean leafy(int s) { return grown(s) && (s & STYLE) != 0; }
+    /** Fills its cell just like a plain block. */
+    public static boolean whole(int s) { return s == 0 || (s & KIND) == KIND || grown(s) && !leafy(s) && width(s) == 16; }
+    /** The leaves around a leafy branch. */
+    public static Block leaves(Block log, int s) {
+        return switch (log) { case REDWOOD_LOG -> Block.REDWOOD_LEAVES; case GREATWOOD_LOG -> Block.GREATWOOD_LEAVES; case SILVERWOOD_LOG -> Block.SILVERWOOD_LEAVES; default -> (s & STYLE) == LEAFY_B ? Block.PINE_LEAVES : Block.LEAVES; };
+    }
     /** Thickness of a post in sixteenths. */
     public static int width(int s) { return fence(s) ? 4 : 2 * ((s & WIDTH) >> 6) + 2; }
     public static int pillar(int axis, int width) { return POST | PILLAR | (width / 2 - 1) << 6 | (axis == 0 ? 12 : axis == 1 ? 3 : 48); }
@@ -67,11 +81,15 @@ public final class Shapes {
 
     /** Boxes that block and can be pointed at. Slopes have none, see {@link #height}. */
     public static float[][] boxes(int s) {
+        if (whole(s) || leafy(s)) return CUT[0];
         if (octants(s)) return CUT[s & 255];
         List<float[]> out = new ArrayList<>(); float a = .5f - width(s) / 32f, b = 1 - a;
         if (fence(s)) {
             out.add(new float[]{a, 0, a, b, 1, b});
             for (int d = 2; d < 6; d++) if ((s >> d & 1) != 0) out.add(arm(d, a, b, 0, 1));
+        } else if (grown(s)) {
+            out.add(new float[]{a, a, a, b, b, b});
+            for (int d = 0; d < 6; d++) if ((s >> d & 1) != 0) { float[] q = {a, a, a, b, b, b}; int k = d < 2 ? 1 : d < 4 ? 0 : 2; if (d == 1 || d == 2 || d == 4) { q[k] = b; q[k + 3] = 1; } else { q[k + 3] = a; q[k] = 0; } out.add(q); }
         } else if (axis(s) == 0) out.add(new float[]{0, a, a, 1, b, b}); else if (axis(s) == 1) out.add(new float[]{a, 0, a, b, 1, b}); else out.add(new float[]{a, a, 0, b, b, 1});
         return out.toArray(float[][]::new);
     }
@@ -113,6 +131,7 @@ public final class Shapes {
             if (base(s) == UPRIGHT) return ((s & 1) == 0 ? Math.max(0, x0) : 1 - Math.min(1, x1)) + ((s & 2) == 0 ? Math.max(0, z0) : 1 - Math.min(1, z1)) < 1;
             double h = height(s, x0, z0, x1, z1); return base(s) == 0 ? y0 < h : y1 > 1 - h;
         }
+        if (grown(s) && !leafy(s) && width(s) <= 6) return false; // twigs give way
         for (float[] b : boxes(s)) if (x1 > b[0] && x0 < b[3] && y1 > b[1] && y0 < b[4] && z1 > b[2] && z0 < b[5]) return true;
         return false;
     }
@@ -129,11 +148,12 @@ public final class Shapes {
      * that meet number them alike. Side as in {@link Funnels#SIDES}.
      */
     public static int cover(int s, int side) {
-        byte[] c = COVER[s & 0x3FFF];
-        if (c == null) { c = new byte[6]; for (int i = 0; i < 6; i++) c[i] = (byte) covers(s & 0x3FFF, i); COVER[s & 0x3FFF] = c; }
+        byte[] c = COVER[s & 0x7FFF];
+        if (c == null) { c = new byte[6]; for (int i = 0; i < 6; i++) c[i] = (byte) covers(s & 0x7FFF, i); COVER[s & 0x7FFF] = c; }
         return c[side];
     }
     private static int covers(int s, int side) {
+        if (whole(s)) return 15;
         int axis = side < 2 ? 1 : side < 4 ? 0 : 2, high = side == 1 || side == 2 || side == 4 ? 1 : 0, out = 0;
         if (octants(s)) { for (int q = 0; q < 4; q++) if ((mask(s) >> octant(axis, high, q & 1, q >> 1) & 1) != 0) out |= 1 << q; return out; }
         if (!slope(s)) return 0;
@@ -149,6 +169,7 @@ public final class Shapes {
 
     /** Eighths of a block of material in it, at least 1. */
     public static int volume(int s) {
+        if (whole(s)) return 8;
         if (octants(s)) return Integer.bitCount(mask(s));
         if (slope(s)) {
             if (base(s) == UPRIGHT) return 4;
@@ -177,7 +198,8 @@ public final class Shapes {
 
     /** What people call it; empty for a whole block. */
     public static String name(int s) {
-        if (s == 0) return "";
+        if (whole(s)) return "";
+        if (grown(s)) return "branch";
         if (slope(s)) return base(s) == UPRIGHT ? "wedge" : switch (volume(s)) { case 2, 6 -> "gentle slope"; case 4 -> "slope"; default -> "sloped corner"; };
         if (post(s)) return fence(s) ? "fence" : "post";
         int m = s & 255; if (m == 0x0F || m == 0xF0) return "slab"; if (m == 0x55 || m == 0xAA || m == 0x33 || m == 0xCC) return "upright slab";
