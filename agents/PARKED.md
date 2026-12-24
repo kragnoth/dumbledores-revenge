@@ -9,6 +9,7 @@ The user stopped all agents and had everything merged into one branch, `agent/pa
 | a pipe lay in the oil in some worlds | it keeps out of it |
 | larger chisel cuts snapped back in survival | the client works a cut off stroke by stroke (`Cutting`), on the clock of the server |
 | the big hammer went through the sealed walls of the dungeon | it leaves them |
+| a falling star promised near a ruin never came down | stars keep away from ruins |
 | the tests for the six faults of the game modes were missing | written |
 | 245 picture layers, own limit 230 | the limit is 250 now, OpenGL 3.3 promises 256. **There is room for five more**: share or drop pictures before adding blocks |
 

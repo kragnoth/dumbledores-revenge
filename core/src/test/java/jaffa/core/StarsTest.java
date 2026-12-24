@@ -16,6 +16,12 @@ class StarsTest {
     private static final String[] CALL = {"/star"};
     private static List<double[]> at(double x, double z) { return List.of(new double[]{x, z}); }
 
+    /** The chests of a ruin count as touched as soon as they are there, so no star is promised to that place. */
+    @Test void noStarIsPromisedToARuin() {
+        Fake land = new Fake(42); int seen = 0;
+        for (int cx = -40; cx < 40; cx++) for (int cz = -40; cz < 40; cz++) { int x = cx * 16 + 8, z = cz * 16 + 8; if (land.t.ruins.in(cx * 16, cz * 16, cx * 16 + 15, cz * 16 + 15, 0).isEmpty()) continue; seen++; for (int dx = -16; dx <= 16; dx += 16) for (int dz = -16; dz <= 16; dz += 16) assertFalse(Stars.free(x + dx, z + dz, List.of(), land.t, land), (x + dx) + " " + (z + dz)); }
+        assertTrue(seen > 5, seen + " chunks with ruins");
+    }
     /** Half the land is touched, in random patches, and players stand about: no star may ever come down on or next to any of it. */
     @Test void neverHitsWhatAnyoneTouched() {
         int fell = 0, none = 0;
