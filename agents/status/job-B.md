@@ -1,3 +1,3 @@
-state: working
-now: Sounds and the sound player are built and tested; the calls main should connect are in agents/notes/2026-12-24-sound-to-main-calls.md. Item pictures come next.
-waiting: nothing
+state: done
+now: Sixty sounds with their player, and 29 item pictures, are pushed on agent/job-B.
+waiting: the user, for a pull request; someone to listen to the sounds
