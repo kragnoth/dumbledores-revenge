@@ -130,10 +130,49 @@ def lava(rng):
     for _ in range(15): f = rng.uniform(62, 130); put(x, chirp(.17, f, f * rng.uniform(1.5, 2.3), .05), rng.random() * 4, rng.uniform(.4, 1), True); put(x, noise(rng, .05, 500, 2600) * fade(.05, .01), rng.random() * 4, .14, True)
     return x, .11
 
+def voice(rng, seconds, pitch, mouth, wobble=(0, 0), rough=0.0):
+    """A throat: a buzz whose pitch follows a curve, through a mouth that opens and closes. mouth lists (time 0 to 1, pitches it lets through)."""
+    t = clock(seconds); u = t / seconds; f = np.interp(u, *zip(*pitch)) * (1 + wobble[1] * np.sin(2 * np.pi * wobble[0] * t)); f = f * (1 + rough * band(rng.standard_normal(len(t)), 5, 60) * 3)
+    turn = np.cumsum(f) / RATE; buzz = 2 * (turn % 1) - 1 + .15 * rng.standard_normal(len(t)); x = np.zeros(len(t)); times = [m[0] for m in mouth]
+    for i, (_, holes) in enumerate(mouth):
+        share = np.interp(u, times, [float(j == i) for j in range(len(mouth))]); x += share * sum(band(buzz, h * .85, h * 1.18) / (k + 1) ** .7 for k, h in enumerate(holes))
+    return x
+def shaped(x, points):
+    """Loudness over time, from 0 to 1."""
+    return x * np.interp(np.linspace(0, 1, len(x)), *zip(*points))
+def cow_call(rng, i):
+    n, p = (1.25, .8, 1.6)[i], (105, 122, 96)[i]
+    x = voice(rng, n, ((0, p * .86), (.25, p), (.7, p * 1.08 if i < 2 else p * 1.3), (1, p * .74)), ((0, (230, 900)), (.25, (300, 800, 2200)), (.55, (560, 920, 2300)), (1, (300, 700))), (5, .012), .02)
+    return shaped(x, ((0, .1), (.1, .6), (.45, 1), (.8, .8), (1, 0))), .2
+def sheep_call(rng, i):
+    n, p = (.75, .5, .95)[i], (295, 340, 262)[i]; x = voice(rng, n, ((0, p * .9), (.15, p * 1.06), (1, p * .82)), ((0, (420, 1500)), (.15, (720, 1750, 2700)), (1, (600, 1600, 2500))), ((11, 9, 12)[i], .05), .015)
+    return shaped(x * (.62 + .38 * np.sin(2 * np.pi * (11, 9, 12)[i] * clock(n))), ((0, .1), (.08, 1), (.6, .8), (1, 0))), .17
+def pig_call(rng, i):
+    n = (.42, .6, .75)[i]; x = np.zeros(count(n))
+    for k in range(i + 1 if i < 2 else 2): put(x, shaped(voice(rng, .2, ((0, 92), (.4, 128), (1, 80)), ((0, (380, 1100)), (1, (620, 1500, 2600))), (31, .3), .06), ((0, .2), (.15, 1), (1, 0))), k * .21, 1 - k * .15)
+    if i == 2: put(x, shaped(voice(rng, .32, ((0, 420), (.5, 880), (1, 560)), ((0, (900, 2100)), (1, (1300, 2900))), (24, .05), .02), ((0, 0), (.2, 1), (1, 0))), .42, .7)
+    else: put(x, noise(rng, .13, 700, 3200) * fade(.13, .04, .02), n - .16, .4)
+    return x, .17
+def chicken_call(rng, i):
+    x = np.zeros(count((.42, .8, 1.05)[i])); notes = ((0, .19), (0, .2, .34, .56), (0, .19, .36))[i]
+    for k, at in enumerate(notes): p = 520 * (1 + .06 * k) * rng.uniform(.97, 1.03); put(x, shaped(voice(rng, .1, ((0, p * .8), (.3, p), (1, p * .7)), ((0, (900, 1900)), (1, (700, 1500))), (0, 0), .02), ((0, .1), (.12, 1), (.5, .5), (1, 0))), at)
+    if i == 2: put(x, shaped(voice(rng, .46, ((0, 560), (.25, 900), (1, 640)), ((0, (1000, 2100)), (.4, (1400, 2700)), (1, (1000, 2000))), (17, .03), .02), ((0, .1), (.15, 1), (.7, .7), (1, 0))), .55, 1.1)
+    return x, .14
+def hoof(rng, i): return blow(rng, "earth", .13, .55, .3) + .5 * blow(rng, "wood", .13, .35, .5), .09
+
 def spring(rng, i):
     """A clack, then a tight coil that wobbles as it settles; stronger springs start higher and swing longer."""
     n = .55 + .15 * i; t = clock(n); f = (150 + 45 * i) * (1 + .5 * np.exp(-t / .05) + .16 * np.exp(-t / (.16 + .05 * i)) * np.sin(2 * np.pi * (13 + i) * t)); p = 2 * np.pi * np.cumsum(f) / RATE
     x = (np.sin(p) + .5 * np.sin(2.76 * p) * np.exp(-t / .12) + .3 * np.sin(5.4 * p) * np.exp(-t / .06)) * fade(n, .12 + .04 * i, .002) * (.7 + .3 * np.cos(2 * np.pi * (13 + i) * t)); put(x, blow(rng, "metal", .1, .8), 0, .35); return x, .16 + .015 * i
+# Five notes that fit together in any order: C D E G A.
+NOTES = (523.25, 587.33, 659.26, 783.99, 880.0)
+def chime_wood(rng, f): return ring(rng, .5, [f / 2, f * 2, f * 5.02], .11) + .25 * noise(rng, .5, 700, 3000) * fade(.5, .006), .16
+def chime_stone(rng, f): return ring(rng, .22, [f, f * 2.76, f * 4.1], .028) + .5 * noise(rng, .22, 1800, 6000) * fade(.22, .005), .14
+def chime_metal(rng, f): return ring(rng, 1.4, [f, f * 2, f * 2.99, f * 4.17, f * 5.43], .42) * fade(1.4, 1.2, .001) + .12 * noise(rng, 1.4, 3000, 7000) * fade(1.4, .004), .13
+def chime_glass(rng, f): return ring(rng, 1.0, [f * 2, f * 4.02, f * 6.4], .28), .11
+def chime_slime(rng, f):
+    t = clock(.5); bend = f / 2 * (1 + .55 * np.exp(-t / .035) + .05 * np.sin(2 * np.pi * 11 * t) * np.exp(-t / .2)); w = np.sin(2 * np.pi * np.cumsum(bend) / RATE)
+    return (w + .3 * np.sin(2 * np.pi * np.cumsum(bend * 2) / RATE)) * fade(.5, .13, .004), .17
 
 def drops(rng, x, n, seconds, low, high, long, loud):
     """Single drops over a rush of them, going round the seam of a loop."""
@@ -182,6 +221,11 @@ def build():
         for kind, f in (("dig", dig), ("break", broken), ("place", place), ("step1", step), ("step2", step), ("step3", step)): made[f"{m}_{kind}"] = lambda rng, m=m, f=f: f(m, rng)
     for i in range(4): made[f"spring_{i + 1}"] = lambda rng, i=i: spring(rng, i)
     for i in range(3): made[f"bird_{i + 1}"] = lambda rng, i=i: bird(rng, i)
+    for f in (chime_wood, chime_stone, chime_metal, chime_glass, chime_slime):
+        for i, pitch in enumerate(NOTES): made[f"{f.__name__}_{i + 1}"] = lambda rng, f=f, pitch=pitch: f(rng, pitch)
+    for i in range(3):
+        for f in (cow_call, sheep_call, pig_call, chicken_call): made[f"{f.__name__}{i + 1}"] = lambda rng, f=f, i=i: f(rng, i)
+        made[f"hoof_{i + 1}"] = lambda rng, i=i: hoof(rng, i)
     return {name: finish(*f(np.random.default_rng(zlib.crc32(name.encode()))), name in LOOPS) for name, f in sorted(made.items())}
 def read(path):
     with wave.open(str(path)) as w: return np.frombuffer(w.readframes(w.getnframes()), "<i2")

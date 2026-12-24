@@ -1,3 +1,3 @@
 state: working
-now: 8 is fixed for slopes and gets the new main; then 16, 21 (with the failed-save fault) and 25, each brought up to date; steady frames after that.
+now: 21 and 25 are ready, with main f8dfdb8 and the animals (17); the pull request of the steady frames is next.
 waiting: nothing

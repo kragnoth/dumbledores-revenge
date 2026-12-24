@@ -23,6 +23,8 @@ public sealed interface ToClient {
     record DropGone(int id) implements ToClient {}
     /** What is in a chest. Open is set when the player just asked to look inside. */
     record Chest(int x, int y, int z, int[] items, int[] counts, boolean open) implements ToClient {}
+    /** The pegs of a peg drum, see {@link Tune}. */
+    record Drum(int x, int y, int z, byte[] pegs, byte turn) implements ToClient {}
     /** What is in a furnace: what goes in, fuel, what came out. Fire is what is left of the last fuel and done how far the next thing is, 0 to 1. */
     record Furnace(int x, int y, int z, int[] items, int[] counts, float fire, float done, boolean open) implements ToClient {}
     /** Tall places that may stand on the horizon, seven numbers each: kind, x, z, ground, size, and the hill before it; see {@link Skyline.Tall}. */
@@ -47,5 +49,18 @@ public sealed interface ToClient {
     }
     /** A lit TNT block, sent every tick while it exists. */
     record Tnt(int id, double x, double y, double z, int fuse) implements ToClient {}
+    /** An animal comes into view. Kind, pose and look as in {@link jaffa.core.creature.Animal}; yaw in degrees as a player's. */
+    record Animal(int id, byte kind, byte look, byte pose, double x, double y, double z, float yaw) implements ToClient {}
+    /** It moved or turned. */
+    record AnimalMove(int id, double x, double y, double z, float yaw) implements ToClient {}
+    record AnimalPose(int id, byte pose, byte look) implements ToClient {}
+    /** It went out of view. */
+    record AnimalGone(int id) implements ToClient {}
+    /** A raft comes into view: the middle of its underside, yaw in degrees as a player's, and the player on it or 0. */
+    record Raft(int id, double x, double y, double z, float yaw, int rider) implements ToClient {}
+    record RaftMove(int id, double x, double y, double z, float yaw) implements ToClient {}
+    /** Somebody got on, or off (0). For the rider this is the sign to start. */
+    record RaftRider(int id, int rider) implements ToClient {}
+    record RaftGone(int id) implements ToClient {}
     record Explosion(int tntId, double x, double y, double z, float power) implements ToClient {}
 }

@@ -2,8 +2,8 @@
 
 A blocky, destructible-world game with an N64 / PS2 / 3DS look, in the spirit of the Tekkit era. A sandbox for now.
 
-    gradle run                                   # play (world is saved in saves/world)
-    gradle run --args="--world hills --seed 42"  # another world; the seed only matters the first time
+    gradle run                                   # play; the menu makes, opens and deletes worlds (kept in saves/)
+    gradle run --args="--world hills --seed 42"  # straight into a world; the seed only matters the first time
     gradle test
 
 Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested and played for a few seconds by GitHub.
@@ -31,6 +31,9 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 | B | switch between building for free and using up your bag |
 | Q or G, with Shift | throw one, or sixteen, of the thing in hand |
 | Right mouse on a chest or furnace | open it |
+| Right mouse on water, raft in hand | put the raft down |
+| Right / left mouse on a raft | get on / put it back into the bag |
+| W A S D, Space on a raft | push off and steer, get off; an empty raft can be stood on |
 | Right mouse on a door | open or close it |
 | Right mouse on a bed | come back here with `/home` |
 | Right mouse with a bucket | fill it from still water or lava, or pour it out; one click each |
@@ -40,11 +43,11 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 | Right mouse on a crafter | put the thing in hand in, or take out what is there |
 | Right mouse on a motor | change its speed and direction |
 | F2 | fly on / off (Space up, left Shift down, left Ctrl fast) |
-| F3 / F4 | travel to the next landmark / the next kind of land |
+| F3 / F4 | travel to the next landmark / the next kind of land (not in survival) |
 | F1 | switch look: PS2, N64, 3DS |
-| Esc | free the mouse; again to save and quit |
+| Esc | stop the game: go on, save, volume, look, leave to the menu, quit |
 
-Options: `--world NAME --seed N --view 3..16 --style ps2|n64|3ds`.
+Options: `--world NAME --seed N --view 3..16 --style ps2|n64|3ds`. With only `--view` and `--style`, or nothing, the menu comes first.
 For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch | --visit VOLCANO] [--blast SECONDS]`; `--wait SECONDS` lets the world run first, `--page N` picks a hotbar (-1 uses the bag),
 `--zoom N` looks through a spyglass, `--book` opens the travel book, `--screen ITEM` opens the inventory on it, `--say LINE` types something (several lines with `;` between them).
 `--smoke SECONDS` plays by itself, hidden. `--mode survival` starts in that mode; hidden runs are creative without it.
@@ -108,7 +111,7 @@ Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the r
 - **Spectator**: flies through everything, touches nothing and has no hand. Leaving it inside a block puts you in the nearest free place.
 - The server never refuses a dig that comes too early, it only lets it wait (`Toil`). It puts back who stays in the air for 5 seconds without getting lower, or goes on through solid blocks (`Footing`).
 
-Commands: `/creative /survival /spectator /help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /time /weather /star /bob /volume 0..10 /clear /home` (`/clear` empties your bag, `/bob` turns the swaying view off or on).
+In survival `/tp`, `/visit`, `/star` and changing time or weather are off. Commands: `/creative /survival /spectator /help /what /past /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /time /weather /star /bob /volume 0..10 /clear /home` (`/clear` empties your bag, `/bob` turns the swaying view off or on).
 
 ## Sky
 A day takes 20 minutes and starts at eight in the morning. `/time` tells the hour, `/time set dusk` or `/time set 18:30` changes it, `/time stop` and `/time run` hold and free the clock.
@@ -146,6 +149,9 @@ What you dig drops as an item; walk over it to put it in the bag. Things left ly
 - **Chests**: 48 kinds, 4096 things. A press over a belt holds what it can stamp until it is done.
 - **Spring pads**: step on one and it throws you, 6, 12, 24 or 40 blocks far, or 3 to 20 high. Items, falling sand and lit TNT fly just as far. Put on the floor it throws the way you look, on a wall away from it, under a ceiling down.
   Right click with a hammer for more strength, with left Shift to turn it. With a hammer or a pad in the hand, dotted lines show where you will land. Keys do not steer a throw; hold left Shift to stand still on a pad or to let go in mid-air. Back on the same pad, just walk off.
+- **Peg drum**: a music machine, 16 steps round and 5 notes along. Put it on a turning shaft and a **chime** beside, above or below it, then right click its holes to put pegs in or take them out. 16 rpm is a good tempo; above 64 it only rattles.
+  What the chime stands on is its voice: wood, stone, metal, crystal or slime; other ground muffles it. A second chime on the far side answers half a turn later, and drums on one shaft stay in time.
+  Turned the other way, the tune runs backwards. Right click the flat end to turn the drum a quarter by hand. A drum you dig up keeps its tune for the next one you put down.
 - Faster turning means faster work.
 
 ## Layout
