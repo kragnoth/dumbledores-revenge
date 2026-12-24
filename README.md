@@ -48,6 +48,7 @@ For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch |
 - Every solid building material comes in nine shapes, with no recipes. Using up your bag, a shape costs what it holds: a slab is four pieces, and eight pieces are a block. Two halves of the same material in one place join into a block.
 - Stairs and slopes make corners by themselves, clicking the tread of a stair builds the next step up, and fences join their neighbours.
 - Only the chisel (an iron ingot on a stick) reshapes what stands, in stone, wood and earth alike, and it never digs. Pickaxe, axe and shovel never reshape. What comes off goes to your bag as digging would give it, so stone gives cobblestone; undoing takes the same pieces back.
+- For 30 seconds, and for your last 32 actions, building costs nothing to take back: a block you laid from your bag comes back as itself (stone as stone), and an undone cut uses the pieces it gave.
 - You walk up half steps, stairs and slopes without jumping.
 - Sand and gravel fall when nothing holds them. On something they cannot lie on, such as a low slab, they break into an item. Nothing else falls.
 

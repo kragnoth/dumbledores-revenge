@@ -12,9 +12,11 @@ public final class GameServer implements AutoCloseable {
     private static final int AUTOSAVE_TICKS = 60 * Rules.TICKS_PER_SECOND, MAX_VIEW = 16, CHAIN_FUSE = 10;
 
     /** Something cut off, that can be put back with the very pieces it gave. */
-    private record Cut(long cell, Block block, int before, int after) {}
+    private record Cut(long cell, Block block, int before, int after, int at) { boolean undoes(long k, Block b, int from, int to) { return cell == k && block == b && after == from && before == to; } }
+    /** A block laid from the bag: for a while its builder gets it back as it was. */
+    private record Laid(long cell, Block block, int at) {}
     private static final class Session {
-        final Deque<Cut> cuts = new ArrayDeque<>();
+        final Deque<Cut> cuts = new ArrayDeque<>(); final Deque<Laid> laid = new ArrayDeque<>();
         final Link<ToServer, ToClient> link; final int id; final Set<Long> known = new HashSet<>();
         String name; /** the chest this player looked into last */ Long chest; Map<Integer, Integer> bag = new LinkedHashMap<>(); int view; double x, y, z; float yaw, pitch;
         Session(Link<ToServer, ToClient> link, int id) { this.link = link; this.id = id; }
@@ -110,7 +112,7 @@ public final class GameServer implements AutoCloseable {
                 if (Double.isFinite(m.x()) && Double.isFinite(m.y()) && Double.isFinite(m.z())) { s.x = m.x(); s.y = m.y(); s.z = m.z(); s.yaw = m.yaw(); s.pitch = m.pitch(); }
             }
             case ToServer.Break b -> {
-                if (inReach(s, b.x(), b.y(), b.z()) && world.get(b.x(), b.y(), b.z()).breakable()) { dug(world.get(b.x(), b.y(), b.z()), world.shape(b.x(), b.y(), b.z()), b.x() + .5, b.y() + .35, b.z() + .5); set(b.x(), b.y(), b.z(), Block.AIR); }
+                if (inReach(s, b.x(), b.y(), b.z()) && world.get(b.x(), b.y(), b.z()).breakable()) { Block was = world.get(b.x(), b.y(), b.z()); int shape = world.shape(b.x(), b.y(), b.z()); if (fresh(s, Gears.key(b.x(), b.y(), b.z()), was)) back(was, shape, b.x() + .5, b.y() + .35, b.z() + .5); else dug(was, shape, b.x() + .5, b.y() + .35, b.z() + .5); set(b.x(), b.y(), b.z(), Block.AIR); }
                 else correct(s, b.x(), b.y(), b.z());
             }
             case ToServer.Place p -> {
@@ -121,7 +123,7 @@ public final class GameServer implements AutoCloseable {
                 int cost = adds ? Shapes.volume(shape) - Shapes.volume(was) : Shapes.volume(shape);
                 boolean fits = block.placeable() && (shape == 0 || block.shapeable() && Shapes.legal(shape) && (!block.loose() || Placing.lies(shape))) && inReach(s, p.x(), p.y(), p.z()) && (adds || there.replaceable() && world.stands(block, p.x(), p.y(), p.z())) && !(block.solid() && occupied(p.x(), p.y(), p.z(), shape));
                 if (fits && (!p.bag() || pay(s, block, cost))) {
-                    set(p.x(), p.y(), p.z(), block, shape); adjust(p.x(), p.y(), p.z(), true, p.bag() ? s : null);
+                    set(p.x(), p.y(), p.z(), block, shape); if (p.bag() && !adds) lay(s, p.x(), p.y(), p.z(), block); adjust(p.x(), p.y(), p.z(), true, p.bag() ? s : null);
                     if (block.machine() && !install(p, block) && p.bag()) drop(p.block(), 1, p.x() + .5, p.y() + .35, p.z() + .5);
                 } else correct(s, p.x(), p.y(), p.z());
             }
@@ -130,13 +132,13 @@ public final class GameServer implements AutoCloseable {
                 boolean may = b.shapeable() && inReach(s, c.x(), c.y(), c.z()) && world.shape(c.x(), c.y(), c.z()) == c.before() && c.after() != c.before() && Shapes.legal(c.after()) && (!b.loose() || Placing.lies(c.after()))
                     && c.tool() == Items.of(Items.Material.CHISEL) && (!c.bag() || s.bag.containsKey(c.tool())) && !occupied(c.x(), c.y(), c.z(), c.after());
                 int more = Shapes.volume(c.after()) - Shapes.volume(c.before());
-                long cell = Gears.key(c.x(), c.y(), c.z()); Block crumbs = Items.crumbs(b); Cut back = new Cut(cell, b, c.after(), c.before());
-                boolean undone = may && c.bag() && more > 0 && crumbs != b && s.cuts.contains(back) && pay(s, crumbs, more);
+                long cell = Gears.key(c.x(), c.y(), c.z()); Block crumbs = fresh(s, cell, b) ? b : Items.crumbs(b); s.cuts.removeIf(o -> ticks - o.at > TAKE_BACK); Cut back = s.cuts.stream().filter(o -> o.undoes(cell, b, c.before(), c.after())).findFirst().orElse(null);
+                boolean undone = may && c.bag() && more > 0 && back != null && crumbs != b && pay(s, crumbs, more);
                 if (!may || c.bag() && more > 0 && !undone && !pay(s, b, more)) { correct(s, c.x(), c.y(), c.z()); return; }
                 if (c.bag() && more < 0) { Items.gain(s.bag, Items.pieces(crumbs), -more); showBag(s); }
                 List<Cut> kept = new ArrayList<>(s.cuts); if (undone) kept.remove(back);
                 set(c.x(), c.y(), c.z(), b, c.after()); s.cuts.clear(); s.cuts.addAll(kept); // set forgets what was cut here
-                if (c.bag() && more < 0 && crumbs != b) { s.cuts.addFirst(new Cut(cell, b, c.before(), c.after())); if (s.cuts.size() > 32) s.cuts.removeLast(); } adjust(c.x(), c.y(), c.z(), false, null);
+                if (c.bag() && more < 0 && crumbs != b) { s.cuts.addFirst(new Cut(cell, b, c.before(), c.after(), ticks)); if (s.cuts.size() > Rules.TAKE_BACK_COUNT) s.cuts.removeLast(); } adjust(c.x(), c.y(), c.z(), false, null);
             }
             case ToServer.Stow w -> {
                 long key = Gears.key(w.x(), w.y(), w.z()); Chest c = chests.get(key);
@@ -290,6 +292,13 @@ public final class GameServer implements AutoCloseable {
     /** Uses up eighths of a block from the bag. */
     private boolean pay(Session s, Block b, int eighths) { if (!(b.shapeable() ? Items.pay(s.bag, b, eighths) : take(s, Items.of(b)))) return false; showBag(s); return true; }
     /** Drops what a dug block leaves: the thing itself, or as many pieces as there was of it. */
+    private static final int TAKE_BACK = Rules.TAKE_BACK_SECONDS * Rules.TICKS_PER_SECOND;
+    /** Whether this player laid this block moments ago. */
+    private boolean fresh(Session s, long cell, Block b) { s.laid.removeIf(l -> ticks - l.at > TAKE_BACK); return s.laid.stream().anyMatch(l -> l.cell == cell && l.block == b); }
+    /** Only for cells filled from empty: added to old stone, nobody could tell the paid part from the rest. */
+    private void lay(Session s, int x, int y, int z, Block b) { s.laid.addFirst(new Laid(Gears.key(x, y, z), b, ticks)); if (s.laid.size() > Rules.TAKE_BACK_COUNT) s.laid.removeLast(); }
+    /** Gives a block back as it was laid. */
+    private void back(Block b, int shape, double x, double y, double z) { boolean whole = shape == 0 || !b.shapeable(); drop(whole ? Items.of(b) : Items.pieces(b), whole ? 1 : Shapes.volume(shape), x, y, z); }
     private static int[] loot(Block b, int shape) {
         int item = Items.dugUp(b); if (item == 0) return null;
         return shape == 0 ? new int[]{item, 1} : new int[]{Items.pieces(Items.crumbs(b)), Shapes.volume(shape)};
@@ -453,7 +462,7 @@ public final class GameServer implements AutoCloseable {
     private void set(int x, int y, int z, Block b, int shape) {
         Block before = world.get(x, y, z);
         if (!world.set(x, y, z, b, shape)) return;
-        for (Session o : sessions) if (!o.cuts.isEmpty()) { long at = Gears.key(x, y, z); o.cuts.removeIf(c -> c.cell == at); }
+        long at = Gears.key(x, y, z); for (Session o : sessions) { o.cuts.removeIf(c -> c.cell == at); if (b != before) o.laid.removeIf(l -> l.cell == at); }
         if (b == Block.CHEST) chests.putIfAbsent(Gears.key(x, y, z), new Chest());
         if (before == Block.CHEST && b != before) { Chest c = chests.remove(Gears.key(x, y, z)); if (c != null) c.items.forEach((item, n) -> { for (int left = n; left > 0; left -= 64) drop(item, Math.min(64, left), x + .5, y + .4, z + .5); }); }
         if (before.machine() && b != before) { Gears.Part p = gears.get(x, y, z); if (p != null) spill(p); gears.remove(x, y, z); }
