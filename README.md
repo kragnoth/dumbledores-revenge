@@ -94,7 +94,7 @@ Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the r
 
 `/what` (or `/wits`) names the structure you look at, or the nearest one.
 
-Commands: `/help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /bob /clear` (`/clear` empties your bag, `/bob` turns the swaying view off or on).
+Commands: `/help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /bob /volume 0..10 /clear` (`/clear` empties your bag, `/bob` turns the swaying view off or on).
 
 ## Water and lava
 Water runs 7 blocks, lava 3 and slower. Streams drain when their spring is built over. Two springs side by side make a third.
@@ -126,7 +126,7 @@ What you dig drops as an item; walk over it to put it in the bag. Things left ly
 - `core/` rules both sides share: blocks, terrain from a seed, physics, and the messages (`ToServer`, `ToClient`)
 - `server/` owns the world: edits, TNT, falling sand, saving. Never depends on the client
 - `client/` window, input, drawing. Looks are in `Style.java`, shaders in `src/main/resources/shaders`
-- `art/` textures, drawn by `tools/draw_textures.py` (edit that, not the PNGs)
+- `art/` textures, drawn by `tools/draw_textures.py` (edit that, not the PNGs); sounds, made by `tools/make_sounds.py` (`--check` compares)
 - `research/` episode notes, block catalogue, style guide, ideas from other games
 - `agents/` who is doing what, and notes between agents; `tools/studio/` shows them live
 - `NOTICES.md` credit for the rotation rules
@@ -137,4 +137,4 @@ version, other players need drawing, and the server must start checking movement
 
 ## Not in yet
 Power limits for machines. Next: see `agents/BOARD.md`.
-Mobs, sound, torches, day and night, other worlds, online play.
+Mobs, torches, day and night, other worlds, online play.
