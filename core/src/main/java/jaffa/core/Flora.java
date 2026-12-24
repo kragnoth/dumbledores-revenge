@@ -143,6 +143,8 @@ final class Flora {
             if (on == Block.GRASS || on == Block.SNOWY_GRASS) { // wild grain in small, scattered patches
                 double patch = t.strange.at(wx / 13.0, 27.5, wz / 13.0); Block grain = patch > (col.biome == Biome.PLAINS ? .46 : .54) && roll < .5 ? Farming.wild(col.biome, t.strange.at(wx / 120.0, 41.5, wz / 120.0)) : Block.AIR;
                 if (grain != Block.AIR) { c.soft(wx, h + 1, wz, grain); continue; }
+                Farming.Plant wild = null; for (Farming.Plant p : Farming.Plant.values()) if (roll < .4 && p.home.contains(col.biome) && t.strange.at(wx / 9.0, 61.5 + 17 * p.ordinal(), wz / 9.0) > .6) wild = p;
+                if (wild != null && c.get(wx, h + 1, wz) == Block.AIR) { c.put(wx, h + 1, wz, Block.CROP, wild.note(0)); continue; }
             }
             if (on != Block.GRASS) continue;
             double drift = t.strange.at(wx / 11.0, 3.5, wz / 11.0);

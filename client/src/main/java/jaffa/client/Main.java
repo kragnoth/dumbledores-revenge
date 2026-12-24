@@ -224,7 +224,8 @@ public final class Main {
         Block at = cw.world.get(t.x(), t.y(), t.z()), mine = Items.block(held()); boolean funnel = mine == Block.FUNNEL_IN || mine == Block.FUNNEL_OUT;
         // Funnels go onto chests, so only they need no sneaking there.
         if (!sneak && (at == Block.CHEST && !funnel || (at == Block.FUNNEL_IN || at == Block.FUNNEL_OUT) && !mine.machine() && mine != Block.CHEST || at == Block.BELT && mine == Block.AIR)) { if (!laying.touches()) return; link.send(new ToServer.Use(t.x(), t.y(), t.z(), held(), bag)); nextPlace += .2; return; }
-        if (Items.tool(held()) == Items.Tool.HOE || Farming.crop(held()) != Block.AIR) {
+        if (at == Block.TRELLIS && !sneak && mine != Block.TRELLIS && Farming.act(cw.world, t.x(), t.y(), t.z(), held()) == Farming.Act.PICK) { renderer.poke = 0; link.send(new ToServer.Use(t.x(), t.y(), t.z(), held(), bag)); return; }
+        if (Items.tool(held()) == Items.Tool.HOE || Farming.sows(held())) {
             // Tufts and flowers are in the way of the ground below them.
             int down = !at.solid() && !at.crop() && at.shape == Block.Shape.CROSS ? 1 : 0; if (bag && screen.count(held()) == 0) return;
             if (Farming.act(cw.world, t.x(), t.y() - down, t.z(), held()) == Farming.Act.NONE) return;
@@ -252,9 +253,13 @@ public final class Main {
             if (b == Block.BELT && on == null) axis = 2 - look; // runs the way you look
             if (axis == 1 && (b == Block.BELT || b == Block.WATER_WHEEL || b == Block.PRESS || b == Block.CRUSHING_WHEEL)) axis = 2 - look;
         }
-        if (y >= Chunk.HEIGHT || !cw.world.get(x, y, z).replaceable() || b.solid() && player.body.overlaps(x, y, z) || !b.standsOn(cw.world.get(x, y - 1, z))) return;
+        if (b == Block.TRELLIS) {
+            axis = at == b ? (cw.world.note(t.x(), t.y(), t.z()) & Farming.ALONG_Z) != 0 ? 2 : 0 : 2 - look; // goes on as it runs, or stands across the view
+            if (at == b && !sneak) { int up = t.y() + 1; while (cw.world.get(t.x(), up, t.z()) == b) up++; if (cw.world.get(t.x(), up, t.z()).replaceable() && cw.world.stands(b, t.x(), up, t.z())) { x = t.x(); y = up; z = t.z(); } }
+        }
+        if (y >= Chunk.HEIGHT || !cw.world.get(x, y, z).replaceable() || !cw.world.stands(b, x, y, z) || b.solid() && player.body.overlaps(x, y, z) || !b.standsOn(cw.world.get(x, y - 1, z))) return;
         if (!lays(t, x, y, z)) return;
-        cw.set(x, y, z, b); cues.placed(b, x, y, z); if (b.machine()) cw.place(x, y, z, new ClientWorld.Machine(b, axis, 0, 0));
+        cw.set(x, y, z, b, b == Block.TRELLIS && axis == 2 ? Farming.ALONG_Z : 0); cues.placed(b, x, y, z); if (b.machine()) cw.place(x, y, z, new ClientWorld.Machine(b, axis, 0, 0));
         link.send(new ToServer.Place(x, y, z, b.id(), (byte) axis, bag));
     }
 
@@ -262,7 +267,7 @@ public final class Main {
     private void pick() {
         World.Hit t = target(); if (t == null) return;
         Block b = cw.world.get(t.x(), t.y(), t.z());
-        int[] bar = screen.hotbars[screen.row]; int item = b.crop() ? Farming.seed(b) : b.farmland() ? Items.of(Block.FARMLAND) : Items.of(b);
+        int[] bar = screen.hotbars[screen.row]; Farming.Plant grown = b == Block.CROP ? Farming.plant(cw.world.note(t.x(), t.y(), t.z())) : null; int item = grown != null ? grown.item() : b.crop() ? Farming.seed(b) : b.farmland() ? Items.of(Block.FARMLAND) : Items.of(b);
         for (int i = 0; i < bar.length; i++) if (bar[i] == item) { screen.slot = i; break; }
         if (!Items.valid(item)) return;
         bar[screen.slot] = item; screen.families[screen.row][screen.slot] = Placing.family(cw.world.shape(t.x(), t.y(), t.z())).ordinal(); heldAt = glfwGetTime();

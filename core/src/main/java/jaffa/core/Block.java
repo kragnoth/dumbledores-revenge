@@ -31,7 +31,8 @@ public enum Block {
     // Layers of rock, seen in cliffs and craters.
     SHALE("shale", 3), LIMESTONE("limestone", 3), CLAYSTONE("claystone", 2.5f), GRAVEL("gravel", .8f),
     // Soil and what grows on it. See Farming.
-    FARMLAND("farmland", "dirt", "dirt", 1), WET_FARMLAND("farmland_wet", "dirt", "dirt", 1), WHEAT_CROP("wheat_crop_0", 0, CROSS, NONE), BARLEY_CROP("barley_crop_0", 0, CROSS, NONE);
+    FARMLAND("farmland", "dirt", "dirt", 1), WET_FARMLAND("farmland_wet", "dirt", "dirt", 1), WHEAT_CROP("wheat_crop_0", 0, CROSS, NONE), BARLEY_CROP("barley_crop_0", 0, CROSS, NONE),
+    /** any {@link Farming.Plant} in a field or wild */ CROP("crop_cabbage_0", 0, CROSS, NONE), TRELLIS("trellis", 0, CROSS, NONE);
 
     public enum Shape { CUBE, LIQUID, /** two crossed cards */ CROSS, /** flat on water */ PAD, /** flat against walls */ VINE, /** drawn as a moving model, see {@link Gears} */ MACHINE }
     /** Which biome colour is mixed in. */
@@ -80,7 +81,7 @@ public enum Block {
     /** Can be pointed at. */
     public boolean target() { return this != AIR && !liquid(); }
     /** Can be built over. */
-    public boolean replaceable() { return !solid(); }
+    public boolean replaceable() { return !solid() && this != TRELLIS; }
     /** Lies only on something, and falls when that goes. */
     public boolean loose() { return this == SAND || this == GRAVEL; }
     /** Can be built and cut in other shapes than a whole block. */
@@ -88,7 +89,9 @@ public enum Block {
         return shape == CUBE && !leafy() && switch (this) { case AIR, BEDROCK, TNT, CACTUS, COAL_ORE, IRON_ORE, AMBER_STONE, METEOR, RUNE, CHEST, CONGEALED_SLIME, FARMLAND, WET_FARMLAND -> false; default -> true; };
     }
     public boolean farmland() { return this == FARMLAND || this == WET_FARMLAND; }
-    public boolean crop() { return this == WHEAT_CROP || this == BARLEY_CROP; }
+    public boolean crop() { return this == WHEAT_CROP || this == BARLEY_CROP || this == CROP; }
+    /** Keeps a note about its state where other blocks have their shape, see {@link World#note}. */
+    public boolean noted() { return crop() || this == TRELLIS; }
     /** The tool that works this material best. */
     public Items.Tool tool() {
         return Digging.matter(this).tool;
@@ -98,6 +101,6 @@ public enum Block {
     public boolean placeable() { return breakable() && !crop() && this != WET_FARMLAND || source(); }
     /** Whether this can stay on top of the given block. Plants, crystals and cacti need something under them. */
     public boolean standsOn(Block below) {
-        return shape == PAD ? below.liquid() : this == CACTUS ? below == CACTUS || below == SAND : crop() ? below.farmland() || Farming.tillable(below) : shape != CROSS || below.opaque();
+        return shape == PAD ? below.liquid() : this == CACTUS ? below == CACTUS || below == SAND : this == TRELLIS ? below.opaque() || below == TRELLIS : crop() ? below.farmland() || Farming.tillable(below) : shape != CROSS || below.opaque();
     }
 }
