@@ -30,6 +30,8 @@ public enum Block {
     BELT("belt", 2, MACHINE, NONE), FUNNEL_IN("funnel", 2, MACHINE, NONE), FUNNEL_OUT("funnel", 2, MACHINE, NONE), CHEST("chest_top", "chest_side", "chest_top", 2),
     // Layers of rock, seen in cliffs and craters.
     SHALE("shale", 3), LIMESTONE("limestone", 3), CLAYSTONE("claystone", 2.5f), GRAVEL("gravel", .8f),
+    // Soil and what grows on it. See Farming.
+    FARMLAND("farmland", "dirt", "dirt", 1), WET_FARMLAND("farmland_wet", "dirt", "dirt", 1), WHEAT_CROP("wheat_crop_0", 0, CROSS, NONE), BARLEY_CROP("barley_crop_0", 0, CROSS, NONE),
     // Which way they stand, halves, open and lit are in the shape, see Fittings.
     FURNACE("cobblestone", 3.5f), TORCH("torch", FITTING, 14), LANTERN("lantern", FITTING, 15), DOOR("door", 2, FITTING, NONE), LADDER("ladder", 1, FITTING, NONE), BED("bed", 1, FITTING, NONE), GLASS("glass", .3f),
     COPPER_ORE("copper_ore", 3), TIN_ORE("tin_ore", 3), DIAMOND_ORE("diamond_ore", 4);
@@ -86,21 +88,19 @@ public enum Block {
     public boolean loose() { return this == SAND || this == GRAVEL; }
     /** Can be built and cut in other shapes than a whole block. */
     public boolean shapeable() {
-        return shape == CUBE && !leafy() && switch (this) { case AIR, BEDROCK, TNT, CACTUS, COAL_ORE, IRON_ORE, AMBER_STONE, METEOR, RUNE, CHEST, CONGEALED_SLIME, FURNACE, GLASS, COPPER_ORE, TIN_ORE, DIAMOND_ORE -> false; default -> true; };
+        return shape == CUBE && !leafy() && switch (this) { case AIR, BEDROCK, TNT, CACTUS, COAL_ORE, IRON_ORE, AMBER_STONE, METEOR, RUNE, CHEST, CONGEALED_SLIME, FURNACE, GLASS, COPPER_ORE, TIN_ORE, DIAMOND_ORE, FARMLAND, WET_FARMLAND -> false; default -> true; };
     }
-    /** The tool that works this material. */
+    public boolean farmland() { return this == FARMLAND || this == WET_FARMLAND; }
+    public boolean crop() { return this == WHEAT_CROP || this == BARLEY_CROP; }
+    /** The tool that works this material best. */
     public Items.Tool tool() {
-        return switch (this) {
-            case LOG, PLANKS, REDWOOD_LOG, SILVERWOOD_LOG, GREATWOOD_LOG, SCREEN_WALL, CHEST, CACTUS, DOOR, LADDER, BED -> Items.Tool.AXE;
-            case DIRT, GRASS, SNOWY_GRASS, SLIMY_GRASS, SLIME_DIRT, SAND, GRAVEL, SNOW, CONGEALED_SLIME -> Items.Tool.SHOVEL;
-            default -> leafy() ? Items.Tool.SWORD : shape == MACHINE || solid() ? Items.Tool.PICKAXE : Items.Tool.NONE;
-        };
+        return Digging.matter(this).tool;
     }
     public boolean breakable() { return target() && this != BEDROCK; }
     /** Players may put this down. */
-    public boolean placeable() { return breakable() || source(); }
+    public boolean placeable() { return breakable() && !crop() && this != WET_FARMLAND || source(); }
     /** Whether this can stay on top of the given block. Plants, crystals and cacti need something under them. */
     public boolean standsOn(Block below) {
-        return shape == PAD ? below.liquid() : this == CACTUS ? below == CACTUS || below == SAND : shape != CROSS || below.opaque();
+        return shape == PAD ? below.liquid() : this == CACTUS ? below == CACTUS || below == SAND : crop() ? below.farmland() || Farming.tillable(below) : shape != CROSS || below.opaque();
     }
 }

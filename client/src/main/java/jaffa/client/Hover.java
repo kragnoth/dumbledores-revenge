@@ -27,6 +27,8 @@ final class Hover {
         List<String> out = new ArrayList<>(); int shape = cw.world.shape(t.x(), t.y(), t.z()); out.add(Ui.nice(kind.name()) + (shape == 0 ? "" : " " + Shapes.name(shape)));
         if (b.liquid()) out.add(b.source() ? "still" : b == Block.WATER_FALL || b == Block.LAVA_FALL ? "falling" : "running, " + b.level() + (kind == Block.LAVA ? " of 4" : " of 8"));
         ClientWorld.Machine m = cw.machine(t.x(), t.y(), t.z());
+        if (b.crop()) { int left = cw.world.stage(t.x(), t.y(), t.z()); out.add(left == 0 ? "ripe" : "growing, " + (Farming.STEPS - left + 1) + " of " + (Farming.STEPS + 1)); }
+        if (b.farmland()) out.add(b == Block.WET_FARMLAND ? "wet" : "dry, wants water within " + Farming.DAMP + " blocks");
         if (kind == Block.CHEST || kind == Block.FURNACE || kind == Block.DOOR) out.add("right click to open");
         if (kind == Block.BED) out.add("right click to come back here");
         if (m != null && (m.kind == Block.FUNNEL_IN || m.kind == Block.FUNNEL_OUT)) {

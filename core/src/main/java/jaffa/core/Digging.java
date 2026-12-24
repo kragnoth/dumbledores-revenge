@@ -1,0 +1,67 @@
+package jaffa.core;
+
+import jaffa.core.Items.Tool;
+import java.util.*;
+
+/**
+ * How long a block takes to break. Always whole swings of the arm, so that the last blow is the one that breaks it.
+ * Every block is tagged with what it is made of, and each matter knows which tool is right for it and which ones help a little.
+ * Bare hands are slow but break everything that can be broken; a tool made for something else works like a bare hand.
+ */
+public final class Digging {
+    /** Seconds for one swing. */
+    public static final double SWING = .3;
+    private static final double PAUSE = .2, PAUSE_LEAST = .05, PAUSE_MOST = .3;
+
+    /** The right tool, then swings with a bare hand and with the right tool of wood, stone and iron, then tools that do about half as well. */
+    public enum Matter {
+        /** air, liquids and bedrock */ NONE(Tool.NONE, 0, 0, 0, 0), PLANT(Tool.NONE, 1, 1, 1, 1), CROP(Tool.HOE, 1, 1, 1, 1),
+        LEAVES(Tool.HOE, 2, 1, 1, 1, Tool.AXE, Tool.SWORD), PULP(Tool.AXE, 2, 1, 1, 1, Tool.SWORD), JELLY(Tool.SHOVEL, 3, 2, 2, 1, Tool.SWORD),
+        SNOW(Tool.SHOVEL, 2, 1, 1, 1), EARTH(Tool.SHOVEL, 3, 2, 2, 1, Tool.HOE), GRAVEL(Tool.SHOVEL, 4, 3, 2, 1, Tool.PICKAXE),
+        TRUNK(Tool.AXE, 10, 6, 4, 2), JOINERY(Tool.AXE, 6, 4, 3, 2), WOODWORK(Tool.AXE, 4, 2, 2, 1, Tool.PICKAXE, Tool.HAMMER), METALWORK(Tool.PICKAXE, 4, 2, 2, 1, Tool.AXE, Tool.HAMMER),
+        ROCK(Tool.PICKAXE, 12, 5, 3, 2), HARD_ROCK(Tool.PICKAXE, 16, 8, 5, 3), OBSIDIAN(Tool.PICKAXE, 60, 40, 25, 12);
+        public final Tool tool; private final int[] swings; private final Set<Tool> helps;
+        Matter(Tool tool, int hand, int wood, int stone, int iron, Tool... helps) { this.tool = tool; swings = new int[]{hand, wood, stone, iron}; this.helps = Set.of(helps); }
+        /** Whether this tool is better than a bare hand here, if only a little. */
+        public boolean suits(Tool t) { return t != Tool.NONE && t == tool || helps.contains(t); }
+    }
+    private Digging() {}
+
+    /** No default on purpose: a new block does not compile until somebody has said what it is made of. */
+    public static Matter matter(Block b) {
+        return switch (b) {
+            case AIR, BEDROCK, WATER, LAVA, OIL, BLOOD, WATER_7, WATER_6, WATER_5, WATER_4, WATER_3, WATER_2, WATER_1, WATER_FALL, LAVA_3, LAVA_2, LAVA_1, LAVA_FALL -> Matter.NONE;
+            case TALL_GRASS, DANDELION, ROSE, INDIGO, DEAD_BUSH, LILY_PAD, VINES, SLIMY_TUFT, SHIMMERLEAF, AIR_CRYSTAL, FIRE_CRYSTAL, WATER_CRYSTAL, EARTH_CRYSTAL, TNT -> Matter.PLANT;
+            case WHEAT_CROP, BARLEY_CROP -> Matter.CROP;
+            case LEAVES, REDWOOD_LEAVES, PINE_LEAVES, SLIMY_LEAVES, SILVERWOOD_LEAVES, GREATWOOD_LEAVES -> Matter.LEAVES;
+            case CACTUS -> Matter.PULP; case CONGEALED_SLIME -> Matter.JELLY; case SNOW -> Matter.SNOW; case GRAVEL -> Matter.GRAVEL;
+            case DIRT, GRASS, SNOWY_GRASS, SLIMY_GRASS, SLIME_DIRT, SAND, FARMLAND, WET_FARMLAND -> Matter.EARTH;
+            case LOG, REDWOOD_LOG, SILVERWOOD_LOG, GREATWOOD_LOG -> Matter.TRUNK;
+            case PLANKS, CHEST, SCREEN_WALL -> Matter.JOINERY;
+            case COG, LARGE_COG, WATER_WHEEL, BELT -> Matter.WOODWORK;
+            case SHAFT, GEARBOX, CHAIN_DRIVE, MOTOR, PRESS, CRUSHING_WHEEL, CRAFTER, FUNNEL_IN, FUNNEL_OUT -> Matter.METALWORK;
+            case STONE, COBBLESTONE, COAL_ORE, SANDSTONE, MARBLE, ROOF_TILE, AMBER_STONE, SHALE, LIMESTONE, CLAYSTONE -> Matter.ROCK;
+            case IRON_ORE, BASALT, METEOR, RUNE -> Matter.HARD_ROCK; case OBSIDIAN -> Matter.OBSIDIAN;
+            case FURNACE, COPPER_ORE, TIN_ORE -> Matter.ROCK;
+            case DIAMOND_ORE -> Matter.HARD_ROCK;
+            case DOOR, BED -> Matter.JOINERY;
+            case LADDER -> Matter.WOODWORK;
+            case TORCH, LANTERN, GLASS -> Matter.PLANT; // one blow with anything
+        };
+    }
+
+    /**
+     * Blows needed, or 0 if it never breaks.
+     * @param tier 0 for none, 1 wood, 2 stone, 3 iron and bronze, 4 diamond, which takes a third fewer blows than iron, as in {@link Items#tier}
+     */
+    public static int swings(Block b, Tool tool, int tier) {
+        Matter m = matter(b); int hand = m.swings[0]; if (!m.suits(tool)) return hand;
+        int right = m.swings[Math.max(0, Math.min(m.swings.length - 1, tier))]; if (tier > 3) right = (2 * right + 1) / 3; return tool == m.tool ? right : (hand + right) / 2;
+    }
+    /** Seconds until it breaks, endless if it never does. */
+    public static double seconds(Block b, Tool tool, int tier) { int n = swings(b, tool, tier); return n == 0 ? Double.POSITIVE_INFINITY : n * SWING; }
+    /** With the thing in hand, which may be no tool at all. */
+    public static double seconds(Block b, int item) { return seconds(b, Items.tool(item), Items.tier(item)); }
+    /** Rest before the next block while the button is held, so that each one has an ending. */
+    public static double pause(double seconds) { return Math.max(PAUSE_LEAST, Math.min(PAUSE_MOST, seconds * PAUSE)); }
+}

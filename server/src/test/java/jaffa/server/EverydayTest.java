@@ -119,4 +119,13 @@ class EverydayTest {
         give(Items.of(Block.FURNACE), 1); give(Items.of(Block.TORCH), 1); give(LUMP, 1); give(COAL, 1); place(x, y, z, Block.FURNACE, COLD); place(x - 1, y, z, Block.TORCH, Fittings.of(Block.TORCH, 2)); assertEquals(Block.TORCH, a.world.get(x - 1, y, z));
         stow(LUMP, 1, true); stow(COAL, 1, true); run(5); assertTrue(lit()); assertEquals(Block.TORCH, a.world.get(x - 1, y, z)); run(Items.SMELT_TICKS * 8 + 10); assertFalse(lit()); assertEquals(Block.TORCH, a.world.get(x - 1, y, z)); assertEquals(0, total(Items.of(Block.TORCH)));
     }
+
+    @Test void whateverTakesThePlaceOfACropLeavesWhatItWasWorth() throws Exception {
+        int wheat = Items.of(Material.WHEAT), seeds = Items.of(Material.WHEAT_SEEDS); give(Items.of(Block.TORCH), 9); give(Items.of(Block.DOOR), 9); give(Items.of(Material.BUCKET_WATER), 9);
+        for (int way = 0; way < 3; way++) for (int left : new int[]{0, 2}) {
+            for (int k = 0; k < 3; k++) s.world().set(x, y + k, z, Block.AIR); s.drops().clear(); s.world().set(x, y - 1, z, Block.FARMLAND); s.world().set(x, y, z, Block.WHEAT_CROP, left); int grain = has(wheat), seed = has(seeds);
+            if (way == 0) place(x, y, z, Block.TORCH, Fittings.of(Block.TORCH, 0)); else if (way == 1) place(x, y, z, Block.DOOR, Fittings.of(Block.DOOR, 3)); else use(x, y, z, Items.of(Material.BUCKET_WATER));
+            assertFalse(s.world().get(x, y, z).crop(), "way " + way); assertEquals(left == 0 ? 2 : 0, total(wheat) - grain, "way " + way + ", " + left + " steps left"); int got = total(seeds) - seed; assertTrue(left == 0 ? got >= 1 && got <= 3 : got == 1, "seeds " + got);
+        }
+    }
 }

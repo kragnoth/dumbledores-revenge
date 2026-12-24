@@ -18,11 +18,21 @@ final class Textures {
     }
     static final int CASING_HOLE = layer("casing_hole"), CHAIN = layer("chain"), MOTOR_HOLE = layer("motor_hole"), FURNACE = layer("furnace_front"), FURNACE_LIT = layer("furnace_front_lit");
     static final int[] MATERIALS = java.util.Arrays.stream(Items.Material.values()).mapToInt(m -> layer("item_" + m.name().toLowerCase(Locale.ROOT))).toArray();
+    private static final int[] WHEAT = stages("wheat_crop_"), BARLEY = stages("barley_crop_");
+    private static int[] stages(String n) { int[] l = new int[Farming.STEPS + 1]; for (int i = 0; i < l.length; i++) l[i] = layer(n + i); return l; }
+    /** @param left steps it still has to grow */
+    static int crop(Block b, int left) { return (b == Block.BARLEY_CROP ? BARLEY : WHEAT)[Math.min(left, Farming.STEPS)]; }
+    static final int GLOVE = layer("glove"), SLEEVE = layer("sleeve"), CRACKS = layer("cracks_1"); static { for (int i = 2; i <= Mining.STAGES; i++) layer("cracks_" + i); }
+    /** Which dots of a picture are filled, for things held in the hand. */
+    private static final Map<Integer, boolean[]> FILLED = new HashMap<>();
+    static boolean[] filled(int layer) { if (!FILLED.containsKey(layer)) read(layer); return FILLED.get(layer); }
     static final int GRASS_FRINGE = layer("grass_side_overlay");
     private static int layer(String n) { if (!NAMES.contains(n)) NAMES.add(n); return NAMES.indexOf(n); }
     private static final int[] AVERAGE = new int[256];
     /** Mean colour of a block seen from above; known once the textures are loaded. */
     static int average(Block b) { return AVERAGE[layer(b, 0)]; }
+    /** The picture of a thing that is shown flat, in the bag and in the hand: materials and what hangs on walls. -1 for what is shown as a block. */
+    static int picture(int item) { return item >= Items.PIECES ? -1 : item >= Items.FIRST_MATERIAL ? MATERIALS[item - Items.FIRST_MATERIAL] : Items.block(item).shape == Block.Shape.FITTING ? layer(Items.block(item), 1) : -1; }
     static int layer(Block b, int group) { return LAYERS[b.ordinal()][group]; }
 
     static int load() {
@@ -48,6 +58,7 @@ final class Textures {
             // Holes take the average colour, so distant leaves do not blend towards black.
             long r = 0, g = 0, b = 0, n = 0;
             for (int p : px) if (p >>> 24 != 0) { r += p >> 16 & 255; g += p >> 8 & 255; b += p & 255; n++; }
+            { boolean[] f = new boolean[px.length]; for (int i = 0; i < f.length; i++) f[i] = px[i] >>> 24 > 127; FILLED.put(layer, f); }
             AVERAGE[layer] = (int) (r / n << 16 | g / n << 8 | b / n);
             for (int i = 0; i < px.length; i++) if (px[i] >>> 24 == 0) px[i] = (int) (r / n << 16 | g / n << 8 | b / n);
             return px;

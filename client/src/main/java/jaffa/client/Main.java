@@ -24,7 +24,7 @@ public final class Main {
      *  With smoke set, it plays the normal loop in a hidden window for that many seconds, digging and building by itself. */
     private static final class Options {
         String world = "world"; long seed = new Random().nextLong(); int view = 10; Style style = Style.PS2;
-        Path shot; String visit; double[] at; boolean blast, fell; int page, shape = -1; String screen, say; float zoom = 1; boolean book; double after = 0, smoke = 0;
+        Path shot; String visit; double[] at; boolean blast, fell, swing; String hold; int page, shape = -1; String screen, say; float zoom = 1; boolean book; double after = 0, smoke = 0;
         Options(String[] args) {
             for (int i = 0; i < args.length; i++) switch (args[i]) {
                 case "--world" -> world = args[++i];
@@ -36,6 +36,8 @@ public final class Main {
                 case "--at" -> at = Arrays.stream(args[++i].split(",")).mapToDouble(Double::parseDouble).toArray();
                 case "--blast" -> { blast = true; after = Double.parseDouble(args[++i]); }
                 case "--fell" -> { fell = true; after = Double.parseDouble(args[++i]); }
+                case "--hold" -> hold = args[++i];
+                case "--swing" -> { swing = true; after = Double.parseDouble(args[++i]); }
                 case "--wait" -> after = Double.parseDouble(args[++i]);
                 case "--page" -> page = Integer.parseInt(args[++i]);
                 case "--shape" -> shape = Integer.parseInt(args[++i]) - 1;
@@ -55,6 +57,7 @@ public final class Main {
     private final Screen screen; private final Console console = new Console(GameServer.COMMANDS); private final Minimap map = new Minimap(); private final Sounds sounds = new Sounds();
     /** With bag set, placing and throwing use up what the player carries; otherwise it is free. */
     private boolean bag, screenOpen, hover = true; private int tourLand = -1, tourBiome = -1, lastHeld; private double heldAt = -9; private String place = "";
+    private final Swing swing = new Swing(); private final Mining mining = new Mining(); private boolean wasLeft;
     private double nextBreak, nextPlace, mouseX, mouseY; private boolean grabbed, fresh = true, spawned;
 
     private Main(Options opt) throws IOException {
@@ -103,7 +106,7 @@ public final class Main {
         while (!glfwWindowShouldClose(window)) {
             glfwPollEvents();
             double now = glfwGetTime(), dt = Math.min(.1, now - last); last = now;
-            step(dt, wish()); sounds.listen(player); if (grabbed && spawned && !console.open()) act(now);
+            step(dt, wish()); sounds.listen(player); if (grabbed && spawned && !console.open()) act(now, dt); else if (spawned) strike(dt, false);
             if (opt.smoke > 0) {
                 total++;
                 if (now - start > opt.smoke) { System.out.printf("smoke ok: %d frames, %d robot actions%n", total, robot); return; }
@@ -156,7 +159,7 @@ public final class Main {
     private void frame(double dt) {
         int[] w = new int[1], h = new int[1]; glfwGetFramebufferSize(window, w, h);
         if (w[0] == 0 || h[0] == 0) return;
-        look(dt); preview();
+        look(dt); if (away()) renderer.swing = null; preview();
         renderer.draw(cw, player, style, opt.view, screenOpen || away() ? null : target(), screenOpen || away() ? new int[0] : screen.hotbars[screen.row], screen.shapes(), bag && !screenOpen && !away() ? Arrays.stream(screen.hotbars[screen.row]).map(screen::count).toArray() : null, screen.slot, w[0], h[0], dt, ui -> overlay(ui, dt)); renderer.present(style, w[0], h[0]);
     }
 
@@ -198,25 +201,36 @@ public final class Main {
         ui.layer();
     }
 
-    private void act(double now) {
+    private void act(double now, double dt) {
         boolean left = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS, right = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS;
         if (!left) nextBreak = 0;
-        if (held() == SPYGLASS && raised()) return; // both hands are on it
+        if (held() == SPYGLASS && raised()) { wasLeft = left; strike(dt, false); return; } // both hands are on it
+        if (left && !wasLeft && held() != CHISEL && !shaping()) swing.press(); wasLeft = left;
         if (!right) { nextPlace = 0; laying.release(); }
         if (!left && !right) { filled.clear(); sweep = null; }
         if (held() == CHISEL) {
             World.Hit t = target(); boolean first = left ? nextBreak == 0 : nextPlace == 0;
             // It still opens chests and turns motors, but never digs.
-            if (left || t == null || sweep != null || cw.world.get(t.x(), t.y(), t.z()).shapeable()) { if ((left || right) && now >= Math.max(nextBreak, nextPlace)) { nextBreak = nextPlace = now + REPEAT; carve(left, first); } return; }
+            strike(dt, false);
+            if (left || t == null || sweep != null || cw.world.get(t.x(), t.y(), t.z()).shapeable()) { if ((left || right) && now >= Math.max(nextBreak, nextPlace)) { nextBreak = nextPlace = now + REPEAT; swing.tap(Swing.Kind.CHISEL); carve(left, first); } return; }
         }
         if (shaping()) left = false; // choosing a shape must not dig
-        if (left && now >= nextBreak) { nextBreak = now + REPEAT; dig(); }
+        strike(dt, left);
         if (right && now >= nextPlace) { nextPlace = now + REPEAT; use(); }
     }
-    private void dig() {
-        World.Hit t = target(); if (t == null) return;
-        Block b = cw.world.get(t.x(), t.y(), t.z()); if (!b.breakable()) return;
-        renderer.burst(b, t.x() + .5, t.y() + .5, t.z() + .5, 10, 1.5);
+    /** Moves the arm on. At a block it keeps the beat of digging, and quicker when building for free; in the open air each tool has its own weight. */
+    private void strike(double dt, boolean held) {
+        World.Hit t = target(); boolean at = t != null && cw.world.get(t.x(), t.y(), t.z()).breakable();
+        if (swing.update(dt, held, Swing.Kind.of(held()), !at ? 0 : bag ? Digging.SWING : REPEAT) && t != null) blow(t);
+        renderer.swing = screenOpen ? null : swing; renderer.inHand = held(); double now = glfwGetTime();
+        renderer.cracks = t == null ? 0 : mining.cracks(t.x(), t.y(), t.z(), cw.world.get(t.x(), t.y(), t.z()), now); if (t != null) { renderer.crackX = t.x(); renderer.crackY = t.y(); renderer.crackZ = t.z(); }
+    }
+    /** The moment a tool lands: chips, a crack or the break, all at once. */
+    private void blow(World.Hit t) {
+        Block b = cw.world.get(t.x(), t.y(), t.z()); if (b == Block.AIR) return;
+        if (!mining.blow(t.x(), t.y(), t.z(), b, held(), !bag, glfwGetTime())) { renderer.chips(b, t, 6); return; }
+        if (bag) swing.rest(Digging.pause(mining.blows() * Digging.SWING));
+        renderer.chips(b, t, 6); renderer.burst(b, t.x() + .5, t.y() + .5, t.z() + .5, bag ? 22 : 10, 1.5);
         cw.set(t.x(), t.y(), t.z(), Block.AIR); link.send(new ToServer.Break(t.x(), t.y(), t.z()));
     }
     private final Laying laying = new Laying();
@@ -224,7 +238,7 @@ public final class Main {
     private boolean lays(World.Hit t, int x, int y, int z) {
         nextPlace = glfwGetTime(); if (robot) laying.release(); int axis = t.nx() != 0 ? 0 : t.ny() != 0 ? 1 : 2; boolean wet = player.eyesIn(cw.world).liquid();
         if (!laying.may(glfwGetTime(), axis, x, y, z, player.fly ? 0 : Math.hypot(player.body.vx, player.body.vz), !player.fly && !wet && !player.body.onGround)) return false;
-        laying.laid(glfwGetTime(), x, y, z); return true;
+        laying.laid(glfwGetTime(), x, y, z); mining.laid(x, y, z, glfwGetTime()); renderer.poke = 0; return true;
     }
     private boolean robot;
     private static final int BUCKET = Items.of(Items.Material.BUCKET), WATER_BUCKET = Items.of(Items.Material.BUCKET_WATER), LAVA_BUCKET = Items.of(Items.Material.BUCKET_LAVA);
@@ -264,6 +278,13 @@ public final class Main {
         Block at = cw.world.get(t.x(), t.y(), t.z()), mine = Items.block(held()); boolean funnel = mine == Block.FUNNEL_IN || mine == Block.FUNNEL_OUT;
         // Funnels go onto chests, so only they need no sneaking there.
         if (!sneak && (at == Block.CHEST && !funnel || (at == Block.FUNNEL_IN || at == Block.FUNNEL_OUT) && !mine.machine() && mine != Block.CHEST || at == Block.BELT && mine == Block.AIR)) { if (!laying.touches()) return; link.send(new ToServer.Use(t.x(), t.y(), t.z(), held(), bag)); nextPlace += .2; return; }
+        if (Items.tool(held()) == Items.Tool.HOE || Farming.crop(held()) != Block.AIR) {
+            // Tufts and flowers are in the way of the ground below them.
+            int down = !at.solid() && !at.crop() && at.shape == Block.Shape.CROSS ? 1 : 0; if (bag && screen.count(held()) == 0) return;
+            if (Farming.act(cw.world, t.x(), t.y() - down, t.z(), held()) == Farming.Act.NONE) return;
+            if (Items.tool(held()) == Items.Tool.HOE) swing.tap(Swing.Kind.HOE); else renderer.poke = 0;
+            link.send(new ToServer.Use(t.x(), t.y() - down, t.z(), held(), bag)); return;
+        }
         // Pointing at a plant builds in its place, not beside it.
         Block b = Items.block(held()); if (b.shapeable()) { build(t, b); return; } if (Fittings.is(b)) { fit(t, b); return; }
         boolean onto = cw.world.get(t.x(), t.y(), t.z()).replaceable(); if (bag && screen.count(held()) == 0) return; if (b == Block.AIR) return;
@@ -295,7 +316,7 @@ public final class Main {
     private void pick() {
         World.Hit t = target(); if (t == null) return;
         Block b = cw.world.get(t.x(), t.y(), t.z());
-        int[] bar = screen.hotbars[screen.row]; int item = Items.of(b);
+        int[] bar = screen.hotbars[screen.row]; int item = b.crop() ? Farming.seed(b) : b.farmland() ? Items.of(Block.FARMLAND) : Items.of(b);
         for (int i = 0; i < bar.length; i++) if (bar[i] == item) { screen.slot = i; break; }
         if (!Items.valid(item)) return;
         bar[screen.slot] = item; screen.families[screen.row][screen.slot] = Placing.family(cw.world.shape(t.x(), t.y(), t.z())).ordinal(); heldAt = glfwGetTime();
@@ -411,7 +432,7 @@ public final class Main {
         if (Items.block(held()).shapeable()) screen.families[screen.row][screen.slot] = r.nextInt(9);
         if (held() == CHISEL) { robotShapes = true; if (r.nextInt(3) == 0) shape(r.nextInt(9), 0); else if (r.nextBoolean()) shape(-1, 1); else carve(r.nextInt(3) > 0, true); if (r.nextInt(5) == 0) undo(); return; }
         robotShapes = n % 5 == 0; filled.clear();
-        if (n % 3 == 0) dig(); else use();
+        if (n % 3 == 0) swing.press(); else use();
     }
 
     private Player.Wish wish() {
@@ -517,9 +538,11 @@ public final class Main {
         if (opt.say != null) say(opt.say);
         bookOpen = opt.book;
         if (opt.screen != null) { openScreen(true); screen.show(Items.named(opt.screen), false); }
+        if (opt.hold != null) screen.hotbars[screen.row][screen.slot] = Items.named(opt.hold);
+        strike(0, false);
         if (opt.after > 0) {
             double last = glfwGetTime(), end = last + opt.after;
-            while (last < end) { double now = glfwGetTime(); step(now - last, still); frame(now - last); last = now; }
+            while (last < end) { double now = glfwGetTime(), dt = Math.min(.02, now - last); step(dt, still); strike(dt, opt.swing); frame(dt); last = now; }
         }
         long t0 = System.nanoTime(); for (int i = 0; i < 60; i++) { frame(0); glFinish(); }
         System.out.printf("%s %.2f ms/frame, %d chunks drawn, at %.1f %.1f %.1f%n", style.label, (System.nanoTime() - t0) / 60e6, renderer.drawn, player.body.x, player.body.y, player.body.z);
