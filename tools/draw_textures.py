@@ -24,6 +24,7 @@ R = {k: [rgb(c) for c in v.split()] for k, v in {
  "gear": "#33241A #55402C #7A5C3D #9A7850 #B8956A", "wheel": "#2A1C14 #45301F #63462C #7E5C3A #9A744B", "steel": "#2E3134 #54595C #7D8385 #A3A9A8 #C9CDC9", "brass": "#4A3010 #7C5418 #B0812A #D6AB48 #F0D58A",
  "copper": "#5A2410 #9A4420 #CC6A34 #EA9258 #FFC494", "tin": "#4E565E #87929A #B4BEC4 #D6DEE2 #F6FAFB", "bronze": "#43290F #7C5220 #AE7B34 #D3A353 #F2D08C", "diamond": "#125A66 #2C98A6 #5CCBD4 #9BE8EA #E6FFFF",
  "flame": "#A8300B #E8641A #F9A02C #FFD65A #FFF6C4", "bedding": "#4A0C10 #7E161B #B3262A #D2413F #EC7468", "linen": "#7C7768 #B9B3A2 #DDD8C8 #F0ECE0 #FFFFFF", "crust": "#4F2A0C #8A4F1B #BD7B31 #DDA354 #F4CC86", "meat": "#3F190D #6E301A #9A4C2A #BF6C40 #E0996A", "apple": "#4E0B10 #8E1519 #C42625 #E04A3C #F79A84",
+ "shag": "#3A1A0C #5E2E14 #86451E #AB622E #CF8A4A", "wool": "#8C8371 #B5AC98 #D8D0BD #ECE6D7 #FBF8EF", "shorn": "#8A6A5C #B89383 #D6B4A2 #E6CBBB #F4E2D6", "pig": "#7E3F3C #B26A62 #D48D82 #E6AA9E #F5CDC3", "feather": "#7A5A34 #B08A54 #DDBE88 #F0DDB4 #FCF3DC",
  "coalitem": "#0D0D0F #1D1D21 #2F3036 #474950 #7B7F88", "crushed": "#4A3226 #7A543F #A67A5F #C9A48A #E8D2C0",
  "obsidian": "#0E0A16 #160F22 #1D1630 #281F43 #332755", "silver": "#718699 #9AAAB7 #B8C5CC #D0D8DD #E7ECEE", "silver_leaf": "#213B48 #3A667D #4A8CA0 #5EA1B5 #9CC4D4",
  "great": "#211913 #34271D #4A3C2A #5F4C36 #745D42", "great_leaf": "#1B2610 #2A3B19 #415424 #546B2E #668338", "amber": "#8C5209 #CF790E #F3B946 #FFE09A",
@@ -596,6 +597,50 @@ SQUARE = {6: "000000 022210 022110 021110 011110 000000".split(), 7: "0000000 02
 HEXAGON = {6: "..00.. .0220. 022110 022110 .0110. ..00..".split(), 7: "..000.. .02220. 0222110 0221110 0211110 .01110. ..000..".split()}
 KIDNEY = {6: ".0000. 022220 022210 02110. 0110.. .00...".split(), 7: "..0000. .022220 0222210 022110. 02110.. 01110.. .000...".split()}
 SPOTS = [(3,4,7,0),(16,2,6,1),(25,9,7,2),(11,14,7,3),(1,19,6,0),(21,21,7,1),(9,26,6,2)]
+# Hides. They tile, 32 dots to a block, so one hide fits every box of a body.
+def shag():
+    """Long hair in overlapping locks, each with a pointed end."""
+    a = np.full((N, N), 1)
+    for row in range(4):
+        for k in range(5):
+            x0 = k * 6.4 + (row % 2) * 3.2; ln = 11 + (k * 3 + row) % 3; y0 = row * 8 + (k * 5 + row * 2) % 3
+            for t in range(ln):
+                w = 3.4 * min(1, (ln - t) / 6); c = x0 + math.sin(t * .35 + k) * .8
+                for j in np.arange(-w, w + .1, .5): a[int(y0 + t) % N, int(c + j) % N] = 0 if abs(j) > w - .5 and t > 3 else 3 if j < -w * .2 else 2 if j < w * .5 else 1
+            for t in range(2, 6): a[int(y0 + t) % N, int(x0 - 1) % N] = 4 if (k + row) % 3 == 0 else 3
+    return a
+def wool():
+    """Tight curls: small round tufts, lit from the upper left."""
+    i, dx, dy, gap = cells(40, 31, 3); a = np.full((N, N), 3); lean = dx + dy; r = np.hypot(dx, dy)
+    a[lean > 1] = 2; a[borders(i) & (lean > .5)] = 1; a[junctions(i) & (i % 3 == 0)] = 0; a[(np.hypot(dx + 1, dy + 1) < 1.1) & (i % 2 == 0)] = 4; a[(r < .8) & (i % 2 == 1)] = 2; return a
+def shorn():
+    """Bare skin with the tracks of the shears."""
+    a = np.full((N, N), 2)
+    for y in range(0, N, 8):
+        for x in range(N):
+            q = round(y + 1.4 * math.sin(2 * math.pi * x / 32 + y)); a[q % N, x] = 1; a[(q + 1) % N, x] = 3
+            if (x + y * 3) % 16 in (3, 4, 5): a[q % N, x] = 0
+    return a
+def pig():
+    """Smooth skin with a few folds and bristles."""
+    a = np.full((N, N), 2); i, dx, dy, gap = cells(6, 44, 1); a[(np.hypot(dx + 2, dy + 3) < 3.2) & (i % 2 == 0)] = 3
+    for x, y in ((4, 6), (13, 3), (24, 8), (8, 17), (19, 14), (29, 20), (3, 27), (15, 25), (25, 29)): a[y, x] = a[(y+1) % N, x] = 1; a[y, (x-1) % N] = 4
+    return a
+def feathers():
+    """Rounded feathers like roof tiles, every second row shifted."""
+    a = np.full((N, N), 2)
+    for y in range(N):
+        for x in range(N):
+            row = (y + 4) // 8; dx = (x + 4 * (row % 2)) % 8 - 3.5; t = (y + 4) % 8; edge = 7.2 - dx * dx * .32
+            a[y, x] = 0 if abs(t - edge) < .8 else 1 if t > edge else 4 if t == 1 and abs(dx) < 1 else 3 if dx < -.5 else 2
+    return a
+def hide_parts():
+    """Sixteen plain squares for the small things: eyes, horns, hooves, snouts and beaks."""
+    img = np.zeros((N, N, 3), np.uint8); c = "#14110F #D9C79A #2B211B #C4756C #F0A02C #C62A24 #2E2622 #FFFFFF #E2B23A #7E3F3C #8C2B26 #E8A79C #CF8A4A #F6EBD0 #5E2E14 #4A3F38".split()
+    for k, v in enumerate(c):
+        y, x = k // 4 * 8, k % 4 * 8; r = np.array(rgb(v), float); img[y:y+8, x:x+8] = r; img[y:y+2, x:x+8] = img[y:y+8, x:x+2] = np.minimum(255, r * 1.14 + 8); img[y+6:y+8, x:x+8] = img[y:y+8, x+6:x+8] = r * .8
+    img[1:4, 1:4] = 235 # the glint in an eye
+    return img
 def tool(kind, ramp):
     """Lies across the picture, handle at the lower left. s runs along the handle, t across it."""
     yy, xx = np.mgrid[:N, :N]; s = ((xx - 15.5) - (yy - 15.5))/2**.5; t = ((xx - 15.5) + (yy - 15.5))/2**.5; img = clear(); a = abs(t)
@@ -647,7 +692,7 @@ def chest(side):
     return img
 
 # Drawings that stand alone, so tiling checks do not apply.
-LOOSE = {"furnace_front", "furnace_front_lit", "belt", "funnel", "chest_top", "chest_side", "crusher", "crafter", "casing", "casing_hole", "chain", "shaft", "cog", "wheel_wood", "motor", "motor_hole", "log_end", "silverwood_end", "greatwood_end", "rune", "meteor", "redwood_end", "grass_side", "snowy_grass_side", "slimy_grass_side", "tnt_side", "tnt_top", "tnt_bottom", "sandstone_side", "sandstone_top", "cactus_side", "cactus_top", "screen_wall", "congealed_slime", "roof_tile"}
+LOOSE = {"hide_parts", "furnace_front", "furnace_front_lit", "belt", "funnel", "chest_top", "chest_side", "crusher", "crafter", "casing", "casing_hole", "chain", "shaft", "cog", "wheel_wood", "motor", "motor_hole", "log_end", "silverwood_end", "greatwood_end", "rune", "meteor", "redwood_end", "grass_side", "snowy_grass_side", "slimy_grass_side", "tnt_side", "tnt_top", "tnt_bottom", "sandstone_side", "sandstone_top", "cactus_side", "cactus_top", "screen_wall", "congealed_slime", "roof_tile"}
 
 def build():
     d, s = dirt(), stone(); side, over = grass_side(d)
@@ -672,7 +717,8 @@ def build():
      "torch": torch(), "lantern": lantern(), "furnace_front": furnace(False), "furnace_front_lit": furnace(True), "door": door(), "ladder": ladder(), "bed": bed(), "glass": glass(),
      "item_bucket": bucket(), "item_bucket_water": bucket("#234F86 #2C6199 #3873AC #6FA6D0"), "item_bucket_lava": bucket("#8E2A08 #D8560C #F79A24 #FFE07A"), "item_bread": bread(), "item_apple": apple(), "item_cooked_meat": cooked_meat(), **{f"item_iron_{k}": armour(k) for k in ("helmet", "chestplate", "leggings", "boots")},
      "copper_ore": ore(s, R["copper"], SPOTS, [(14,9),(29,18)], False, KIDNEY), "tin_ore": ore(s, R["tin"], SPOTS, [(14,9),(29,18)], False, SQUARE), "diamond_ore": ore(s, R["diamond"], SPOTS, [(14,9),(29,18)], False, HEXAGON),
-     **{f"item_{k}_lump": lump(k, seed) for k, seed in (("copper", 9), ("tin", 5), ("bronze", 2), ("diamond", 30))}, **{f"item_{k}_ingot": ingot(k) for k in ("copper", "tin", "bronze")}, "item_diamond": diamond(), "motor_hole": machine("wheel", "brass", "brass"),
+     **{f"item_{k}_lump": lump(k, seed) for k, seed in (("copper", 9), ("tin", 5), ("bronze", 2), ("diamond", 30))}, **{f"item_{k}_ingot": ingot(k) for k in ("copper", "tin", "bronze")}, "item_diamond": diamond(),
+     "hide_cow": ramped(shag(), "shag"), "hide_sheep": ramped(wool(), "wool"), "hide_shorn": ramped(shorn(), "shorn"), "hide_pig": ramped(pig(), "pig"), "hide_chicken": ramped(feathers(), "feather"), "hide_parts": hide_parts(), "motor_hole": machine("wheel", "brass", "brass"),
      "air_crystal": crystals("air"), "fire_crystal": crystals("fire"), "water_crystal": crystals("aqua"), "earth_crystal": crystals("earth"),
      "amber_stone": ore(s, R["amber"], [(5,5,7,0),(19,9,8,2),(9,20,8,1),(24,23,6,3)], [(15,3),(28,17)], False), "rune": rune(), "blood": paint(np.array([1, 2, 3, 4])[water_index()], R["blood"])}
     side = ramped(d, "slime_dirt").copy(); m = over[..., 3] > 0; col = over[..., :3].copy()
@@ -690,7 +736,7 @@ def check(t):
         a = np.asarray(im).astype(float); lum = a[..., :3] @ [.299, .587, .114]; o = a[..., 3] > 0; errs = []
         n = len(set(map(tuple, np.asarray(im)[o])))
         if im.size != (N, N): errs.append("size")
-        if n > 12: errs.append(f"{n} colours")
+        if n > 12 and k != "hide_parts": errs.append(f"{n} colours")
         inner = np.abs(np.diff(lum, axis=1)).mean(), np.abs(np.diff(lum, axis=0)).mean()
         seam = np.abs(lum[:, 0]-lum[:, -1]).mean(), np.abs(lum[0]-lum[-1]).mean()
         quad = [lum[y:y+16, x:x+16][o[y:y+16, x:x+16]].mean()/2.55 for y in (0, 16) for x in (0, 16)]; spread = (max(quad)-min(quad))/2
