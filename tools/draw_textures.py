@@ -22,7 +22,7 @@ R = {k: [rgb(c) for c in v.split()] for k, v in {
  "slime_grass": "#1B4D2F #2D824F #3AA85B #4AC16D #69CB86", "slime_dirt": "#013E3E #015B5B #017777 #0B8F8F #2BABAB", "slime_leaf": "#0A4C55 #12808A #18A9B0 #33C4C6 #6ADADA",
  "slime": "#1C6B6B #2A9A94 #3FC0B4 #6AD8CB #A5EEE4", "roof": "#2A1812 #45271B #633A27 #7F4D34 #9C6646", "screen": "#8C8069 #B5A98E #D8CDB2 #E8DFC9 #F6F0E0",
  "gear": "#33241A #55402C #7A5C3D #9A7850 #B8956A", "wheel": "#2A1C14 #45301F #63462C #7E5C3A #9A744B", "steel": "#2E3134 #54595C #7D8385 #A3A9A8 #C9CDC9", "brass": "#4A3010 #7C5418 #B0812A #D6AB48 #F0D58A",
- "copper": "#5A2410 #9A4420 #CC6A34 #EA9258 #FFC494", "tin": "#4E565E #87929A #B4BEC4 #D6DEE2 #F6FAFB", "bronze": "#43290F #7C5220 #AE7B34 #D3A353 #F2D08C", "diamond": "#125A66 #2C98A6 #5CCBD4 #9BE8EA #E6FFFF",
+ "copper": "#5A2410 #9A4420 #CC6A34 #EA9258 #FFC494", "tin": "#4E565E #87929A #B4BEC4 #D6DEE2 #F6FAFB", "bronze": "#34130A #7E3614 #B85C1E #E8963A #FFE092", "diamond": "#125A66 #2C98A6 #5CCBD4 #9BE8EA #E6FFFF",
  "flame": "#A8300B #E8641A #F9A02C #FFD65A #FFF6C4", "bedding": "#4A0C10 #7E161B #B3262A #D2413F #EC7468", "sheet": "#7C7768 #B9B3A2 #DDD8C8 #F0ECE0 #FFFFFF", "shorn": "#8A6A5C #B89383 #D6B4A2 #E6CBBB #F4E2D6", "meat": "#3F190D #6E301A #9A4C2A #BF6C40 #E0996A", "apple": "#4E0B10 #8E1519 #C42625 #E04A3C #F79A84",
  "coalitem": "#0D0D0F #1D1D21 #2F3036 #474950 #7B7F88", "crushed": "#4A3226 #7A543F #A67A5F #C9A48A #E8D2C0",
  "obsidian": "#0E0A16 #160F22 #1D1630 #281F43 #332755", "silver": "#718699 #9AAAB7 #B8C5CC #D0D8DD #E7ECEE", "silver_leaf": "#213B48 #3A667D #4A8CA0 #5EA1B5 #9CC4D4",
@@ -33,6 +33,8 @@ R = {k: [rgb(c) for c in v.split()] for k, v in {
  "cabbage": "#4F7A3A #7FA85A #A6C97C #C6E09C #E4F0C4", "cabbage_out": "#1F4030 #356048 #4E8060 #6E9F78 #9AC09A", "pumpkin": "#7A3208 #B8560E #DD7A1C #F09A34 #FBC06A", "vine": "#1E3A12 #33581C #4B7828 #66953A #8AB456", "tomato": "#6E0F0C #A81D14 #D0321F #E8583A #F79A78", "bean": "#1D3F1A #2F5E26 #467E34 #629C46 #8ABD66", "pod": "#2C5218 #4C7F24 #78AB38 #9CCB56 #C8E68A", "vineleaf": "#26401A #3E5E26 #587C34 #759A46 #9CBA68", "grape": "#1C1440 #33246A #4E3A96 #7058B8 #A894DC", "slat": "#3E2E20 #6B5239 #8C7050 #AA8D68 #C6AC86",
  "tilled": "#3A2413 #52341D #6B4327 #825533 #9A6A43", "mud": "#21140C #332013 #452C1B #573A25 #6D4B31", "wheat": "#6E4A12 #A8761F #D3A033 #E6BE52 #F4DB86", "barley": "#7A6636 #A8925A #CDB97E #E0D09C #F2E8C2", "shoot": "#22400F #37601A #4F8026 #6A9C36 #8AB850", "crust": "#4E2810 #7A431B #A8662B #C98A42 #E8C07C",
  "glove": "#3A2415 #56381F #74502E #8E6740 #AD8658", "linen": "#6F6A58 #9A937B #BDB59A #D2CBB2 #E6E0CC",
+ "wooden": "#5A3E1C #96713A #B98F4F #CDA765 #DEBE82", "chipped": "#2F2C2A #5C5652 #827B76 #A19A94 #BDB6AF", "wrought": "#161B24 #465364 #8193A6 #BACAD8 #F6FBFF", "gem": "#0A3E4C #1F8798 #4FCBD6 #A4F0F0 #FFFFFF",
+ "ash": "#4A2E14 #7A5226 #96683A #AE8250 #C49A66", "oak": "#33200F #5C3A1C #7A5028 #966838 #B08048", "dusk": "#22182C #44304E #5E4568 #7A5E84 #97799E", "cord": "#4F4534 #B7A684 #E6DAB8",
  "wool": "#A79C8C #C9C0B0 #E2DBCD #F1ECE2 #FFFFFF",
  "meteor": "#1A1210 #33231E #4E382F #6B5042 #8A6B58"}.items()}
 paint = lambda idx, ramp: np.array(ramp, np.uint8)[idx]
@@ -649,25 +651,48 @@ def hide_parts():
         y, x = k // 4 * 8, k % 4 * 8; r = np.array(rgb(v), float); img[y:y+8, x:x+8] = r; img[y:y+2, x:x+8] = img[y:y+8, x:x+2] = np.minimum(255, r * 1.14 + 8); img[y+6:y+8, x:x+8] = img[y:y+8, x+6:x+8] = r * .8
     img[1:4, 1:4] = 235 # the glint in an eye
     return img
-def tool(kind, ramp):
-    """Lies across the picture, handle at the lower left. s runs along the handle, t across it."""
-    yy, xx = np.mgrid[:N, :N]; s = ((xx - 15.5) - (yy - 15.5))/2**.5; t = ((xx - 15.5) + (yy - 15.5))/2**.5; img = clear(); a = abs(t)
-    top = {"sword": -6, "shovel": 8, "axe": 13, "pickaxe": 11, "hammer": 12, "hoe": 13, "chisel": 0}[kind]
-    handle = (a < 1.7) & (s > -18) & (s < top); wood = [np.append(c, 255) for c in R["wood"]]; head = [np.append(c, 255) for c in R[ramp]]
-    if kind == "chisel": handle = (a < 3.4 - (s > -4)*.9) & (s > -18) & (s < 0); m = (s >= 0) & (s < 17 - (t + 4)*.35) & (a < np.where(s > 9, 1.8 + (s - 9)*.32, 1.8))
-    elif kind == "pickaxe": mid = 11 - t*t/16; m = (abs(s - mid) < 3 - a*.13) & (a < 13.5)
-    elif kind == "axe": m = (t > -11) & (t < 3) & (abs(s - 8) < np.where(t < 0, 2.8 + abs(t)*.42, 3))
-    elif kind == "hoe": m = ((s > 9) & (s < 13.5) & (t > -9.5) & (t < 2.5)) | ((s > 5.5) & (s < 13.5) & (t > -11) & (t < -7.5))
-    elif kind == "shovel": m = (s > 6) & (s < 19) & (a < np.minimum(5, (19.5 - s)*1.3))
-    elif kind == "sword": m = ((s > -6) & (s < 20) & (a < np.minimum(2.9, (20.5 - s)*.9))) | ((s > -8.5) & (s < -5.5) & (a < 6.5))
-    else: m = (s > 5) & (s < 14) & (a < 9.5)
+TIERS = {"wooden": ("wooden", "ash"), "stone": ("chipped", "ash"), "bronze": ("bronze", "oak"), "iron": ("wrought", "oak"), "diamond": ("gem", "dusk")}
+# Bites out of a stone edge, as (s, t).
+BITES = {"pickaxe": ((14.8, -4), (13.4, 5)), "axe": ((14.6, -8), (3.5, -7)), "sword": ((12, -3.6), (4, 3.6), (0, -3.6)), "shovel": ((14.5, -5), (9, 5), (18, 2)), "hammer": ((14, -5), (5, 4), (5, -9), (14, 9)), "hoe": ((14.4, -3), (6, -10))}
+def tool(kind, tier):
+    """Lies across the picture, handle at the lower left. s runs along the handle, t across it. Each tier has its own colours, outline, joint and head."""
+    yy, xx = np.mgrid[:N, :N]; s = ((xx - 15.5) - (yy - 15.5))/2**.5; t = ((xx - 15.5) + (yy - 15.5))/2**.5; a = abs(t); img = clear()
+    head, hand = ([np.append(c, 255) for c in R[q]] for q in TIERS[tier]); cord = [np.append(c, 255) for c in R["cord"]]
+    raw = tier in ("wooden", "stone"); pick = lambda *v: v[list(TIERS).index(tier)]; mid = 0; blade = np.zeros((N, N), bool)
+    if kind == "pickaxe":
+        reach, thick, bend = pick((11.5, 2.6, 19), (12, 3.3, 18), (12.5, 3.3, 12), (14, 3.2, 17), (14, 3.6, 15)); top, joint = 11, 6
+        m = (abs(s - (11 - t*t/bend)) < thick - a*(.05 if tier == "wooden" else .13)) & (a < reach)
+    elif kind == "axe":
+        w, reach = pick((.22, 9), (.3, 9.5), (.55, 11), (.42, 11), (.6, 12)); top, joint, mid = 13, 3, -4
+        m = (t > -reach) & (t < (3 if raw else 4.5)) & (abs(s - 8) < np.where(t < 0, 2.8 + a*w, 3 - .35*np.maximum(t, 0)))
+        if tier in ("bronze", "diamond"): m &= (s - 8)**2 + (t + 1)**2 < (reach + 1)**2 - 4
+    elif kind == "sword":
+        w, tip = pick((3.4, 17), (3.4, 18), (3.3, 20), (2.7, 21), (3, 21)); top, joint = -6, -9.5
+        blade = (s > -6) & (s < tip) & (a < np.minimum(w + (tier == "bronze")*.7*np.sin((s + 2)*.28), (tip + .5 - s)*(.55 if tier == "bronze" else 1.3 if raw else .9)))
+        m = blade | (s > -8.5) & (s < -5.5) & (a < (4.2 if raw else 6.5))
+    elif kind == "shovel":
+        w, tip, point = pick((4, 17, 3), (4.7, 18.5, 1.2), (5.2, 18.5, 0), (4.9, 20, .8), (5.6, 20, 1)); top, joint = 8, 4.6
+        m = (s > 6) & ((a/w)**2 + (np.maximum(s - 11.5, 0)/(tip - 11.5))**2 < 1 if not point else a < np.minimum(w, (tip - s)*point))
+    elif kind == "hammer":
+        w, h = pick((8.5, 4.4), (8.8, 4.6), (9, 3.4), (9.5, 4.2), (10, 4.6)); top, joint, mid = 12, 3.4, -3
+        m = (a < w) & (abs(s - 9.5) < (h + (a > 5.5)*1.3 if tier == "bronze" else h)) & (abs(s - 9.5) + a < w + h - pick(2.2, 1.2, 1, .1, 3))
+    elif kind == "hoe":
+        w = pick(8.8, 9.5, 11, 11, 11); top, joint = 13, 6.6; m = (s > 9.2) & (s < 13.5) & (t > 1.5 - w) & (t < 2.5) | (s > (7 if raw else 5.5)) & (s < 13.5) & (t > -w) & (t < 3.4 - w)
+    else: top, joint = 0, -1; m = (s >= 0) & (s < 17 - (t + 4)*.35) & (a < np.where(s > 9, 1.8 + (s - 9)*.32, 1.8))
+    if tier == "stone":
+        for cs, ct in BITES[kind]: m &= abs(s - cs) + abs(t - ct) > 1.9
     def part(m, r, mid):
         e = m & ~(np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1))
-        img[m] = r[2]; img[m & (t < mid)] = r[3]; img[m & (t > mid + 1.6)] = r[1]; img[e] = r[0]; img[m & ~e & np.roll(e, 1, 0) & (t < mid)] = r[4]
-    part(handle, wood, -.4); part(m, head, {"axe": -4, "hammer": -3, "pickaxe": 0}.get(kind, 0))
+        img[m] = r[2]; img[m & (t < mid)] = r[3]; img[m & (t > mid + 1.6)] = r[1]; img[e] = r[0]; img[m & ~e & np.roll(e, 1, 0) & (t < mid)] = r[4]; return e
+    part((a < (3.4 - (s > -4)*.9 if kind == "chisel" else 1.7)) & (s > -18) & (s < top), hand, -.4); e = part(m, head, mid)
+    if not raw: img[blade & ~e & (a < .8) & (s < 15) & (s > -3)] = head[1]
+    if tier == "iron" and kind != "chisel": img[m & ~e & (abs((s + t*.4) % 9 - 4.5) < .8) & (t < mid)] = head[4]
+    j = (a < 2.6) & (abs(s - joint) < (2.6 if raw else 1.7)) # a cord in turns, or a ferrule of the head's metal
+    if raw: img[j] = np.array(cord)[np.where(np.floor(s*1.42) % 2 == 0, 2, 1)][j]; img[j & (t > 1.4)] = cord[0]
+    else: img[j] = np.array(head)[np.where(t < -.8, 4, np.where(t < 1, 2, 0))][j]
     return img
 def stick():
-    img = tool("sword", "wood"); yy, xx = np.mgrid[:N, :N]; s = xx - yy; t = abs(xx + yy - 31); img = clear(); r = [np.append(c, 255) for c in R["wood"]]; m = (t < 4) & (abs(s) < 21)
+    yy, xx = np.mgrid[:N, :N]; s = xx - yy; t = abs(xx + yy - 31); img = clear(); r = [np.append(c, 255) for c in R["wood"]]; m = (t < 4) & (abs(s) < 21)
     img[m] = r[2]; img[m & (xx + yy < 31)] = r[3]; img[m & (t > 2)] = r[0]; return img
 def wool():
     img = clear(); p = R["wool"]; yy, xx = np.mgrid[:N, :N]; m = np.zeros((N, N), int)
@@ -923,6 +948,10 @@ def bread():
             if e > 1: continue
             cut = min(abs(u - v*.5 - c) for c in (-7, 0, 7)); dot(img, x, y, p[0] if e > .84 else p[4] if cut < 1 and v < 3 else p[1] if v > 3 or 1 <= cut < 1.8 else p[3] if v < -2 else p[2])
     return img
+def keep(a, path):
+    """Writes only what looks different, so that another version of the PNG writer does not touch every file."""
+    a = np.asarray(a); old = np.asarray(Image.open(path)) if path.exists() else None
+    if old is None or old.shape != a.shape or (old != a).any(): Image.fromarray(a).save(path)
 def build():
     d, s = dirt(), stone(); side, over = grass_side(d)
     t = {"grass_top": paint(grass_top(), R["grass"]), "grass_side": side, "dirt": paint(d, R["dirt"]), "stone": paint(s, R["stone"]),
@@ -942,7 +971,7 @@ def build():
      "greatwood_side": ramped(log_side(), "great"), "greatwood_end": log_end("great"), "greatwood_leaves": leaves("great_leaf"), "shimmerleaf": shimmerleaf(),
      "shale": ramped(strata((2, 7, 15, 20, 28), 3), "shale"), "limestone": ramped(strata((4, 14, 19, 29), 8), "limestone"), "claystone": ramped(strata((1, 10, 16, 25), 5), "claystone"),
      "belt": ramped(belt(), "belt"), "funnel": machine("steel", "brass", "brass"), "spring_plate": spring(True), "spring_top": spring(False), "spring_rim": spring_rim(), "peg_drum": ramped(peg_drum(), "great"), "chime": planar("wheel"), "peg": peg_brass(), "chest_top": chest(False), "chest_side": chest(True),
-     "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel"), ("bronze", "bronze"), ("diamond", "diamond")) for k in ("pickaxe", "axe", "shovel", "sword", "hammer")}, **{f"item_{n}_hoe": tool("hoe", r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel"))}, "item_stick": stick(), "item_chisel": tool("chisel", "steel"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(),
+     "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, n) for n in TIERS for k in ("pickaxe", "axe", "shovel", "sword", "hammer")}, **{f"item_{n}_hoe": tool("hoe", n) for n in ("wooden", "stone", "iron")}, "item_stick": stick(), "item_chisel": tool("chisel", "iron"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(),
      "torch": torch(), "lantern": lantern(), "furnace_front": furnace(False), "furnace_front_lit": furnace(True), "door": door(), "ladder": ladder(), "bed": bed(), "glass": glass(),
      "item_bucket": bucket(), "item_bucket_water": bucket("#234F86 #2C6199 #3873AC #6FA6D0"), "item_bucket_lava": bucket("#8E2A08 #D8560C #F79A24 #FFE07A"), "item_apple": apple(), "item_cooked_meat": cooked_meat(), **{f"item_iron_{k}": armour(k) for k in ("helmet", "chestplate", "leggings", "boots")},
      "copper_ore": ore(s, R["copper"], SPOTS, [(14,9),(29,18)], False, KIDNEY), "tin_ore": ore(s, R["tin"], SPOTS, [(14,9),(29,18)], False, SQUARE), "diamond_ore": ore(s, R["diamond"], SPOTS, [(14,9),(29,18)], False, HEXAGON),
@@ -958,8 +987,7 @@ def build():
     side[m] = col[m]; t["slimy_grass_side"] = side
     OUT.mkdir(parents=True, exist_ok=True); PRE.mkdir(parents=True, exist_ok=True)
     LOOSE.update(k for k, v in t.items() if v.shape[-1] == 4 and k not in ("leaves", "redwood_leaves", "pine_leaves", "slimy_leaves", "silverwood_leaves", "greatwood_leaves"))
-    for k, v in t.items(): Image.fromarray(v).save(OUT / f"{k}.png")
-    Image.fromarray(over).save(OUT / "grass_side_overlay.png")
+    for k, v in {**t, "grass_side_overlay": over}.items(): keep(v, OUT / f"{k}.png")
     return {k: Image.fromarray(v).convert("RGBA") for k, v in t.items()}
 
 def check(t):
