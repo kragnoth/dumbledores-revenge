@@ -20,44 +20,49 @@ final class Menu {
         record Quit() implements Act {}
         record Volume(double to) implements Act {}
         record Look() implements Act {}
+        /** The player looks like this from now on. */
+        record Dress(Avatar as) implements Act {}
     }
     enum End { MENU, QUIT }
-    enum Page { TITLE, WORLDS, CREATE, DELETE, PAUSE, SAVING, FAILED }
+    enum Page { TITLE, WORLDS, CREATE, DELETE, FIGURE, PAUSE, SAVING, FAILED }
     enum Key { BACK, ENTER, NEXT, BEFORE, ERASE }
     private record Spot(float x, float y, float w, float h, Runnable click) { boolean has(float mx, float my) { return mx >= x && mx < x + w && my >= y && my < y + h; } }
     private static final int INK = 0xFFE9E2D2, DIM = 0xFF9A8F7E, GOLD = 0xFFF0C050, RED = 0xFFE0604A, TALL = 14, STEP = 17, ROWS = 5;
     private static final String[] NAME = {"..##..##..####.####..##.", "...#.#..#.#....#....#..#", "...#.####.###..###..####", "#..#.#..#.#....#....#..#", ".##..#..#.#....#....#..#"};
 
-    private final Consumer<Act> act; private final DoubleSupplier volume; private final Supplier<String> look;
+    private final Consumer<Act> act; private final DoubleSupplier volume; private final Supplier<String> look; private final Supplier<Avatar> me; private final boolean inGame; private Wardrobe wardrobe;
     private Page page; private List<Worlds.World> worlds = List.of(); private int first; private String chosen, note = "";
     private String name = "", seed = ""; private int field; private Mode mode = Mode.SURVIVAL; private End end;
     private List<Spot> spots = new ArrayList<>(); private float mx = -1, my = -1; private int marked = -1;
 
-    Menu(boolean inGame, DoubleSupplier volume, Supplier<String> look, Consumer<Act> act) { page = inGame ? Page.PAUSE : Page.TITLE; this.volume = volume; this.look = look; this.act = act; }
+    Menu(boolean inGame, DoubleSupplier volume, Supplier<String> look, Supplier<Avatar> me, Consumer<Act> act) { this.inGame = inGame; this.me = me; page = inGame ? Page.PAUSE : Page.TITLE; this.volume = volume; this.look = look; this.act = act; }
 
     Page page() { return page; }
     void worlds(List<Worlds.World> w) { worlds = List.copyOf(w); first = Math.max(0, Math.min(first, (worlds.size() - 1) / ROWS * ROWS)); if (worlds.stream().noneMatch(o -> o.folder().equals(chosen))) chosen = null; }
     /** One line at the bottom. */
     void note(String text) { note = text; }
-    void open(Page p) { page = p; marked = -1; note = ""; if (p == Page.CREATE) { name = ""; seed = ""; field = 0; mode = Mode.SURVIVAL; } }
+    void open(Page p) { if (p == Page.FIGURE) wardrobe = new Wardrobe(me.get(), new Random(), a -> { act.accept(new Act.Dress(a)); open(home()); }, () -> open(home()), () -> { }); page = p; marked = -1; note = ""; if (p == Page.CREATE) { name = ""; seed = ""; field = 0; mode = Mode.SURVIVAL; } }
+    private Page home() { return inGame ? Page.PAUSE : Page.TITLE; }
     /** Saving did not work: nothing is lost as long as the game stays open. */
     void failed(String why, End to) { open(Page.FAILED); note = why; end = to; }
 
     // ---- input ----
 
-    void mouse(float x, float y) { mx = x; my = y; }
-    void click() { marked = -1; for (int i = spots.size() - 1; i >= 0; i--) if (spots.get(i).has(mx, my)) { spots.get(i).click.run(); return; } }
+    void mouse(float x, float y) { mx = x; my = y; if (page == Page.FIGURE) wardrobe.mouse(x, y); }
+    void release() { if (page == Page.FIGURE) wardrobe.release(); }
+    void click() { if (page == Page.FIGURE) { wardrobe.click(); return; } marked = -1; for (int i = spots.size() - 1; i >= 0; i--) if (spots.get(i).has(mx, my)) { spots.get(i).click.run(); return; } }
     void type(char c) {
         if (page != Page.CREATE) return;
         if (field == 0) { if (name.length() < Worlds.LONGEST && (c == ' ' || Worlds.named("" + c))) name += c; } else if (c >= ' ' && c <= '~' && seed.length() < Worlds.LONGEST) seed += c;
     }
-    void scroll(double by) { if (page == Page.WORLDS) turn(by < 0 ? 1 : -1); }
+    void scroll(double by) { if (page == Page.FIGURE) wardrobe.scroll(by); else if (page == Page.WORLDS) turn(by < 0 ? 1 : -1); }
     void key(Key k) {
+        if (page == Page.FIGURE) { wardrobe.key(k); return; }
         switch (k) {
             case NEXT, BEFORE -> { if (!spots.isEmpty()) marked = marked < 0 ? k == Key.NEXT ? 0 : spots.size() - 1 : Math.floorMod(marked + (k == Key.NEXT ? 1 : -1), spots.size()); }
             case ENTER -> { if (marked >= 0 && marked < spots.size()) spots.get(marked).click.run(); else if (page == Page.CREATE) create(); }
             case ERASE -> { if (page != Page.CREATE) return; if (field == 0) name = shorter(name); else seed = shorter(seed); }
-            case BACK -> { switch (page) { case WORLDS -> open(Page.TITLE); case CREATE -> open(worlds.isEmpty() ? Page.TITLE : Page.WORLDS); case DELETE -> open(Page.WORLDS); case PAUSE, FAILED -> act.accept(new Act.Resume()); case TITLE, SAVING -> { } } }
+            case BACK -> { switch (page) { case WORLDS -> open(Page.TITLE); case CREATE -> open(worlds.isEmpty() ? Page.TITLE : Page.WORLDS); case DELETE -> open(Page.WORLDS); case PAUSE, FAILED -> act.accept(new Act.Resume()); case TITLE, SAVING, FIGURE -> { } } }
         }
     }
     private static String shorter(String s) { return s.isEmpty() ? s : s.substring(0, s.length() - 1); }
@@ -71,10 +76,11 @@ final class Menu {
 
     void draw(Ui ui) {
         spots = new ArrayList<>(); float w = ui.width(), h = ui.height(), wide = 190, x = (w - wide) / 2, y;
-        if (page == Page.PAUSE || page == Page.SAVING || page == Page.FAILED) ui.fill(0, 0, w, h, 0x90000000);
+        if (inGame) ui.fill(0, 0, w, h, 0x90000000);
         switch (page) {
+            case FIGURE -> { wardrobe.draw(ui, seconds()); return; }
             case TITLE -> {
-                logo(ui, w / 2, 20); y = 78; Worlds.World last = worlds.stream().filter(Worlds.World::fits).findFirst().orElse(null);
+                figure(ui, 74);                logo(ui, w / 2, 20); y = 78; Worlds.World last = worlds.stream().filter(Worlds.World::fits).findFirst().orElse(null);
                 if (last != null) { button(ui, "CONTINUE " + title(last.folder()), x, y, wide, GOLD, () -> act.accept(new Act.Play(last.folder()))); y += STEP; }
                 if (!worlds.isEmpty()) { button(ui, "WORLDS", x, y, wide, INK, () -> open(Page.WORLDS)); y += STEP; }
                 button(ui, "NEW WORLD", x, y, wide, INK, () -> open(Page.CREATE)); y += STEP; settings(ui, x, y, wide); button(ui, "QUIT", x, y + 2 * STEP, wide, INK, () -> act.accept(new Act.Quit()));
@@ -105,7 +111,7 @@ final class Menu {
                 String was = chosen; button(ui, "YES, DELETE IT", x - 24, 114, 116, RED, () -> { open(Page.WORLDS); act.accept(new Act.Delete(was)); }); button(ui, "KEEP IT", x + wide + 24 - 116, 114, 116, INK, () -> open(Page.WORLDS));
             }
             case PAUSE -> {
-                y = 40; String s = "THE GAME IS STOPPED"; ui.text(s, (w - Ui.width(s)) / 2, 26, GOLD); button(ui, "BACK TO THE GAME", x, y, wide, GOLD, () -> act.accept(new Act.Resume())); button(ui, "SAVE", x, y += STEP, wide, INK, () -> save(null));
+                figure(ui, 40); y = 40; String s = "THE GAME IS STOPPED"; ui.text(s, (w - Ui.width(s)) / 2, 26, GOLD); button(ui, "BACK TO THE GAME", x, y, wide, GOLD, () -> act.accept(new Act.Resume())); button(ui, "SAVE", x, y += STEP, wide, INK, () -> save(null));
                 settings(ui, x, y += STEP, wide); button(ui, "SAVE AND LEAVE TO THE MENU", x, y += 2 * STEP, wide, INK, () -> save(End.MENU)); button(ui, "SAVE AND QUIT", x, y + STEP, wide, INK, () -> save(End.QUIT));
             }
             case SAVING -> { String s = "SAVING..."; ui.text(s, (w - Ui.width(s)) / 2, h / 2 - 4, GOLD); }
@@ -119,6 +125,9 @@ final class Menu {
         if (marked >= 0) { Spot s = spots.get(marked); for (float[] e : new float[][]{{s.x, s.y, s.w, 1}, {s.x, s.y + s.h - 1, s.w, 1}, {s.x, s.y, 1, s.h}, {s.x + s.w - 1, s.y, 1, s.h}}) ui.fill(e[0], e[1], e[2], e[3], GOLD); }
         ui.layer();
     }
+    private static double seconds() { return System.nanoTime() / 1e9 % 86400; }
+    /** The player, beside the buttons, and the way to change them. */
+    private void figure(Ui ui, float y) { float x = ui.width() / 2 + 101, w = 80; ui.avatar(me.get(), x, y, w, 92, 2.6f, 15.5f, 25 * Math.sin(seconds() / 3), Figure.pose(Figure.Act.STAND, seconds(), Double.NaN, 0, 0)); button(ui, "YOUR LOOK", x, y + 94, w, INK, () -> open(Page.FIGURE)); }
     /** The name of the game, laid out of its own blocks. */
     private static void logo(Ui ui, float middle, float top) {
         Block[] rows = {Block.GRASS, Block.DIRT, Block.STONE, Block.STONE, Block.COBBLESTONE}; float size = 9, left = middle - (NAME[0].length() - 1) * size / 2;
@@ -131,7 +140,7 @@ final class Menu {
     private void settings(Ui ui, float x, float y, float w) {
         long v = Math.round(volume.getAsDouble() * 10); ui.fill(x + 22, y, w - 44, TALL, 0xFF2B2622); String s = v == 0 ? "NO SOUND" : "VOLUME " + v; ui.text(s, x + (w - Ui.width(s)) / 2, y + 4, INK);
         button(ui, "-", x, y, 20, INK, () -> act.accept(new Act.Volume(Math.max(0, v - 1) / 10.0))); button(ui, "+", x + w - 20, y, 20, INK, () -> act.accept(new Act.Volume(Math.min(10, v + 1) / 10.0)));
-        button(ui, "LOOK: " + look.get(), x, y + STEP, w, INK, () -> act.accept(new Act.Look()));
+        button(ui, "PICTURE: " + look.get(), x, y + STEP, w, INK, () -> act.accept(new Act.Look()));
     }
     private void choice(Ui ui, String label, Mode m, float x, float y, float w) { spot(ui, x, y, w, TALL, mode == m ? 0xFF8A5A24 : 0xFF3A322B, () -> mode = m); ui.text(label, x + (w - Ui.width(label)) / 2, y + 4, INK); }
     private void input(Ui ui, String label, String text, String empty, int which, float x, float y, float w) {

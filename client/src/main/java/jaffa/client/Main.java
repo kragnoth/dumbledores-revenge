@@ -26,7 +26,7 @@ public final class Main {
      *  With smoke set, it plays the normal loop in a hidden window for that many seconds, digging and building by itself. */
     private static final class Options {
         String world = "world"; long seed = new Random().nextLong(); int view = 10; Style style = Style.PS2;
-        Path shot; String visit; double[] at; boolean blast, fell, swing; String hold; int page, shape = -1; String screen, say; Mode mode; double after = 0, smoke = 0;
+        Path shot; String visit; double[] at; Camera camera = Camera.EYES; boolean blast, fell, swing; String hold; int page, shape = -1; String screen, say; Mode mode; double after = 0, smoke = 0;
         /** Goes into a world at once; without it the menu comes first. */
         boolean straight;
         Options(String[] args) {
@@ -44,6 +44,7 @@ public final class Main {
                 case "--hold" -> hold = args[++i];
                 case "--swing" -> { swing = true; after = Double.parseDouble(args[++i]); }
                 case "--wait" -> after = Double.parseDouble(args[++i]);
+                case "--camera" -> camera = Camera.valueOf(args[++i].toUpperCase(Locale.ROOT));
                 case "--page" -> page = Integer.parseInt(args[++i]);
                 case "--shape" -> shape = Integer.parseInt(args[++i]) - 1;
                 case "--screen" -> screen = args[++i];
@@ -73,7 +74,7 @@ public final class Main {
 
     private Main(Options opt, Stage stage) throws IOException {
         this.opt = opt; this.stage = stage; renderer = stage.renderer; window = stage.window; sounds = stage.sounds; cues = new Cues(sounds); weather = new WeatherSounds(sounds);
-        server = new GameServer(SAVES.resolve(opt.world), opt.seed);
+        renderer.camera = opt.camera; server = new GameServer(SAVES.resolve(opt.world), opt.seed);
         Link.Pair pair = Link.pair(); link = pair.client(); server.connect(pair.server());
         link.send(new ToServer.Join("player", opt.view)); if (opt.mode != null) link.send(new ToServer.Say("/" + opt.mode.name().toLowerCase(Locale.ROOT))); screen = new Screen(loadHotbars(), link::send); for (int r = 0; r < Screen.ROWS; r++) System.arraycopy(savedFamilies[r], 0, screen.families[r], 0, Screen.COLUMNS);
     }
@@ -202,13 +203,13 @@ public final class Main {
     /** Stops the game behind a menu, or lets it go on. */
     private void stop(boolean on) {
         if (on == (menu != null)) return; if (on && screenOpen) openScreen(false); if (on) console.input = null;
-        menu = on ? new Menu(true, sounds::volume, () -> stage.style.label, this::chosen) : null; stale = true; grab(!on);
+        menu = on ? new Menu(true, sounds::volume, () -> stage.style.label, () -> renderer.avatar, this::chosen) : null; stale = true; grab(!on);
     }
     private void chosen(Menu.Act a) {
         cues.clicked();
         switch (a) {
             case Menu.Act.Resume r -> stop(false); case Menu.Act.Save s -> save(s.end()); case Menu.Act.Abandon s -> { server.abandon(); end = s.end(); }
-            case Menu.Act.Volume v -> sounds.volume(v.to()); case Menu.Act.Look l -> stage.style = stage.style.next();
+            case Menu.Act.Volume v -> sounds.volume(v.to()); case Menu.Act.Look l -> stage.style = stage.style.next(); case Menu.Act.Dress d -> stage.dress(d.as());
             case Menu.Act.Play p -> { } case Menu.Act.Create c -> { } case Menu.Act.Delete d -> { } case Menu.Act.Quit q -> { }
         }
     }
@@ -526,12 +527,12 @@ public final class Main {
             fresh = false; mouseX = x; mouseY = y; if (screenOpen || menu != null) pointer();
         });
         glfwSetScrollCallback(window, (w, dx, dy) -> {
-            if (dy == 0 || menu != null) return;
+            if (menu != null) { if (dy != 0) menu.scroll(dy); return; } if (dy == 0) return;
             if (screenOpen) { pointer(); screen.scroll(dy); } else if (shaping()) shape(-1, dy > 0 ? -1 : 1); else if (!console.open()) screen.slot = Math.floorMod(screen.slot - (int) Math.signum(dy), Screen.COLUMNS);
         });
         glfwSetCharCallback(window, (w, c) -> { if (c > 126 || menu != null) return; if (typedKey) typedKey = false; else if (screenOpen) screen.type((char) c); else console.type((char) c); });
         glfwSetWindowFocusCallback(window, (w, focus) -> { if (focus) return; if (grabbed && spawned && !console.open() && !stage.hidden) stop(true); else grab(false); });
-        glfwSetMouseButtonCallback(window, (w, b, action, mods) -> { if (menu != null) { if (action == GLFW_PRESS && b == GLFW_MOUSE_BUTTON_LEFT) { pointer(); menu.click(); } } else if (screenOpen) { if (action == GLFW_PRESS) { pointer(); screen.click(b, (mods & GLFW_MOD_SHIFT) != 0); } } else if (action == GLFW_PRESS && !grabbed) { grab(true); nextBreak = nextPlace = glfwGetTime() + .3; } else if (action == GLFW_PRESS && b == GLFW_MOUSE_BUTTON_MIDDLE) pick(); });
+        glfwSetMouseButtonCallback(window, (w, b, action, mods) -> { if (menu != null) { if (b == GLFW_MOUSE_BUTTON_LEFT) { pointer(); if (action == GLFW_PRESS) menu.click(); else menu.release(); } } else if (screenOpen) { if (action == GLFW_PRESS) { pointer(); screen.click(b, (mods & GLFW_MOD_SHIFT) != 0); } } else if (action == GLFW_PRESS && !grabbed) { grab(true); nextBreak = nextPlace = glfwGetTime() + .3; } else if (action == GLFW_PRESS && b == GLFW_MOUSE_BUTTON_MIDDLE) pick(); });
         glfwSetKeyCallback(window, (w, k, code, action, mods) -> {
             boolean shift = (mods & GLFW_MOD_SHIFT) != 0, erase = k == GLFW_KEY_BACKSPACE && action == GLFW_REPEAT;
             if (action != GLFW_PRESS && !erase) return;
@@ -560,6 +561,7 @@ public final class Main {
             else if (k == GLFW_KEY_X) { exact = !exact; console.add(exact ? "Exact: nothing joins or turns by itself." : "Blocks join and turn by themselves."); }
             else if (k == GLFW_KEY_ESCAPE) stop(true);
             else if (k == GLFW_KEY_F1) stage.style = stage.style.next();
+            else if (k == GLFW_KEY_F5) renderer.camera = renderer.camera.next();
             else if (k == GLFW_KEY_F2) say("/fly");
             else if (k == GLFW_KEY_F3) { tourLand = (tourLand + 1) % Landmark.Kind.values().length; link.send(new ToServer.Visit(Landmark.Kind.values()[tourLand].name())); }
             else if (k == GLFW_KEY_F4) { tourBiome = (tourBiome + 1) % Biome.values().length; link.send(new ToServer.Visit(Biome.of(tourBiome).name())); }

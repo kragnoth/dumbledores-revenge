@@ -1,7 +1,7 @@
 package jaffa.client;
 
 import static org.junit.jupiter.api.Assertions.*;
-import jaffa.core.Mode;
+import jaffa.core.*;
 import jaffa.server.Worlds;
 import java.util.*;
 import org.junit.jupiter.api.Test;
@@ -20,7 +20,7 @@ class MenuTest {
         }
     }
     private final List<Menu.Act> acts = new ArrayList<>(); private float w = 380, h = 210; private double volume = .7;
-    private Menu menu(boolean inGame) { return new Menu(inGame, () -> volume, () -> "PS2", acts::add); }
+    private Menu menu(boolean inGame) { return new Menu(inGame, () -> volume, () -> "PS2", () -> Avatar.PLAIN, acts::add); }
     private Paper draw(Menu m) { Paper p = new Paper(w, h); m.draw(p); return p; }
     private void press(Menu m, String label) { Label l = draw(m).words.stream().filter(o -> o.s.equals(label)).findFirst().orElseThrow(() -> new AssertionError(label + " is not there")); m.mouse(l.x + 1, l.y + 1); m.click(); draw(m); }
     private static Worlds.World world(String name, boolean fits) { return new Worlds.World(name, Mode.SURVIVAL, 1_700_000_000_000L, fits); }
