@@ -150,7 +150,7 @@ public final class Main {
             if (saving != null && saving.isDone()) saved(); if (end != null) return end;
             double now = glfwGetTime(), dt = Math.min(.1, now - last); last = now; boolean still = menu != null && spawned; server.hold(still);
             if (server.failure() != null) throw new IllegalStateException("the server stopped", server.failure());
-            if (still) dt = 0; else step(dt, wish()); sounds.listen(player); if (still) { } else if (grabbed && spawned && !console.open()) act(now, dt); else if (spawned) strike(dt, false);
+            if (still) dt = 0; else step(dt, wish()); sounds.listen(player); if (still) { } else if (grabbed && spawned && !console.open()) act(now, dt); else if (spawned) strike(dt, false); if (!still && spawned) cut(now);
             if (opt.smoke > 0) {
                 if (spawned && total++ == 0 && opt.say != null) say(opt.say);
                 if (now - start > opt.smoke) { System.out.printf("smoke ok: %d frames, %d robot actions%n", total, robot); return Menu.End.QUIT; }
@@ -216,7 +216,7 @@ public final class Main {
     private void enter(Mode to) {
         if (to == Mode.SURVIVAL) { builderBag = bag; bag = true; } else if (mode == Mode.SURVIVAL) bag = builderBag;
         swapBars(to); if (to == Mode.SURVIVAL) start.begin(cw.bars == null ? null : cw.bars.known(), bagNow()); else start.end(); mode = to; screen.mode(to); player.letGo(); player.ghost = to == Mode.SPECTATOR; player.fly = to == Mode.SPECTATOR || player.fly && to.flies();
-        stale = true; swing.calm(); mining.forget(); laying.release(); undo.clear(); filled.clear(); sweep = null; if (screenOpen && opt.shot == null) openScreen(false);
+        stale = true; swing.calm(); mining.forget(); cutting.stop(); laying.release(); undo.clear(); filled.clear(); sweep = null; if (screenOpen && opt.shot == null) openScreen(false);
     }
     private Map<Integer, Integer> bagNow() { Map<Integer, Integer> m = new HashMap<>(); if (cw.bagItems != null) for (int i = 0; i < cw.bagItems.length; i++) m.put(cw.bagItems[i], cw.bagCounts[i]); return m; }
     /** What is in the hand and really there: in survival a hotbar may still show things that are used up. */
@@ -323,7 +323,7 @@ public final class Main {
             World.Hit t = target(); boolean first = left ? nextBreak == 0 : nextPlace == 0;
             // It still opens chests and turns motors, but never digs.
             strike(dt, false);
-            if (left || t == null || sweep != null || cw.world.get(t.x(), t.y(), t.z()).shapeable()) { if ((left || right) && now >= Math.max(nextBreak, nextPlace)) { nextBreak = nextPlace = now + REPEAT; swing.tap(Swing.Kind.CHISEL); carve(left, first); } return; }
+            if (left || t == null || sweep != null || cw.world.get(t.x(), t.y(), t.z()).shapeable()) { if ((left || right) && now >= Math.max(nextBreak, nextPlace)) { nextBreak = nextPlace = now + REPEAT; if (!cutting.busy()) { swing.tap(Swing.Kind.CHISEL); carve(left, first); } } return; }
         }
         if (shaping()) left = false; // choosing a shape must not dig
         strike(dt, left);
@@ -535,8 +535,23 @@ public final class Main {
         // What was just cut off goes back with the crumbs it gave.
         int[] u = undo.peek(); boolean back = u != null && u[0] == x && u[1] == y && u[2] == z && u[4] == after && u[5] == before && recent(u) && affords(Items.crumbs(b), more);
         if (more > 0 && !back && !affords(b, more)) { if (say) console.add("Not enough " + Ui.nice(b.name()) + "."); return false; }
-        send(x, y, z, b, before, after, held()); undo.push(new int[]{x, y, z, b.ordinal(), Shapes.ground(before) ? before & ~Shapes.NATURAL : before, after, (int) glfwGetTime()}); if (undo.size() > Rules.TAKE_BACK_COUNT) undo.removeLast();
-        return true;
+        // In survival taking something off is work; the server counts the same strokes.
+        if (mode == Mode.SURVIVAL && more < 0) { if (cutting.busy()) return false; cutting.start(x, y, z, b, before, after, held(), back || mining.fresh(Gears.key(x, y, z), b, glfwGetTime()) ? 1 : Digging.strokes(b, -more)); return true; }
+        cutOff(x, y, z, b, before, after, held()); return true;
+    }
+    private void cutOff(int x, int y, int z, Block b, int before, int after, int tool) {
+        send(x, y, z, b, before, after, tool); undo.push(new int[]{x, y, z, b.ordinal(), Shapes.ground(before) ? before & ~Shapes.NATURAL : before, after, (int) glfwGetTime()}); if (undo.size() > Rules.TAKE_BACK_COUNT) undo.removeLast();
+    }
+    private final Cutting cutting = new Cutting();
+    /** Goes on with a cut that takes several strokes. */
+    private void cut(double now) {
+        if (!cutting.busy()) return; World.Hit t = screenOpen || held() != cutting.tool ? null : target(); int x = cutting.x, y = cutting.y, z = cutting.z; Block b = cutting.block;
+        switch (cutting.beat(cw.world, t != null && t.x() == x && t.y() == y && t.z() == z, now)) {
+            case STROKE -> { if (cutting.began()) link.send(new ToServer.Dig(x, y, z)); swing.tap(Swing.Kind.CHISEL); renderer.chips(b, t, 4); cues.struck(b, x, y, z); }
+            case DONE -> { cutting.stop(); swing.tap(Swing.Kind.CHISEL); cutOff(x, y, z, b, cutting.before, cutting.after, cutting.tool); }
+            case NONE -> { }
+        }
+        if (cutting.cracks() > 0) { renderer.cracks = cutting.cracks(); renderer.crackX = x; renderer.crackY = y; renderer.crackZ = z; }
     }
     private void send(int x, int y, int z, Block b, int before, int after, int tool) {
         renderer.burst(b, x + .5, y + .5, z + .5, 4, .6); cues.chiselled(b, x, y, z); cw.set(x, y, z, b, after); link.send(new ToServer.Carve(x, y, z, before, after, tool, bag));

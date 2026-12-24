@@ -83,11 +83,53 @@ class ModeTest {
             block(s, a, 3, 0, 0, Block.CRAFTER); a.link.send(new ToServer.Use(x + 3, y, z, STONE, false)); a.link.send(new ToServer.Carve(x + 1, y, z, 0, 0x0F, CHISEL, false)); run(s, 1, a); assertEquals(0, s.world().shape(x + 1, y, z), "cut without a chisel");
         }
     }
+    /** A cut takes the strokes of what comes off, however many are asked for at once, and none is lost. */
     @Test void aChiselIsNoFasterThanAHand() throws Exception {
         try (GameServer s = new GameServer(dir, 42)) {
-            var a = on(s, "a"); say(s, a, "/give chisel", "/survival"); run(s, 200, a); int cuts = 0;
-            for (int n = 0; n < 30; n++) { int dx = n % 5 - 2, dz = 1 + n / 5 % 3; block(s, a, dx, 0, dz, Block.STONE); int was = 0; for (int i = 0; i < 7; i++) { int to = Shapes.mask(was) & ~(1 << i); a.link.send(new ToServer.Carve(x + dx, y, z + dz, was, to, CHISEL, true)); run(s, 1, a); if (s.world().shape(x + dx, y, z + dz) == to) { cuts++; was = to; } } }
-            assertTrue(cuts <= Rules.TAKE_BACK_COUNT + 210 / 20.0 / .15 + 2, cuts + " cuts in ten seconds"); assertTrue(cuts >= Rules.TAKE_BACK_COUNT);
+            var a = on(s, "a"); say(s, a, "/give chisel", "/survival"); run(s, 100, a); int each = Digging.strokes(Block.STONE, 1), blocks = 9; double work = 0;
+            for (int n = 0; n < blocks; n++) { int dx = n % 3 - 1, dz = 1 + n / 3; block(s, a, dx, 0, dz, Block.STONE); int was = 0; for (int i = 0; i < 7; i++) { int to = Shapes.mask(was) & ~(1 << i); a.link.send(new ToServer.Carve(x + dx, y, z + dz, was, to, CHISEL, true)); was = to; work += each * Digging.SWING; } }
+            run(s, 100, a); int off = 0; for (int n = 0; n < blocks; n++) off += 8 - Shapes.volume(s.world().shape(x + n % 3 - 1, y, z + 1 + n / 3)); assertTrue(off * each <= (5 + Toil.BANK) / Digging.SWING + 2, off + " pieces in five seconds"); assertTrue(off > 0);
+            run(s, (int) (work * 20), a); for (int n = 0; n < blocks; n++) assertEquals(1, Shapes.volume(s.world().shape(x + n % 3 - 1, y, z + 1 + n / 3)), "none is lost");
+        }
+    }
+    @Test void aLargeCutInHardRockTakesLongAndAnHonestOneIsNotHeldUp() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            var a = on(s, "a"); say(s, a, "/give chisel", "/survival"); run(s, 100, a); int n = Digging.strokes(Block.OBSIDIAN, 7);
+            block(s, a, 1, 0, 0, Block.OBSIDIAN); a.link.send(new ToServer.Carve(x + 1, y, z, 0, 1, CHISEL, true)); int t = 0; while (s.world().shape(x + 1, y, z) != 1 && t++ < 600) run(s, 1, a); assertEquals(10, t / 20.0, 2.5, "seven eighths of obsidian"); assertEquals(1, a.world.shape(x + 1, y, z));
+            run(s, 40, a); block(s, a, 1, 0, 0, Block.OBSIDIAN); a.link.send(new ToServer.Dig(x + 1, y, z)); run(s, (int) Math.ceil((n - 1) * Digging.SWING * 20), a); assertEquals(0, s.world().shape(x + 1, y, z)); a.link.send(new ToServer.Carve(x + 1, y, z, 0, 1, CHISEL, true)); run(s, 1, a); assertEquals(1, s.world().shape(x + 1, y, z));
+        }
+        try (GameServer s = new GameServer(dir.resolve("free"), 42)) { var a = on(s, "a"); block(s, a, 1, 0, 0, Block.OBSIDIAN); a.link.send(new ToServer.Carve(x + 1, y, z, 0, 1, CHISEL, false)); run(s, 1, a); assertEquals(1, s.world().shape(x + 1, y, z), "building for free is at once"); }
+    }
+    /** One step up and then not a word: the server notices by its own clock. */
+    @Test void silenceInTheAirIsNoticed() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            var a = on(s, "a"); say(s, a, "/survival"); run(s, 3, a); a.moved = null; run(s, 400, a); assertNull(a.moved, "stands still on the ground");
+            a.link.send(new ToServer.Move(x + .5, y + 5, z + .5, 0, 0)); run(s, (int) (Footing.PATIENCE * 20) - 40, a); assertNull(a.moved, "a bad line is forgiven"); run(s, 80, a); assertNotNull(a.moved, "hangs there"); assertEquals(y, a.moved.y(), 1);
+            // The ground is dug away under somebody who says nothing.
+            stand(a, 0, 0); run(s, 40, a); a.moved = null; for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) block(s, a, dx, -1, dz, Block.AIR); run(s, (int) (Footing.PATIENCE * 20) + 60, a); assertNotNull(a.moved, "nothing under the feet");
+            // In creative nobody minds.
+            say(s, a, "/creative"); a.moved = null; a.link.send(new ToServer.Move(x + .5, y + 5, z + .5, 0, 0)); run(s, 400, a); assertNull(a.moved);
+        }
+        // A pause: one tick after an hour counts as a short one.
+        World w = new World(); w.put(new Chunk(0, 0)); Footing f = new Footing(); f.reset(8, 50, 8, 0); assertTrue(f.allows(w, 8, 50, 8, .05, true, c -> false)); for (int i = 0; i < 20; i++) assertTrue(f.waits(w, 8, 50, 8, true, false, 3600));
+    }
+    @Test void spectatorsLeaveTheStarsAlone() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            var a = on(s, "a"); say(s, a, "/spectator"); a.stars.clear(); a.notes.clear(); say(s, a, "/star"); assertTrue(a.stars.isEmpty()); assertTrue(a.notes.getLast().startsWith("Spectators"), a.notes + "");
+            a.sky = null; say(s, a, "/time set 20"); assertNotNull(a.sky, "the time may be set"); a.sky = null; say(s, a, "/weather rain"); assertNotNull(a.sky, "and the weather");
+        }
+    }
+    @Test void aDamagedModeGivesNothingAway() {
+        Properties p = new Properties(); assertEquals(Mode.SURVIVAL, Storage.mode(p), "an empty file"); p.setProperty("x", "1"); assertEquals(Mode.CREATIVE, Storage.mode(p), "from before there were modes");
+        for (String s : new String[]{"", "CREATIV", "\0\0", "7"}) { p.setProperty("mode", s); assertEquals(Mode.SURVIVAL, Storage.mode(p), s); }
+    }
+    /** The first mode comes with the join: said once, and kept even if the game dies at once. */
+    @Test void theFirstModeIsSaidOnceAndSavedAtOnce() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            var p = Link.pair(); s.connect(p.server()); p.client().send(new ToServer.Join("c", 2, Mode.CREATIVE)); s.tick(); s.tick(); int notes = 0, modes = 0;
+            for (ToClient m; (m = p.client().poll()) != null; ) if (m instanceof ToClient.Note n && n.text().equals(Mode.CREATIVE.says)) notes++; else if (m instanceof ToClient.Mode n) { modes++; assertEquals(Mode.CREATIVE, n.mode()); }
+            assertEquals(1, notes); assertEquals(1, modes);
+            Properties kept = new Properties(); try (var in = java.nio.file.Files.newInputStream(dir.resolve("players/c.properties"))) { kept.load(in); } assertEquals(Mode.CREATIVE, Storage.mode(kept), "before any other save");
         }
     }
     @Test void nobodyFliesInSurvival() throws Exception {

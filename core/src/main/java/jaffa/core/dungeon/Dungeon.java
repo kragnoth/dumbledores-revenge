@@ -147,7 +147,9 @@ public final class Dungeon {
             for (Room r : open.subList(way, open.size())) if (!parents.contains(r.id)) ends.add(r);
             Room key = Collections.max(ends, Comparator.comparingInt(r -> far.get(r.id))), altar = null;
             if (floor == ALTAR_FLOOR) { List<Room> can = new ArrayList<>(open.subList(way, open.size())); can.remove(key); altar = can.get(random.nextInt(can.size())); }
-            for (Room r : List.copyOf(open.subList(way, open.size()))) { Role role = r == key ? Role.KEY : r == altar ? Role.ALTAR : ends.contains(r) ? Role.TREASURE : Role.BRANCH; open.set(open.indexOf(r), change(r, role)); }
+            // Every floor has something to find in the open, even where all dead ends are taken.
+            Room rich = null; for (Room r : open.subList(way, open.size())) if (r != key && r != altar) { if (ends.contains(r)) { rich = null; break; } if (rich == null) rich = r; }
+            for (Room r : List.copyOf(open.subList(way, open.size()))) { Role role = r == key ? Role.KEY : r == altar ? Role.ALTAR : r == rich || ends.contains(r) ? Role.TREASURE : Role.BRANCH; open.set(open.indexOf(r), change(r, role)); }
             int secrets = 1 + random.nextInt(2), made = 0;
             for (int i = 0; i < 40 && made < secrets; i++) {
                 Room from = open.get(random.nextInt(open.size())); int[] at = free(from); if (at == null) continue;

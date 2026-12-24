@@ -1,4 +1,4 @@
-# Unfinished: the six faults from the review of the game modes
+# Finished since, kept as history: the six faults from the review of the game modes
 
 Branch `agent/mode-faults`, from main a5c3355. Stopped halfway because everything was paused. **Core and server compile; no test has been run on it, and none of the new tests is written.** All six faults were still in a5c3355 (read, not run).
 

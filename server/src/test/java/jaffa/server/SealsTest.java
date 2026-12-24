@@ -53,6 +53,17 @@ class SealsTest {
         }
         try (GameServer s = new GameServer(dir, SEED)) { var a = enter(s); assertTrue(s.seals().over()); Feature c = heart(); use(s, a, c.x(), c.y(), c.z()); assertTrue(a.chest.isEmpty(), "it is not filled again"); assertEquals(1, a.bag.keySet().stream().filter(Items::gear).count()); }
     }
+    /** Whatever the hammer reaches, the held blocks stay and the others may go. */
+    @Test void aHammerLeavesTheWallsToo() throws Exception {
+        try (GameServer s = new GameServer(dir, SEED)) {
+            var a = enter(s); int hammer = Items.of(Items.Material.DIAMOND_HAMMER); a.link.send(new ToServer.Say("/creative")); a.link.send(new ToServer.Give(hammer, 1)); a.link.send(new ToServer.Say("/survival")); run(s, 2, a); assertTrue(a.bag.containsKey(hammer));
+            int[] wall = null;
+            for (Room r : d.rooms()) { int x = d.site().x() - 30 + r.cx() * 12, z0 = d.site().z() - 30 + r.cz() * 12, y = d.site().ground() - 5 - 8 * r.floor() + 4; for (int z = z0 + 2; z < z0 + 10 && wall == null; z++) if (d.sealed(x, y, z) && Hammer.crushes(d.at(x, y, z)) && d.at(x + 1, y, z) == Block.AIR && d.at(x + 2, y, z) == Block.AIR) wall = new int[]{x, y, z}; }
+            assertNotNull(wall); int x0 = wall[0];
+            at(s, a, x0 + 2, wall[1], wall[2] + .5); a.notes.clear(); a.link.send(new ToServer.Crush(wall[0], wall[1], wall[2], 0, hammer)); run(s, 400, a); assertTrue(a.notes.stream().anyMatch(n -> n.contains("thud")), a.notes + "");
+            for (int y = wall[1] - 1; y <= wall[1] + 1; y++) for (int z = wall[2] - 1; z <= wall[2] + 1; z++) if (d.sealed(x0, y, z)) { assertEquals(d.at(x0, y, z), s.world().get(x0, y, z)); assertEquals(d.at(x0, y, z), a.world.get(x0, y, z), "the client sees it, too"); }
+        }
+    }
     @Test void blastsLeaveTheWallsAndOpenTheWeakOnes() throws Exception {
         try (GameServer s = new GameServer(dir, SEED)) {
             var a = enter(s); Room r = d.rooms().get(d.joins().stream().filter(j -> j.kind() == Kind.WEAK).findFirst().orElseThrow().a()); int x0 = d.site().x() - 30 + r.cx() * 12, z0 = d.site().z() - 30 + r.cz() * 12, y0 = d.site().ground() - 5 - 8 * r.floor() + 1;

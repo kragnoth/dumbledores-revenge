@@ -559,6 +559,7 @@ public final class GameServer implements AutoCloseable {
     private void crush(Session s, ToServer.Crush h) {
         List<int[]> cells = Hammer.is(h.item()) && h.axis() >= 0 && h.axis() < 3 && inReach(s, h.x(), h.y(), h.z()) ? Hammer.cells(world, h.x(), h.y(), h.z(), h.axis()) : List.of(); List<Broken> all = new ArrayList<>();
         for (int[] c : cells) {
+            if (held(s, c[0], c[1], c[2])) { thud(s); continue; }
             Block b = world.get(c[0], c[1], c[2]); if (!Hammer.crushes(b)) continue; int shape = world.shape(c[0], c[1], c[2]); long k = Gears.key(c[0], c[1], c[2]);
             int laid = fresh(s, k, b) ? s.laid.stream().filter(l -> l.cell == k).findFirst().orElseThrow().at : -1; int[] gives = laid < 0 ? Digging.gives(b, shape, tool(s, h.item())) : Digging.returns(b, shape);
             all.add(new Broken(c[0], c[1], c[2], b, shape, laid, gives == null ? 0 : gives[0], gives == null ? 0 : gives[1])); dig(s, c[0], c[1], c[2], h.item());

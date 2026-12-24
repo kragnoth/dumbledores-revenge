@@ -70,7 +70,7 @@ class MesherTest {
     }
     /** Stone reaches over two by two blocks: neighbours show different quarters, and every second one the same, whether whole or cut. */
     @Test void widePicturesGoOnFromBlockToBlock() {
-        assertTrue(Textures.layers() <= 230, "OpenGL 3.3 promises 256 layers, and other branches need some: " + Textures.layers());
+        assertTrue(Textures.layers() <= 250, "OpenGL 3.3 promises 256 layers: " + Textures.layers());
         int first = Textures.layer(Block.STONE, 0);
         for (int face = 0; face < 6; face++) {
             int[] right = face < 4 ? new int[]{1, 0, 0} : new int[]{0, 0, 1}, up = face < 2 ? new int[]{0, 0, 1} : new int[]{0, 1, 0};

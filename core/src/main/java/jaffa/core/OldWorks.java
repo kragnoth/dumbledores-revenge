@@ -116,6 +116,7 @@ public final class OldWorks {
         pipe(f, x, z, r);
         return frame = f;
     }
+    private boolean oily(int x, int z) { int dx = x - seep.x(), dz = z - seep.z(); return Math.max(Math.abs(dx), Math.abs(dz)) <= REACH && ground()[(dz + REACH) * (2 * REACH + 1) + dx + REACH] == OIL; }
     private static int lean(int up) { return Math.min(4, 4 - (up + 1) / 4); }
     private static void add(List<int[]> f, int x, int y, int z, Block b, int more) { f.add(new int[]{x, y, z, b.ordinal(), more}); }
     /** From the derrick to the patch, first along the longer way; pieces are missing. */
@@ -125,7 +126,7 @@ public final class OldWorks {
             boolean alongX = first == (part == 0); int n = Math.abs(alongX ? dx : dz), s = Integer.signum(alongX ? dx : dz);
             for (int i = part == 0 ? 5 : 0; i < n; i++) {
                 int px = part == 0 ? alongX ? x + s * i : x : alongX ? x + s * i : seep.x(), pz = part == 0 ? alongX ? z : z + s * i : alongX ? seep.z() : z + s * i;
-                if (Math.hypot(px - seep.x(), pz - seep.z()) < 7) return; if (r.nextInt(6) == 0) continue;
+                if (Math.hypot(px - seep.x(), pz - seep.z()) < 7) return; if (r.nextInt(6) == 0 || oily(px, pz)) continue;
                 add(f, px, t.height(px, pz) + 1, pz, PIPE, Shapes.pillar(alongX ? 0 : 2, 8));
             }
         }
