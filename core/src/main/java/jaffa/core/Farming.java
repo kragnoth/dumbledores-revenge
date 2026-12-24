@@ -19,8 +19,8 @@ public final class Farming {
     public enum Act { NONE, TILL, SOW, REAP }
     /** Pointing at a plant with a hoe means the ground below it. */
     public static Act act(World w, int x, int y, int z, int item) {
-        Block at = w.get(x, y, z), above = w.get(x, y + 1, z);
-        if (Items.tool(item) == Items.Tool.HOE) return at.crop() ? w.stage(x, y, z) == 0 && w.get(x, y - 1, z).farmland() ? Act.REAP : Act.NONE : tillable(at) && y + 1 < Chunk.HEIGHT && !above.solid() && !above.liquid() && !above.crop() ? Act.TILL : Act.NONE;
+        Block at = w.get(x, y, z), above = w.get(x, y + 1, z); int shape = w.shape(x, y, z);
+        if (Items.tool(item) == Items.Tool.HOE) return at.crop() ? w.stage(x, y, z) == 0 && w.get(x, y - 1, z).farmland() ? Act.REAP : Act.NONE : tillable(at) && (shape == 0 || Shapes.ground(shape)) && y + 1 < Chunk.HEIGHT && !above.solid() && !above.liquid() && !above.crop() ? Act.TILL : Act.NONE;
         return crop(item) != Block.AIR && at.farmland() && y + 1 < Chunk.HEIGHT && above == Block.AIR ? Act.SOW : Act.NONE;
     }
 
