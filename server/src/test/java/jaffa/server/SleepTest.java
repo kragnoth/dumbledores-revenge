@@ -52,6 +52,22 @@ class SleepTest {
     @Test void aLowRoofAndAStandingClock() throws Exception {
         var a = player("a", Mode.CREATIVE); s.world().set(x, y + 2, z, Block.STONE); lie(a, 0); assertFalse(a.lies); assertTrue(a.notes.contains("There is no room to lie down.")); say(a, "/time stop"); lie(a, 1); assertTrue(a.lies); run(200, a); assertTrue(night(), "the clock stands"); say(a, "/time run"); run(5, a); assertFalse(night());
     }
+    /** From a raft into bed: the raft stays behind without a rider. And from bed onto the raft: whoever boards is up. */
+    @Test void aRaftStaysWhereItsRiderWentToBed() throws Exception {
+        for (int i = -3; i < 6; i++) for (int j = 2; j < 11; j++) for (int h = -2; h < 5; h++) s.world().set(x + i, y + h, z + j, h == -2 || h == -1 && (i == -3 || i == 5 || j == 2 || j == 10) ? Block.STONE : h == -1 ? Block.WATER : Block.AIR);
+        int raft = Items.of(Items.Material.RAFT);
+        for (Mode m : new Mode[]{Mode.SURVIVAL, Mode.CREATIVE}) {
+            var a = player("a" + m, Mode.CREATIVE); a.moved = new ToClient.Teleport("", x + 1.5, y, z + 2.5, 0, 0); a.link.send(new ToServer.Give(raft, 1)); run(2, a); say(a, "/" + m.name().toLowerCase(Locale.ROOT));
+            a.link.send(new ToServer.Launch(x + 1, y - 1, z + 5, 0, true)); run(3, a); assertEquals(1, a.rafts.size(), a.notes.toString()); int id = a.rafts.keySet().iterator().next(); a.link.send(new ToServer.Board(id)); run(1, a); var r = a.rafts.get(id); assertEquals(a.me.playerId(), r.rider());
+            var deck = new ToServer.Move(r.x(), r.y() + Raft.DECK, r.z(), 0, 0); a.moved = new ToClient.Teleport("", deck.x(), deck.y(), deck.z(), 0, 0); run(5, a); assertEquals(a.me.playerId(), a.rafts.get(id).rider());
+            // The client does not know yet that it lies, and goes on telling where the raft is.
+            a.link.send(new ToServer.Use(x, y, z + 1, 0, true)); for (int i = 0; i < 6; i++) a.link.send(deck); s.tick(); var bed = a.moved; a.read(); assertNotSame(bed, a.moved); assertTrue(a.lies, a.notes.toString()); a.link.send(new ToServer.Leave()); run(20, a);
+            assertTrue(a.lies, "getting off the raft is not getting up"); assertEquals(0, a.rafts.get(id).rider()); assertTrue(Math.hypot(a.rafts.get(id).x() - r.x(), a.rafts.get(id).z() - r.z()) < 1, "it does not come along to bed");
+            a.link.send(new ToServer.Board(id)); run(1, a); assertFalse(a.lies); assertEquals(a.me.playerId(), a.rafts.get(id).rider()); assertTrue(night()); a.moved = new ToClient.Teleport("", a.rafts.get(id).x(), a.rafts.get(id).y() + Raft.DECK, a.rafts.get(id).z(), 0, 0); run(80, a); assertTrue(night(), "nobody sleeps on a raft");
+            a.link.send(new ToServer.Use(x, y, z + 1, 0, true)); run(80, a); assertFalse(night()); assertFalse(a.lies); assertEquals(1, a.rafts.size());
+            a.link.send(new ToServer.TakeRaft(id)); run(2, a); assertTrue(a.rafts.isEmpty()); say(a, "/creative"); say(a, "/time set 22:00"); say(a, "/spectator"); a.moved = null; run(1, a);
+        }
+    }
     /** The hours of the night are not lived through: what counts ticks has only seen the few that passed. */
     @Test void nothingElseMovesOn() throws Exception {
         var a = player("a", Mode.CREATIVE); int coal = Items.of(Items.Material.COAL), lump = Items.of(Items.Material.COPPER_LUMP), fx = x + 1, fz = z - 3; long furnace = Fittings.of(Block.FURNACE, 3);

@@ -22,6 +22,7 @@ final class ClientWorld implements AutoCloseable {
     /** The animals as they are drawn. */
     final Herd herd = new Herd(this);
     final Map<Integer, Beast> animals = new HashMap<>();
+    final Rafting rafts = new Rafting();
     /** A tree or limb on its way down. The picture is made by the workers. */
     static final class Felled { ToClient.Fell what; volatile float[] mesh; double age; boolean thudded; }
     final List<Felled> felled = new ArrayList<>();
@@ -93,6 +94,10 @@ final class ClientWorld implements AutoCloseable {
             case ToClient.AnimalMove a -> { Beast o = animals.get(a.id()); if (o != null) { o.px = o.x; o.py = o.y; o.pz = o.z; o.pyaw = o.yaw; o.x = a.x(); o.y = a.y(); o.z = a.z(); o.yaw = a.yaw(); o.age = 0; } }
             case ToClient.AnimalPose a -> { Beast o = animals.get(a.id()); if (o != null) { o.pose = jaffa.core.creature.Animal.Pose.values()[a.pose()]; o.look = a.look(); } }
             case ToClient.AnimalGone a -> animals.remove(a.id());
+            case ToClient.Raft r -> rafts.appear(r, welcome == null ? -1 : welcome.playerId());
+            case ToClient.RaftMove r -> rafts.moved(r);
+            case ToClient.RaftRider r -> rafts.rider(r, welcome == null ? -1 : welcome.playerId());
+            case ToClient.RaftGone r -> rafts.gone(r.id());
             case ToClient.Explosion e -> { tnt.remove(e.tntId()); explosions.add(e); }
             case ToClient.Tnt t -> {
                 Tnt o = tnt.get(t.id());

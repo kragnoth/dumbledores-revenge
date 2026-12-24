@@ -54,5 +54,11 @@ public sealed interface ToClient {
     record AnimalPose(int id, byte pose, byte look) implements ToClient {}
     /** It went out of view. */
     record AnimalGone(int id) implements ToClient {}
+    /** A raft comes into view: the middle of its underside, yaw in degrees as a player's, and the player on it or 0. */
+    record Raft(int id, double x, double y, double z, float yaw, int rider) implements ToClient {}
+    record RaftMove(int id, double x, double y, double z, float yaw) implements ToClient {}
+    /** Somebody got on, or off (0). For the rider this is the sign to start. */
+    record RaftRider(int id, int rider) implements ToClient {}
+    record RaftGone(int id) implements ToClient {}
     record Explosion(int tntId, double x, double y, double z, float power) implements ToClient {}
 }

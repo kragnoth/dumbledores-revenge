@@ -29,6 +29,9 @@ Without Gradle installed, use `./gradlew` (Java 21). Every push is built, tested
 | B | switch between building for free and using up your bag |
 | Q or G, with Shift | throw one, or sixteen, of the thing in hand |
 | Right mouse on a chest or furnace | open it |
+| Right mouse on water, raft in hand | put the raft down |
+| Right / left mouse on a raft | get on / put it back into the bag |
+| W A S D, Space on a raft | push off and steer, get off; an empty raft can be stood on |
 | Right mouse on a door | open or close it |
 | Right mouse on a bed | come back here with `/home`; when it is dark, also lie down |
 | Right mouse with a bucket | fill it from still water or lava, or pour it out; one click each |
