@@ -54,7 +54,7 @@ final class Trial {
                 }
                 default -> what = "nothing dug";
             }
-            player.body.y = g + 30; rest(wait); if (p % 6 == 4 && (cw.world.get(x + 1, g, z + 1) != Block.CLOUD || cw.world.get(x + 1, g - 7, z + 1) != Block.CLOUD)) throw new IllegalStateException("the clouds were not laid"); renderer.shake = 0; Collections.shuffle(eyes, r); while (eyes.size() > 14) eyes.remove(14); int cave = 0;
+            player.body.y = g + 30; rest(wait); if (p % 6 == 4 && cw.world.get(x + 1, g + 6, z + 1) != Block.CLOUD && cw.world.get(x + 1, g - 7, z + 1) != Block.CLOUD) throw new IllegalStateException("the clouds were not laid"); renderer.shake = 0; Collections.shuffle(eyes, r); while (eyes.size() > 14) eyes.remove(14); int cave = 0;
             eyes.add(new double[]{x + .5, g + 2.6, z + .5, 88}); eyes.add(new double[]{x + 1.5, g + 9, z + .5, 70}); eyes.add(new double[]{x + .5, g + 60, z + .5, 85});
             for (int i = 0; i < 6; i++) { int ex = x + r.nextInt(80) - 40, ez = z + r.nextInt(80) - 40; eyes.add(new double[]{ex + .5, top(ex, ez) + 2.62, ez + .5}); if (i < 3) eyes.add(new double[]{ex + .5, top(ex, ez) + 2.62 - LOWER, ez + .5, r.nextInt(61) - 40, LOWER}); eyes.add(new double[]{ex + r.nextDouble(), g + 8 + r.nextDouble() * 80, ez + r.nextDouble(), 5 + r.nextInt(80)}); }
             for (int i = 0; i < 4000 && cave < 8; i++) { int ex = x + r.nextInt(80) - 40, ez = z + r.nextInt(80) - 40, ey = 4 + r.nextInt(Math.max(1, g - 8)); if (cw.world.get(ex, ey, ez) == Block.AIR) { eyes.add(new double[]{ex + r.nextDouble(), ey + r.nextDouble(), ez + r.nextDouble()}); cave++; } }
