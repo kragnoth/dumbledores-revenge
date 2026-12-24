@@ -80,10 +80,10 @@ final class Menu {
         switch (page) {
             case FIGURE -> { wardrobe.draw(ui, seconds()); return; }
             case TITLE -> {
-                figure(ui, 74);                logo(ui, w / 2, 20); y = 78; Worlds.World last = worlds.stream().filter(Worlds.World::fits).findFirst().orElse(null);
+                logo(ui, w / 2, 20); y = 78; Worlds.World last = worlds.stream().filter(Worlds.World::fits).findFirst().orElse(null);
                 if (last != null) { button(ui, "CONTINUE " + title(last.folder()), x, y, wide, GOLD, () -> act.accept(new Act.Play(last.folder()))); y += STEP; }
                 if (!worlds.isEmpty()) { button(ui, "WORLDS", x, y, wide, INK, () -> open(Page.WORLDS)); y += STEP; }
-                button(ui, "NEW WORLD", x, y, wide, INK, () -> open(Page.CREATE)); y += STEP; settings(ui, x, y, wide); button(ui, "QUIT", x, y + 2 * STEP, wide, INK, () -> act.accept(new Act.Quit()));
+                button(ui, "NEW WORLD", x, y, wide, INK, () -> open(Page.CREATE)); y += STEP; settings(ui, x, y, wide); figure(ui, 74); button(ui, "QUIT", x, y + 2 * STEP, wide, INK, () -> act.accept(new Act.Quit()));
             }
             case WORLDS -> {
                 float big = 320; x = (w - big) / 2; ui.panel(x - 4, 14, big + 8, 142); ui.text("WORLDS", x, 20, GOLD);
@@ -111,8 +111,8 @@ final class Menu {
                 String was = chosen; button(ui, "YES, DELETE IT", x - 24, 114, 116, RED, () -> { open(Page.WORLDS); act.accept(new Act.Delete(was)); }); button(ui, "KEEP IT", x + wide + 24 - 116, 114, 116, INK, () -> open(Page.WORLDS));
             }
             case PAUSE -> {
-                figure(ui, 40); y = 40; String s = "THE GAME IS STOPPED"; ui.text(s, (w - Ui.width(s)) / 2, 26, GOLD); button(ui, "BACK TO THE GAME", x, y, wide, GOLD, () -> act.accept(new Act.Resume())); button(ui, "SAVE", x, y += STEP, wide, INK, () -> save(null));
-                settings(ui, x, y += STEP, wide); button(ui, "SAVE AND LEAVE TO THE MENU", x, y += 2 * STEP, wide, INK, () -> save(End.MENU)); button(ui, "SAVE AND QUIT", x, y + STEP, wide, INK, () -> save(End.QUIT));
+                y = 40; String s = "THE GAME IS STOPPED"; ui.text(s, (w - Ui.width(s)) / 2, 26, GOLD); button(ui, "BACK TO THE GAME", x, y, wide, GOLD, () -> act.accept(new Act.Resume())); button(ui, "SAVE", x, y += STEP, wide, INK, () -> save(null));
+                settings(ui, x, y += STEP, wide); figure(ui, 40); button(ui, "SAVE AND LEAVE TO THE MENU", x, y += 2 * STEP, wide, INK, () -> save(End.MENU)); button(ui, "SAVE AND QUIT", x, y + STEP, wide, INK, () -> save(End.QUIT));
             }
             case SAVING -> { String s = "SAVING..."; ui.text(s, (w - Ui.width(s)) / 2, h / 2 - 4, GOLD); }
             case FAILED -> {
