@@ -42,6 +42,8 @@ final class ClientWorld implements AutoCloseable {
     ToClient.Welcome welcome;
     /** What this player may do; the server decides. */
     Mode mode = Mode.CREATIVE;
+    /** Tall landmarks to show from afar. */
+    List<Landmark> far = List.of();
     /** Set when the server moved us; cleared once done. */
     ToClient.Teleport teleport;
     private final Set<Long> dirty = new LinkedHashSet<>();
@@ -66,6 +68,7 @@ final class ClientWorld implements AutoCloseable {
             case ToClient.Machine m2 -> { Block b = world.get(m2.x(), m2.y(), m2.z()); if (b.machine()) { Machine was = machine(m2.x(), m2.y(), m2.z()), now = new Machine(b, m2.axis(), m2.speed(), m2.item()); if (was != null && (b != Block.CRAFTER || m2.item() != 0)) now.work = was.work; place(m2.x(), m2.y(), m2.z(), now); } }
             case ToClient.Mode k -> mode = k.mode();
             case ToClient.Sky s -> sky.hear(s);
+            case ToClient.Far f -> far = f.marks();
             case ToClient.Star s -> stars.hear(s);
             case ToClient.Work w -> { Machine q = machine(w.x(), w.y(), w.z()); if (q != null) q.work = 1e-4f; works.add(w); }
             case ToClient.Bag b -> { bagItems = b.items(); bagCounts = b.counts(); bagChanged = true; }

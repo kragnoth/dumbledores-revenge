@@ -138,6 +138,13 @@ public final class Terrain {
         }).orElse(null);
     }
 
+    /** All landmarks whose centre lies this near. */
+    public List<Landmark> landmarks(int x, int z, int radius) {
+        List<Landmark> all = new ArrayList<>(home);
+        for (int cz = Math.floorDiv(z - radius, CELL); cz <= Math.floorDiv(z + radius, CELL); cz++) for (int cx = Math.floorDiv(x - radius, CELL); cx <= Math.floorDiv(x + radius, CELL); cx++) all.add(cell(cx, cz));
+        for (int cz = Math.floorDiv(z - radius, SLIME_CELL); cz <= Math.floorDiv(z + radius, SLIME_CELL); cz++) for (int cx = Math.floorDiv(x - radius, SLIME_CELL); cx <= Math.floorDiv(x + radius, SLIME_CELL); cx++) all.add(slimeCell(cx, cz));
+        all.removeIf(m -> m == null || Math.hypot(m.x() - x, m.z() - z) > radius); return all;
+    }
     /** The landmark this block belongs to, or null. */
     public Landmark at(int x, int y, int z) {
         if (y > SLIME_Y - 16) for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {

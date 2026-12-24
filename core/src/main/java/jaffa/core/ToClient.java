@@ -18,6 +18,8 @@ public sealed interface ToClient {
     record Sky(double time, boolean runs, double dx, double dz, double lead, double length) implements ToClient {}
     /** A falling star: first when it shows, again when it hits. From is the way it comes from in radians, age the seconds since it showed. */
     record Star(int id, int x, int y, int z, double from, double age, boolean landed) implements ToClient {}
+    /** All tall landmarks that this player can see from afar now; see {@link FarShape}. Sent when they change. */
+    record Far(java.util.List<Landmark> marks) implements ToClient {}
     /** Items lying about. Repeated at least once a second while they exist. */
     record Drop(int id, int item, int count, double x, double y, double z) implements ToClient {}
     record DropGone(int id) implements ToClient {}

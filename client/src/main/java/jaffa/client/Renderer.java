@@ -20,7 +20,7 @@ final class Renderer implements Ui {
     private static final class Bit { Block block; final Body body = new Body(.12, .12); double life; float size; }
 
     private final Shader worldShader = new Shader("world.vert", "world.frag"), post = new Shader("screen.vert", "post.frag"), flat = new Shader("flat.vert", "flat.frag"), image = new Shader("image.vert", "image.frag");
-    private final Heaven heaven = new Heaven();
+    private final Heaven heaven = new Heaven(); private final FarLand farLand = new FarLand();
     private final int textures = Textures.load(), quadIndices = glGenBuffers(), emptyVao = glGenVertexArrays(), flatVao = glGenVertexArrays(), flatVbo = glGenBuffers();
     private final Map<Long, ChunkMesh> chunks = new HashMap<>();
     private final Map<Block, Drawable> cubes = new EnumMap<>(Block.class);
@@ -192,6 +192,7 @@ final class Renderer implements Ui {
         worldShader.set("uScale", 1).set("uAlpha", .72f);
         glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); glDisable(GL_CULL_FACE); glDepthMask(false);
         for (int i = seen.size() - 1; i >= 0; i--) { offset(seen.get(i).getKey(), ex, ey, ez); seen.get(i).getValue().water.draw(); }
+        if (!under) farLand.draw(cw.far, heaven, vp, ex, ey, ez, reach * style.fogStart, reach * style.fogEnd, (float) h);
         if (!under) heaven.fall(cw.world, flat, vp, ex, ey, ez);
         glDepthMask(true);
 

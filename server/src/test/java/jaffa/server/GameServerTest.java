@@ -13,7 +13,7 @@ class GameServerTest {
     /** A client without graphics: keeps its own copy of the world, built only from messages. */
     static final class Fake {
         final Link<ToClient, ToServer> link; final World world = new World(); final List<ToClient.Explosion> bangs = new ArrayList<>(); ToClient.Welcome me; ToClient.Teleport moved; final Map<Long, Integer> items = new HashMap<>(); final Map<Long, Float> speeds = new HashMap<>(); final Map<Integer, Integer> bag = new HashMap<>(); final Map<Integer, ToClient.Drop> drops = new HashMap<>(); int cycles; final List<ToClient.Fell> felled = new ArrayList<>(); final Set<Integer> falling = new HashSet<>(), landed = new HashSet<>(); Map<Integer, Integer> chest; ToClient.Furnace furnace; final List<String> notes = new ArrayList<>();
-        Mode mode;
+        Mode mode; List<Landmark> far = List.of();
         ToClient.Sky sky; final List<ToClient.Star> stars = new ArrayList<>();
         /** Builds for free, as most tests need it. */
         Fake(GameServer s, String name) { this(s, name, Mode.CREATIVE); }
@@ -37,6 +37,7 @@ class GameServerTest {
                 case ToClient.Work k -> cycles++;
                 case ToClient.Mode k -> mode = k.mode();
                 case ToClient.Sky k -> sky = k;
+                case ToClient.Far f -> far = f.marks();
                 case ToClient.Star k -> stars.add(k);
                 case ToClient.Note n -> notes.add(n.text());
                 case ToClient.Furnace f -> furnace = f;

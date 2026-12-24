@@ -22,6 +22,7 @@ public final class GameServer implements AutoCloseable {
         final Deque<Cut> cuts = new ArrayDeque<>(); final Deque<Laid> laid = new ArrayDeque<>();
         final Link<ToServer, ToClient> link; final int id; final Set<Long> known = new HashSet<>();
         String name; /** the chest or furnace this player looked into last */ Long chest; /** where they come back */ int[] bed; Map<Integer, Integer> bag = new LinkedHashMap<>(); int view; double x, y, z; float yaw, pitch; /** the cut that was refused once because it would bring a building down */ long warned; int warnedAt = -1000;
+        /** the tall landmarks they know of */ List<Landmark> far = List.of(); boolean looked;
         Mode mode = Mode.CREATIVE; final Toil toil = new Toil(); final Footing footing = new Footing(); double lackedAt = -9, pulledBack = -9, placedAt = -9, cutting = Double.NEGATIVE_INFINITY;
         /** What they did while a break still has to wait, in order, and when the first of it may happen. */
         final Deque<Late> queue = new ArrayDeque<>(); double busyUntil = -1;
@@ -892,7 +893,10 @@ public final class GameServer implements AutoCloseable {
     }
 
     /** Sends nearby chunks nearest first, within a time budget, and forgets the ones left behind. */
+    /** Tells which tall landmarks show from here. */
+    private void lookFar(Session s) { s.looked = true; List<Landmark> now = FarShape.around(terrain, (int) Math.floor(s.x), (int) Math.floor(s.z)); if (!new HashSet<>(now).equals(new HashSet<>(s.far))) { s.far = now; s.link.send(new ToClient.Far(now)); } }
     private void streamChunks() throws IOException {
+        for (Session s : sessions) if (s.name != null && (!s.looked || (ticks + s.id) % Rules.TICKS_PER_SECOND == 0)) lookFar(s);
         long deadline = System.nanoTime() + CHUNK_BUDGET_NANOS;
         for (Session s : sessions) {
             if (s.name == null) continue;
