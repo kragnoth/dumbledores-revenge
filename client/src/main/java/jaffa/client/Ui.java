@@ -7,6 +7,8 @@ interface Ui {
     float height();
     void fill(float x, float y, float w, float h, int argb);
     void text(String s, float x, float y, int argb);
+    /** Without the shadow, for paper. */
+    default void ink(String s, float x, float y, int argb) { text(s, x, y, argb); }
     void icon(int item, float cx, float cy, float size, float alpha);
     /** The same thing in another shape. */
     default void icon(int item, int shape, float cx, float cy, float size, float alpha) { icon(item, cx, cy, size, alpha); }
