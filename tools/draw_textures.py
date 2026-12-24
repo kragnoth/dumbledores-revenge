@@ -471,6 +471,27 @@ def plate():
     for y, x in ((7, 7), (7, 23), (23, 7), (23, 23)): img[y:y+2, x:x+2] = r[1]; img[y, x] = r[4]
     for t in range(9): dot(img, 11 + t, 19 - t, q4[4])
     return img
+def tool(kind, ramp):
+    """Lies across the picture, handle at the lower left. s runs along the handle, t across it."""
+    yy, xx = np.mgrid[:N, :N]; s = ((xx - 15.5) - (yy - 15.5))/2**.5; t = ((xx - 15.5) + (yy - 15.5))/2**.5; img = clear(); a = abs(t)
+    top = {"sword": -6, "shovel": 8, "axe": 13, "pickaxe": 11, "hammer": 12, "chisel": 0}[kind]
+    handle = (a < 1.7) & (s > -18) & (s < top); wood = [np.append(c, 255) for c in R["wood"]]; head = [np.append(c, 255) for c in R[ramp]]
+    if kind == "chisel": handle = (a < 3.4 - (s > -4)*.9) & (s > -18) & (s < 0); m = (s >= 0) & (s < 17 - (t + 4)*.35) & (a < np.where(s > 9, 1.8 + (s - 9)*.32, 1.8))
+    elif kind == "pickaxe": mid = 11 - t*t/16; m = (abs(s - mid) < 3 - a*.13) & (a < 13.5)
+    elif kind == "axe": m = (t > -11) & (t < 3) & (abs(s - 8) < np.where(t < 0, 2.8 + abs(t)*.42, 3))
+    elif kind == "shovel": m = (s > 6) & (s < 19) & (a < np.minimum(5, (19.5 - s)*1.3))
+    elif kind == "sword": m = ((s > -6) & (s < 20) & (a < np.minimum(2.9, (20.5 - s)*.9))) | ((s > -8.5) & (s < -5.5) & (a < 6.5))
+    else: m = (s > 5) & (s < 14) & (a < 9.5)
+    def part(m, r, mid):
+        e = m & ~(np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1))
+        img[m] = r[2]; img[m & (t < mid)] = r[3]; img[m & (t > mid + 1.6)] = r[1]; img[e] = r[0]; img[m & ~e & np.roll(e, 1, 0) & (t < mid)] = r[4]
+    part(handle, wood, -.4); part(m, head, {"axe": -4, "hammer": -3, "pickaxe": 0}.get(kind, 0))
+    return img
+def stick():
+    img = tool("sword", "wood"); yy, xx = np.mgrid[:N, :N]; s = xx - yy; t = abs(xx + yy - 31); img = clear(); r = [np.append(c, 255) for c in R["wood"]]; m = (t < 4) & (abs(s) < 21)
+    img[m] = r[2]; img[m & (xx + yy < 31)] = r[3]; img[m & (t > 2)] = r[0]; return img
+def gravel():
+    i, dx, dy, _ = cells(90, 77, 1); a = np.where(dx + dy < -.6, 3, np.where(dx + dy > .9, 1, 2)) + (i % 6 == 0) - (i % 5 == 1); a[borders(i) & (dx + dy > 0)] = 0; return np.clip(a, 0, 4)
 def obsidian():
     i, dx, dy, _ = cells(8, 63, 1, .8); a = np.where(dx + dy < -4, 3, np.where(dx + dy > 4, 1, 2)); b = borders(i); a[b] = 0
     img = ramped(a, "obsidian"); img[np.roll(b, 1, 1) & ~b & (dx + dy < -2) & (i % 2 == 0)] = rgb("#5A3F8C")
@@ -522,7 +543,7 @@ def build():
      "greatwood_side": ramped(log_side(), "great"), "greatwood_end": log_end("great"), "greatwood_leaves": leaves("great_leaf"), "shimmerleaf": shimmerleaf(),
      "shale": ramped(strata((2, 7, 15, 20, 28), 3), "shale"), "limestone": ramped(strata((4, 14, 19, 29), 8), "limestone"), "claystone": ramped(strata((1, 10, 16, 25), 5), "claystone"),
      "belt": ramped(belt(), "belt"), "funnel": machine("steel", "brass", "brass"), "chest_top": chest(False), "chest_side": chest(True),
-     "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(), "motor_hole": machine("wheel", "brass", "brass"),
+     "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel")) for k in ("pickaxe", "axe", "shovel", "sword", "hammer")}, "item_stick": stick(), "item_chisel": tool("chisel", "steel"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(), "motor_hole": machine("wheel", "brass", "brass"),
      "air_crystal": crystals("air"), "fire_crystal": crystals("fire"), "water_crystal": crystals("aqua"), "earth_crystal": crystals("earth"),
      "amber_stone": ore(s, R["amber"], [(5,5,7,0),(19,9,8,2),(9,20,8,1),(24,23,6,3)], [(15,3),(28,17)], False), "rune": rune(), "blood": paint(np.array([1, 2, 3, 4])[water_index()], R["blood"])}
     side = ramped(d, "slime_dirt").copy(); m = over[..., 3] > 0; col = over[..., :3].copy()

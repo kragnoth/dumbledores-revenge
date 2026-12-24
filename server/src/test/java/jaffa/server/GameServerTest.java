@@ -12,16 +12,17 @@ class GameServerTest {
 
     /** A client without graphics: keeps its own copy of the world, built only from messages. */
     static final class Fake {
-        final Link<ToClient, ToServer> link; final World world = new World(); final List<ToClient.Explosion> bangs = new ArrayList<>(); ToClient.Welcome me; ToClient.Teleport moved; final Map<Long, Float> speeds = new HashMap<>(); final Map<Integer, Integer> bag = new HashMap<>(); final Map<Integer, ToClient.Drop> drops = new HashMap<>(); int cycles; Map<Integer, Integer> chest; final List<String> notes = new ArrayList<>();
+        final Link<ToClient, ToServer> link; final World world = new World(); final List<ToClient.Explosion> bangs = new ArrayList<>(); ToClient.Welcome me; ToClient.Teleport moved; final Map<Long, Float> speeds = new HashMap<>(); final Map<Integer, Integer> bag = new HashMap<>(); final Map<Integer, ToClient.Drop> drops = new HashMap<>(); int cycles; final Set<Integer> falling = new HashSet<>(), landed = new HashSet<>(); Map<Integer, Integer> chest; final List<String> notes = new ArrayList<>();
         Fake(GameServer s, String name) { var p = Link.pair(); link = p.client(); s.connect(p.server()); link.send(new ToServer.Join(name, 2)); }
         void read() {
             for (ToClient m; (m = link.poll()) != null; ) switch (m) {
                 case ToClient.Welcome w -> me = w;
-                case ToClient.ChunkData c -> world.put(new Chunk(c.cx(), c.cz(), c.blocks(), c.biomes()));
+                case ToClient.ChunkData c -> world.put(new Chunk(c.cx(), c.cz(), c.blocks(), c.biomes()).unpack(c.shapes()));
                 case ToClient.ChunkGone g -> world.chunks.remove(Chunk.key(g.cx(), g.cz()));
-                case ToClient.BlockSet b -> world.set(b.x(), b.y(), b.z(), Block.of(b.block()));
+                case ToClient.BlockSet b -> world.set(b.x(), b.y(), b.z(), Block.of(b.block()), b.shape());
                 case ToClient.Explosion e -> bangs.add(e);
                 case ToClient.Tnt t -> { }
+                case ToClient.Falling f -> falling.add(f.id()); case ToClient.Landed f -> landed.add(f.id());
                 case ToClient.Teleport t -> moved = t;
                 case ToClient.Machine q -> speeds.put(Gears.key(q.x(), q.y(), q.z()), q.speed());
                 case ToClient.Bag g -> { bag.clear(); for (int i = 0; i < g.items().length; i++) bag.put(g.items()[i], g.counts()[i]); }
@@ -92,8 +93,44 @@ class GameServerTest {
             Fake a = new Fake(s, "a"); ready(s, a);
             int x = a.x() + 2, y = a.y(), z = a.z(); World w = s.world();
             for (int k = 0; k < 6; k++) w.set(x, y + k, z, k == 0 ? Block.DIRT : k < 3 ? Block.SAND : Block.AIR);
-            a.link.send(new ToServer.Break(x, y, z)); run(s, 1, a);
+            a.link.send(new ToServer.Break(x, y, z)); run(s, 30, a); assertEquals(2, a.falling.size()); assertEquals(a.falling, a.landed);
             assertEquals(List.of(Block.SAND, Block.SAND, Block.AIR), List.of(w.get(x, y, z), w.get(x, y + 1, z), w.get(x, y + 2, z)));
+        }
+    }
+
+    @Test void aSandColumnFallsAsOneAndLosesNothing() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 2, y = o[1], z = o[2] + 2, n = 0;
+            a.link.send(new ToServer.Place(x, y + 1, z, Block.PLANKS.id())); for (int i = 2; i < 5; i++) if (s.world().get(x, y + i, z) == Block.AIR) { a.link.send(new ToServer.Place(x, y + i, z, Block.SAND.id())); n++; }
+            run(s, 1, a); assertTrue(n >= 2); a.link.send(new ToServer.Break(x, y + 1, z)); run(s, 4, a); assertEquals(n, a.falling.size(), "all start together");
+            run(s, 16, a); assertEquals(a.falling, a.landed); for (int i = 0; i < n; i++) assertEquals(Block.SAND, a.world.get(x, y + i, z)); assertEquals(0, lying(a, Items.of(Block.SAND)));
+        }
+    }
+
+    @Test void looseBlocksBreakOnSlabsAndStayOnFullTops() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 2, y = o[1], z = o[2] + 2;
+            a.link.send(new ToServer.Place(x, y, z, Block.STONE.id(), (byte) 1, false, 0x0F)); a.link.send(new ToServer.Place(x + 1, y, z, Block.STONE.id(), (byte) 1, false, 0xF0)); a.link.send(new ToServer.Place(x + 2, y + 2, z, Block.GRAVEL.id()));
+            a.link.send(new ToServer.Place(x, y + 2, z, Block.SAND.id())); a.link.send(new ToServer.Place(x + 1, y + 2, z, Block.SAND.id())); run(s, 40, a);
+            assertEquals(Block.AIR, a.world.get(x, y + 1, z)); assertEquals(Block.SAND, a.world.get(x + 1, y + 1, z)); assertEquals(Block.GRAVEL, a.world.get(x + 2, y, z)); assertEquals(1, lying(a, Items.of(Block.SAND)));
+        }
+    }
+
+    @Test void shapesCostWhatTheyHoldAndSurviveARestart() throws Exception {
+        int x, y, z; int stone = Items.of(Block.STONE), bits = Items.pieces(Block.STONE), pick = Items.of(Items.Material.IRON_PICKAXE), chisel = Items.of(Items.Material.CHISEL);
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); x = o[0] + 2; y = o[1]; z = o[2] + 2;
+            a.link.send(new ToServer.Give(stone, 2)); a.link.send(new ToServer.Place(x, y, z, Block.STONE.id(), (byte) 1, true, 0x0F)); run(s, 1, a); assertEquals(Map.of(stone, 1, bits, 4), a.bag); assertEquals(0x0F, a.world.shape(x, y, z));
+            a.link.send(new ToServer.Place(x, y, z, Block.DIRT.id(), (byte) 1, false, 0)); run(s, 1, a); assertEquals(Block.STONE, a.world.get(x, y, z), "no mixing");
+            a.link.send(new ToServer.Place(x, y, z, Block.STONE.id(), (byte) 1, true, 0)); run(s, 1, a); assertEquals(Map.of(stone, 1), a.bag, "two halves cost one block"); assertEquals(0, a.world.shape(x, y, z));
+            a.link.send(new ToServer.Give(pick, 1)); a.link.send(new ToServer.Carve(x, y, z, 0, 0x7F, pick, true)); a.link.send(new ToServer.Carve(x, y, z, 0, 0x7F, chisel, true)); run(s, 1, a); assertEquals(0, a.world.shape(x, y, z), "a pickaxe only digs, and there is no chisel");
+            a.link.send(new ToServer.Give(chisel, 1)); a.link.send(new ToServer.Carve(x, y, z, 0, 0x7F, chisel, true));
+            a.link.send(new ToServer.Carve(x, y, z, 0, 0x3F, chisel, true)); run(s, 1, a); assertEquals(0x7F, a.world.shape(x, y, z), "the second asked about a shape that was gone"); assertEquals(1, a.bag.get(bits));
+            a.link.send(new ToServer.Place(x + 1, y, z, Block.PLANKS.id(), (byte) 1, false, 0x1234)); run(s, 1, a); assertEquals(Block.AIR, a.world.get(x + 1, y, z), "no such shape");
+        }
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); assertEquals(0x7F, a.world.shape(x, y, z)); a.link.send(new ToServer.Break(x, y, z)); run(s, 1, a);
+            assertEquals(7, a.drops.values().stream().filter(d -> d.item() == Items.pieces(Block.COBBLESTONE)).mapToInt(ToClient.Drop::count).sum());
         }
     }
 

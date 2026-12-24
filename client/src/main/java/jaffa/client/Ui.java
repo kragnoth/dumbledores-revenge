@@ -8,6 +8,8 @@ interface Ui {
     void fill(float x, float y, float w, float h, int argb);
     void text(String s, float x, float y, int argb);
     void icon(int item, float cx, float cy, float size, float alpha);
+    /** The same thing in another shape. */
+    default void icon(int item, int shape, float cx, float cy, float size, float alpha) { icon(item, cx, cy, size, alpha); }
     /** Finishes what was drawn so far; whatever follows lies on top. */
     void layer();
 

@@ -1,0 +1,47 @@
+package jaffa.client;
+
+import static org.junit.jupiter.api.Assertions.*;
+import jaffa.core.*;
+import java.util.*;
+import org.junit.jupiter.api.*;
+
+class MesherTest {
+    /** Volume inside a surface; only right if it is closed and every triangle faces outwards. */
+    private static double volume(float[] v) {
+        double sum = 0; int f = Mesher.FLOATS;
+        for (int q = 0; q < v.length; q += 4 * f) for (int[] t : new int[][]{{0, 1, 2}, {2, 3, 0}}) {
+            double[] p = new double[9]; for (int i = 0; i < 3; i++) for (int k = 0; k < 3; k++) p[i * 3 + k] = v[q + t[i] * f + k];
+            sum += (p[0] * (p[4] * p[8] - p[5] * p[7]) - p[1] * (p[3] * p[8] - p[5] * p[6]) + p[2] * (p[3] * p[7] - p[4] * p[6])) / 6;
+        }
+        return sum;
+    }
+    private static double exact(int s) {
+        if (Shapes.octants(s)) return Integer.bitCount(Shapes.mask(s)) / 8.0;
+        if (Shapes.post(s)) return Math.pow(Shapes.width(s) / 16.0, 2);
+        if (Shapes.base(s) == Shapes.UPRIGHT) return .5;
+        int a = Shapes.corner(s, 0) + Shapes.corner(s, 3), b = Shapes.corner(s, 1) + Shapes.corner(s, 2); return (Shapes.fold(s) ? 2 * a + b : 2 * b + a) / 12.0;
+    }
+    @Test void everyShapeIsAClosedSurface() {
+        for (int s = 1; s < 0x4000; s++) if (Shapes.legal(s) && !Shapes.fence(s)) {
+            float[] v = Mesher.cube(Block.STONE, s); assertEquals(exact(s), volume(v), 1e-5, Integer.toHexString(s));
+            for (int i = 0; i < v.length; i += Mesher.FLOATS) for (int k = 3; k < 5; k++) assertTrue(v[i + k] >= 0 && v[i + k] <= 1);
+        }
+    }
+    private static float[] build(Chunk c) { byte[][] b = new byte[9][Chunk.VOLUME]; b[4] = c.blocks; int[][] s = new int[9][0]; s[4] = c.packed(); return Mesher.build(b, new byte[9][256], s).solid(); }
+    @Test void twoHalvesHideTheFacesBetweenThem() {
+        Chunk c = new Chunk(0, 0); c.set(8, 50, 8, Block.STONE, 0x0F); c.set(9, 50, 8, Block.STONE, 0x0F); assertEquals(10, build(c).length / Mesher.FLOATS / 4, "one long slab, no walls inside");
+        c = new Chunk(0, 0); c.set(8, 50, 8, Block.STONE, 0xF0); c.set(8, 51, 8, Block.STONE); assertEquals(10, build(c).length / Mesher.FLOATS / 4);
+    }
+    /** Greatest daylight on the floor of the room. */
+    private static float light(float[] v) { float most = 0; int seen = 0; for (int i = 0; i < v.length; i += Mesher.FLOATS) if (v[i] > 5 && v[i] < 10 && v[i + 2] > 5 && v[i + 2] < 10 && v[i + 1] == 50) { seen++; most = Math.max(most, v[i + 6]); } assertTrue(seen > 50); return most; }
+    @Test void aRoomOfSlabsAndSlopesIsDark() {
+        for (int roof : new int[]{0x0F, 0, Shapes.slope(0, 0, 2, 0, 2)}) {
+            Chunk c = new Chunk(0, 0);
+            for (int x = 4; x <= 11; x++) for (int z = 4; z <= 11; z++) { c.set(x, 49, z, Block.STONE); c.set(x, 53, z, Block.PLANKS, roof); }
+            for (int i = 4; i <= 11; i++) for (int y = 50; y < 53; y++) { c.set(i, y, 4, Block.PLANKS, i == 4 || i == 11 ? 0 : 0x33); c.set(i, y, 11, Block.PLANKS, i == 4 || i == 11 ? 0 : 0xCC); c.set(4, y, i, Block.PLANKS, i == 4 || i == 11 ? 0 : 0x55); c.set(11, y, i, Block.PLANKS, i == 4 || i == 11 ? 0 : 0xAA); }
+            // Upper slabs leave a slit above the walls.
+            if (roof == 0x0F) { for (int x = 4; x <= 11; x++) for (int z = 4; z <= 11; z++) c.set(x, 53, z, Block.PLANKS, 0xF0); assertTrue(light(build(c)) > .3); for (int x = 4; x <= 11; x++) for (int z = 4; z <= 11; z++) c.set(x, 53, z, Block.PLANKS, roof); }
+            assertEquals(0, light(build(c)), 1e-6, "roof " + Integer.toHexString(roof)); c.set(7, 53, 7, Block.PLANKS, 0x33); assertTrue(light(build(c)) > .5, "a gap lets light in");
+        }
+    }
+}
