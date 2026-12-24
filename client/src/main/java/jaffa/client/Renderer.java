@@ -33,6 +33,7 @@ final class Renderer implements Ui {
     final List<double[]> dots = new ArrayList<>();
     private final Drawable[] tongues = new Drawable[Tune.NOTES];
     private final List<Drawable> materials = new ArrayList<>(), starCards = new ArrayList<>();
+    private final CreatureView creatures = new CreatureView();
     private double clock;
     /** Seconds the machines have been turning. */
     double clock() { return clock; }
@@ -92,7 +93,7 @@ final class Renderer implements Ui {
 
     /** Lets go of everything that belongs to one world, before another is shown. */
     void forget() {
-        for (ChunkMesh m : chunks.values()) m.free(); chunks.clear(); for (Drawable d : trees.values()) d.free(); trees.clear(); bits.clear(); marks.clear(); dots.clear();
+        for (ChunkMesh m : chunks.values()) m.free(); chunks.clear(); for (Drawable d : trees.values()) d.free(); trees.clear(); creatures.forget(); bits.clear(); marks.clear(); dots.clear();
         shake = 0; swing = null; cracks = 0; inHand = shown = 0; poke = 9; handSet = airSet = mapReady = false;
     }
     private ClientWorld nowhere;
@@ -183,7 +184,7 @@ final class Renderer implements Ui {
         for (var e : seen) { offset(e.getKey(), ex, ey, ez); e.getValue().solid.draw(); }
 
         clock += dt;
-        machines(cw, seen, ex, ey, ez, dt); piles(cw, ex, ey, ez, dt);
+        machines(cw, seen, ex, ey, ez, dt); piles(cw, ex, ey, ez, dt); creatures.draw(worldShader, cw.herd.looks(), ex, ey, ez, c -> lit(c.x, c.y + .1, c.z));
         for (ClientWorld.Tnt t : cw.tnt.values()) {
             t.age += dt; lit(t.x, t.y + .5, t.z);
             double k = Math.min(1, t.age * Rules.TICKS_PER_SECOND), late = Math.max(0, 1 - t.fuse / 12.0);
