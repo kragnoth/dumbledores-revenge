@@ -77,7 +77,7 @@ public final class Main {
         this.opt = opt; this.stage = stage; renderer = stage.renderer; window = stage.window; settings = stage.settings; sounds = stage.sounds; cues = new Cues(sounds); weather = new WeatherSounds(sounds);
         server = new GameServer(SAVES.resolve(opt.world), opt.seed);
         Link.Pair pair = Link.pair(); link = pair.client(); server.connect(pair.server());
-        link.send(new ToServer.Join("player", opt.view)); if (opt.mode != null) link.send(new ToServer.Say("/" + opt.mode.name().toLowerCase(Locale.ROOT))); screen = new Screen(loadHotbars(), link::send); for (int r = 0; r < Screen.ROWS; r++) System.arraycopy(savedFamilies[r], 0, screen.families[r], 0, Screen.COLUMNS);
+        link.send(new ToServer.Join("player", opt.view, opt.mode)); screen = new Screen(loadHotbars(), link::send); for (int r = 0; r < Screen.ROWS; r++) System.arraycopy(savedFamilies[r], 0, screen.families[r], 0, Screen.COLUMNS);
     }
 
     public static void main(String[] args) throws IOException {

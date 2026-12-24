@@ -62,6 +62,13 @@ public final class Digging {
         if (tool == Tool.HAMMER && (m == Matter.ROCK || m == Matter.HARD_ROCK)) return Math.min(hand, right + (right + 1) / 2);
         return tool == m.tool ? right : (hand + right) / 2;
     }
+    /**
+     * Strokes of the chisel to take so many eighths off a block. It does about half as well as the right tool made of iron, on everything:
+     * a small cut is one stroke in common stuff, and nobody quarries with it.
+     */
+    public static int strokes(Block b, int eighths) {
+        Matter m = matter(b); int whole = (m.swings[0] + m.swings[3]) / 2; return Math.max(1, (whole * eighths + 7) / 8);
+    }
     /** Seconds until it breaks, endless if it never does. */
     public static double seconds(Block b, Tool tool, int tier) { int n = swings(b, tool, tier); return n == 0 ? Double.POSITIVE_INFINITY : n * SWING; }
     /** With the thing in hand, which may be no tool at all. */

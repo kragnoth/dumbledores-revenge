@@ -2,7 +2,8 @@ package jaffa.core;
 
 /** Everything a client may ask of the server. Plain values only, so any message can be sent over a network. */
 public sealed interface ToServer {
-    record Join(String name, int viewRadius) implements ToServer {}
+    /** @param mode how they want to play from now on, or null for how it was; a new player starts in survival then */
+    record Join(String name, int viewRadius, Mode mode) implements ToServer { public Join(String name, int viewRadius) { this(name, viewRadius, null); } }
     record Move(double x, double y, double z, float yaw, float pitch) implements ToServer {}
     /** The first of several blows on a block has landed. */
     record Dig(int x, int y, int z) implements ToServer {}

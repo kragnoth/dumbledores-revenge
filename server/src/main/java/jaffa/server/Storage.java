@@ -123,7 +123,10 @@ final class Storage {
     }
 
     /** Survival for new players, creative for those saved before there were modes. */
-    jaffa.core.Mode loadMode(String name) throws IOException { if (!Files.exists(playerFile(name))) return jaffa.core.Mode.SURVIVAL; jaffa.core.Mode m = jaffa.core.Mode.named(read(playerFile(name)).getProperty("mode")); return m == null ? jaffa.core.Mode.CREATIVE : m; }
+    jaffa.core.Mode loadMode(String name) throws IOException { if (!Files.exists(playerFile(name))) return jaffa.core.Mode.SURVIVAL; return mode(read(playerFile(name))); }
+    boolean knows(String name) { return Files.exists(playerFile(name)); }
+    /** Creative if there is no word about it, as before there were modes; a word that is damaged gives nobody more than survival, and neither does an empty file. */
+    static jaffa.core.Mode mode(Properties p) { String s = p.getProperty("mode"); if (s == null && !p.isEmpty()) return jaffa.core.Mode.CREATIVE; jaffa.core.Mode m = jaffa.core.Mode.named(s); return m == null ? jaffa.core.Mode.SURVIVAL : m; }
 
     void savePlayer(String name, java.util.Map<Integer, Integer> bag, jaffa.core.Mode mode, int[] bed, double... v) throws IOException {
         Properties p = new Properties(); p.setProperty("mode", mode.name());

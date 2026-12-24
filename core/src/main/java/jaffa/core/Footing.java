@@ -10,16 +10,28 @@ import java.util.function.LongPredicate;
 public final class Footing {
     /** Seconds in the air without getting lower, blocks that count as lower, and whole blocks one may go on through rock (for what the client does not know yet). */
     public static final double LONG = 5, LOWER = 4; public static final int THROUGH = 2;
-    private static final double LONGEST_STEP = .1, /** more time in the air for each blast */ BLAST = 2, UNDERFOOT = .7, ASIDE = .75;
-    private double mark, hung, last; private int deep; private long cell;
+    private static final double LONGEST_STEP = .1, /** a tick that took longer was the fault of the server */ LONGEST_TICK = .2, /** more time in the air for each blast */ BLAST = 2, UNDERFOOT = .7, ASIDE = .75;
+    /** Seconds in the air by the clock of the server, for whoever sends little or nothing: far more than any fall takes, so that a bad line is forgiven. And how soon silence is looked into. */
+    public static final double PATIENCE = 15; private static final double SILENT = 1;
+    private double mark, hung, last, aloft, quiet; private boolean up; private int deep; private long cell;
     /** The last place where they stood, swam or were put. */
     public double x, y, z;
 
     /** Starts afresh here, after a jump to another place or a change of mode. */
-    public void reset(double x, double y, double z, double now) { stood(x, y, z); last = now; deep = 0; }
-    private void stood(double x, double y, double z) { this.x = x; this.y = mark = y; this.z = z; hung = 0; }
+    public void reset(double x, double y, double z, double now) { stood(x, y, z); last = now; quiet = 0; deep = 0; }
+    private void stood(double x, double y, double z) { this.x = x; this.y = mark = y; this.z = z; hung = aloft = 0; up = false; }
     /** A blast nearby may throw them up, from wherever they are, and another one further. */
-    public void blast() { hung = Math.min(0, hung) - BLAST; }
+    public void blast() { hung = Math.min(0, hung) - BLAST; aloft = Math.min(0, aloft) - BLAST; }
+    /**
+     * Once a tick, whether something was heard from them or not. While the game is stopped there are no ticks, so a pause does not count.
+     * @param dt seconds since the last tick
+     * @return false if they have hung in the air for too long
+     */
+    public boolean waits(World w, double x, double y, double z, boolean known, boolean carried, double dt) {
+        quiet += dt; if (!up && quiet > SILENT) up = known && !carried && !held(w, x, y, z); // the ground may have gone from under them
+        if (!up) return true; if (!known || carried) { aloft = 0; return true; }
+        return (aloft += Math.min(LONGEST_TICK, dt)) <= PATIENCE;
+    }
 
     public boolean allows(World w, double x, double y, double z, double now, boolean known, LongPredicate open) { return allows(w, x, y, z, now, known, false, open); }
     /**
@@ -28,11 +40,11 @@ public final class Footing {
      * @param open blocks that they have dug away already, though not here yet
      */
     public boolean allows(World w, double x, double y, double z, double now, boolean known, boolean carried, LongPredicate open) {
-        double gap = Math.max(0, now - last); last = now; int bx = (int) Math.floor(x), by = (int) Math.floor(y + Rules.PLAYER_HEIGHT / 2), bz = (int) Math.floor(z); long at = Gears.key(bx, by, bz);
+        double gap = Math.max(0, now - last); last = now; quiet = 0; int bx = (int) Math.floor(x), by = (int) Math.floor(y + Rules.PLAYER_HEIGHT / 2), bz = (int) Math.floor(z); long at = Gears.key(bx, by, bz);
         if (known && w.get(bx, by, bz).solid() && w.shape(bx, by, bz) == 0 && !open.test(at)) { if (deep == 0) deep = 1; else if (at != cell) deep++; cell = at; return deep <= 1 + THROUGH; }
         deep = 0; if (!known || carried || held(w, x, y, z)) { stood(x, y, z); return true; }
-        if (y < mark - LOWER) { mark = y; hung = Math.min(0, hung); }
-        hung += Math.min(LONGEST_STEP, gap); return hung <= LONG;
+        if (y < mark - LOWER) { mark = y; hung = Math.min(0, hung); aloft = Math.min(0, aloft); }
+        up = true; hung += Math.min(LONGEST_STEP, gap); return hung <= LONG;
     }
     /** Something solid close under the feet, a ladder, a cloud, or a liquid to swim in. A ledge counts from a step away, because one may touch it and be off again within a frame; a wall beside them holds nobody. */
     static boolean held(World w, double x, double y, double z) {

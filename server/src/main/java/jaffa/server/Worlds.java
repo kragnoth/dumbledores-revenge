@@ -27,7 +27,7 @@ public final class Worlds {
                 Properties p = Storage.read(d.resolve("level.properties")); if (!p.containsKey("seed")) continue;
                 Path player = d.resolve("players").resolve("player.properties"); long at = 0; Mode m = null;
                 for (Path f : List.of(d.resolve("level.properties"), player, d.resolve("sky.properties"))) if (Files.exists(f)) at = Math.max(at, Files.getLastModifiedTime(f).toMillis());
-                if (Files.exists(player)) { m = Mode.named(Storage.read(player).getProperty("mode")); if (m == null) m = Mode.CREATIVE; }
+                if (Files.exists(player)) m = Storage.mode(Storage.read(player));
                 out.add(new World(d.getFileName().toString(), m, at, p.getProperty("terrain", "1").equals("" + Terrain.VERSION)));
             } catch (IOException e) { System.err.println("The world in " + d + " cannot be read: " + e.getMessage()); }
         }
