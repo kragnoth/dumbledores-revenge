@@ -40,7 +40,7 @@ public final class Sky {
         if (storm != null) {
             storm = storm.at(storm.lead + SPEED / Rules.TICKS_PER_SECOND);
             // It is over once it has passed out of everyone's sight, or never will be seen.
-            if (players.stream().noneMatch(p -> { double b = storm.behind(p[0], p[1]); return b > -3 * SEEN && b < storm.length + SEEN; })) { storm = null; calm = (8 + r.nextInt(14)) * MINUTE; news = true; }
+            if (!players.isEmpty() && players.stream().noneMatch(p -> { double b = storm.behind(p[0], p[1]); return b > -3 * SEEN && b < storm.length + SEEN; })) { storm = null; calm = (8 + r.nextInt(14)) * MINUTE; news = true; }
         } else if (weather && !players.isEmpty() && --calm <= 0) { double[] p = players.get(r.nextInt(players.size())); storm = brew(r, p[0], p[1], SEEN); news = true; }
         if (news || --untilTold <= 0) { untilTold = TELL; return true; }
         return false;

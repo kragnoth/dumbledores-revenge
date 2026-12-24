@@ -33,6 +33,7 @@ class SkyTest {
         assertEquals(Sky.SEEN / Sky.SPEED, before / 20.0, 1); assertTrue(during >= 3 * 60 * 20 - 40 && during <= 6 * 60 * 20 + 40, "rained for " + during); assertEquals(Sky.SEEN / Sky.SPEED, after / 20.0, 1);
         for (int i = 0; i < 7 * 60 * 20; i++) s.tick(r, HERE); assertNull(s.storm, "a pause between two");
     }
+    @Test void aStormWaitsForTheFirstPlayer() { Sky s = new Sky(); Random r = new Random(1); s.command(words("/weather rain"), r, 0, 0); for (int i = 0; i < 200; i++) s.tick(r, List.of()); assertNotNull(s.storm); }
     @Test void aStormNobodyWillEverMeetIsDropped() { Sky s = new Sky(); Random r = new Random(1); s.command(words("/weather rain"), r, 0, 0); Sky.Storm m = s.storm; s.tick(r, List.of(new double[]{m.dx() * 1e5, m.dz() * 1e5})); assertNull(s.storm); }
     @Test void weatherObeysCommandsAndTheSwitch() {
         Sky s = new Sky(); Random r = new Random(3); assertEquals("Rain is coming, 240 blocks off.", s.command(words("/weather rain"), r, 50, -80)); assertEquals(-240, s.storm.behind(50, -80), 1e-6);
