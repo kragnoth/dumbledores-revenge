@@ -3,6 +3,7 @@ package jaffa.client;
 import static org.lwjgl.opengl.GL33C.*;
 import java.util.*;
 import org.joml.Matrix4f;
+import org.lwjgl.system.MemoryUtil;
 
 /**
  * Draws the interface straight onto the window, over the finished picture of the world, so that letters stay sharp in every look.
@@ -28,7 +29,7 @@ final class Paint implements Ui {
     private final int vao = glGenVertexArrays(), vbo = glGenBuffers(), empty = glGenVertexArrays(), letters = picture(LETTERS), icons = picture(ICONS), scratch = picture(SCRATCH), mapTexture = glGenTextures(), iconsTo = target(icons), scratchTo = target(scratch);
     private final Quads out = new Quads(), fills = new Quads(), things = new Quads(), words = new Quads();
     private final Map<Character, Integer> cells = new HashMap<>(); private final Map<Long, Kept> kept = new HashMap<>(); private int atX, atY, rowHigh; private boolean full, mapReady;
-    private int w = 1280, h = 720;
+    private int w = 1280, h = 720; private java.nio.IntBuffer sent;
     /** How many interface pixels a screen wants across: windows of the game need more than what lies on the view while playing. */
     int need = 250;
     /** Smaller letters and more room; still as large as guides for readable text ask. */
@@ -61,25 +62,27 @@ final class Paint implements Ui {
     /** Real pixels per interface pixel: a whole number whenever everything still fits. */
     private float unit() { return unit(w, h, need, small); }
     static float unit(int w, int h, int need, boolean small) { float s = Math.min((float) w / need, (float) h / HIGH); if (s < 1) return s; int n = (int) s; return small ? Math.min(n, Math.max((n * 2 + 1) / 3, (h + 539) / 540)) : n; }
+    /** The same, worked out once for each frame. */
+    private float u = 1;
     @Override public float width() { return w / unit(); }
     @Override public float height() { return h / unit(); }
 
-    void begin(int winW, int winH) { w = winW; h = winH; if (full) { full = false; kept.clear(); atX = atY = rowHigh = 0; } }
+    void begin(int winW, int winH) { w = winW; h = winH; u = unit(); if (full) { full = false; kept.clear(); atX = atY = rowHigh = 0; } }
     /** Sends everything to the window. */
     void end() {
         layer(); if (out.n == 0) return;
         glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, w, h); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glEnable(GL_BLEND); glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         glActiveTexture(GL_TEXTURE2); glBindTexture(GL_TEXTURE_2D, mapTexture); glActiveTexture(GL_TEXTURE1); glBindTexture(GL_TEXTURE_2D, icons); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, letters);
-        glass.use().set("uSize", w, h); glBindVertexArray(vao); glBindBuffer(GL_ARRAY_BUFFER, vbo); glBufferData(GL_ARRAY_BUFFER, out.d.length * 4L, GL_STREAM_DRAW); glBufferSubData(GL_ARRAY_BUFFER, 0, out.n == out.d.length ? out.d : Arrays.copyOf(out.d, out.n));
+        glass.use().set("uSize", w, h); glBindVertexArray(vao); glBindBuffer(GL_ARRAY_BUFFER, vbo); if (sent == null || sent.capacity() < out.n) { MemoryUtil.memFree(sent); sent = MemoryUtil.memAllocInt(out.d.length); } sent.clear(); sent.put(out.d, 0, out.n).flip(); glBufferData(GL_ARRAY_BUFFER, sent, GL_STREAM_DRAW);
         glDrawElements(GL_TRIANGLES, out.n / INTS / 4 * 6, GL_UNSIGNED_INT, 0); out.n = 0; glDisable(GL_BLEND); glEnable(GL_CULL_FACE);
     }
     @Override public void layer() { out.add(fills); out.add(things); out.add(words); }
 
-    @Override public void fill(float x, float y, float fw, float fh, int argb) { float s = unit(); fills.box(Math.round(x * s), Math.round(y * s), Math.round((x + fw) * s), Math.round((y + fh) * s), 0, 0, 0, 0, argb, 0); }
-    @Override public void quad(int argb, float... xy) { float s = unit(); for (int i = 0; i < 8; i += 2) words.corner(xy[i] * s, xy[i + 1] * s, 0, 0, argb, 0); }
+    @Override public void fill(float x, float y, float fw, float fh, int argb) { float s = u; fills.box(Math.round(x * s), Math.round(y * s), Math.round((x + fw) * s), Math.round((y + fh) * s), 0, 0, 0, 0, argb, 0); }
+    @Override public void quad(int argb, float... xy) { float s = u; for (int i = 0; i < 8; i += 2) words.corner(xy[i] * s, xy[i + 1] * s, 0, 0, argb, 0); }
     private void letter(char c, int kind, float x, float y, int argb) {
-        int n = cells.getOrDefault(c, cells.get('?')); float s = unit(), px = Math.round(x * s), py = Math.round(y * s), u = n % ROW * CELL_W, v = (n / ROW + kind * 4) * CELL_H, k = 1f / LETTERS;
-        words.box(px - s, py - s, px + (CELL_W - 1) * s, py + (CELL_H - 1) * s, u * k, v * k, (u + CELL_W) * k, (v + CELL_H) * k, argb, 1);
+        int n = cells.getOrDefault(c, cells.get('?')); float s = u, px = Math.round(x * s), py = Math.round(y * s), left = n % ROW * CELL_W, v = (n / ROW + kind * 4) * CELL_H, k = 1f / LETTERS;
+        words.box(px - s, py - s, px + (CELL_W - 1) * s, py + (CELL_H - 1) * s, left * k, v * k, (left + CELL_W) * k, (v + CELL_H) * k, argb, 1);
     }
     private void write(String t, int kind, float x, float y, int argb) { x = (float) Math.floor(x); y = (float) Math.floor(y); for (int i = 0; i < t.length(); i++) { char c = t.charAt(i); if (c != ' ') letter(c, kind, x, y, argb); x += Font.width(c) + 1; } }
     @Override public void text(String t, float x, float y, int argb) { write(t, 0, x, y, argb); }
@@ -92,11 +95,11 @@ final class Paint implements Ui {
         glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D, mapTexture);
         if (mapReady) glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, n, n, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, pixels); else { mapReady = true; glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, n, n, 0, GL_BGRA, GL_UNSIGNED_INT_8_8_8_8_REV, pixels); nearest(); }
     }
-    @Override public void map(float x, float y, float size) { float s = unit(); if (mapReady) things.box(Math.round(x * s), Math.round(y * s), Math.round((x + size) * s), Math.round((y + size) * s), 0, 0, 1, 1, -1, 3); }
+    @Override public void map(float x, float y, float size) { float s = u; if (mapReady) things.box(Math.round(x * s), Math.round(y * s), Math.round((x + size) * s), Math.round((y + size) * s), 0, 0, 1, 1, -1, 3); }
 
     @Override public void icon(int item, float cx, float cy, float size, float alpha) { icon(item, 0, cx, cy, size, alpha); }
     @Override public void icon(int item, int shape, float cx, float cy, float size, float alpha) {
-        if (item == 0) return; float s = unit(); int px = Math.max(4, Math.round(size * s)); long key = (long) item << 32 | (long) shape << 12 | px; Kept k = kept.get(key); if (k == null && (k = keep(item, shape, px, s)) != null) kept.put(key, k); if (k == null) return;
+        if (item == 0) return; float s = u; int px = Math.max(4, Math.round(size * s)); long key = (long) item << 32 | (long) shape << 12 | px; Kept k = kept.get(key); if (k == null && (k = keep(item, shape, px, s)) != null) kept.put(key, k); if (k == null) return;
         float x = Math.round(cx * s - k.size / 2f), y = Math.round(cy * s - k.size / 2f), n = 1f / ICONS; things.box(x, y, x + k.size, y + k.size, k.x * n, (k.y + k.size) * n, (k.x + k.size) * n, k.y * n, Math.round(alpha * 255) << 24 | 0xFFFFFF, 2);
     }
     /** Draws a thing aside, then puts it with its edge among the others. Null, for one frame, when there is no room left. */

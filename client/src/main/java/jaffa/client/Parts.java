@@ -24,12 +24,12 @@ final class Parts {
     boolean press() { Spot s = under(); if (s == null || s.click == null) return false; s.click.run(); return true; }
     void spot(float x, float y, float w, float h, Runnable click, Object what) { spots.add(new Spot(x, y, w, h, click, what)); }
 
-    /** Moves the pointer to the nearest thing on that side; what lies straight ahead comes before what is closer but aside. False if there is none. */
+    /** Moves the pointer to the nearest thing on that side; what lies straight ahead comes before what is closer but aside, and what lies mostly aside is not on that side. False if there is none. */
     boolean move(int dx, int dy) {
         Spot at = under(), best = null; float cx = at == null ? mx : at.x + at.w / 2, cy = at == null ? my : at.y + at.h / 2, least = Float.MAX_VALUE;
         for (Spot s : spots) {
             if (s == at || s.click == null && s.what == null) continue;
-            float x = s.x + s.w / 2 - cx, y = s.y + s.h / 2 - cy, ahead = x * dx + y * dy, aside = Math.abs(dx != 0 ? y : x) - (dx != 0 ? s.h : s.w) / 2; if (ahead < 2) continue;
+            float x = s.x + s.w / 2 - cx, y = s.y + s.h / 2 - cy, ahead = x * dx + y * dy, aside = Math.abs(dx != 0 ? y : x) - (dx != 0 ? s.h : s.w) / 2; if (ahead < 2 || aside > 2 * ahead) continue;
             float d = ahead + 3 * Math.max(0, aside); if (d < least) { least = d; best = s; }
         }
         if (best == null) return false; mouse(best.x + best.w / 2, best.y + best.h / 2); return true;
