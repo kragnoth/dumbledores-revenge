@@ -32,8 +32,16 @@ class HerdTest {
         p.pitch = 5; p.yaw = 90; assertNull(cw.herd.pointed(p)); p.yaw = 0; cw.world.set(0, 11, -3, Block.STONE); cw.world.set(-1, 11, -3, Block.STONE); p.body.x = .1; assertNull(cw.herd.pointed(p), "behind a wall"); for (int x = -1; x <= 0; x++) cw.world.set(x, 11, -3, Block.TALL_GRASS); assertEquals(1, cw.herd.pointed(p).id(), "through the grass"); cw.world.set(0, 11, -3, Block.AIR);
         cw.receiveAll(new ToClient.AnimalGone(1)); comes(3, Animal.COW, 0, Animal.Pose.STAND, .1, 10, -7, 0); cw.herd.update(.3); assertNull(cw.herd.pointed(p), "too far");
     }
+    @Test void fedByHandItLowersItsHeadAndChews() {
+        comes(1, Animal.COW, 0, Animal.Pose.LOOK, 0, 10, 0, 0); cw.herd.update(.1); cw.herd.offer(1); int bites = 0; for (int i = 0; i < 20; i++) { cw.herd.update(.01); bites += cw.herd.munches().size(); } assertEquals(0, bites, "not before it takes it");
+        cw.receiveAll(new ToClient.AnimalPose(1, (byte) Animal.Pose.GRAZE.ordinal(), (byte) 0)); for (int i = 0; i < 240; i++) { cw.herd.update(1 / 60.0); bites += cw.herd.munches().size(); } assertEquals(Creatures.Act.EAT, only().act); assertEquals(4, bites, 1);
+        for (int i = 0; i < 300; i++) { cw.herd.update(1 / 60.0); assertTrue(cw.herd.munches().isEmpty(), "grazing alone is quiet"); }
+        float[] up = Creatures.mesh(Creatures.Kind.COW, Creatures.Act.STAND, 0, 0), down = Creatures.mesh(Creatures.Kind.COW, Creatures.Act.EAT, 1, 0); assertTrue(front(down) < front(up) - .3, "the head is down");
+    }
+    /** Mean height of what sticks out in front. */
+    private static double front(float[] v) { double y = 0; int n = 0; for (int i = 0; i < v.length; i += Mesher.FLOATS) if (v[i + 2] > .75) { y += v[i + 1]; n++; } return y / n; }
     @Test void whatTheHandCouldDo() {
         comes(1, Animal.SHEEP, 0, Animal.Pose.STAND, 0, 10, 0, 0); ClientWorld.Beast b = cw.animals.get(1); int shears = Items.of(Items.Material.SHEARS);
-        assertEquals(2, Hover.about(b, shears).lines().size()); assertEquals(1, Hover.about(b, 0).lines().size()); b.look = Animal.SHORN; assertEquals(java.util.List.of("shorn sheep"), Hover.about(b, shears).lines());
+        assertEquals(2, Hover.about(b, shears).lines().size()); assertEquals(1, Hover.about(b, 0).lines().size()); assertEquals("right click to feed", Hover.about(b, Items.of(Items.Material.WHEAT)).lines().getLast()); b.look = Animal.SHORN; assertEquals(java.util.List.of("shorn sheep"), Hover.about(b, shears).lines());
     }
 }

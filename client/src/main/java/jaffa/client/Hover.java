@@ -27,6 +27,8 @@ final class Hover {
         List<String> out = new ArrayList<>(); int shape = cw.world.shape(t.x(), t.y(), t.z()); out.add(Ui.nice(kind.name()) + (shape == 0 ? "" : " " + Shapes.name(shape)));
         if (b.liquid()) out.add(b.source() ? "still" : b == Block.WATER_FALL || b == Block.LAVA_FALL ? "falling" : "running, " + b.level() + (kind == Block.LAVA ? " of 4" : " of 8"));
         ClientWorld.Machine m = cw.machine(t.x(), t.y(), t.z());
+        if (b.crop()) { int left = cw.world.stage(t.x(), t.y(), t.z()); out.add(left == 0 ? "ripe" : "growing, " + (Farming.STEPS - left + 1) + " of " + (Farming.STEPS + 1)); }
+        if (b.farmland()) out.add(b == Block.WET_FARMLAND ? "wet" : "dry, wants water within " + Farming.DAMP + " blocks");
         if (kind == Block.CHEST) out.add("right click to open");
         if (m != null && (m.kind == Block.FUNNEL_IN || m.kind == Block.FUNNEL_OUT)) {
             int side = Funnels.faces(cw.world, t.x(), t.y(), t.z(), m.kind); int[] f = side < 0 ? null : Funnels.SIDES[side];
@@ -47,7 +49,7 @@ final class Hover {
     /** @param held what is in the hand, for what a right click would do */
     static Info about(ClientWorld.Beast b, int held) {
         boolean sheep = b.kind == jaffa.core.creature.Animal.SHEEP, shorn = (b.look & jaffa.core.creature.Animal.SHORN) != 0; List<String> out = new ArrayList<>(); out.add((sheep && shorn ? "shorn " : "") + Ui.nice(b.kind.name()));
-        if (b.pose == jaffa.core.creature.Animal.Pose.PERCH) out.add("quite at home here"); else if (sheep && !shorn && held == Items.of(Items.Material.SHEARS)) out.add("right click to shear");
+        if (b.pose == jaffa.core.creature.Animal.Pose.PERCH) out.add("quite at home here"); else if (sheep && !shorn && held == Items.of(Items.Material.SHEARS)) out.add("right click to shear"); else if (held == Items.of(Items.Material.WHEAT)) out.add("right click to feed");
         return new Info(0, out);
     }
     private static boolean paired(ClientWorld cw, World.Hit t, ClientWorld.Machine m) {

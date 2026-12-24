@@ -10,7 +10,7 @@ final class Herd {
     record Hit(int id, ClientWorld.Beast beast, double distance) {}
     /** Seconds between two places from the server, and how long without a new one until an animal counts as standing; and the speed between an animal led by wheat, which trots at up to 2, and a running one. */
     private static final double BETWEEN = .1, STOPPED = .22, RUNS = 2.2;
-    private static final class Seen { final Creatures.Look look; double light, speed; boolean fresh = true; Seen(Creatures.Look l) { look = l; } }
+    private static final class Seen { final Creatures.Look look; double light, speed, offered, meal, bite; boolean fresh = true; Seen(Creatures.Look l) { look = l; } }
 
     private final ClientWorld cw; private final Map<Integer, Seen> seen = new HashMap<>(); private final List<Creatures.Look> looks = new ArrayList<>();
     Herd(ClientWorld cw) { this.cw = cw; }
@@ -25,16 +25,26 @@ final class Herd {
     /** From degrees where 0 is north and 90 east, to the angle whose sine is x and whose cosine is z. */
     static double facing(double yaw) { return Math.PI - Math.toRadians(yaw); }
 
+    /** Wheat was held out to it. If it takes it, it lowers its head at once, and is heard and seen to chew. */
+    void offer(int id) { Seen s = seen.get(id); if (s != null) s.offered = 1; }
+    private final List<Creatures.Look> munches = new ArrayList<>();
+    /** Those that bit off something since the last update. */
+    List<Creatures.Look> munches() { return munches; }
+    private void chew(ClientWorld.Beast b, Seen s, double dt) {
+        boolean eats = b.pose == Animal.Pose.GRAZE; if (s.offered > 0) { s.offered -= dt; if (eats) { s.offered = 0; s.meal = 2; s.bite = .2; } }
+        if (s.meal > 0) { s.meal = eats ? s.meal - dt : 0; if ((s.bite -= dt) <= 0 && s.meal > 0) { s.bite += .45; munches.add(s.look); } }
+    }
+
     /** Once a frame, after the messages of the server. */
     void update(double dt) {
-        seen.keySet().retainAll(cw.animals.keySet()); looks.clear();
+        seen.keySet().retainAll(cw.animals.keySet()); looks.clear(); munches.clear();
         cw.animals.forEach((id, b) -> {
             Seen s = seen.computeIfAbsent(id, k -> new Seen(new Creatures.Look(kind(b)))); Creatures.Look l = s.look; b.age += dt; double k = Math.min(1, b.age / BETWEEN), ox = l.x, oz = l.z;
             l.x = b.px + (b.x - b.px) * k; l.y = b.py + (b.y - b.py) * k; l.z = b.pz + (b.z - b.pz) * k; l.facing = facing(b.pyaw + turn(b.yaw - b.pyaw) * k);
             double walked = s.fresh ? 0 : Math.hypot(l.x - ox, l.z - oz); s.speed = b.age > STOPPED ? 0 : Math.hypot(b.x - b.px, b.z - b.pz) / BETWEEN; s.fresh = false;
             l.kind = kind(b); l.coat = b.look & Animal.COATS; l.act = act(b, s.speed); l.advance(dt, walked);
             if ((s.light -= dt) <= 0) { s.light = .25; float[] lit = Creatures.light(cw.world, l.x, l.y, l.z); l.sky = lit[0]; l.warm = lit[1]; }
-            looks.add(l);
+            looks.add(l); chew(b, s, dt);
         });
     }
     private Creatures.Act act(ClientWorld.Beast b, double speed) {

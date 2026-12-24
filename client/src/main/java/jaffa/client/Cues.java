@@ -70,6 +70,7 @@ final class Cues {
         return null;
     }
 
+    void munched(Creatures.Look l) { out.play("leaves_dig", l.x, l.y + .3, l.z, .5); }
     /** Hooves and voices. Once a frame, after the herd. A frightened animal calls at once; otherwise now and then, and never two in the same breath. */
     void animals(Herd herd, double dt) {
         quiet -= dt;

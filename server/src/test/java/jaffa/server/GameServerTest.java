@@ -13,7 +13,7 @@ class GameServerTest {
     /** A client without graphics: keeps its own copy of the world, built only from messages. */
     static final class Fake {
         final Map<Integer, ToClient.Animal> animals = new HashMap<>();
-        final Link<ToClient, ToServer> link; final World world = new World(); final List<ToClient.Explosion> bangs = new ArrayList<>(); ToClient.Welcome me; ToClient.Teleport moved; final Map<Long, Float> speeds = new HashMap<>(); final Map<Integer, Integer> bag = new HashMap<>(); final Map<Integer, ToClient.Drop> drops = new HashMap<>(); int cycles; final Set<Integer> falling = new HashSet<>(), landed = new HashSet<>(); Map<Integer, Integer> chest; final List<String> notes = new ArrayList<>();
+        final Link<ToClient, ToServer> link; final World world = new World(); final List<ToClient.Explosion> bangs = new ArrayList<>(); ToClient.Welcome me; ToClient.Teleport moved; final Map<Long, Float> speeds = new HashMap<>(); final Map<Integer, Integer> bag = new HashMap<>(); final Map<Integer, ToClient.Drop> drops = new HashMap<>(); int cycles; final List<ToClient.Fell> felled = new ArrayList<>(); final Set<Integer> falling = new HashSet<>(), landed = new HashSet<>(); Map<Integer, Integer> chest; final List<String> notes = new ArrayList<>();
         Fake(GameServer s, String name) { var p = Link.pair(); link = p.client(); s.connect(p.server()); link.send(new ToServer.Join(name, 2)); }
         void read() {
             for (ToClient m; (m = link.poll()) != null; ) switch (m) {
@@ -27,6 +27,7 @@ class GameServerTest {
                 case ToClient.AnimalMove a -> animals.computeIfPresent(a.id(), (k, o) -> new ToClient.Animal(k, o.kind(), o.look(), o.pose(), a.x(), a.y(), a.z(), a.yaw()));
                 case ToClient.AnimalPose a -> animals.computeIfPresent(a.id(), (k, o) -> new ToClient.Animal(k, o.kind(), a.look(), a.pose(), o.x(), o.y(), o.z(), o.yaw()));
                 case ToClient.AnimalGone a -> animals.remove(a.id());
+                case ToClient.Fell f -> felled.add(f);
                 case ToClient.Falling f -> falling.add(f.id()); case ToClient.Landed f -> landed.add(f.id());
                 case ToClient.Teleport t -> moved = t;
                 case ToClient.Machine q -> speeds.put(Gears.key(q.x(), q.y(), q.z()), q.speed());
@@ -109,6 +110,36 @@ class GameServerTest {
             a.link.send(new ToServer.Place(x, y + 1, z, Block.PLANKS.id())); for (int i = 2; i < 5; i++) if (s.world().get(x, y + i, z) == Block.AIR) { a.link.send(new ToServer.Place(x, y + i, z, Block.SAND.id())); n++; }
             run(s, 1, a); assertTrue(n >= 2); a.link.send(new ToServer.Break(x, y + 1, z)); run(s, 4, a); assertEquals(n, a.falling.size(), "all start together");
             run(s, 16, a); assertEquals(a.falling, a.landed); for (int i = 0; i < n; i++) assertEquals(Block.SAND, a.world.get(x, y + i, z)); assertEquals(0, lying(a, Items.of(Block.SAND)));
+        }
+    }
+
+    @Test void aTreeTopplesAwayAndLeavesItsWood() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 7, y = o[1], z = o[2] + 4; World w = s.world(); int trunk = Shapes.NATURAL | Shapes.POST | 7 << 6;
+            for (int i = 0; i < 5; i++) w.set(x, y + i, z, Block.LOG, trunk | (i == 4 ? 1 : 3)); w.set(x, y + 4, z + 1, Block.LEAVES);
+            a.link.send(new ToServer.Break(x, y, z)); run(s, 2, a); assertEquals(1, a.felled.size()); ToClient.Fell f = a.felled.get(0);
+            assertEquals(Math.PI / 2, f.yaw(), 1e-9, "away from the player"); assertTrue(f.stop() > 60, "" + f.stop()); assertEquals(5 * 5, f.cells().length); assertEquals(Block.AIR, a.world.get(x, y + 3, z)); assertEquals(Block.AIR, a.world.get(x, y + 4, z + 1));
+            run(s, 60, a); assertEquals(5, lying(a, Items.of(Block.LOG)) + a.bag.getOrDefault(Items.of(Block.LOG), 0));
+        }
+    }
+    @Test void aTreeUnderAHouseAsksFirst() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 7, y = o[1], z = o[2] + 4; World w = s.world(); int trunk = Shapes.NATURAL | Shapes.POST | 7 << 6;
+            for (int i = 0; i < 4; i++) { w.set(x, y + i, z, Block.LOG, trunk | (i == 3 ? 1 : 3)); w.set(x + 1, y + i, z, Block.PLANKS); }
+            a.link.send(new ToServer.Break(x, y, z)); run(s, 2, a); assertEquals(0, a.felled.size()); assertEquals(Block.LOG, w.get(x, y, z)); assertEquals(trunk | 3, w.shape(x, y + 1, z)); assertTrue(a.notes.stream().anyMatch(n -> n.contains("holds up")));
+            for (int i = 0; i < 20; i++) { a.link.send(new ToServer.Break(x, y, z)); run(s, 4, a); } assertEquals(0, a.felled.size(), "holding the button is no answer");
+            run(s, 22, a); a.link.send(new ToServer.Break(x, y, z)); run(s, 2, a); assertEquals(1, a.felled.size()); assertEquals(Block.PLANKS, w.get(x + 1, y + 2, z));
+        }
+    }
+    @Test void aBlastLeavesNoTreeHanging() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] o = room(s, a); int x = o[0] + 7, y = o[1], z = o[2] + 4; World w = s.world(); int trunk = Shapes.NATURAL | Shapes.POST | 7 << 6;
+            for (int side = 1; side < 3; side++) {
+                for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) { w.set(x + dx, y - 1, z + dz, Block.DIRT); w.set(x + dx, y - 2, z + dz, Block.DIRT); }
+                for (int i = 0; i < 9; i++) w.set(x, y + i, z, Block.LOG, trunk | (i == 8 ? 1 : 3));
+                w.set(x + side, y, z, Block.TNT); a.link.send(new ToServer.Ignite(x + side, y, z)); run(s, 200, a);
+                assertNotEquals(Block.DIRT, w.get(x, y - 1, z), "the blast took the ground"); for (int i = 0; i < 9; i++) assertEquals(Block.AIR, w.get(x, y + i, z), "wood left at " + i);
+            }
         }
     }
 
@@ -367,5 +398,36 @@ class GameServerTest {
         assertEquals("old", java.nio.file.Files.readString(dir.resolve("w-old1/chunks/0.0.bin")));
         try (GameServer s = new GameServer(world, 9)) { Fake a = new Fake(s, "a"); ready(s, a); }
         assertFalse(java.nio.file.Files.exists(dir.resolve("w-old2")), "a current world must be left alone");
+    }
+    @Test void aFieldIsTilledSownGrownAndReaped() throws Exception {
+        int hoe = Items.of(Items.Material.WOODEN_HOE), seeds = Items.of(Items.Material.WHEAT_SEEDS), wheat = Items.of(Items.Material.WHEAT), x, y, z;
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); x = a.x() + 2; y = a.y() + 3; z = a.z(); int top = y;
+            for (int i = 0; i < 3; i++) { s.world().set(x + i, y, z, Block.DIRT); s.world().set(x + i, y + 1, z, Block.AIR); }
+            a.link.send(new ToServer.Use(x, y, z, hoe, true)); run(s, 1, a); assertEquals(Block.DIRT, s.world().get(x, y, z), "no hoe in the bag");
+            a.link.send(new ToServer.Give(hoe, 1)); a.link.send(new ToServer.Give(seeds, 2)); for (int i = 0; i < 2; i++) a.link.send(new ToServer.Use(x + i, y, z, hoe, true)); run(s, 1, a);
+            assertTrue(a.world.get(x, y, z).farmland()); a.link.send(new ToServer.Use(x, y, z, seeds, true)); a.link.send(new ToServer.Use(x + 2, y, z, seeds, true)); run(s, 1, a);
+            assertEquals(Block.WHEAT_CROP, a.world.get(x, y + 1, z)); assertEquals(Farming.STEPS, a.world.stage(x, y + 1, z)); assertEquals(0, a.world.shape(x, y + 1, z)); assertEquals(1, a.bag.get(seeds), "only one was sown: the other cell is plain dirt");
+            a.link.send(new ToServer.Use(x, y + 1, z, hoe, true)); run(s, 1, a); assertEquals(Farming.STEPS, a.world.stage(x, y + 1, z), "not ripe yet");
+        }
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); assertEquals(Farming.STEPS, a.world.stage(x, y + 1, z), "kept in the save");
+            s.world().set(x, y - 1, z, Block.WATER); int n = 0; while (a.world.stage(x, y + 1, z) > 0 && n++ < 120_000) run(s, 1, a);
+            assertEquals(0, a.world.stage(x, y + 1, z), "ripe after a while"); assertEquals(Block.WET_FARMLAND, a.world.get(x, y, z)); assertTrue(n > 400, "not at once: " + n);
+            int before = s.drops().stream().filter(d -> d.item == wheat).mapToInt(d -> d.count).sum() + a.bag.getOrDefault(wheat, 0);
+            a.link.send(new ToServer.Use(x, y + 1, z, hoe, true)); run(s, 1, a); assertEquals(Farming.STEPS, a.world.stage(x, y + 1, z), "sown again");
+            assertEquals(before + 2, s.drops().stream().filter(d -> d.item == wheat).mapToInt(d -> d.count).sum() + a.bag.getOrDefault(wheat, 0));
+            a.link.send(new ToServer.Break(x, y, z)); run(s, 1, a); assertEquals(Block.AIR, a.world.get(x, y + 1, z), "goes with its soil");
+        }
+    }
+    @Test void aHoeMakesNoSoilAndBuildingOverACropLosesNothing() throws Exception {
+        int hoe = Items.of(Items.Material.WOODEN_HOE), seeds = Items.of(Items.Material.BARLEY_SEEDS);
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int x = a.x() + 2, y = a.y() + 3, z = a.z(); World w = s.world();
+            w.set(x, y, z, Block.DIRT, 0x0F); a.link.send(new ToServer.Use(x, y, z, hoe, false)); run(s, 1, a); assertEquals(Block.DIRT, w.get(x, y, z), "half a block is no field");
+            w.set(x, y, z, Block.DIRT); a.link.send(new ToServer.Use(x, y, z, hoe, false)); a.link.send(new ToServer.Use(x, y, z, seeds, false)); run(s, 1, a); assertEquals(Block.BARLEY_CROP, w.get(x, y + 1, z));
+            a.link.send(new ToServer.Place(x, y + 1, z, Block.PLANKS.id())); run(s, 1, a); assertEquals(Block.PLANKS, w.get(x, y + 1, z));
+            assertEquals(1, s.drops().stream().filter(d -> d.item == seeds).mapToInt(d -> d.count).sum() + a.bag.getOrDefault(seeds, 0), "the seed comes back");
+        }
     }
 }

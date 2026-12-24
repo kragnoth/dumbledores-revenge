@@ -26,4 +26,11 @@ class LayingTest {
         Laying l = new Laying(); l.mode = Laying.Mode.PRECISE; assertTrue(l.may(1, 1, 0, 10, 0, 0, false)); l.laid(1, 0, 10, 0); l.release(); assertFalse(l.may(1.1, 1, 0, 11, 0, 0, false)); l.release(); assertTrue(l.may(1.3, 1, 0, 11, 0, 0, false));
         l.laid(1.3, 0, 11, 0); l.release(); assertTrue(l.may(1.4, 1, 4, 10, 0, 0, false), "somewhere else is meant");
     }
+    @Test void aPressThatLaidSomethingOnlyLays() {
+        Laying l = new Laying(); assertTrue(l.touches()); assertTrue(l.may(1, 1, 0, 10, 0, 0, false)); l.laid(1, 0, 10, 0); assertFalse(l.touches(), "it would light the TNT it put down"); l.release(); assertTrue(l.touches());
+    }
+    @Test void aHopDoesNotKeepItQuick() {
+        Laying l = new Laying(); assertTrue(l.may(1, 1, 0, 10, 0, 0, false)); l.laid(1, 0, 10, 0); assertTrue(l.may(1.1, 1, 0, 11, 0, 0, true), "in the air"); l.laid(1.1, 0, 11, 0); assertFalse(l.may(3, 1, 0, 12, 0, 0, false), "back on the ground it keeps to its floor");
+        l = new Laying(); assertTrue(l.may(1, 1, 0, 10, 0, 0, false)); l.laid(1, 0, 10, 0); l.mode = Laying.Mode.QUICK; assertTrue(l.may(1.11, 1, 0, 11, 0, 0, false), "switched with the button down");
+    }
 }
