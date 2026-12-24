@@ -1,3 +1,3 @@
-state: working
-now: The loot core is finished and going into a pull request; next are creatures (design, then path finding).
-waiting: nothing
+state: done
+now: The loot core and the ten creatures (design, path finding, simple states) are in pull request 8, on branch agent/job-C.
+waiting: review by the main session
