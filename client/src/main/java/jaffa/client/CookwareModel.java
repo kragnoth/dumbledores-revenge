@@ -22,11 +22,11 @@ final class CookwareModel {
         List<String> out = new ArrayList<>(); boolean pan = Cookware.kind(note) == Cookware.Kind.PAN; int n = Cookware.count(note); Cooking.Dish d = Cookware.dish(note); out.add(pan ? "pan" : "pot");
         if (d != null) out.add(Ui.nice(d.name()) + (Cookware.done(note) ? ", " + n + (n == 1 ? " bowl" : " bowls") : ""));
         if (n == 0) out.add(pan ? "right click with fruit or greens" : "right click with 2 to 4 pieces of food");
-        else if (Cookware.done(note)) out.add("right click to take");
-        else if (!pan && n < Cookware.LEAST) out.add("wants one more thing");
-        else if (Cookware.working(note) && !fire) out.add("the furnace wants fuel");
-        else if (pan) out.add(Cookware.look(note) == Cookware.FLIP_NOW ? "right click to flip!" : Cookware.look(note) == Cookware.GOLDEN ? "golden" : "frying");
-        else out.add(Cookware.working(note) ? "cooking" : n + " of " + Cookware.MOST + ", starts soon");
+        else if (Cookware.done(note)) out.add("ready, right click to take");
+        else if (!pan && n < Cookware.LEAST) out.add("one thing is no meal, add another");
+        else if (Cookware.working(note) && !fire) out.add("cold stove, it wants fuel");
+        else if (pan) out.add(Cookware.look(note) == Cookware.FLIP_NOW ? "flip it! right click" : Cookware.look(note) == Cookware.GOLDEN ? "golden" : "frying");
+        else out.add(Cookware.working(note) ? "simmering, hands off" : n + " of " + Cookware.MOST + ", the lid goes on soon");
         return out;
     }
     private void pan(int note) {

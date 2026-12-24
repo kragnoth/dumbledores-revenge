@@ -654,7 +654,7 @@ public final class GameServer implements AutoCloseable {
     /** One bite takes one thing. A second click while still chewing does nothing, and nothing is eaten for no use. */
     private void eat(Session s, ToServer.Eat e) {
         Meal m = Meal.of(e.item()); if (m == null || ticks - s.bitten < Meal.BITING) return;
-        if (!Meal.room(s.meal, m)) { note(s, "You are still full of " + s.meal.says + "."); return; }
+        if (!Meal.room(s.meal, m)) { note(s, "No room. You are still full of " + s.meal.says + "."); return; }
         if (e.bag() && !take(s, e.item())) return;
         s.bitten = ticks; if (m.ticks > 0) { s.meal = m; s.full = m.ticks; } s.link.send(new ToClient.Fed(s.meal, s.full, true));
     }
@@ -662,7 +662,7 @@ public final class GameServer implements AutoCloseable {
     private boolean cook(Session s, ToServer.Use u) {
         int x = u.x(), y = u.y(), z = u.z(); Block at = world.get(x, y, z); Cookware.Kind mine = Cookware.of(u.item());
         if (at == Block.FURNACE && mine != null) {
-            Block there = world.get(x, y + 1, z); if (y + 1 >= Chunk.HEIGHT || !there.replaceable()) { note(s, "There is no room on the furnace."); return true; }
+            Block there = world.get(x, y + 1, z); if (y + 1 >= Chunk.HEIGHT || !there.replaceable()) { note(s, "Something stands on the stove already."); return true; }
             if (u.bag() && !take(s, u.item())) return true;
             if (there.target()) dug(there, 0, x + .5, y + 1.3, z + .5);
             // The handle comes towards whoever put it there.
@@ -672,7 +672,7 @@ public final class GameServer implements AutoCloseable {
         if (at != Block.COOKWARE) return false;
         int note = world.note(x, y, z); Cookware c = cookware.computeIfAbsent(Gears.key(x, y, z), k -> new Cookware(Cookware.kind(note)));
         if (c.flip()) { }
-        else if (!c.done() && Items.valid(u.item()) && (!u.bag() || s.bag.containsKey(u.item()))) { if (!c.put(u.item())) note(s, c.progress() > 0 ? "It is cooking." : c.contents().size() >= Cookware.MOST ? "It is full." : "That does not go in there."); else if (u.bag()) take(s, u.item()); }
+        else if (!c.done() && Items.valid(u.item()) && (!u.bag() || s.bag.containsKey(u.item()))) { if (!c.put(u.item())) note(s, c.progress() > 0 ? "Too late, it is cooking." : c.contents().size() >= Cookware.MOST ? "Full. Not a crumb more goes in." : "The cook refuses that."); else if (u.bag()) take(s, u.item()); }
         else { int out = c.take(); if (out != 0) { Items.gain(s.bag, out, 1); showBag(s); } }
         show(c, x, y, z); return true;
     }
