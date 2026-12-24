@@ -50,7 +50,7 @@ public final class Items {
     /** What digging a block up gives; 0 for nothing. */
     public static int dugUp(Block b) {
         if (b.leafy()) return 0;
-        return switch (b) { case GRASS, SNOWY_GRASS -> of(Block.DIRT); case SLIMY_GRASS -> of(Block.SLIME_DIRT); case STONE -> of(Block.COBBLESTONE); case COAL_ORE -> of(Material.COAL); case WHEAT_PLANT -> of(Material.WHEAT); case TALL_GRASS, SLIMY_TUFT, DEAD_BUSH -> 0; default -> of(b); };
+        return switch (b) { case GRASS, SNOWY_GRASS -> of(Block.DIRT); case SLIMY_GRASS -> of(Block.SLIME_DIRT); case STONE -> of(Block.COBBLESTONE); case COAL_ORE -> of(Material.COAL); case WHEAT_CROP -> of(Material.WHEAT); case TALL_GRASS, SLIMY_TUFT, DEAD_BUSH -> 0; default -> of(b); };
     }
 
     private static final Map<Integer, Integer> PRESS = Map.of(of(Material.IRON_INGOT), of(Material.IRON_PLATE), of(Block.SAND), of(Block.SANDSTONE), of(Block.GRASS), of(Block.DIRT));

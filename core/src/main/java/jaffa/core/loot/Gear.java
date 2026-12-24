@@ -127,8 +127,10 @@ public final class Gear {
         public double wearPerUse() { return 1 + affix(Stat.WEAR_RATE); }
 
         public Piece withWear(int points) { return new Piece(id, base, grade, flags, Math.max(0, Math.min(durability(), points)), rerolls, special, title, seed, work, affixes); }
-        Piece withFlags(int f) { return new Piece(id, base, grade, f, wear, rerolls, special, title, seed, work, affixes); }
-        Piece withAffixes(int f, int times, List<Roll> list) { return new Piece(id, base, grade, f, wear, times, special, title, seed, work, list); }
+        /** With the same share of its durability gone as that piece, so that no change of affixes breaks or mends it. */
+        Piece wornAs(Piece o) { return withWear((int) Math.min(durability(), (long) o.wear * durability() / o.durability())); }
+        Piece withFlags(int f) { return new Piece(id, base, grade, f, 0, rerolls, special, title, seed, work, affixes).wornAs(this); }
+        Piece withAffixes(int f, int times, List<Roll> list) { return new Piece(id, base, grade, f, 0, times, special, title, seed, work, list).wornAs(this); }
         /** What the marking bench does, for free. */
         public Piece appraised() { return withFlags(flags & ~UNAPPRAISED); }
         /** What a client may know: never the seed, and of an unappraised piece only what can be seen. Send this and nothing else. */

@@ -34,3 +34,10 @@ Pure Java, connected to nothing. Numbers come from `research/design/LOOT_AND_DUN
 
 **Placeholders**: plain damage, swing speed, digging, armour and durability in `Gear.Base`. Only their *order* is saved, so change the numbers freely.
 **Left out**: `Loot.supplies`, because it needs the dungeon theme from Job D. Tests 1, 3 (bags and chests), 4, 6 and 17 of section 9 need the server.
+
+## Changed after the review of pull request 8
+- Altar, bench and appraisal keep the *share* of wear, so none of them can break a working tool.
+- A broken tool's text says "once mended". `Sums` counts it as an empty hand, so whoever connects digging must ask `broken()`, or it works like a plain tool.
+- If `GearBook.read` refuses a file, stop, and do not save an empty book over it.
+- Decided: only gear marked `FOUND` gives scrap. Crafted gear gives none by hand, crushed or shattered, and nothing at the bench or altar sets that mark.
+- Scrap per find is 1.7 at danger 0 and 3.8 at danger 8 for iron gear; the design's table left out the bonus for workmanship and is corrected.

@@ -30,7 +30,7 @@ public enum Block {
     BELT("belt", 2, MACHINE, NONE), FUNNEL_IN("funnel", 2, MACHINE, NONE), FUNNEL_OUT("funnel", 2, MACHINE, NONE), CHEST("chest_top", "chest_side", "chest_top", 2),
     // Layers of rock, seen in cliffs and craters.
     SHALE("shale", 3), LIMESTONE("limestone", 3), CLAYSTONE("claystone", 2.5f), GRAVEL("gravel", .8f),
-    WHEAT_PLANT("wheat_plant", 0, CROSS, NONE);
+    WHEAT_CROP("wheat_crop", 0, CROSS, NONE);
 
     public enum Shape { CUBE, LIQUID, /** two crossed cards */ CROSS, /** flat on water */ PAD, /** flat against walls */ VINE, /** drawn as a moving model, see {@link Gears} */ MACHINE }
     /** Which biome colour is mixed in. */

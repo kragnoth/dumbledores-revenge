@@ -36,6 +36,8 @@ final class Flora {
         }
     }
 
+    /** Leaves push the vines of the next tree aside, or those would hang from nothing. */
+    private static void leaf(Canvas c, int x, int y, int z, Block b) { if (c.get(x, y, z) == Block.VINES) c.put(x, y, z, b); else c.soft(x, y, z, b); }
     private static void root(Canvas c, int x, int h, int z) { c.put(x, h, z, Block.DIRT); }
     private static void trunk(Canvas c, int x, int h, int z, int tall, int wide, Block log) {
         for (int dx = 0; dx < wide; dx++) for (int dz = 0; dz < wide; dz++) {
@@ -49,9 +51,11 @@ final class Flora {
         int n = (int) Math.ceil(r);
         for (int dx = -n; dx <= n + 1; dx++) for (int dz = -n; dz <= n + 1; dz++) {
             int px = (int) Math.floor(x) + dx, pz = (int) Math.floor(z) + dz;
-            double d = Math.hypot(px - x, pz - z);
-            if (d <= Math.min(r, 1.7) || d <= r - t.chance(px, y, pz) * ragged) c.soft(px, y, pz, leaf);
+            if (inDisc(t, x, z, r, ragged, px, y, pz)) leaf(c, px, y, pz, leaf);
         }
+    }
+    private static boolean inDisc(Terrain t, double x, double z, double r, double ragged, int px, int y, int pz) {
+        double d = Math.hypot(px - x, pz - z); return d <= Math.min(r, 1.7) || d <= r - t.chance(px, y, pz) * ragged;
     }
 
     private static void oak(Terrain t, Canvas c, int x, int h, int z, int tall, int reach, boolean vines) {
@@ -60,7 +64,7 @@ final class Flora {
             for (int dz = -r; dz <= r; dz++) for (int dx = -r; dx <= r; dx++) {
                 boolean corner = Math.abs(dx) == r && Math.abs(dz) == r;
                 if (corner && (y == tall + 2 || r == 3 || (t.mix(x + dx, y, z + dz) & 1) == 0)) continue;
-                c.soft(x + dx, h + y, z + dz, Block.LEAVES);
+                leaf(c, x + dx, h + y, z + dz, Block.LEAVES);
             }
         }
         if (vines) for (int dz = -reach - 1; dz <= reach + 1; dz++) for (int dx = -reach - 1; dx <= reach + 1; dx++)
@@ -83,9 +87,14 @@ final class Flora {
     private static void jungle(Terrain t, Canvas c, int x, int h, int z, int tall) {
         disc(t, c, x, h + tall - 1, z, 3.2, Block.LEAVES, .8); disc(t, c, x, h + tall, z, 4.8, Block.LEAVES, 1); disc(t, c, x, h + tall + 1, z, 3.4, Block.LEAVES, .8);
         disc(t, c, x + 1, h + tall - 5, z - 1, 2.2, Block.LEAVES, .8);
-        for (int dz = -6; dz <= 6; dz++) for (int dx = -6; dx <= 6; dx++) { double d = Math.hypot(dx, dz); if (d > 4.4 && d < 5.8) hang(t, c, x + dx, h + tall, z + dz, .3, 8); }
+        for (int dz = -6; dz <= 6; dz++) for (int dx = -6; dx <= 6; dx++) { double d = Math.hypot(dx, dz); if (d > 4.4 && d < 5.8 && crown(t, x, h + tall, z, dx, dz)) hang(t, c, x + dx, h + tall, z + dz, .3, 8); }
         for (int[] s : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) for (int y = 1; y < tall - 1; y++) if (t.chance(x + s[0], h + y / 3, z + s[1]) < .4) c.soft(x + s[0], h + y, z + s[1], Block.VINES);
         trunk(c, x, h, z, tall, 1, Block.LOG);
+    }
+    /** Whether the ragged edge of a jungle crown reaches a neighbour of this spot, so that a vine has something to hang on. */
+    private static boolean crown(Terrain t, int x, int y, int z, int dx, int dz) {
+        for (int[] s : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) if (inDisc(t, x, z, 4.8, 1, x + dx + s[0], y, z + dz + s[1])) return true;
+        return false;
     }
     private static void bush(Terrain t, Canvas c, int x, int h, int z) {
         disc(t, c, x, h + 1, z, 2.6, Block.LEAVES, .8); disc(t, c, x, h + 2, z, 1.6, Block.LEAVES, .5); c.put(x, h + 1, z, Block.LOG); root(c, x, h, z);

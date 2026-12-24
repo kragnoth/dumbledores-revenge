@@ -46,5 +46,11 @@ The server checks the distance. To find what is pointed at, test the ray against
 Left and right click must not also dig or place when an animal was hit.
 
 ## New things
-`WHEAT_PLANT` (block, crossed cards, gives wheat when dug), `WHEAT`, `WOOL`, `SHEARS` (two iron ingots, corner to corner). Textures are drawn.
+`WHEAT_CROP` (block, crossed cards, gives wheat when dug), `WHEAT`, `WOOL`, `SHEARS` (two iron ingots, corner to corner). Textures are drawn.
 Running `tools/draw_textures.py` with another version of the image library rewrites every file with the same picture; commit only the ones you changed.
+
+## News
+- The server side is ready on `agent/herds`: animals appear by themselves, wander, follow wheat and bolt. No message changed.
+- The plant is called `WHEAT_CROP` (it was `WHEAT_PLANT` for a few minutes).
+- On slopes and slabs y is the true height of the feet, so you need not correct it.
+- To see the pig: it is on about one swamp land in twelve that has lily pads. For a picture, put `new ToClient.Animal(1, (byte) 2, (byte) 0, (byte) 5, x, y, z, yaw)` into `ClientWorld` yourself.

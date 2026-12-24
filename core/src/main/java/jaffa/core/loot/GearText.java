@@ -33,7 +33,7 @@ public final class GearText {
         // its own numbers, without what else is worn
         if (b.slot.held()) {
             Sums s = new Sums(p.withWear(0), List.of()); out.add(new Line(number(b.damage * s.damage()) + " damage, " + number(b.swings * s.swing()) + " swings a second", WHITE));
-            if (b.slot == Slot.DIGGER) out.add(new Line("Digs " + number(b.digging * new Sums(p, List.of()).digging(64)) + " times as fast as a hand", WHITE));
+            if (b.slot == Slot.DIGGER) out.add(new Line("Digs " + number(b.digging * new Sums(p.broken() ? p.withWear(0) : p, List.of()).digging(64)) + " times as fast as a hand" + (p.broken() ? ", once mended" : ""), p.broken() ? GREY : WHITE));
         } else out.add(new Line(number(new Sums(null, List.of(p.withWear(0))).armour()) + " armour", WHITE));
         if (p.has(Gear.UNAPPRAISED)) out.add(new Line("Bring it to a marking bench", GREY));
         else {

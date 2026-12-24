@@ -9,10 +9,10 @@ public final class Bench {
     public static final int STAMP_COST = 6;
     private Bench() {}
 
-    /** What taking a piece apart by hand gives. */
-    public static int scrap(Piece p) { int w = p.workmanship(); return Math.max(1, p.grade().scrap + (w <= 3 ? -1 : w == 10 ? 2 : w >= 7 ? 1 : 0)); }
-    /** What crushing wheels make of it: three quarters, but never nothing. */
-    public static int crushed(Piece p) { return Math.max(1, scrap(p) * 3 / 4); }
+    /** What taking a piece apart by hand gives. Nothing for crafted gear, or planks would turn into scrap without end. */
+    public static int scrap(Piece p) { if (!p.has(Gear.FOUND)) return 0; int w = p.workmanship(); return Math.max(1, p.grade().scrap + (w <= 3 ? -1 : w == 10 ? 2 : w >= 7 ? 1 : 0)); }
+    /** What crushing wheels make of it: three quarters, but never nothing of a find. */
+    public static int crushed(Piece p) { int n = scrap(p); return n == 0 ? 0 : Math.max(1, n * 3 / 4); }
 
     /** For each quarter of the durability. */
     public static int mendCost(Piece p) { return p.grade().hidden() ? 2 : 1; }
@@ -45,6 +45,6 @@ public final class Bench {
     public static Piece trade(Piece a, Piece b, Base wanted, Collection<Piece> owned, int id, Set<Need> ready) {
         if (!spares(a, b, owned) || !a.set().pieces.contains(wanted)) throw new IllegalArgumentException("not two spares of a set with " + wanted);
         for (Piece p : owned) if (p.set() == a.set() && p.base() == wanted) throw new IllegalArgumentException("nothing is missing there");
-        Random r = Loot.random(a.seed() ^ Long.rotateLeft(b.seed(), 1), 4); return Loot.make(r, id, wanted, Grade.SET, a.special(), r.nextLong(), 0, ready);
+        Random r = Loot.random(a.seed() ^ Long.rotateLeft(b.seed(), 1), 4); return Loot.make(r, id, wanted, Grade.SET, a.special(), r.nextLong(), a.flags() & b.flags() & Gear.FOUND, ready);
     }
 }

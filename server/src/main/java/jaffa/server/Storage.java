@@ -96,6 +96,10 @@ final class Storage {
         write(playerFile(name), p);
     }
 
+    /** A file of its own beside the others, or null. */
+    byte[] load(String name) throws IOException { Path f = dir.resolve(name); return Files.exists(f) ? Files.readAllBytes(f) : null; }
+    void save(String name, byte[] data) throws IOException { replace(dir.resolve(name), data); }
+
     private Path chunkFile(int cx, int cz) { return dir.resolve("chunks").resolve(cx + "." + cz + ".bin"); }
     private Path playerFile(String name) { return dir.resolve("players").resolve(name.replaceAll("[^A-Za-z0-9_-]", "_") + ".properties"); }
 
