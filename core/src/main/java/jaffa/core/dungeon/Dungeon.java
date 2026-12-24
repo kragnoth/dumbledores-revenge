@@ -39,13 +39,13 @@ public final class Dungeon {
     }
 
     private final Site site; private final List<Room> rooms; private final List<Join> joins; private final List<Feature> features = new ArrayList<>(); private final List<Box> gates = new ArrayList<>();
-    private final Room[] cells; private final int x0, z0, bottom, mouthY, high;
+    private final Room[] cells; private final int x0, z0, bottom, mouthY, sky, high;
     /** Block id + 1, or 0 where the land stays as it is. */
     private final byte[] blocks; private final BitSet shell = new BitSet();
 
-    private Dungeon(Site site, List<Room> rooms, List<Join> joins, int mouthY) {
-        this.site = site; this.rooms = List.copyOf(rooms); this.joins = List.copyOf(joins); this.mouthY = mouthY;
-        x0 = site.x - REACH; z0 = site.z - REACH; bottom = y0(site.floors); high = mouthY + 4 - bottom;
+    private Dungeon(Site site, List<Room> rooms, List<Join> joins, int mouthY, int sky) {
+        this.site = site; this.rooms = List.copyOf(rooms); this.joins = List.copyOf(joins); this.mouthY = mouthY; this.sky = Math.max(mouthY + 3, sky);
+        x0 = site.x - REACH; z0 = site.z - REACH; bottom = y0(site.floors); high = this.sky + 1 - bottom;
         cells = new Room[site.floors * GRID * GRID]; for (Room r : rooms) cells[cell(r.floor, r.cx, r.cz)] = r;
         blocks = new byte[SIZE * SIZE * high]; draw();
     }
@@ -54,14 +54,51 @@ public final class Dungeon {
 
     public static Dungeon plan(Site site) { return plan(site, RoomSet.standard()); }
     public static Dungeon plan(Site site, RoomSet set) {
+        Planner p = layout(site, set); if (p == null) throw new IllegalStateException("no layout for " + site);
+        return new Dungeon(site, p.rooms, p.joins, site.ground, 0);
+    }
+    /** The rooms depend on theme, floors and seed, not on the height of the land. */
+    private static Planner layout(Site site, RoomSet set) {
         Random random = new Random(site.seed * 0x9E3779B97F4A7C15L + site.floors);
-        for (int i = 0; i < TRIES; i++) { Planner p = new Planner(site, set, random); if (p.run()) return new Dungeon(site, p.rooms, p.joins, site.ground); }
-        throw new IllegalStateException("no layout for " + site);
+        for (int i = 0; i < TRIES; i++) { Planner p = new Planner(site, set, random); if (p.run()) return p; }
+        return null;
+    }
+
+    /**
+     * The dungeon that belongs under a landmark, fitted to the land: no room comes nearer to the surface than the roof is thick, and the stairs end level with the land at their mouth.
+     * Null where there is none: no theme, too little land, or under the sea, which has to wait for a wall round the mouth. Never throws, and only asks for heights, so it may be called while land is made.
+     * @param most floors wanted; there are fewer where the land is low
+     */
+    public static Dungeon under(Terrain land, Landmark mark, int most, int tier) {
+        Theme theme = mark.kind() == null ? null : Theme.under(mark.kind()); if (theme == null || theme == Theme.UNDERCROFT || theme == Theme.ROOT_CELLAR) return null;
+        int[][] known = new int[SIZE][];
+        for (int floors = Math.min(MAX_FLOORS, most); floors > 0; floors--) {
+            Planner p = layout(new Site(mark.x(), mark.z(), LOWEST + ROOF - 1 + FLOOR * floors, theme, floors, Math.max(0, Math.min(3, tier)), mark.seed()), RoomSet.standard()); if (p == null) continue;
+            // Lower floors may lie under lower land, by as much as they are deeper.
+            int low = Chunk.HEIGHT - 5;
+            for (Room r : p.rooms) for (int x = 0; x < CELL; x++) for (int z = 0; z < CELL; z++) low = Math.min(low, height(land, mark, known, r.cx * CELL + x, r.cz * CELL + z) + FLOOR * (r.floor - 1));
+            if (floorsUnder(low) < floors) continue;
+            Dungeon d = new Dungeon(new Site(mark.x(), mark.z(), low, theme, floors, p.site.tier, mark.seed()), p.rooms, p.joins, low, 0); Room entry = p.rooms.getFirst();
+            // Level with the lowest land beside the mouth, corners apart, so that there is a way in, and open to the sky up to the highest.
+            int beside = Chunk.HEIGHT, top = 0;
+            for (int i = 4; i <= 10; i++) for (int k = -1; k <= 5; k++) { int[] s = spot(entry, i, k); int h = height(land, mark, known, entry.cx * CELL + 1 + s[0], entry.cz * CELL + 1 + s[1]); top = Math.max(top, h); if ((i == 4 || i == 10) != (k == -1 || k == 5)) beside = Math.min(beside, h); }
+            int[] m = d.mouth(); boolean crater = theme == Theme.STAR_PIT && Math.hypot(m[0] - mark.x(), m[2] - mark.z()) < DRY;
+            if (!crater) beside = Math.max(beside, Terrain.SEA); // never below the water beside it
+            if (beside < d.roof() + 4 || Math.max(beside, top) >= Chunk.HEIGHT - 4) continue;
+            return new Dungeon(d.site, p.rooms, p.joins, beside, top + 2);
+        }
+        return null;
+    }
+    /** No water stands this near the middle of a crater field, however deep it is. */
+    private static final int DRY = 16;
+    private static int height(Terrain land, Landmark mark, int[][] known, int x, int z) {
+        if (known[x] == null) { known[x] = new int[SIZE]; Arrays.fill(known[x], -1); }
+        return known[x][z] >= 0 ? known[x][z] : (known[x][z] = land.height(mark.x() - REACH + x, mark.z() - REACH + z));
     }
     /** The same dungeon with its entrance ending at another height, for land that is not level. */
     public Dungeon withMouth(int y) {
         if (y < roof() + 4 || y >= Chunk.HEIGHT - 4) throw new IllegalArgumentException("mouth at " + y);
-        return y == mouthY ? this : new Dungeon(site, rooms, joins, y);
+        return y == mouthY ? this : new Dungeon(site, rooms, joins, y, 0);
     }
 
     private static final class Planner {
@@ -225,7 +262,7 @@ public final class Dungeon {
             }
             int[] s = ring[step % 8]; place(r, s[0], s[1], y, site.theme.inside);
         }
-        for (int y = mouthY + 1; y <= mouthY + 3; y++) for (int i = 5; i <= 9; i++) for (int k = 0; k <= 4; k++) place(r, i, k, y, Block.AIR);
+        for (int y = mouthY + 1; y <= sky; y++) for (int i = 5; i <= 9; i++) for (int k = 0; k <= 4; k++) place(r, i, k, y, Block.AIR);
     }
     /** Puts a block at a place of the text of a room, wherever its turn has taken that. */
     private void place(Room r, int i, int k, int y, Block b) { int[] p = spot(r, i, k); put(west(r) + 1 + p[0], y, north(r) + 1 + p[1], b); }
@@ -242,6 +279,8 @@ public final class Dungeon {
     public List<Join> joins() { return joins; }
     /** Chests, traps and the like, in a fixed order. */
     public List<Feature> features() { return Collections.unmodifiableList(features); }
+    /** Highest block that is cleared over the mouth. */
+    public int sky() { return sky; }
     /** All blocks of the locked gate of a floor, which its key opens. */
     public Box gate(int floor) { return gates.get(floor - 1); }
     /** x, y, z of the last step, level with the ground: the land around it must be open. */

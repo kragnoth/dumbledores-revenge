@@ -1,9 +1,11 @@
 for main: how to connect the dungeon generator (`core/src/main/java/jaffa/core/dungeon`)
 
-**Make one**: `Dungeon.plan(new Dungeon.Site(x, z, ground, Theme.under(kind), floors, tier, seed))`. It reads no world and never changes, so keep it in a map as `Terrain` does with landmarks.
-- `floors` at most `Dungeon.floorsUnder(ground)`. In a crater or the sea, `ground` is the lowered land, not `Landmark.ground`.
-- The entrance is over a random cell, up to 30 blocks from the centre. Ask `mouth()` for x and z, look up the land height there, then use `withMouth(height)`; it needs at least `ground - 1`. The stairs end level with that height, and the three blocks above are cleared.
-- At sea the mouth would let the water in: build a wall round it up to the surface, or place it inside the pagoda.
+**Make one**: `Dungeon.under(terrain, landmark, floors, tier)`. It takes the ground from the lowest land over the rooms, has fewer floors where that is needed, and ends its stairs level with the lowest land beside the mouth, cut open to the sky.
+It only asks `Terrain.height`, never throws, and gives null where there is no dungeon. Keep the answer in a map, null included, as `Terrain` does with landmarks: it asks for up to 3,600 heights.
+- **Under the sea it gives null for now** (pagoda, giant tree island), until there is a wall round the mouth.
+- Natural slopes need nothing special as long as `height` counts them as ground: `build` replaces whole cells, shape included, and clears two blocks more than the highest land over the mouth.
+- Trees are made after it and may still grow over the mouth: keep them off the 7 x 7 blocks round `mouth()`.
+- `plan(site)` and `withMouth(y)` are still there for tests and other places; those do throw if the height does not fit.
 
 **Put it in the land**: `build(chunk)` after caves and ores, before trees; `touches(cx, cz)` says whether it matters. It never writes below y 3.
 **While it is sealed**: refuse every change where `sealed(x, y, z)` is true, in digging, explosions and falling blocks. Gate blocks count as sealed; `gate(floor)` gives the box to clear when that floor's key is used.
