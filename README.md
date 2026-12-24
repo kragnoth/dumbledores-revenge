@@ -139,6 +139,8 @@ What you dig drops as an item; walk over it to put it in the bag. Things left ly
 - **Belts**: run the way you look when placing them. Drive one by its shaft; belts side by side or in a row turn together. They carry items and you.
 - **Funnels**: turn towards the chest beside them by themselves. One kind fills it (or a crafter), the other empties it.
 - **Chests**: 48 kinds, 4096 things. A press over a belt holds what it can stamp until it is done.
+- **Spring pads**: step on one and it throws you, 6, 12, 24 or 40 blocks far, or 3 to 20 high. Items, falling sand and lit TNT fly just as far. Put on the floor it throws the way you look, on a wall away from it, under a ceiling down.
+  Right click with a hammer for more strength, with left Shift to turn it. With a hammer or a pad in the hand, dotted lines show where you will land. Keys do not steer a throw; hold left Shift to stand still on a pad or to let go in mid-air. Back on the same pad, just walk off.
 - Faster turning means faster work.
 
 ## Layout

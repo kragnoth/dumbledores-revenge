@@ -12,7 +12,7 @@ class GameServerTest {
 
     /** A client without graphics: keeps its own copy of the world, built only from messages. */
     static final class Fake {
-        final Link<ToClient, ToServer> link; final World world = new World(); final List<ToClient.Explosion> bangs = new ArrayList<>(); ToClient.Welcome me; ToClient.Teleport moved; final Map<Long, Float> speeds = new HashMap<>(); final Map<Integer, Integer> bag = new HashMap<>(); final Map<Integer, ToClient.Drop> drops = new HashMap<>(); int cycles; final List<ToClient.Fell> felled = new ArrayList<>(); final Set<Integer> falling = new HashSet<>(), landed = new HashSet<>(); Map<Integer, Integer> chest; ToClient.Furnace furnace; final List<String> notes = new ArrayList<>();
+        final Link<ToClient, ToServer> link; final World world = new World(); final List<ToClient.Explosion> bangs = new ArrayList<>(); ToClient.Welcome me; ToClient.Teleport moved; final Map<Long, Integer> items = new HashMap<>(); final Map<Long, Float> speeds = new HashMap<>(); final Map<Integer, Integer> bag = new HashMap<>(); final Map<Integer, ToClient.Drop> drops = new HashMap<>(); int cycles; final List<ToClient.Fell> felled = new ArrayList<>(); final Set<Integer> falling = new HashSet<>(), landed = new HashSet<>(); Map<Integer, Integer> chest; ToClient.Furnace furnace; final List<String> notes = new ArrayList<>();
         Mode mode;
         ToClient.Sky sky;
         /** Builds for free, as most tests need it. */
@@ -30,7 +30,7 @@ class GameServerTest {
                 case ToClient.Fell f -> felled.add(f);
                 case ToClient.Falling f -> falling.add(f.id()); case ToClient.Landed f -> landed.add(f.id());
                 case ToClient.Teleport t -> moved = t;
-                case ToClient.Machine q -> speeds.put(Gears.key(q.x(), q.y(), q.z()), q.speed());
+                case ToClient.Machine q -> { speeds.put(Gears.key(q.x(), q.y(), q.z()), q.speed()); items.put(Gears.key(q.x(), q.y(), q.z()), q.item()); }
                 case ToClient.Bag g -> { bag.clear(); for (int i = 0; i < g.items().length; i++) bag.put(g.items()[i], g.counts()[i]); }
                 case ToClient.Drop d -> drops.put(d.id(), d);
                 case ToClient.DropGone d -> drops.remove(d.id());
@@ -51,6 +51,26 @@ class GameServerTest {
         fail("chunks never arrived");
     }
 
+    /** Clears a runway high in the air, with a floor, and puts a pad on it. */
+    private static int[] runway(GameServer s, Fake a, int facing, int strength) throws Exception {
+        int x = a.x(), y = a.y() + 20, z = a.z(); World w = s.world(); for (int dx = -2; dx <= 30; dx++) for (int dz = -2; dz <= 2; dz++) { if (w.chunkAt(x + dx, z + dz) == null) continue; for (int dy = 0; dy < 12; dy++) w.set(x + dx, y + dy, z + dz, Block.AIR); w.set(x + dx, y - 1, z + dz, Block.STONE); }
+        a.link.send(new ToServer.Move(x + .5, y, z + 1.5, 0, 0)); a.link.send(new ToServer.Place(x, y, z, Block.SPRING_PAD.id(), (byte) facing)); for (int i = 0; i < strength; i++) a.link.send(new ToServer.Use(x, y, z, Items.of(Items.Material.IRON_HAMMER), false)); run(s, 1, a); assertEquals(Block.SPRING_PAD, w.get(x, y, z)); return new int[]{x, y, z};
+    }
+    private static int lying(GameServer s, int item) { return s.drops().stream().filter(d -> d.item == item).mapToInt(d -> d.count).sum(); }
+    @Test void aPadThrowsItemsSandAndTntAsFarAsPlayersAndLosesNothing() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            Fake a = new Fake(s, "a"); ready(s, a); int[] p = runway(s, a, Springs.EAST, 1); int x = p[0], y = p[1], z = p[2]; double[] end = Springs.path(s.world(), x, y, z, Springs.item(Springs.EAST, 1), .3, .3).getLast(); assertEquals(x + 12.5, end[0], .6);
+            int coal = Items.of(Items.Material.COAL); s.throwDown(coal, 30, x + .3, y + .6, z + .7); s.throwDown(coal, 30, x + .8, y + .9, z + .2); run(s, 80, a); assertEquals(60, lying(s, coal)); for (Drop d : s.drops()) if (d.item == coal) { assertEquals(end[0], d.body.x, .3); assertEquals(end[2], d.body.z, .3); }
+            // Sand let go above the pad becomes a block again where it lands.
+            s.world().set(x, y + 4, z, Block.STONE); a.link.send(new ToServer.Place(x, y + 5, z, Block.SAND.id())); run(s, 1, a); a.link.send(new ToServer.Break(x, y + 4, z)); run(s, 90, a); int sand = 0; for (int dx = 1; dx < 20; dx++) for (int dz = -2; dz <= 2; dz++) if (s.world().get(x + dx, y, z + dz) == Block.SAND) { sand++; assertEquals(12, dx, 1); assertEquals(0, dz); }
+            assertEquals(1, sand + lying(s, Items.of(Block.SAND))); assertEquals(Block.SPRING_PAD, s.world().get(x, y, z));
+            a.link.send(new ToServer.Place(x, y + 2, z, Block.TNT.id())); a.link.send(new ToServer.Ignite(x, y + 2, z)); run(s, Rules.FUSE_TICKS + 20, a); assertEquals(1, a.bangs.size(), "one bang, no more"); assertEquals(end[0], a.bangs.getFirst().x(), 1); assertTrue(a.cycles >= 4, "everyone hears the spring");
+        }
+    }
+    @Test void aPadKeepsItsSettingAndComesUpWhole() throws Exception {
+        int[] p; try (GameServer s = new GameServer(dir, 42)) { Fake a = new Fake(s, "a"); ready(s, a); p = runway(s, a, Springs.NORTH, 2); a.link.send(new ToServer.Turn(p[0], p[1], p[2])); a.link.send(new ToServer.Use(p[0], p[1], p[2], 0, false)); run(s, 1, a); }
+        try (GameServer s = new GameServer(dir, 7)) { Fake a = new Fake(s, "a"); ready(s, a); assertEquals(Springs.item(Springs.EAST, 2), a.items.get(Gears.key(p[0], p[1], p[2]))); a.link.send(new ToServer.Break(p[0], p[1], p[2])); run(s, 1, a); assertEquals(1, lying(s, Items.of(Block.SPRING_PAD))); assertEquals(0, lying(s, Items.pieces(Block.SPRING_PAD))); }
+    }
     @Test void bothPlayersSeeAChangeAndItSurvivesARestart() throws Exception {
         int x, y, z;
         try (GameServer s = new GameServer(dir, 42)) {
@@ -74,7 +94,7 @@ class GameServerTest {
             int x = a.x(), y = a.y(), z = a.z();
             a.world.set(x + 12, y + 1, z, Block.STONE); a.link.send(new ToServer.Place(x + 12, y + 1, z, Block.STONE.id())); // too far
             a.link.send(new ToServer.Place(x, y, z, Block.STONE.id())); // inside the player
-            a.link.send(new ToServer.Place(x + 2, y + 3, z, (byte) 99)); // no such block
+            a.link.send(new ToServer.Place(x + 2, y + 3, z, (byte) Block.values().length)); // no such block
             a.link.send(new ToServer.Place(x + 2, y + 3, z, Block.BEDROCK.id()));
             Block far = s.world().get(x + 12, y + 1, z);
             run(s, 1, a);

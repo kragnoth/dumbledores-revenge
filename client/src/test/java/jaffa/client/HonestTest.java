@@ -76,6 +76,15 @@ class HonestTest {
         }
     }
 
+    /** The strongest pads, straight up again and again and far across a valley. */
+    @Test void whoeverAPadThrowsIsNeverSentBack() {
+        for (int fps : RATES) for (int facing : new int[]{Springs.UP, Springs.EAST}) for (int seed = 0; seed < 3; seed++) {
+            World w = new World(); for (int cx = -1; cx < 5; cx++) for (int cz = -1; cz < 1; cz++) w.put(new Chunk(cx, cz)); for (int x = -16; x < 80; x++) for (int z = -16; z < 16; z++) w.set(x, x < 3 ? 59 : 9, z, Block.STONE); w.set(0, 60, 0, Block.SPRING_PAD);
+            Player p = new Player(); int item = Springs.item(facing, 3); p.pads = (x, y, z) -> item; p.body.x = p.body.z = .5; p.body.y = 60.6; Footing f = new Footing(); f.reset(.5, 60.6, .5, 0); Random r = new Random(seed); Line line = new Line(seed, .25, .8); double now = 0, high = 0;
+            while (now < 20) { double real = 1.0 / fps * (.6 + .8 * r.nextDouble()); now += real; for (double left = Math.min(.1, real); left > 0; left -= 1 / 60.0) p.update(w, new Player.Wish(0, 0, false, false, false), Math.min(left, 1 / 60.0)); high = Math.max(high, p.body.y); assertTrue(f.allows(w, p.body.x, p.body.y, p.body.z, line.arrives(now), true, cell -> false), fps + " fps, sent back at " + p.body.y); }
+            assertTrue(high > 68, "thrown to " + high); if (facing == Springs.EAST) assertTrue(p.body.x > 30, "flew to " + p.body.x);
+        }
+    }
     @Test void onlyCreativeBuildsForFree() { for (Mode m : Mode.values()) assertEquals(m == Mode.CREATIVE, m.free()); assertTrue(Mode.SURVIVAL.says.contains("/creative")); }
     @Test void aGhostGoesThroughWallsAndNothingMovesIt() {
         World w = land(1); Player p = new Player(); p.ghost = p.fly = true; p.body.x = p.body.z = .5; p.body.y = 10; p.yaw = 90; Player.Wish go = new Player.Wish(1, 0, false, false, false); boolean inside = false;

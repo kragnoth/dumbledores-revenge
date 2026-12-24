@@ -143,6 +143,13 @@ class ModeTest {
             block(s, a, 1, 0, 0, Block.STONE); a.link.send(new ToServer.Break(x + 1, y, z)); assertTrue(ticksUntilGone(s, a, 1, 0, 0) > 40, "stone put in its place takes its time");
         }
     }
+    @Test void padsAreSetOnlyWithARealHammer() throws Exception {
+        for (Mode mode : new Mode[]{Mode.SURVIVAL, Mode.SPECTATOR}) for (boolean owns : new boolean[]{false, true}) try (GameServer s = new GameServer(dir.resolve("p" + mode + owns), 42)) {
+            var a = on(s, "a"); int hammer = Items.all().stream().filter(i -> Items.tool(i) == Items.Tool.HAMMER).findFirst().orElseThrow(); a.link.send(new ToServer.Place(x + 2, y, z, Block.SPRING_PAD.id(), (byte) 0)); if (owns) a.link.send(new ToServer.Give(hammer, 1)); run(s, 2, a); long key = Gears.key(x + 2, y, z); int was = a.items.get(key);
+            say(s, a, "/" + mode.name().toLowerCase(Locale.ROOT)); a.link.send(new ToServer.Use(x + 2, y, z, hammer, false)); run(s, 1, a); boolean may = owns && mode == Mode.SURVIVAL; assertEquals(may ? Springs.stronger(was) : was, a.items.get(key), mode + " " + owns);
+            was = a.items.get(key); a.link.send(new ToServer.Turn(x + 2, y, z)); run(s, 1, a); assertEquals(may ? Springs.turned(was) : was, a.items.get(key), mode + " " + owns);
+        }
+    }
     @Test void aSpectatorTouchesNothing() throws Exception {
         try (GameServer s = new GameServer(dir, 42)) {
             var a = on(s, "a"); say(s, a, "/give stone 10", "/give log 10", "/give chisel"); block(s, a, 1, 0, 0, Block.STONE); a.link.send(new ToServer.Place(x + 2, y, z, Block.CHEST.id())); a.link.send(new ToServer.Place(x + 3, y, z, Block.TNT.id())); a.link.send(new ToServer.Place(x + 2, y, z + 1, Block.MOTOR.id(), (byte) 0)); run(s, 2, a); float speed = a.speeds.get(Gears.key(x + 2, y, z + 1));

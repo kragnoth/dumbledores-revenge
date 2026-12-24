@@ -17,7 +17,7 @@ final class Sounds implements Cues.Output, AutoCloseable {
     static final List<String> MATERIALS = List.of("stone", "wood", "earth", "sand", "leaves", "metal", "glass");
     /** These run round and round, see {@link #loop}. */
     static final List<String> LOOPS = List.of("fuse", "cog", "water", "lava");
-    private static final List<String> ONCE = List.of("land_soft", "land_hard", "land_sand", "tree_creak", "trunk_crash", "leaves_rush", "swing_light", "swing_heavy", "pickup", "chest_open", "chest_close", "explosion", "press", "click");
+    private static final List<String> ONCE = List.of("land_soft", "land_hard", "land_sand", "tree_creak", "trunk_crash", "leaves_rush", "swing_light", "swing_heavy", "pickup", "chest_open", "chest_close", "explosion", "press", "click", "spring_1", "spring_2", "spring_3", "spring_4");
     static final int VOICES = 24, SAME = 4, STEPS = 3;
     private static final double EASE = .15;
     private static final Path SETTING = Path.of("config", "volume.txt");

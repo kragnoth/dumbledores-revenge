@@ -28,7 +28,7 @@ public final class GameServer implements AutoCloseable {
         Session(Link<ToServer, ToClient> link, int id) { this.link = link; this.id = id; }
     }
     private static final class LitTnt {
-        final int id; final Body body = new Body(.98, .98); int fuse;
+        final int id; final Body body = new Body(.98, .98); int fuse; Springs.Flight flight;
         LitTnt(int id, int x, int y, int z, int fuse) { this.id = id; body.x = x + .5; body.y = y; body.z = z + .5; this.fuse = fuse; }
     }
 
@@ -45,7 +45,7 @@ public final class GameServer implements AutoCloseable {
     private final Map<Long, Chest> chests = new HashMap<>();
     private final Map<Long, Furnace> furnaces;
     /** A loose block on its way down. */
-    private static final class Fall { final int id, shape; final Block block; final Body body = new Body(.98, .98); int age; Fall(int id, Block b, int shape) { this.id = id; block = b; this.shape = shape; } }
+    private static final class Fall { final int id, shape; final Block block; final Body body = new Body(.98, .98); int age; Springs.Flight flight; Fall(int id, Block b, int shape) { this.id = id; block = b; this.shape = shape; } }
     private static final int FALL_DELAY = 2, MOST_FALLS = 400;
     private final List<Fall> falls = new ArrayList<>();
     /** Loose blocks to look at, and when. */
@@ -111,7 +111,7 @@ public final class GameServer implements AutoCloseable {
     /** Sorts out what a mode does not allow, whatever the client believes. */
     private void receive(Session s, ToServer m) throws IOException {
         // No default here: whoever adds a message has to say whether it touches the world.
-        boolean acts = switch (m) { case ToServer.Dig d -> true; case ToServer.Break b -> true; case ToServer.Place p -> true; case ToServer.Carve c -> true; case ToServer.Use u -> true; case ToServer.Stow w -> true; case ToServer.Throw t -> true; case ToServer.Craft c -> true; case ToServer.Give g -> true; case ToServer.Ignite i -> true;
+        boolean acts = switch (m) { case ToServer.Dig d -> true; case ToServer.Break b -> true; case ToServer.Place p -> true; case ToServer.Carve c -> true; case ToServer.Use u -> true; case ToServer.Stow w -> true; case ToServer.Throw t -> true; case ToServer.Craft c -> true; case ToServer.Give g -> true; case ToServer.Ignite i -> true; case ToServer.Turn t -> true;
             case ToServer.Join j -> false; case ToServer.Move v -> false; case ToServer.Say t -> false; case ToServer.Visit v -> false; };
         if (!acts || s.mode == Mode.CREATIVE) { handle(s, m); return; }
         if (s.mode == Mode.SPECTATOR) { refuse(s, m); return; }
@@ -137,12 +137,20 @@ public final class GameServer implements AutoCloseable {
                 if (due > now()) return;
             }
             s.queue.poll(); s.busyUntil = -1; double x = s.x, y = s.y, z = s.z; s.x = l.x; s.y = l.y; s.z = l.z; // from where it was done
-            if (l.what instanceof ToServer.Dig d) { if (inReach(s, d.x(), d.y(), d.z())) s.toil.begin(Gears.key(d.x(), d.y(), d.z()), world.get(d.x(), d.y(), d.z()), l.at); } else if (!(l.what instanceof ToServer.Carve c) || cuts(s, c)) handle(s, l.what);
+            if (l.what instanceof ToServer.Dig d) { if (inReach(s, d.x(), d.y(), d.z())) s.toil.begin(Gears.key(d.x(), d.y(), d.z()), world.get(d.x(), d.y(), d.z()), l.at); } else if (!(l.what instanceof ToServer.Carve c) || cuts(s, c)) { ToServer m = inHand(s, l.what); if (m != null) handle(s, m); }
             s.x = x; s.y = y; s.z = z;
         }
     }
     /** Their client has dug this away already, and here it waits for its time. */
     private static boolean dugSoon(Session s, long cell) { for (Late l : s.queue) if (l.what instanceof ToServer.Break b && Gears.key(b.x(), b.y(), b.z()) == cell) return true; return false; }
+    /** Nobody works with a thing they do not have: such a hand is empty. Null if nothing is left to do. */
+    private static ToServer inHand(Session s, ToServer m) {
+        return switch (m) {
+            case ToServer.Use u when u.item() != 0 && !s.bag.containsKey(u.item()) -> new ToServer.Use(u.x(), u.y(), u.z(), 0, true);
+            case ToServer.Turn t when s.bag.keySet().stream().noneMatch(i -> Items.tool(i) == Items.Tool.HAMMER) -> null;
+            default -> m;
+        };
+    }
     private static final double CUT_SECONDS = .15;
     /** Cutting with a chisel gives pieces, so it cannot go faster than a hand does it. Taking back a whole row of cuts at once is fine. */
     private boolean cuts(Session s, ToServer.Carve c) {
@@ -201,6 +209,7 @@ public final class GameServer implements AutoCloseable {
                 { s.x = m.x(); s.y = m.y(); s.z = m.z(); s.yaw = m.yaw(); s.pitch = m.pitch(); }
             }
             case ToServer.Dig d -> { } // only counts in survival
+            case ToServer.Turn u -> { Gears.Part p = gears.get(u.x(), u.y(), u.z()); if (p != null && p.kind == Block.SPRING_PAD && inReach(s, u.x(), u.y(), u.z())) { p.item = Springs.turned(p.item); gears.changed.add(p); } }
             case ToServer.Break b -> {
                 if (inReach(s, b.x(), b.y(), b.z()) && world.get(b.x(), b.y(), b.z()).breakable()) dig(s, b.x(), b.y(), b.z());
                 else correct(s, b.x(), b.y(), b.z());
@@ -251,6 +260,7 @@ public final class GameServer implements AutoCloseable {
                 }
                 if (p.kind == Block.FUNNEL_IN || p.kind == Block.FUNNEL_OUT) { p.item = p.item == u.item() || !Items.valid(u.item()) ? 0 : u.item(); gears.changed.add(p); }
                 if (p.kind == Block.BELT) for (Drop d : List.copyOf(drops)) if (Math.floor(d.body.x) == p.x && Math.floor(d.body.z) == p.z && d.body.y >= p.y + .9 && d.body.y < p.y + 1.6) { Items.gain(s.bag, d.item, d.count); showBag(s); lose(d); }
+                if (p.kind == Block.SPRING_PAD && Items.tool(u.item()) == Items.Tool.HAMMER) { p.item = Springs.stronger(p.item); gears.changed.add(p); }
                 if (p.kind != Block.MOTOR) return;
                 int at = 0; while (at < MOTOR_SPEEDS.length - 1 && MOTOR_SPEEDS[at] != p.drive) at++;
                 // Skip over speeds that the machine behind it cannot take.
@@ -277,6 +287,7 @@ public final class GameServer implements AutoCloseable {
         int axis = Math.floorMod(p.axis(), 3); if (axis == 1 && (block == Block.WATER_WHEEL || block == Block.PRESS || block == Block.CRUSHING_WHEEL || block == Block.CRAFTER || block == Block.BELT)) axis = 0;
         Gears.Part part = new Gears.Part(p.x(), p.y(), p.z(), block, axis);
         part.drive = block == Block.MOTOR ? MOTOR_SPEEDS[0] : block == Block.WATER_WHEEL ? Gears.flow(world, p.x(), p.y(), p.z(), axis) : 0;
+        if (block == Block.SPRING_PAD) { part = new Gears.Part(p.x(), p.y(), p.z(), block, 0); part.item = Springs.item(Math.floorMod(p.axis(), 6), 0); }
         if (gears.add(part)) return true;
         set(p.x(), p.y(), p.z(), Block.AIR);
         return false;
@@ -386,7 +397,7 @@ public final class GameServer implements AutoCloseable {
     }
     private void showChest(long key) { for (Session s : sessions) if (s.chest != null && s.chest == key) sendChest(s, false); }
     private void dig(Session s, int x, int y, int z) {
-        Block was = world.get(x, y, z); int shape = world.shape(x, y, z);
+        Block was = world.get(x, y, z); int shape = was.machine() ? 0 : world.shape(x, y, z);
         if (!Shapes.grown(shape)) { if (was != Block.TRELLIS && fresh(s, Gears.key(x, y, z), was)) back(was, shape, x + .5, y + .35, z + .5); else dug(was, shape, x + .5, y + .35, z + .5); set(x, y, z, Block.AIR); return; }
         // Whoever keeps digging has not read the warning yet: it takes a pause to confirm it.
         if (s.warned == Gears.key(x, y, z) && ticks - s.warnedAt < 20) { s.warnedAt = ticks; correct(s, x, y, z); return; }
@@ -614,9 +625,13 @@ public final class GameServer implements AutoCloseable {
             }
             if (carried) d.age--; // goods in transit do not rot
             double ox = b.x, oy = b.y, oz = b.z;
-            b.vy = in.liquid() ? Math.min(1.2, b.vy + 6 * dt) : Math.max(-30, b.vy - Rules.GRAVITY * dt);
-            b.move(world, dt);
-            double drag = b.onGround ? .55 : in.liquid() ? .85 : .98; b.vx *= drag; b.vz *= drag;
+            if (d.flight == null && !in.liquid()) d.flight = spring(b);
+            if (d.flight != null) { if (!d.flight.advance(world, b, dt)) d.flight = null; }
+            else {
+                b.vy = in.liquid() ? Math.min(1.2, b.vy + 6 * dt) : Math.max(-30, b.vy - Rules.GRAVITY * dt);
+                b.move(world, dt);
+                double drag = b.onGround ? .55 : in.liquid() ? .85 : .98; b.vx *= drag; b.vz *= drag;
+            }
             if (Math.abs(b.x - ox) + Math.abs(b.y - oy) + Math.abs(b.z - oz) > .001 || (ticks + d.id) % Rules.TICKS_PER_SECOND == 0 || d.age == 1) show(d);
             // Lying on a block with lava right under it is as good as a furnace.
             int hot = Items.smelt(d.item);
@@ -784,6 +799,11 @@ public final class GameServer implements AutoCloseable {
     }
 
     /** Lets loose blocks go that lost their hold, and moves those in the air. */
+    /** Throws a thing that lies on a spring pad, and lets everyone near hear it. */
+    private Springs.Flight spring(Body b) {
+        Springs.Flight f = Springs.touch(world, b, (x, y, z) -> { Gears.Part p = gears.get(x, y, z); return p == null ? 0 : p.item; });
+        if (f != null) work(gears.get(f.x, f.y, f.z)); return f;
+    }
     private void tickFalls() {
         double dt = 1.0 / Rules.TICKS_PER_SECOND;
         for (var e : List.copyOf(shaky.entrySet())) {
@@ -795,7 +815,11 @@ public final class GameServer implements AutoCloseable {
         }
         for (Fall f : List.copyOf(falls)) {
             Body b = f.body; int x = (int) Math.floor(b.x), z = (int) Math.floor(b.z); if (world.chunkAt(x, z) == null) continue;
-            boolean wet = world.get(x, (int) Math.floor(b.y + .5), z).liquid(); b.vy = Math.max(wet ? -4 : -40, b.vy - Rules.GRAVITY * (wet ? .4 : 1) * dt); double speed = -b.vy; b.move(world, dt);
+            double speed;
+            if (f.flight != null) {
+                boolean flies = f.flight.advance(world, b, dt); speed = f.flight.impact; if (!flies) { f.flight = null; b.vx = b.vz = 0; } x = (int) Math.floor(b.x); z = (int) Math.floor(b.z);
+            } else { boolean wet = world.get(x, (int) Math.floor(b.y + .5), z).liquid(); b.vy = Math.max(wet ? -4 : -40, b.vy - Rules.GRAVITY * (wet ? .4 : 1) * dt); speed = -b.vy; b.move(world, dt); }
+            if (f.flight == null && (f.flight = spring(b)) != null) { broadcast(b, falling(f)); continue; }
             if (b.y < -20) { falls.remove(f); broadcast(b, new ToClient.Landed(f.id, 0)); continue; }
             if (!b.onGround) { broadcast(b, falling(f)); continue; }
             falls.remove(f); int y = (int) Math.round(b.y); broadcast(b, new ToClient.Landed(f.id, speed));
@@ -814,8 +838,9 @@ public final class GameServer implements AutoCloseable {
     private void tickTnt() {
         double dt = 1.0 / Rules.TICKS_PER_SECOND;
         for (LitTnt t : List.copyOf(lit)) {
-            t.body.vy -= Rules.GRAVITY * dt;
-            t.body.move(world, dt);
+            if (t.flight == null) t.flight = spring(t.body);
+            if (t.flight != null) { if (!t.flight.advance(world, t.body, dt)) t.flight = null; }
+            else { t.body.vy -= Rules.GRAVITY * dt; t.body.move(world, dt); }
             if (t.body.onGround) { t.body.vx *= .6; t.body.vz *= .6; }
             if (--t.fuse <= 0) { lit.remove(t); explode(t); }
             else broadcast(t.body, new ToClient.Tnt(t.id, t.body.x, t.body.y, t.body.z, t.fuse));
@@ -918,4 +943,6 @@ public final class GameServer implements AutoCloseable {
 
     World world() { return world; }
     List<Drop> drops() { return drops; }
+    /** For tests: a thing that lies still in the air for a moment. */
+    void throwDown(int item, int n, double x, double y, double z) { drops.add(still(item, n, x, y, z)); }
 }

@@ -45,6 +45,11 @@ final class Hover {
             if (m.kind == Block.MOTOR) out.add("right click for speed");
             if (m.work > 0) out.add("working " + Math.round(m.work * 100) + "%");
         }
+        if (kind == Block.SPRING_PAD && m != null && m.item != 0) {
+            int f = Springs.facing(m.item), s = Springs.strength(m.item); out.clear(); out.add("spring pad"); out.add("throws " + (f <= Springs.DOWN ? Springs.HIGH[s] : Springs.FAR[s]) + " blocks " + Springs.name(f));
+            if (Springs.path(cw.world, t.x(), t.y(), t.z(), m.item, Rules.PLAYER_WIDTH, Rules.PLAYER_HEIGHT).isEmpty()) out.add("no room to throw you");
+            out.add("hammer: right click for strength,"); out.add("with left shift to turn it");
+        }
         if (kind == Block.TNT) out.add("right click to light");
         return new Info(plant != null ? plant.item() : Items.of(kind), out);
     }
