@@ -126,7 +126,7 @@ public final class Items {
         craft(Block.SHAFT, 8, "I", "I");
         craft(Block.COG, 1, "P", "S"); craft(Block.LARGE_COG, 1, "P", "S", "P");
         craft(Block.GEARBOX, 1, " C ", "CPC", " C "); craft(Block.CHAIN_DRIVE, 2, "#S#");
-        craft(Block.WATER_WHEEL, 1, "PPP", "PSP", "PPP"); craft(Block.MOTOR, 1, "###", "KCK", "###");
+        craft(Block.WATER_WHEEL, 1, "PPP", "PSP", "PPP"); // no recipe for the motor: power for nothing belongs to creative building
         craft(Block.PRESS, 1, "S", "#", "I"); craft(Block.CRAFTER, 3, "#", "C", "P");
         craft(Block.CRUSHING_WHEEL, 2, " ### ", "#BPB#", "#PSP#", "#BPB#", " ### ");
         craft(Block.TNT, 1, "KAK", "AKA", "KAK");
