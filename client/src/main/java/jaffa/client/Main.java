@@ -152,7 +152,7 @@ public final class Main {
         ClientWorld.Machine belt = cw.machine((int) Math.floor(player.body.x), (int) Math.floor(player.body.y - .1), (int) Math.floor(player.body.z)); double run = belt == null || belt.kind != Block.BELT ? 0 : Rules.beltSpeed(belt.speed);
         player.beltX = belt == null || belt.axis == 0 ? 0 : -run; player.beltZ = belt == null || belt.axis != 0 ? 0 : run;
         for (double left = dt; left > 0; left -= 1 / 60.0) { double part = Math.min(left, 1 / 60.0); player.update(cw.world, wish, part); cues.moved(cw.world, player, part); }
-        cw.herd.update(dt); cues.animals(cw.herd, dt); for (Creatures.Look l : cw.herd.munches()) { renderer.burst(Block.WHEAT_CROP, l.x + Math.sin(l.facing) * .7, l.y + .1, l.z + Math.cos(l.facing) * .7, 3, .4); cues.munched(l); } cues.around(cw, player, dt);
+        cw.herd.update(dt); cues.animals(cw.herd, dt); for (Creatures.Look l : cw.herd.munches()) { renderer.burst(Block.WHEAT_CROP, l.x + Math.sin(l.facing) * .7, l.front(.7) + .1, l.z + Math.cos(l.facing) * .7, 3, .4); cues.munched(l); } cues.around(cw, player, dt);
         link.send(new ToServer.Move(player.body.x, player.body.y, player.body.z, player.yaw, player.pitch));
         cw.schedule(player.body.x, player.body.z);
     }
@@ -167,7 +167,7 @@ public final class Main {
     private void overlay(Ui ui, double dt) {
         double now = glfwGetTime(); boolean fresh = map.update(cw, player.body.x, player.body.z, dt);
         if (screenOpen) { screen.draw(ui); return; }
-        if (hover) { Herd.Hit a = animal(); Hover.draw(ui, a != null ? Hover.about(a.beast(), held()) : Hover.about(cw, Hover.look(cw.world, player, target()))); }
+        if (hover) { Herd.Hit a = animal(); Hover.draw(ui, a != null ? Hover.about(a.beast(), held(), !bag || screen.count(held()) > 0) : Hover.about(cw, Hover.look(cw.world, player, target()))); }
         int x = (int) Math.floor(player.body.x), z = (int) Math.floor(player.body.z); Chunk c = cw.world.chunkAt(x, z);
         renderer.minimap(map, fresh, player.yaw, x + " " + (int) Math.floor(player.body.y) + " " + z, c == null ? "" : Ui.nice(Biome.of(c.biomes[(z & 15) << 4 | x & 15]).name()));
         if (held() != lastHeld) { lastHeld = held(); heldAt = now; link.send(new ToServer.Hold(lastHeld)); }
@@ -191,7 +191,7 @@ public final class Main {
         if (!left && !right) { filled.clear(); sweep = null; petting = false; }
         if ((left || right) && !petting) {
             Herd.Hit a = animal();
-            if (a != null && pressed) { link.send(new ToServer.Strike(a.id())); petting = true; } else if (a != null && right && nextPlace == 0) { link.send(new ToServer.Tend(a.id(), held(), bag)); petting = true; if (held() == Items.of(Items.Material.WHEAT)) cw.herd.offer(a.id()); } else if (a != null) { strike(dt, false); return; }
+            if (a != null && pressed) { link.send(new ToServer.Strike(a.id())); petting = true; } else if (a != null && right && nextPlace == 0 && bag && screen.count(held()) == 0 && Hover.helps(a.beast(), held())) { console.add(Hover.missing(held())); petting = true; } else if (a != null && right && nextPlace == 0) { link.send(new ToServer.Tend(a.id(), held(), bag)); petting = true; if (held() == Items.of(Items.Material.WHEAT)) cw.herd.offer(a.id()); } else if (a != null) { strike(dt, false); return; }
         }
         if (petting) { strike(dt, false); return; }
         if (held() == CHISEL) {

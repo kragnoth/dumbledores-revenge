@@ -27,10 +27,19 @@ final class Creatures {
     static final class Look {
         Kind kind; Act act = Act.STAND; int pose, coat; /** a foot came down since the last frame */ boolean stepped;
         double x, y, z; /** The angle whose sine is x and whose cosine is z. */ double facing;
+        /** How the ground under the feet runs: how far below y it is, and how much it climbs per block to the front and to the side. */
+        double sunk, nose, side; private double settle; private double[] under = {0, 0, 0};
         /** Light from the sky and from blocks, 0 to 1. */
         float sky = 1, warm;
         private double phase, held; private Act was = Act.STAND;
         Look(Kind kind) { this.kind = kind; }
+        /** Height of the ground a bit in front of the middle. */
+        double front(double far) { return y - sunk + nose * far; }
+        /** Sets the feet on the ground, softly, so that a kerb is no jolt. Once a frame. */
+        void stand(World w, double dt, boolean fresh) {
+            if (fresh || (settle -= dt) <= 0) { settle = 1 / RATE; under = act == Act.FLAP || act == Act.PERCH ? new double[3] : Footing.under(w, x, y, z, facing, stance(kind)); }
+            double k = fresh ? 1 : 1 - Math.exp(-dt * 14); sunk += (under[0] - sunk) * k; nose += (under[1] - nose) * k; side += (under[2] - side) * k;
+        }
         /** Once a frame. @param walked blocks gone since the last call: the feet keep step with the ground */
         void advance(double dt, double walked) {
             stepped = false; phase += switch (act) { case WALK, RUN -> walked / stride(kind, act); case EAT -> dt * RATE / act.poses * .8; case FLAP -> dt * RATE / act.poses; default -> dt / 2.4; };
@@ -42,6 +51,9 @@ final class Creatures {
     }
     /** Blocks covered by one round of the legs: walking, just as far as the feet reach (4 x leg x sine of the swing), so that they do not slide; running, further, for the leaps. */
     static double stride(Kind k, Act a) { boolean run = a == Act.RUN; return switch (k) { case COW -> run ? 2.4 : .99; case SHEEP, SHORN_SHEEP -> run ? 1.7 : .88; case PIG -> run ? 1.45 : .6; case CHICKEN -> run ? .95 : .62; }; }
+
+    /** How far the feet stand to the side and to the front, in blocks. */
+    static double[] stance(Kind k) { return switch (k) { case COW -> new double[]{.29, .48}; case SHEEP, SHORN_SHEEP -> new double[]{.19, .31}; case PIG -> new double[]{.2, .3}; case CHICKEN -> new double[]{.1, .1}; }; }
 
     /** About the light at a place, from 0 to 1: sky, then blocks. Near enough for something that moves; blocks have the exact light in their mesh. */
     static float[] light(World w, double x, double y, double z) {
@@ -64,6 +76,8 @@ final class Creatures {
         switch (kind) { case COW -> c.cow(); case SHEEP -> c.sheep(true); case SHORN_SHEEP -> c.sheep(false); case PIG -> c.pig(); case CHICKEN -> c.chicken(); }
         return Arrays.copyOf(c.v, c.n);
     }
+    /** How many faces at the start of a mesh are legs. None when it lies on them. */
+    static int legs(Kind k, Act a) { return a == Act.LIE ? 0 : k == Kind.CHICKEN ? 2 * 3 * 6 : 4 * 2 * 6; }
     /** Everything drawn inside turns about a point: first up and down, then left and right, then sideways, in degrees. */
     private void joint(float x, float y, float z, float nod, float turn, float tilt, Runnable inside) {
         at.pushMatrix(); at.translate(x, y, z).rotateY(Math.toRadians(turn)).rotateX(Math.toRadians(nod)).rotateZ(Math.toRadians(tilt)); inside.run(); at.popMatrix();

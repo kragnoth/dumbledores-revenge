@@ -41,8 +41,8 @@ final class Herd {
         cw.animals.forEach((id, b) -> {
             Seen s = seen.computeIfAbsent(id, k -> new Seen(new Creatures.Look(kind(b)))); Creatures.Look l = s.look; b.age += dt; double k = Math.min(1, b.age / BETWEEN), ox = l.x, oz = l.z;
             l.x = b.px + (b.x - b.px) * k; l.y = b.py + (b.y - b.py) * k; l.z = b.pz + (b.z - b.pz) * k; l.facing = facing(b.pyaw + turn(b.yaw - b.pyaw) * k);
-            double walked = s.fresh ? 0 : Math.hypot(l.x - ox, l.z - oz); s.speed = b.age > STOPPED ? 0 : Math.hypot(b.x - b.px, b.z - b.pz) / BETWEEN; s.fresh = false;
-            l.kind = kind(b); l.coat = b.look & Animal.COATS; l.act = act(b, s.speed); l.advance(dt, walked);
+            boolean fresh = s.fresh; double walked = s.fresh ? 0 : Math.hypot(l.x - ox, l.z - oz); s.speed = b.age > STOPPED ? 0 : Math.hypot(b.x - b.px, b.z - b.pz) / BETWEEN; s.fresh = false;
+            l.kind = kind(b); l.coat = b.look & Animal.COATS; l.act = act(b, s.speed); l.advance(dt, walked); l.stand(cw.world, dt, fresh);
             if ((s.light -= dt) <= 0) { s.light = .25; float[] lit = Creatures.light(cw.world, l.x, l.y, l.z); l.sky = lit[0]; l.warm = lit[1]; }
             looks.add(l); chew(b, s, dt);
         });
@@ -59,7 +59,7 @@ final class Herd {
     Hit pointed(Player p) {
         double ex = p.body.x, ey = p.eyeY(), ez = p.body.z, far = free(p); Hit best = null;
         for (var e : cw.animals.entrySet()) {
-            Seen s = seen.get(e.getKey()); if (s == null) continue; Animal a = e.getValue().kind; double r = a.width / 2, d = enter(ex, ey, ez, p.lookX(), p.lookY(), p.lookZ(), s.look.x - r, s.look.y, s.look.z - r, s.look.x + r, s.look.y + a.height, s.look.z + r);
+            Seen s = seen.get(e.getKey()); if (s == null) continue; Animal a = e.getValue().kind; double r = a.width / 2, d = enter(ex, ey, ez, p.lookX(), p.lookY(), p.lookZ(), s.look.x - r, s.look.y - s.look.sunk, s.look.z - r, s.look.x + r, s.look.y + a.height, s.look.z + r);
             if (d < far) { far = d; best = new Hit(e.getKey(), e.getValue(), d); }
         }
         return best;

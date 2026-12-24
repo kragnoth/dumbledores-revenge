@@ -42,6 +42,27 @@ class HerdTest {
     private static double front(float[] v) { double y = 0; int n = 0; for (int i = 0; i < v.length; i += Mesher.FLOATS) if (v[i + 2] > .75) { y += v[i + 1]; n++; } return y / n; }
     @Test void whatTheHandCouldDo() {
         comes(1, Animal.SHEEP, 0, Animal.Pose.STAND, 0, 10, 0, 0); ClientWorld.Beast b = cw.animals.get(1); int shears = Items.of(Items.Material.SHEARS);
-        assertEquals(2, Hover.about(b, shears).lines().size()); assertEquals(1, Hover.about(b, 0).lines().size()); assertEquals("right click to feed", Hover.about(b, Items.of(Items.Material.WHEAT)).lines().getLast()); b.look = Animal.SHORN; assertEquals(java.util.List.of("shorn sheep"), Hover.about(b, shears).lines());
+        assertEquals(2, Hover.about(b, shears, true).lines().size()); assertEquals(1, Hover.about(b, 0, true).lines().size()); assertEquals("no shears in your bag", Hover.about(b, shears, false).lines().getLast()); assertEquals("right click to feed", Hover.about(b, Items.of(Items.Material.WHEAT), true).lines().getLast()); b.look = Animal.SHORN; assertEquals(java.util.List.of("shorn sheep"), Hover.about(b, shears, true).lines());
+    }
+
+    /** How far each foot is off the ground, worst first above, then below. */
+    private double[] gaps(Creatures.Look l) {
+        double[] st = Creatures.stance(l.kind); double up = 0, in = 0; org.joml.Matrix3f m = CreatureView.lean(l, true);
+        for (int i = 0; i < 4; i++) { var f = m.transform(new org.joml.Vector3f((float) (i % 2 == 0 ? -st[0] : st[0]), 0, (float) (i < 2 ? st[1] : -st[1]))); double g = l.y - l.sunk + f.y - Footing.ground(cw.world, l.x + f.x, l.y + .6, l.z + f.z); up = Math.max(up, g); in = Math.max(in, -g); }
+        return new double[]{up, in};
+    }
+    @Test void feetStandOnSlopesWhicheverWayItFaces() {
+        // One steep hillside, a block up for each block east.
+        for (int x = -6; x < 6; x++) for (int z = -6; z < 6; z++) { for (int y = 10; y < 16 + x; y++) cw.world.set(x, y, z, Block.DIRT); cw.world.set(x, 16 + x, z, Block.DIRT, Shapes.slope(0, 0, 2, 0, 2)); }
+        int id = 0; for (Animal a : Animal.values()) for (int yaw = 0; yaw < 360; yaw += 30) {
+            double r = a.width / 2; comes(++id, a, 0, Animal.Pose.STAND, .3, 16.3 + r, .4, yaw); cw.herd.update(.02); Creatures.Look l = only(); double[] g = gaps(l);
+            assertTrue(g[0] < .02 && g[1] < .02, a + " " + yaw + " " + g[0] + " " + g[1]); cw.receiveAll(new ToClient.AnimalGone(id)); cw.herd.update(.02);
+        }
+    }
+    @Test void onTheFlatAtAnEdgeAndInTheAirItIsLevel() {
+        comes(1, Animal.COW, 0, Animal.Pose.STAND, .2, 10, .2, 40); cw.herd.update(.02); assertEquals(0, only().sunk, 1e-6); assertEquals(0, only().nose, 1e-6); assertEquals(0, only().side, 1e-6);
+        for (int z = -6; z < 0; z++) for (int x = -6; x < 6; x++) cw.world.set(x, 9, z, Block.AIR); // a cliff to the north
+        comes(1, Animal.COW, 0, Animal.Pose.STAND, .2, 10, .2, 0); for (int i = 0; i < 60; i++) cw.herd.update(.02); assertEquals(0, only().sunk, 1e-6); assertEquals(0, only().nose, 1e-6);
+        comes(1, Animal.COW, 0, Animal.Pose.STAND, .2, 11, 2.2, 0); for (int i = 0; i < 60; i++) cw.herd.update(.02); assertEquals(0, only().sunk, 1e-3, "a jump");
     }
 }

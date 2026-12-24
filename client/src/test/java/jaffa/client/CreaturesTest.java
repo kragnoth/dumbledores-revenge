@@ -42,4 +42,11 @@ class CreaturesTest {
         for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) w.set(x, 14, z, Block.STONE); assertArrayEquals(new float[]{0, 0}, Creatures.light(w, .5, 10, .5));
         w.set(2, 10, 0, Block.LAVA); assertEquals(13 / 15f, Creatures.light(w, .5, 10, .5)[1], 1e-6); assertTrue(Creatures.light(w, 9.5, 10, .5)[0] > .5);
     }
+    /** They are drawn apart from the body, so that they reach down a slope. */
+    @Test void theFirstFacesAreTheLegs() {
+        for (var k : Creatures.Kind.values()) for (int pose = 0; pose < 8; pose++) {
+            float[] v = Creatures.mesh(k, Creatures.Act.WALK, pose, 0); int end = Creatures.legs(k, Creatures.Act.WALK) * 4 * Mesher.FLOATS; double high = 0, low = 9;
+            for (int i = 0; i < v.length; i += Mesher.FLOATS) if (i < end) high = Math.max(high, v[i + 1]); else low = Math.min(low, v[i + 1]); assertTrue(high < .75, k + " legs to " + high); assertTrue(low > .1, k + " body from " + low);
+        }
+    }
 }
