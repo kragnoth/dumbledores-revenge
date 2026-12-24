@@ -37,4 +37,8 @@ class SwingTest {
             assertTrue(clicked <= held + 1, k + " at " + fps + ": " + clicked + " against " + held);
         }
     }
+    @Test void whatFallsIntoTheHoleTakesItsOwnBlows() {
+        Mining m = new Mining(); for (int k = 0; k < 3; k++) { int n = 1; while (!m.blow(1, 2, 3, Block.GRAVEL, 0, false, k + n * .1)) n++; assertEquals(Digging.swings(Block.GRAVEL, Items.Tool.NONE, 0), n); }
+        for (int n = 1; !m.blow(1, 2, 3, Block.LOG, 0, false, 5 + n * .1); n++); assertTrue(m.blow(1, 2, 3, Block.LOG, 0, false, 8), "a tree that asked first is not cut through again");
+    }
 }
