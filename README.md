@@ -106,7 +106,7 @@ Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the r
 - **Spectator**: flies through everything, touches nothing and has no hand. Leaving it inside a block puts you in the nearest free place.
 - The server never refuses a dig that comes too early, it only lets it wait (`Toil`). It puts back who stays in the air for 5 seconds without getting lower, or goes on through solid blocks (`Footing`).
 
-In survival `/tp`, `/visit`, `/star` and changing time or weather are off. Commands: `/creative /survival /spectator /help /what /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /time /weather /star /bob /volume 0..10 /clear /home` (`/clear` empties your bag, `/bob` turns the swaying view off or on).
+In survival `/tp`, `/visit`, `/star` and changing time or weather are off. Commands: `/creative /survival /spectator /help /what /past /give ITEM COUNT /tp X Y Z /visit PLACE /where /seed /fly /recipe ITEM /time /weather /star /bob /volume 0..10 /clear /home` (`/clear` empties your bag, `/bob` turns the swaying view off or on).
 
 ## Sky
 A day takes 20 minutes and starts at eight in the morning. `/time` tells the hour, `/time set dusk` or `/time set 18:30` changes it, `/time stop` and `/time run` hold and free the clock.

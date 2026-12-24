@@ -1,6 +1,7 @@
 package jaffa.server;
 
 import jaffa.core.*;
+import jaffa.core.history.*;
 import java.io.*;
 import java.nio.file.Path;
 import java.util.*;
@@ -37,6 +38,7 @@ public final class GameServer implements AutoCloseable {
     private final Gears gears = new Gears();
     private final Fluids fluids = new Fluids(world, this::pour);
     private final Terrain terrain;
+    private final HistoryBook history;
     private final Storage storage;
     private final Sky sky = new Sky();
     private final Stars stars = new Stars();
@@ -70,7 +72,7 @@ public final class GameServer implements AutoCloseable {
     public GameServer(Path folder, long seedIfNew) throws IOException {
         storage = new Storage(folder);
         terrain = new Terrain(storage.seed(seedIfNew));
-        storage.loadMachines(gears, drops, chests); gears.changed.clear(); Properties p = storage.loadSky(); sky.load(p); stars.load(p); furnaces = storage.loadFurnaces();
+        storage.loadMachines(gears, drops, chests); gears.changed.clear(); Properties p = storage.loadSky(); sky.load(p); stars.load(p); furnaces = storage.loadFurnaces(); history = storage.loadHistory(terrain.seed, terrain::biome);
     }
 
     /** Safe to call from any thread. */
@@ -335,7 +337,7 @@ public final class GameServer implements AutoCloseable {
     }
 
     /** Every command, for /help and for completing them while typing. */
-    public static final List<String> COMMANDS = List.of("/help", "/what (names the structure)", "/give ITEM COUNT", "/tp X Y Z", "/visit PLACE", "/where", "/seed", "/fly", "/recipe ITEM", "/time (or set HOUR, stop, run)", "/weather rain (or clear, off, on)", "/star (or off, on)", "/clear", "/home (to your bed)", "/creative", "/survival", "/spectator");
+    public static final List<String> COMMANDS = List.of("/help", "/what (names the structure)", "/give ITEM COUNT", "/tp X Y Z", "/visit PLACE", "/where", "/past (who lived here)", "/seed", "/fly", "/recipe ITEM", "/time (or set HOUR, stop, run)", "/weather rain (or clear, off, on)", "/star (or off, on)", "/clear", "/home (to your bed)", "/creative", "/survival", "/spectator");
     private void say(Session s, String text) throws IOException {
         if (text.length() > 200) return;
         if (!text.startsWith("/")) { for (Session o : sessions) if (o.name != null) note(o, s.name + ": " + text); return; }
@@ -357,6 +359,10 @@ public final class GameServer implements AutoCloseable {
                 case "/time", "/weather" -> { if (w.length > 1 && honest(s)) return; note(s, sky.command(w, random, s.x, s.z)); }
                 case "/star" -> { if (honest(s)) return; note(s, stars.command(w, random, s.x, s.z, places(), terrain, land)); }
                 case "/home" -> home(s);
+                case "/past" -> {
+                    int x = (int) Math.floor(s.x), z = (int) Math.floor(s.z); List<String> l = Tale.place(history.at(x, z), HistoryBook.cell(x, z));
+                    if (l.isEmpty()) note(s, "Nobody ever lived here."); for (String t : l) note(s, t);
+                }
                 case "/seed" -> note(s, "Seed " + terrain.seed);
                 case "/clear" -> { s.bag.clear(); showBag(s); note(s, "Your bag is empty now."); }
                 default -> note(s, "Unknown command. /help lists them.");
@@ -966,7 +972,7 @@ public final class GameServer implements AutoCloseable {
         for (Fall f : falls) { int[] y = loot(f.block, f.shape); if (y != null) lying.add(still(y[0], y[1], f.body.x, f.body.y, f.body.z)); }
         for (LitTnt t : lit) lying.add(still(Items.of(Block.TNT), 1, t.body.x, t.body.y, t.body.z));
         for (Felled f : felled) for (var e : f.eighths.entrySet()) { double[] at = free(f.spots.get(0)); if (e.getValue() >= 8) lying.add(still(Items.of(e.getKey()), e.getValue() / 8, at[0], at[1], at[2])); if (e.getValue() % 8 > 0) lying.add(still(Items.pieces(e.getKey()), e.getValue() % 8, at[0], at[1], at[2])); }
-        storage.saveMachines(gears, lying, chests); storage.saveFurnaces(furnaces); Properties p = sky.save(); stars.save(p); storage.saveSky(p);
+        storage.saveMachines(gears, lying, chests); storage.saveFurnaces(furnaces); Properties p = sky.save(); stars.save(p); storage.saveSky(p); storage.saveHistory(history);
         for (Session s : sessions) if (s.name != null) storage.savePlayer(s.name, s.bag, s.mode, s.bed, s.x, s.y, s.z, s.yaw, s.pitch);
     }
 
