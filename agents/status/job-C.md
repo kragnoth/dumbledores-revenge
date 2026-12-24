@@ -1,3 +1,3 @@
-state: working
-now: First full draft is pushed; adding swing timing, knockback and complaints about overdone effects.
+state: done
+now: The modded feel research is finished and its pull request is open for review.
 waiting: nothing
