@@ -290,7 +290,7 @@ public final class GameServer implements AutoCloseable {
         Block was = world.get(x, y, z); int shape = world.shape(x, y, z);
         if (!Shapes.grown(shape)) { if (fresh(s, Gears.key(x, y, z), was)) back(was, shape, x + .5, y + .35, z + .5); else dug(was, shape, x + .5, y + .35, z + .5); set(x, y, z, Block.AIR); return; }
         // Whoever keeps digging has not read the warning yet: it takes a pause to confirm it.
-        if (s.warned == Gears.key(x, y, z) && ticks - s.warnedAt < 10) { s.warnedAt = ticks; correct(s, x, y, z); return; }
+        if (s.warned == Gears.key(x, y, z) && ticks - s.warnedAt < 20) { s.warnedAt = ticks; correct(s, x, y, z); return; }
         Map<Long, Integer> gone = Map.of(Gears.key(x, y, z), shape); world.set(x, y, z, Block.AIR);
         List<int[]> arms = new ArrayList<>(); List<Felling.Part> parts = Felling.cut(world, gone, (ax, ay, az, b, to) -> { arms.add(new int[]{ax, ay, az, world.shape(ax, ay, az)}); world.set(ax, ay, az, b, to); });
         int carried = 0; for (Felling.Part p : parts) carried += Felling.carried(world, p);
