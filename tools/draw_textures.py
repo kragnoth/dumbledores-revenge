@@ -336,10 +336,10 @@ def snowy_side(d):
     return img
 def sandstone(side):
     a = np.full((N, N), 2)
-    if not side: # a top without a rim: two broad light patches and three ticks
-        yy, xx = np.mgrid[:N, :N]
-        for x, y, w, h in ((8, 9, 9, 4), (23, 24, 8, 4.5)): a[(wrapd(xx - x)/w)**2 + (wrapd(yy - y)/h)**2 < 1] = 3
-        for x, y in ((19, 6), (4, 19), (13, 28)): a[y, x:x+4] = 1
+    if not side: # a top without a rim: two broad drifts and three ticks
+        x = np.arange(N); yy = np.arange(N)[:, None]
+        for y0, h, k in ((8, 2.6, 0), (23, 3.2, 2.2)): a[abs(wrapd(yy - y0 - 2*np.sin(2*np.pi*x/32 + k) - np.sin(2*np.pi*x/16 + 2*k))) < h + np.sin(2*np.pi*x/32 + 1 + k)] = 3
+        for x0, y in ((20, 14), (3, 17), (12, 30)): a[y, x0:x0+4] = 1
         return a
     a[0:6] = 3; a[0] = 4; a[6] = 0; a[28:] = 1; a[27] = 0
     for y0, k in ((13, 0), (20, 2)):
@@ -518,17 +518,15 @@ def chain():
     return img
 def funnel():
     """Three steps down into a hole."""
-    img = machine("steel", "brass").copy(); f = R["frame"]
-    for k, v in ((5, 2), (8, 1), (11, 0)): img[k:N-k, k:N-k] = f[v]; img[k, k:N-k] = img[k:N-k, k] = rgb("#14110F"); img[N-1-k, k:N-k] = img[k:N-k, N-1-k] = f[v+1]
+    img = machine("frame", "brass").copy(); f = R["frame"]
+    for k, v in ((5, 2), (8, 1), (11, 0)): img[k:N-k, k:N-k] = f[v]; img[k, k:N-k] = img[k:N-k, k] = f[0]; img[N-1-k, k:N-k] = img[k:N-k, N-1-k] = f[v+1]
     img[13:19, 13:19] = rgb("#0B0908"); return img
 def motor():
     """Six turns of copper wire between two steel plates."""
-    img = machine("wheel", "brass").copy(); c = R["copper"]; f = R["frame"]; img[5:27, 5:27] = rgb("#14110F")
+    f = R["frame"]; c = R["copper"]; img = machine("frame", "brass").copy(); img[4:28, 4:28] = f[1]; img[5:27, 6:26] = f[0]
     for n in range(6):
-        y = 6 + n*10//3
-        for q, v in enumerate((3, 2, 1)): img[y + q, 8:24] = c[v]
-        img[y, 9:13] = c[4]; img[y + 1, 21:24] = c[1]
-    for x in (5, 24): img[5:27, x:x+3] = f[2]; img[5:27, x] = f[4]; img[5:27, x+2] = f[0]; img[5, x:x+3] = f[4]
+        for q in range(3): img[7 + 3*n + q, 8:24] = c[3 - q]
+    for x in (5, 24): img[5:27, x:x+3] = f[2]; img[5:27, x] = f[4]; img[5:27, x+2] = f[0]
     return img
 def crusher():
     """Seen from any side: two toothed rollers in a steel frame."""
