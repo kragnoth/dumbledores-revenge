@@ -27,6 +27,13 @@ class MesherTest {
             for (int i = 0; i < v.length; i += Mesher.FLOATS) for (int k = 3; k < 5; k++) assertTrue(v[i + k] >= 0 && v[i + k] <= 1);
         }
     }
+    /** Every way a branch can run through a cell, end or bend is closed: its volume does not depend on where it is measured from. */
+    @Test void branchesAreClosed() {
+        for (int arms = 1; arms < 64; arms++) if (Integer.bitCount(arms) <= 2) for (int code = 1; code < 7; code++) {
+            float[] v = Mesher.cube(Block.LOG, Shapes.NATURAL | Shapes.POST | code << 6 | arms), far = v.clone(); for (int i = 0; i < far.length; i += Mesher.FLOATS) { far[i] += 3; far[i + 1] += 5; far[i + 2] -= 4; }
+            assertTrue(volume(v) > .003, arms + " " + code + ": " + volume(v)); assertEquals(volume(v), volume(far), 2e-4, "arms " + arms + " size " + code);
+        }
+    }
     private static float[] build(Chunk c) { byte[][] b = new byte[9][Chunk.VOLUME]; b[4] = c.blocks; int[][] s = new int[9][0]; s[4] = c.packed(); return Mesher.build(b, new byte[9][256], s).solid(); }
     @Test void twoHalvesHideTheFacesBetweenThem() {
         Chunk c = new Chunk(0, 0); c.set(8, 50, 8, Block.STONE, 0x0F); c.set(9, 50, 8, Block.STONE, 0x0F); assertEquals(10, build(c).length / Mesher.FLOATS / 4, "one long slab, no walls inside");
@@ -50,5 +57,26 @@ class MesherTest {
             if (roof == 0x0F) { for (int x = 4; x <= 11; x++) for (int z = 4; z <= 11; z++) c.set(x, 53, z, Block.PLANKS, 0xF0); assertTrue(light(build(c)) > .3); for (int x = 4; x <= 11; x++) for (int z = 4; z <= 11; z++) c.set(x, 53, z, Block.PLANKS, roof); }
             assertEquals(0, light(build(c)), 1e-6, "roof " + Integer.toHexString(roof)); c.set(7, 53, 7, Block.PLANKS, 0x33); assertTrue(light(build(c)) > .5, "a gap lets light in");
         }
+    }
+
+    @Test void fittingsStayInTheirCellAndFireGetsOutAtTheFront() {
+        for (Block b : Block.values()) for (int s = 0x3000; s < 0x4000; s++) if (Fittings.legal(b, s) && b != Block.FURNACE) {
+            var quads = FittingModel.of(b, s); assertTrue(quads.size() >= 2, b + " is not drawn");
+            for (var q : quads) for (int i = 0; i < 20; i++) assertTrue(q.p()[i] >= -.07 && q.p()[i] <= 1.07, b + " " + Integer.toHexString(s) + " sticks out: " + q.p()[i]);
+        }
+        // A closed-in furnace lights the cell before it and not the one behind.
+        for (int lit : new int[]{0, Fittings.LIT}) {
+            Chunk c = new Chunk(0, 0); for (int x = 2; x < 13; x++) for (int y = 2; y < 9; y++) for (int z = 2; z < 13; z++) c.set(x, y, z, x > 4 && x < 10 && y == 5 && z > 4 && z < 10 ? Block.AIR : Block.STONE);
+            c.set(7, 5, 7, Block.FURNACE, Fittings.of(Block.FURNACE, 4) | lit); float[] v = build(c); float before = 0;
+            for (int i = 0; i < v.length; i += Mesher.FLOATS) if (v[i + 2] > 8.5 && v[i + 2] < 9.5 && v[i + 1] > 4.5 && v[i + 1] < 6.5) before = Math.max(before, v[i + 8]);
+            assertEquals(lit != 0, before > .5f, "glow in front " + before);
+        }
+        Chunk one = new Chunk(0, 0), two = new Chunk(0, 0); one.set(5, 60, 5, Block.GLASS); two.set(5, 60, 5, Block.GLASS); two.set(6, 60, 5, Block.GLASS);
+        assertEquals(build(one).length / 6 * 10, build(two).length, "no panes between two blocks of glass");
+    }
+
+    @Test void everythingThatCanBeHeldHasAPictureOrIsABlock() {
+        for (int item : Items.all()) { int p = Textures.picture(item); Block b = Items.block(item); assertEquals(b == Block.AIR || b.shape == Block.Shape.FITTING, p >= 0, Items.name(item)); if (p >= 0) assertTrue(Models.thick(p).length > Models.card(p).length, Items.name(item) + " cannot be held"); }
+        assertEquals(-1, Textures.picture(0)); assertEquals(-1, Textures.picture(Items.pieces(Block.STONE)));
     }
 }
