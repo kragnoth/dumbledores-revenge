@@ -24,7 +24,7 @@ public final class Main {
      *  With smoke set, it plays the normal loop in a hidden window for that many seconds, digging and building by itself. */
     private static final class Options {
         String world = "world"; long seed = new Random().nextLong(); int view = 10; Style style = Style.PS2;
-        Path shot; String visit; double[] at; boolean blast, fell; int page, shape = -1; String screen, say; float zoom = 1; boolean book; double after = 0, smoke = 0;
+        Path shot; String visit; double[] at; boolean blast, fell; int page, shape = -1; String screen, say; double after = 0, smoke = 0;
         Options(String[] args) {
             for (int i = 0; i < args.length; i++) switch (args[i]) {
                 case "--world" -> world = args[++i];
@@ -40,8 +40,6 @@ public final class Main {
                 case "--page" -> page = Integer.parseInt(args[++i]);
                 case "--shape" -> shape = Integer.parseInt(args[++i]) - 1;
                 case "--screen" -> screen = args[++i];
-                case "--zoom" -> zoom = Float.parseFloat(args[++i]);
-                case "--book" -> book = true;
                 case "--say" -> say = args[++i];
                 case "--smoke" -> smoke = Double.parseDouble(args[++i]);
                 default -> throw new IllegalArgumentException("unknown option " + args[i] + " (see README.md)");
@@ -156,15 +154,13 @@ public final class Main {
     private void frame(double dt) {
         int[] w = new int[1], h = new int[1]; glfwGetFramebufferSize(window, w, h);
         if (w[0] == 0 || h[0] == 0) return;
-        look(dt); preview();
-        renderer.draw(cw, player, style, opt.view, screenOpen || away() ? null : target(), screenOpen || away() ? new int[0] : screen.hotbars[screen.row], screen.shapes(), bag && !screenOpen && !away() ? Arrays.stream(screen.hotbars[screen.row]).map(screen::count).toArray() : null, screen.slot, w[0], h[0], dt, ui -> overlay(ui, dt)); renderer.present(style, w[0], h[0]);
+        preview();
+        renderer.draw(cw, player, style, opt.view, screenOpen ? null : target(), screenOpen ? new int[0] : screen.hotbars[screen.row], screen.shapes(), bag && !screenOpen ? Arrays.stream(screen.hotbars[screen.row]).map(screen::count).toArray() : null, screen.slot, w[0], h[0], dt, ui -> overlay(ui, dt)); renderer.present(style, w[0], h[0]);
     }
 
     private void overlay(Ui ui, double dt) {
         double now = glfwGetTime(); boolean fresh = map.update(cw, player.body.x, player.body.z, dt);
         if (screenOpen) { screen.draw(ui); return; }
-        if (bookOpen) { Album.draw(ui, cw.book); return; }
-        if (renderer.zoom > 1.5) { tube(ui); console.draw(ui, now); return; }
         if (hover) Hover.draw(ui, Hover.about(cw, Hover.look(cw.world, player, target())));
         int x = (int) Math.floor(player.body.x), z = (int) Math.floor(player.body.z); Chunk c = cw.world.chunkAt(x, z);
         renderer.minimap(map, fresh, player.yaw, x + " " + (int) Math.floor(player.body.y) + " " + z, c == null ? "" : Ui.nice(Biome.of(c.biomes[(z & 15) << 4 | x & 15]).name()));
@@ -176,32 +172,9 @@ public final class Main {
 
     private World.Hit target() { return cw.world.raycast(player.body.x, player.eyeY(), player.body.z, player.lookX(), player.lookY(), player.lookZ(), Rules.REACH); }
 
-    // ---- spyglass and travel book ----
-
-    private static final int SPYGLASS = Items.of(Items.Material.SPYGLASS); private static final float NEARER = 6;
-    private boolean bookOpen; private Skyline.Tall aimed; private double aimedFor;
-    /** Nothing in the hands to show: they hold the book or the spyglass. */
-    private boolean away() { return bookOpen || renderer.zoom > 1.5; }
-    private boolean raised() { return grabbed && !screenOpen && !bookOpen && !console.open() && held() == SPYGLASS && (!bag || screen.count(SPYGLASS) > 0) && glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS; }
-    /** Brings the picture nearer or back, and counts how long a far place is held in sight. */
-    private void look(double dt) {
-        float want = opt.shot != null ? opt.zoom : raised() ? NEARER : 1; renderer.zoom = opt.shot != null ? want : (float) (want + (renderer.zoom - want) * Math.exp(-dt * 12)); if (Math.abs(renderer.zoom - want) < .01) renderer.zoom = want;
-        Skyline.Tall t = spawned && renderer.zoom > 1.5 ? Horizon.pointed(cw, player) : null;
-        if (t == null || !t.equals(aimed)) { aimed = t; aimedFor = 0; return; }
-        double before = aimedFor; aimedFor += dt; if (before < 1 && aimedFor >= 1 && !cw.book.containsKey(t.kind())) link.send(new ToServer.Spot(t.x(), t.z()));
-    }
-    /** The round view through the spyglass. */
-    private void tube(Ui ui) {
-        float w = ui.width(), h = ui.height(), r = h * .47f, cx = w / 2, cy = h / 2;
-        for (float y = 0; y < h; y += 2) { float d = Math.abs(y + 1 - cy), half = d >= r ? 0 : (float) Math.sqrt(r * r - d * d), rim = d >= r + 4 ? 0 : (float) Math.sqrt((r + 4) * (r + 4) - d * d); ui.fill(0, y, cx - rim, 2, 0xFF0B0A09); ui.fill(cx + rim, y, w - cx - rim, 2, 0xFF0B0A09); if (rim > 0) { ui.fill(cx - rim, y, rim - half, 2, 0xFF7C5418); ui.fill(cx + half, y, rim - half, 2, 0xFF4A3010); } }
-        if (aimed != null) { boolean known = cw.book.containsKey(aimed.kind()); String s = known ? Ui.nice(aimed.kind().name()) : "hold it steady"; ui.fill(cx - Ui.width(s) / 2 - 3, cy + r - 26, Ui.width(s) + 6, 11, 0xB01B1816); ui.text(s, cx - Ui.width(s) / 2, cy + r - 24, 0xFFE9E2D2); if (!known) ui.fill(cx - 20, cy + r - 12, (float) (40 * Math.min(1, aimedFor)), 2, 0xFFF0C050); }
-        ui.layer();
-    }
-
     private void act(double now) {
         boolean left = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_LEFT) == GLFW_PRESS, right = glfwGetMouseButton(window, GLFW_MOUSE_BUTTON_RIGHT) == GLFW_PRESS;
         if (!left) nextBreak = 0;
-        if (held() == SPYGLASS && raised()) return; // both hands are on it
         if (!right) { nextPlace = 0; laying.release(); }
         if (!left && !right) { filled.clear(); sweep = null; }
         if (held() == CHISEL) {
@@ -427,7 +400,7 @@ public final class Main {
 
     private void listen() {
         glfwSetCursorPosCallback(window, (w, x, y) -> {
-            if (grabbed && !console.open() && !fresh) { player.yaw = (float) ((player.yaw + (x - mouseX) * .12 / renderer.zoom) % 360); player.pitch = (float) Math.max(-89.9, Math.min(89.9, player.pitch + (y - mouseY) * .12 / renderer.zoom)); }
+            if (grabbed && !console.open() && !fresh) { player.yaw = (float) ((player.yaw + (x - mouseX) * .12) % 360); player.pitch = (float) Math.max(-89.9, Math.min(89.9, player.pitch + (y - mouseY) * .12)); }
             fresh = false; mouseX = x; mouseY = y; if (screenOpen) pointer();
         });
         glfwSetScrollCallback(window, (w, dx, dy) -> {
@@ -462,7 +435,6 @@ public final class Main {
             else if (k == GLFW_KEY_Z && (mods & GLFW_MOD_CONTROL) != 0) undo();
             else if (k == GLFW_KEY_V) { laying.next(); console.add(laying.mode.says); }
             else if (k == GLFW_KEY_X) { exact = !exact; console.add(exact ? "Exact: nothing joins or turns by itself." : "Blocks join and turn by themselves."); }
-            else if (k == GLFW_KEY_ESCAPE && bookOpen) bookOpen = false;
             else if (k == GLFW_KEY_ESCAPE) { if (grabbed) grab(false); else glfwSetWindowShouldClose(window, true); }
             else if (k == GLFW_KEY_F1) style = style.next();
             else if (k == GLFW_KEY_F2) { player.fly = !player.fly; }
@@ -474,7 +446,6 @@ public final class Main {
             else if (k == GLFW_KEY_TAB) screen.row = Math.floorMod(screen.row + (shift ? -1 : 1), Screen.ROWS);
             else if (k == GLFW_KEY_M) map.zoom();
             else if (k == GLFW_KEY_H) hover = !hover;
-            else if (k == GLFW_KEY_J) bookOpen = !bookOpen;
             else if (k == GLFW_KEY_R || k == GLFW_KEY_U) { Hover.Info i = Hover.about(cw, Hover.look(cw.world, player, target())); if (i != null) { openScreen(true); screen.show(i.item(), k == GLFW_KEY_U); } }
             else if (k == GLFW_KEY_T || k == GLFW_KEY_SLASH) { console.open(k == GLFW_KEY_SLASH ? "/" : ""); typedKey = true; }
         });
@@ -515,7 +486,6 @@ public final class Main {
         if (opt.page < 0) bag = true; else screen.row = opt.page % Screen.ROWS;
         if (opt.shape >= 0) { robotShapes = true; screen.slot = 8; screen.families[screen.row][8] = opt.shape % 9; }
         if (opt.say != null) say(opt.say);
-        bookOpen = opt.book;
         if (opt.screen != null) { openScreen(true); screen.show(Items.named(opt.screen), false); }
         if (opt.after > 0) {
             double last = glfwGetTime(), end = last + opt.after;

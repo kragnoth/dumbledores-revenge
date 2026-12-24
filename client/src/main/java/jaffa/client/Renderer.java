@@ -35,9 +35,6 @@ final class Renderer implements Ui {
     private int fbo, colour, depth, w, h;
     private float[] flatData = new float[7 * 4096]; private int flatN;
     double shake;
-    /** How many times nearer things look, 1 without a spyglass. */
-    float zoom = 1;
-    private final Horizon horizon = new Horizon();
     int drawn;
 
     Renderer() {
@@ -131,7 +128,7 @@ final class Renderer implements Ui {
         float murk = in.fluid() == Block.WATER ? 22 : 3; float[] inside = in.fluid() == Block.LAVA ? rgb(0xD8560C) : in == Block.OIL ? rgb(0x08080A) : in == Block.BLOOD ? rgb(0x4A070B) : deep;
         shake = Math.max(0, shake - dt * 1.6);
         float jolt = (float) (shake * shake * 3);
-        Matrix4f proj = new Matrix4f().perspective(2 * (float) java.lang.Math.atan(java.lang.Math.tan(java.lang.Math.toRadians(35)) / zoom), (float) w / h, .05f, viewRadius * 16 * 1.8f);
+        Matrix4f proj = new Matrix4f().perspective(Math.toRadians(70f), (float) w / h, .05f, viewRadius * 16 * 1.8f);
         Matrix4f vp = proj.rotateZ((float) Math.toRadians(jolt * random.nextGaussian())).rotateX((float) Math.toRadians(p.pitch + jolt * random.nextGaussian())).rotateY(Math.toRadians(p.yaw));
         float[] fog = under ? inside : low; float reach = viewRadius * 16;
 
@@ -154,7 +151,6 @@ final class Renderer implements Ui {
         drawn = seen.size();
         for (var e : seen) { offset(e.getKey(), ex, ey, ez); e.getValue().solid.draw(); }
 
-        if (!under) { horizon.draw(cw.skyline, vp, ex, ey, ez, fog, reach * style.fogStart, reach * style.fogEnd); glActiveTexture(GL_TEXTURE0); glBindTexture(GL_TEXTURE_2D_ARRAY, textures); worldShader.use(); }
         clock += dt;
         machines(cw, seen, ex, ey, ez, dt); piles(cw, ex, ey, ez, dt);
         for (ClientWorld.Tnt t : cw.tnt.values()) {
@@ -390,7 +386,6 @@ final class Renderer implements Ui {
     }
     @Override public void fill(float x, float y, float fw, float fh, int argb) { rect(x, y, fw, fh, argb); }
     @Override public void text(String t, float x, float y, int argb) { words.add(new Words(t, x, y, argb)); }
-    @Override public void ink(String t, float x, float y, int argb) { float px = (float) Math.floor(x), py = (float) Math.floor(y); Font.draw(t, (dx, dy, n) -> rect(px + dx, py + dy, n, 1, argb)); }
     @Override public void icon(int item, float cx, float cy, float size, float alpha) { icon(item, 0, cx, cy, size, alpha); }
     @Override public void icon(int item, int shape, float cx, float cy, float size, float alpha) { if (item != 0) { float s = unit(); icons.add(new Icon(item, shape, cx * s, cy * s, size * s, alpha)); } }
     @Override public void layer() {

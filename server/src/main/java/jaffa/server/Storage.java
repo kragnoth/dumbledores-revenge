@@ -4,7 +4,6 @@ import jaffa.core.Chunk;
 import java.io.*;
 import java.nio.file.*;
 import jaffa.core.Terrain;
-import jaffa.core.TravelBook;
 import java.util.Properties;
 import java.util.zip.*;
 
@@ -88,7 +87,6 @@ final class Storage {
         replace(dir.resolve("furnaces.bin"), bytes.toByteArray());
     }
 
-    TravelBook loadBook(String name) throws IOException { return TravelBook.load(read(playerFile(name)).getProperty("book")); }
     /** The bed of a player as x, y, z, or null. */
     int[] loadBed(String name) throws IOException {
         String s = read(playerFile(name)).getProperty("bed"); return s == null ? null : java.util.Arrays.stream(s.split(" ")).mapToInt(Integer::parseInt).toArray();
@@ -110,10 +108,9 @@ final class Storage {
         return bag;
     }
 
-    void savePlayer(String name, java.util.Map<Integer, Integer> bag, int[] bed, TravelBook book, double... v) throws IOException {
+    void savePlayer(String name, java.util.Map<Integer, Integer> bag, int[] bed, double... v) throws IOException {
         Properties p = new Properties();
         var s = new StringBuilder(); bag.forEach((item, n) -> s.append(item).append('x').append(n).append(' ')); p.setProperty("bag", s.toString().trim());
-        p.setProperty("book", book.save());
         if (bed != null) p.setProperty("bed", bed[0] + " " + bed[1] + " " + bed[2]);
         p.setProperty("position", v[0] + " " + v[1] + " " + v[2] + " " + v[3] + " " + v[4]);
         write(playerFile(name), p);
