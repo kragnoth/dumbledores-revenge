@@ -69,4 +69,20 @@ class FittingsTest {
         int coal = n.get(Block.COAL_ORE)[0], copper = n.get(Block.COPPER_ORE)[0], tin = n.get(Block.TIN_ORE)[0], diamond = n.get(Block.DIAMOND_ORE)[0];
         assertTrue(coal > copper && copper > tin && tin > diamond * 3 && diamond > 256, coal + " " + copper + " " + tin + " " + diamond); assertTrue(n.get(Block.DIAMOND_ORE)[2] <= 22, "diamond lies deep");
     }
+
+    @Test void fittingsNeverCountAsWholeBlocksAndPlacedLeavesAlwaysDo() {
+        assertTrue(Shapes.whole(Shapes.PLACED)); assertFalse(Shapes.fitting(Shapes.PLACED)); assertEquals(8, Shapes.volume(Shapes.PLACED)); assertArrayEquals(new float[]{0, 0, 0, 1, 1, 1}, Shapes.boxes(Shapes.PLACED)[0]);
+        for (int side = 0; side < 6; side++) assertEquals(15, Shapes.cover(Shapes.PLACED, side));
+        for (Block b : Block.values()) for (int s = 0; s <= 0x7FFF; s++) if (Fittings.legal(b, s)) {
+            assertTrue(Shapes.fitting(s) && !Shapes.whole(s) && !Shapes.grown(s) && !Shapes.ground(s) && !Shapes.slope(s) && !Shapes.post(s), b + " " + Integer.toHexString(s));
+            assertArrayEquals(Fittings.boxes(s), Shapes.boxes(s)); if (b != Block.FURNACE) for (int side = 0; side < 6; side++) assertEquals(0, Shapes.cover(s, side), b + " hides nothing");
+        }
+        for (int s = 0; s <= 0x7FFF; s++) assertFalse(Shapes.whole(s) && Shapes.fitting(s));
+    }
+    @Test void aTorchStandsOnlyOnTheFlatAndFullSidesOfANaturalSlope() {
+        World w = room(); int rise = Placing.ramp(2, 0, 2, 0) | Shapes.NATURAL; w.set(6, 11, 6, Block.GRASS, rise); assertTrue(Shapes.ground(rise)); int floor = Fittings.of(Block.TORCH, 0);
+        assertFalse(Fittings.fits(w, 6, 12, 6, Block.TORCH, floor), "not on the slant");
+        assertTrue(Fittings.fits(w, 7, 11, 6, Block.TORCH, Fittings.of(Block.TORCH, 3)), "on its high side"); assertFalse(Fittings.fits(w, 5, 11, 6, Block.TORCH, Fittings.of(Block.TORCH, 2)), "not on its low side"); assertFalse(Fittings.fits(w, 6, 11, 7, Block.TORCH, Fittings.of(Block.TORCH, 5)), "nor on the slanting one");
+        assertTrue(Fittings.fits(w, 5, 11, 6, Block.TORCH, floor), "beside it, on the stone"); w.set(6, 11, 6, Block.LEAVES, Shapes.PLACED); assertTrue(Fittings.fits(w, 6, 12, 6, Block.TORCH, floor), "a leaf somebody laid is a block");
+    }
 }

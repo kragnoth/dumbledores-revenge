@@ -364,6 +364,7 @@ public final class Main {
         switch (w[0].toLowerCase(Locale.ROOT)) {
             case "" -> { }
             case "/fly" -> { player.fly = !player.fly; console.add(player.fly ? "Flying." : "Walking."); }
+            case "/bob" -> { player.bob = !player.bob; console.add(player.bob ? "The view bobs while walking." : "The view stays level while walking."); }
             case "/recipe" -> { int item = Items.named(w.length > 1 ? w[1].trim() : ""); if (item == 0) console.add("There is no such item."); else { openScreen(true); screen.show(item, false); } }
             default -> link.send(new ToServer.Say(text));
         }

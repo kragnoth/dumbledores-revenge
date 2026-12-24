@@ -109,4 +109,9 @@ class EverydayTest {
         int torch = Items.of(Block.TORCH); give(torch, 1); int px = x - 3, pz = z - 3; a.link.send(new ToServer.Move(px + 1.5, y, pz + 1.5, 0, 0)); run(1); place(px, y, pz, Block.TORCH, Fittings.of(Block.TORCH, 0)); assertEquals(Block.TORCH, a.world.get(px, y, pz));
         use(px, y + 1, pz, 0); a.link.send(new ToServer.Place(px, y + 1, pz, Block.WATER.id())); run(40); assertEquals(Block.WATER, a.world.get(px, y, pz).fluid()); assertEquals(1, total(torch), "the water washed it off");
     }
+
+    @Test void aPlacedLeafStaysWhenTheTreeBesideItGoes() throws Exception {
+        for (int i = 0; i < 4; i++) s.world().set(x, y + i, z, Block.LOG); s.world().set(x + 1, y + 3, z, Block.LEAVES); give(Items.of(Block.LEAVES), 1); place(x, y + 3, z + 1, Block.LEAVES, 0);
+        assertEquals(Shapes.PLACED, a.world.shape(x, y + 3, z + 1)); a.link.send(new ToServer.Break(x, y, z)); run(100); assertEquals(Block.LEAVES, a.world.get(x, y + 3, z + 1), "what a player laid stays");
+    }
 }
