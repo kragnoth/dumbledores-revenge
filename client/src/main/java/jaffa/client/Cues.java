@@ -1,6 +1,7 @@
 package jaffa.client;
 
 import jaffa.core.*;
+import jaffa.core.creature.Animal;
 import java.util.*;
 
 /** Decides which sound goes with what happens, and hands it to whatever plays it. Knows no sound device, so tests can listen in. */
@@ -9,6 +10,8 @@ final class Cues {
     interface Output {
         void play(String name, double x, double y, double z, double loud);
         void here(String name);
+        /** Like play, but exactly in tune. */
+        void note(String name, double x, double y, double z, double loud);
         void loop(String name, double x, double y, double z, double loud, double pitch);
     }
     static final double STRIDE = 1.65, RUN_STRIDE = 2.1, SOFT = 6, HARD = 14;
@@ -42,6 +45,11 @@ final class Cues {
     void landed(ClientWorld.Fall f) { out.play("land_sand", f.x, f.y, f.z, Math.min(1, .3 + f.landed / 25)); }
     /** A bite of something: dry leaves crunch just like it. */
     void ate() { out.here("leaves_dig"); }
+    /** A peg goes in, with its note as a foretaste, or comes out with a tick. */
+    void pegged(ClientWorld cw, Music.Hole h) {
+        Tune t = cw.music.tunes.get(Gears.key(h.x(), h.y(), h.z())); boolean out = t != null && t.has(h.step(), h.note());
+        if (out) this.out.play("wood_dig", h.x() + .5, h.y() + .5, h.z() + .5, .6); else this.out.note("chime_wood_" + (h.note() + 1), h.x() + .5, h.y() + .5, h.z() + .5, .8);
+    }
     void clicked() { out.here("click"); }
 
     void opened(ToClient.Chest c) { if (!c.open()) return; open = c; out.play("chest_open", c.x() + .5, c.y() + .5, c.z() + .5, 1); }
@@ -71,7 +79,7 @@ final class Cues {
         if (b.onGround && !stood && falling >= SOFT) { out.play(falling >= HARD ? "land_hard" : "land_soft", b.x, b.y, b.z, Math.min(1, falling / 20)); walked = 0; }
         if (b.onGround) {
             double speed = Math.hypot(b.vx - p.beltX, b.vz - p.beltZ); walked = speed < .5 ? STRIDE / 2 : walked + speed * dt;
-            if (walked >= (speed > 5.8 ? RUN_STRIDE : STRIDE)) { walked = 0; Block under = under(w, b); if (under != null) out.play(Sounds.material(under) + "_step", b.x, b.y, b.z, 1); }
+            if (walked >= (speed > 5.8 ? RUN_STRIDE : STRIDE)) { walked = 0; Block under = p.decks.standing() ? Block.PLANKS : under(w, b); if (under != null) out.play(Sounds.material(under) + "_step", b.x, b.y, b.z, 1); }
         }
         stood = b.onGround; falling = b.onGround ? 0 : Math.max(0, -b.vy);
     }
@@ -81,6 +89,22 @@ final class Cues {
         for (double[] d : new double[][]{{0, 0}, {-r, -r}, {r, -r}, {-r, r}, {r, r}}) { Block k = w.get((int) Math.floor(b.x + d[0]), (int) Math.floor(b.y - .05), (int) Math.floor(b.z + d[1])); if (k.solid()) return k; }
         return null;
     }
+
+    void munched(Creatures.Look l) { out.play("leaves_dig", l.x, l.y + .3, l.z, .5); }
+    /** Hooves and voices. Once a frame, after the herd. A frightened animal calls at once; otherwise now and then, and never two in the same breath. */
+    void animals(Herd herd, double dt) {
+        quiet -= dt;
+        herd.each((beast, look) -> {
+            String who = beast.kind.name().toLowerCase(Locale.ROOT); boolean fright = beast.pose == Animal.Pose.BOLT;
+            if (look.stepped && beast.kind != Animal.CHICKEN) out.play("hoof_", look.x, look.y, look.z, (look.act == Creatures.Act.RUN ? .8 : .35) * (beast.kind == Animal.COW ? 1 : .7));
+            Double left = calls.get(beast); if (left == null) left = 2 + random.nextDouble() * 20; left -= dt;
+            if (fright && !scared.contains(beast)) { scared.add(beast); left = random.nextDouble() * .25; quiet = Math.min(quiet, .1); } else if (!fright) scared.remove(beast);
+            if (left <= 0 && quiet <= 0 && beast.pose != Animal.Pose.PERCH) { out.play(who + "_call", look.x, look.y + .5, look.z, fright ? 1 : .7); quiet = fright ? .12 : 1.5; left = 8 + random.nextDouble() * 22; }
+            calls.put(beast, left);
+        });
+        if (calls.size() > herd.looks().size()) { calls.keySet().removeIf(b -> !herd.has(b)); scared.removeIf(b -> !herd.has(b)); }
+    }
+    private final Map<ClientWorld.Beast, Double> calls = new HashMap<>(); private final Set<ClientWorld.Beast> scared = new HashSet<>(); private double quiet; private final Random random = new Random(5);
 
     /** Keeps the steady sounds of the surroundings going. Once a frame; looks around only four times a second. */
     void around(ClientWorld cw, Player p, double dt) {

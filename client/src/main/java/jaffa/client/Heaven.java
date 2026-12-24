@@ -78,6 +78,8 @@ final class Heaven {
         if (inside != null) s.set("uFogColour", inside[0] * dim(), inside[1] * dim(), inside[2] * dim());
         return s;
     }
+    /** Colours of the sky, the hour and the rain, for something drawn into the haze. */
+    Shader tint(Shader s) { return common(s, null); }
     private float dim() { return (float) Math.max(.35, brightness(look.sun)); }
     /** Fills the picture with sky, or with one colour for someone in water. */
     void sky(Matrix4f viewProj, float[] inside, int emptyVao) {
@@ -87,6 +89,8 @@ final class Heaven {
     }
     /** Lights the land. The meshes stay as they are; only this changes over the day. */
     void light(Shader world, float[] inside) { common(world, inside).set("uSun", look.sun).set("uFlat", (float) clouds); }
+    /** A colour out here, in the light there is now. */
+    float[] lit(float[] c) { return new float[]{c[0] * look.sun[0], c[1] * look.sun[1], c[2] * look.sun[2]}; }
     /** For things shown on the screen itself, which are always in plain light. */
     static void indoors(Shader world) { world.set("uSun", 1, 1, 1).set("uFlat", 0).set("uRain", 0, 0, 0, 0); }
 

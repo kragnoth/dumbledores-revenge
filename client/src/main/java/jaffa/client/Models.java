@@ -1,15 +1,16 @@
 package jaffa.client;
 
 import jaffa.core.Block;
+import jaffa.core.Tune;
 import java.util.*;
 import org.joml.*;
 import org.joml.Math;
 
 /** Machine shapes, made of a few boxes each. All are drawn round the origin with their shaft along Y; sizes are in sixteenths of a block. */
 final class Models {
-    enum Part { SHAFT, HALF_UP, HALF_DOWN, COG, LARGE_COG, WHEEL, CHAIN_CASE, GEARBOX_CASE, MOTOR_CASE, PRESS_CASE, PRESS_HEAD, CRUSHER, CRAFTER_CASE, CRAFTER_GEAR, BELT, FUNNEL_IN, FUNNEL_OUT, ARM, SPRING_BASE, SPRING_COIL, SPRING_PLATE, SPRING_ARROW }
+    enum Part { SHAFT, HALF_UP, HALF_DOWN, COG, LARGE_COG, WHEEL, CHAIN_CASE, GEARBOX_CASE, MOTOR_CASE, PRESS_CASE, PRESS_HEAD, CRUSHER, CRAFTER_CASE, CRAFTER_GEAR, BELT, FUNNEL_IN, FUNNEL_OUT, ARM, SPRING_BASE, SPRING_COIL, SPRING_PLATE, SPRING_ARROW, PEG_DRUM, CHIME, /** not a machine: underside at 0, pointing to -Z */ RAFT }
 
-    private static final int[][] N = {{0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}, {1, 0, 0}, {-1, 0, 0}};
+    static final int[][] N = {{0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}, {1, 0, 0}, {-1, 0, 0}};
     private static final int STEEL = Textures.layer(Block.SHAFT, 1), GEAR = Textures.layer(Block.COG, 1), WOOD = Textures.layer(Block.WATER_WHEEL, 1), CASE = Textures.layer(Block.GEARBOX, 1), MOTOR = Textures.layer(Block.MOTOR, 1), CRUSHER = Textures.layer(Block.CRUSHING_WHEEL, 1), WINDOW = Textures.layer(Block.CRAFTER, 1);
     private static final int FUNNEL = Textures.layer(Block.FUNNEL_IN, 1); /** the fraction makes it slide, see world.vert */ private static final float RUNNING = Textures.layer(Block.BELT, 0) + .15f;
     private float[] v = new float[1 << 12]; private int n; private Matrix3f base = new Matrix3f();
@@ -38,6 +39,8 @@ final class Models {
             case BELT -> { m.add(Part.BELT); size = .95f; }
             case SPRING_PAD -> { for (Part p : new Part[]{Part.SPRING_BASE, Part.SPRING_COIL, Part.SPRING_ARROW}) { int from = m.n; m.add(p); float up = p == Part.SPRING_BASE ? -5 / 16f : p == Part.SPRING_COIL ? -1 / 16f : 4 / 16f; for (int i = from; i < m.n; i += Mesher.FLOATS) m.v[i + 1] += up; } size = .95f; }
             case FUNNEL_IN, FUNNEL_OUT -> { m.add(b == Block.FUNNEL_IN ? Part.FUNNEL_IN : Part.FUNNEL_OUT); size = .9f; }
+            case PEG_DRUM -> { m.base = towards(0); m.add(Part.PEG_DRUM); for (int i = 0; i < Tune.STEPS; i++) m.peg(i, i * 7 % Tune.NOTES); }
+            case CHIME -> { m.base = towards(0); m.add(Part.CHIME); for (int i = 0; i < Tune.NOTES; i++) m.tongue(i); }
             default -> { m.base = towards(2); m.add(Part.MOTOR_CASE); }
         }
         for (int i = 0; i < m.n; i += Mesher.FLOATS) for (int k = 0; k < 3; k++) m.v[i + k] *= size;
@@ -55,6 +58,12 @@ final class Models {
         return Arrays.copyOf(m.v, m.n);
     }
 
+    /** The pegs of a tune, to be drawn on the drum. */
+    static float[] pegs(Tune t) { Models m = new Models(); for (int s = 0; s < Tune.STEPS; s++) for (int i = 0; i < Tune.NOTES; i++) if (t.has(s, i)) m.peg(s, i); return Arrays.copyOf(m.v, m.n); }
+    static float[] pegOf(int step, int note) { Models m = new Models(); m.peg(step, note); return Arrays.copyOf(m.v, m.n); }
+    static float[] tongueOf(int note) { Models m = new Models(); m.tongue(note); return Arrays.copyOf(m.v, m.n); }
+    private void peg(int step, int note) { float y = (note - 2) * Music.APART * 16, r = Music.RADIUS * 16; box(r - .5f, y - .6f, -.6f, r + 1.5f, y + .6f, .6f, -step * 360f / Tune.STEPS, Textures.PEG, Textures.PEG); }
+    private void tongue(int note) { float y = (note - 2) * Music.APART * 16, l = 6.5f - note * .8f; box(-.35f, y - 1, -l, .35f, y + 1, l, 0, STEEL, STEEL); }
     /** A picture with a body: every dot at its edge gets a side, so a tool in the hand is not a sheet of paper. */
     static float[] thick(int layer) {
         boolean[] f = Textures.filled(layer); float d = .035f; List<float[]> q = new ArrayList<>();
@@ -108,11 +117,26 @@ final class Models {
             // The chest is above: things go in at the wide mouth, or come out of the narrow spout.
             case FUNNEL_IN -> { box(-5, 1, -5, 5, 8, 5, 0, STEEL, STEEL); box(-7.5f, -7.5f, -7.5f, 7.5f, 1, 7.5f, 0, FUNNEL, FUNNEL); }
             case FUNNEL_OUT -> { box(-7.5f, 0, -7.5f, 7.5f, 8, 7.5f, 0, FUNNEL, FUNNEL); box(-4, -7.5f, -4, 4, 0, 4, 0, STEEL, Textures.CASING_HOLE); }
+            case RAFT -> {
+                int bark = Textures.layer(Block.LOG, 1), rings = Textures.layer(Block.LOG, 0), planks = Textures.layer(Block.PLANKS, 1); Matrix3f was = base; base = towards(2);
+                for (int i = 0; i < 5; i++) { float x = -12 + i * 4.8f, out = i % 2 == 0 ? 0 : 1.2f; box(x + .1f, -14 + out, -4.4f, x + 4.7f, 14 - out, 0, 0, bark, rings); }
+                base = was; for (int s = -1; s <= 1; s += 2) box(-12.6f, 4.3f, s * 8 - 2, 12.6f, 5.6f, s * 8 + 2, 0, planks, planks);
+                box(9.2f, 4, 11, 10.8f, 22, 12.6f, 0, bark, rings);
+            }
             // Each lies with its middle at the origin; the renderer puts them where the spring is now.
             case SPRING_BASE -> box(-6.5f, -.7f, -6.5f, 6.5f, .7f, 6.5f, 0, STEEL, CRUSHER);
             case SPRING_COIL -> { for (int i = 0; i < 4; i++) box(3.4f, -.8f - i % 2 * .03f, -4.8f, 4.8f, .8f + i % 2 * .03f, 4.8f, i * 90, STEEL, STEEL); }
             case SPRING_PLATE -> box(-7.6f, -.9f, -7.6f, 7.6f, .9f, 7.6f, 0, Textures.SPRING_RIM, Textures.SPRING_TOP);
             case SPRING_ARROW -> box(-7.6f, -.9f, -7.6f, 7.6f, .9f, 7.6f, 0, Textures.SPRING_RIM, Textures.layer(Block.SPRING_PAD, 0));
+            // Sixteen flat sides, one for each step, with a hole for every note.
+            case PEG_DRUM -> {
+                add(Part.SHAFT); float r = Music.RADIUS * 16, half = r * (float) Math.tan(Math.toRadians(180f / Tune.STEPS)); int wood = Textures.layer(Block.PEG_DRUM, 1);
+                for (int i = 0; i < Tune.STEPS / 2; i++) box(-r, -7, -half, r, 7, half, i * 360f / Tune.STEPS, wood, wood);
+                for (int i = 0; i < Tune.STEPS / 2; i++) for (int s = -1; s <= 1; s += 2) box(-r - .35f, s * 6.8f - .7f, -half - .1f, r + .35f, s * 6.8f + .7f, half + .1f, i * 360f / Tune.STEPS, STEEL, STEEL);
+                for (int i = 0; i < Tune.STEPS / 2; i++) for (int k = -2; k <= 2; k++) box(-r - .03f, k * Music.APART * 16 - .55f, -.55f, r + .03f, k * Music.APART * 16 + .55f, .55f, i * 360f / Tune.STEPS, Textures.layer(Block.OIL, 1), wood);
+            }
+            // Two rails across, to hold the tongues.
+            case CHIME -> { int wood = Textures.layer(Block.CHIME, 1); for (int s = -1; s <= 1; s += 2) box(-1.6f, -7.8f, s * 5 - 1, -.3f, 7.8f, s * 5 + 1, 0, wood, wood); for (int s = -1; s <= 1; s += 2) box(-2.2f, s * 7.2f - .8f, -8, .9f, s * 7.2f + .8f, 8, 0, wood, wood); }
             case MOTOR_CASE -> box(-8, -8, -8, 8, 8, 8, 0, MOTOR, Textures.MOTOR_HOLE);
         }
     }

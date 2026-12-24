@@ -23,14 +23,14 @@ class ScreenTest {
     private void thing(int item, int n, int button, boolean shift) { draw(); float[] at = p.icons.get(item).get(n); s.mouse(at[0], at[1]); s.click(button, shift); draw(); }
 
     @Test void searchShowsARecipeAndHandCraftingAsksTheServer() {
-        s.bag(new int[]{LOG}, new int[]{5}); word("SEARCH", false); assertTrue(s.typing()); for (char c : "plan".toCharArray()) s.type(c);
+        s.bag(new int[]{LOG}, new int[]{5}); word("SEARCH", false); assertTrue(s.typing()); for (char c : "plank".toCharArray()) s.type(c);
         assertEquals(List.of(PLANKS), s.listed()); draw(); assertFalse(s.key(Screen.Key.CLOSE, false)); assertFalse(s.typing());
         thing(PLANKS, 0, 0, false); word("MAKE ONE", false); ToServer.Craft c = (ToServer.Craft) sent.getLast();
         assertEquals(PLANKS, Items.recipes().get(c.recipe()).out().item()); assertFalse(c.crafters()); word("FILL CRAFTERS", false); assertTrue(((ToServer.Craft) sent.getLast()).crafters());
     }
     @Test void canMakeListsOnlyWhatTheBagAllows() {
         word("CAN MAKE", false); assertEquals(List.of(), s.listed());
-        s.bag(new int[]{LOG, Items.of(Items.Material.IRON_INGOT)}, new int[]{1, 2}); assertEquals(Set.of(PLANKS, Items.of(Block.SHAFT), PLATE), new HashSet<>(s.listed()));
+        s.bag(new int[]{LOG, Items.of(Items.Material.IRON_INGOT)}, new int[]{1, 2}); assertEquals(Set.of(PLANKS, Items.of(Block.SHAFT), PLATE, Items.of(Items.Material.SHEARS)), new HashSet<>(s.listed()));
     }
     @Test void thingsMoveFromTheBagToTheHotbars() {
         s.bag(new int[]{LOG, PLATE}, new int[]{5, 1200}); thing(LOG, 0, 0, false); s.mouse(6 + 18 * 3 + 5, 121 + 18 + 5); s.click(0, false); assertEquals(LOG, s.hotbars[1][3]);
@@ -62,5 +62,15 @@ class ScreenTest {
         s.furnace(new ToClient.Furnace(1, 2, 3, new int[]{0, coal, ingot}, new int[]{0, 4, 9}, .5f, .25f, true)); thing(lump, 0, 0, true); assertEquals(new ToServer.Stow(1, 2, 3, lump, 7, true), sent.getLast());
         word("TAKE WHAT IS DONE", false); assertEquals(new ToServer.Stow(1, 2, 3, ingot, 9, false), sent.getLast());
         s.furnace(new ToClient.Furnace(9, 9, 9, new int[3], new int[3], 0, 0, false)); word("TAKE WHAT IS DONE", false); assertEquals(1, ((ToServer.Stow) sent.getLast()).x(), "another furnace does not get in the way");
+    }
+    @Test void theTravelBookHasAStampForEveryKindAndStaysOnThePage() {
+        for (Landmark.Kind k : Landmark.Kind.values()) { List<String> r = Album.STAMPS.get(k); assertNotNull(r, k + " has no stamp"); for (String row : r) assertTrue(row.matches("[.#+]{16}"), k + ": " + row); for (String n : Album.name(k)) assertTrue(Ui.width(n) <= 64, n); }
+        assertEquals(Landmark.Kind.values().length, new HashSet<>(Album.STAMPS.values()).size(), "all different");
+        Map<Landmark.Kind, TravelBook.Page> pages = new LinkedHashMap<>(); p = new Paper(380, 210); Album.draw(p, pages); assertTrue(p.words.containsKey("0 OF 10")); assertEquals(2, p.words.size(), "empty frames give nothing away");
+        for (Landmark.Kind k : Landmark.Kind.values()) pages.put(k, new TravelBook.Page(k.ordinal() % 9 - 1, k.ordinal() % 2 == 0)); p = new Paper(380, 210); Album.draw(p, pages); assertTrue(p.words.containsKey("5 OF 10"));
+    }
+    @Test void farShapesGrowFromTheHazeAndEndWithIt() {
+        assertEquals(0, Horizon.strength(80, 88, 155)); assertEquals(0, Horizon.strength(Skyline.RANGE, 88, 155)); assertTrue(Horizon.strength(160, 88, 155) > .7); double before = 0;
+        for (int d = 88; d <= 155; d++) { double a = Horizon.strength(d, 88, 155); assertTrue(a >= before); before = a; } for (int d = 156; d < Skyline.RANGE; d++) { double a = Horizon.strength(d, 88, 155); assertTrue(a <= before + 1e-6 && before - a < .03, "no jumps at " + d); before = a; }
     }
 }

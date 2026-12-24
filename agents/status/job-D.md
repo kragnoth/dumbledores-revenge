@@ -1,3 +1,3 @@
 state: waiting
-now: cooking and eating on agent/cooking, skyline with spyglass and travel book on agent/skyline, each with its own pull request
-waiting: review
+now: 34 (skyline) stands on agent/clouds 4b61cb6, 33 (cooking and eating) on 34; both tested, pictures from the new start are looked at
+waiting: word that sleep, hammer, interface and ruins are in; then one last merge, and the outlines and the list of tall places are checked against the new land

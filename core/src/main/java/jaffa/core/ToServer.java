@@ -22,6 +22,8 @@ public sealed interface ToServer {
     record Eat(int item, boolean bag) implements ToServer {}
     /** Makes a recipe from the bag by hand, or lays its ingredients out in empty crafters of the right shape nearby. */
     record Craft(int recipe, int times, boolean crafters) implements ToServer {}
+    /** The player has looked at the tall place there for a second. */
+    record Spot(int x, int z) implements ToServer {}
     /** Moves things between the bag and a chest or furnace. */
     record Stow(int x, int y, int z, int item, int count, boolean in) implements ToServer {}
     /** Sandbox: things for the bag from nowhere. */
@@ -31,7 +33,24 @@ public sealed interface ToServer {
     record Throw(int item, int count, boolean bag) implements ToServer {}
     /** Sandbox tour: go to the nearest place of this kind (a {@link Landmark.Kind} or {@link Biome} name). */
     record Visit(String place) implements ToServer {}
+    /** What is in the hand now, 0 for nothing. Animals follow wheat. */
+    record Hold(int item) implements ToServer {}
+    /** Hits an animal. It is not harmed, but it runs. */
+    record Strike(int id) implements ToServer {}
+    /** Right click on an animal, holding an item. */
+    record Tend(int id, int item, boolean bag) implements ToServer {}
+    /** Puts a raft on the water of this cell. */
+    record Launch(int x, int y, int z, float yaw, boolean bag) implements ToServer {}
+    /** Gets on a raft; while riding, {@link Move} tells where the rider is, and so the raft. */
+    record Board(int id) implements ToServer {}
+    record Leave() implements ToServer {}
+    /** Puts an empty raft back into the bag. */
+    record TakeRaft(int id) implements ToServer {}
     /** Turns a spring pad to throw the next way. {@link Use} with a hammer makes it stronger. */
     record Turn(int x, int y, int z) implements ToServer {}
+    /** Puts a peg into a hole of a peg drum, or takes it out. */
+    record Peg(int x, int y, int z, byte step, byte note) implements ToServer {}
+    /** Turns a peg drum by hand, a quarter against its shaft. */
+    record Crank(int x, int y, int z) implements ToServer {}
     record Ignite(int x, int y, int z) implements ToServer {}
 }

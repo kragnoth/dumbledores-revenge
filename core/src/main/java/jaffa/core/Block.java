@@ -40,9 +40,13 @@ public enum Block {
     SPRING_PAD("spring_plate", 3, MACHINE, NONE),
     /** A stone of a fallen star. Too hot to dig or build with; it turns into METEOR by itself, see {@link Stars}. */
     HOT_METEOR("hot_meteor", "hot_meteor", "hot_meteor", 5, CUBE, NONE, 15),
+    // Music: the drum turns on a shaft, the chime stands beside it.
+    PEG_DRUM("peg_drum", 2, MACHINE, NONE), CHIME("chime", 2, MACHINE, NONE),
+    /** Holds nobody up for long, see {@link Clouds}. */
+    CLOUD("cloud", .2f, Shape.CLOUD, NONE),
     /** Pan or pot on a furnace, see {@link Cookware}. Its pictures are iron, copper and what is in it. */ COOKWARE("cook_iron", "cook_copper", "cook_food", 1, CROSS);
 
-    public enum Shape { CUBE, LIQUID, /** two crossed cards */ CROSS, /** flat on water */ PAD, /** flat against walls */ VINE, /** drawn as a moving model, see {@link Gears} */ MACHINE, /** fixed to something, see {@link Fittings} */ FITTING }
+    public enum Shape { CUBE, LIQUID, /** two crossed cards */ CROSS, /** flat on water */ PAD, /** flat against walls */ VINE, /** drawn as a moving model, see {@link Gears} */ MACHINE, /** fixed to something, see {@link Fittings} */ FITTING, /** drawn like a cube, but nothing rests on it */ CLOUD }
     /** Which biome colour is mixed in. */
     public enum Tint { NONE, GRASS, FOLIAGE, WATER }
 
@@ -88,8 +92,8 @@ public enum Block {
     static Block flow(Block kind, int level) { return kind == WATER ? level == 0 ? WATER_FALL : ALL[WATER_7.ordinal() + 7 - level] : level == 0 ? LAVA_FALL : ALL[LAVA_3.ordinal() + 3 - level]; }
     /** Can be pointed at. */
     public boolean target() { return this != AIR && !liquid(); }
-    /** Can be built over. */
-    public boolean replaceable() { return !solid() && shape != FITTING && this != TRELLIS && this != COOKWARE; }
+    /** Can be built over. Cloud cannot, or it would be lost under what is put there. */
+    public boolean replaceable() { return !solid() && shape != FITTING && this != TRELLIS && this != CLOUD && this != COOKWARE; }
     /** Lies only on something, and falls when that goes. */
     public boolean loose() { return this == SAND || this == GRAVEL; }
     /** Can be built and cut in other shapes than a whole block. */

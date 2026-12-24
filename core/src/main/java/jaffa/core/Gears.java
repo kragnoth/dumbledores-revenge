@@ -104,7 +104,7 @@ public final class Gears {
     /** A crafter has a small cog inside, and no shaft. */
     private static boolean cog(Part p) { return p.kind == Block.COG || p.kind == Block.CRAFTER; }
     private static boolean shaft(Part p, int along) {
-        return switch (p.kind) { case CRAFTER, FUNNEL_IN, FUNNEL_OUT, SPRING_PAD -> false; case GEARBOX -> along != p.axis; default -> along == p.axis; };
+        return switch (p.kind) { case CRAFTER, FUNNEL_IN, FUNNEL_OUT, SPRING_PAD, CHIME -> false; case GEARBOX -> along != p.axis; default -> along == p.axis; };
     }
     /** Bevel gears inside a gearbox: opposite faces turn opposite ways, and so do neighbouring faces that point the same way along their axis. */
     public static int side(Part p, int along, int sign) { return p.kind != Block.GEARBOX ? 1 : along == (p.axis + 1) % 3 ? sign : -sign; }

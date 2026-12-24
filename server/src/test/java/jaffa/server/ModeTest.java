@@ -106,7 +106,7 @@ class ModeTest {
     @Test void walkingJumpingTravellingAndFallingAreFine() throws Exception {
         try (GameServer s = new GameServer(dir, 42)) {
             var a = on(s, "a"); say(s, a, "/survival"); run(s, 3, a); a.moved = null; double v = Rules.JUMP_SPEED, h = 0; for (int i = 0; i < 12; i++) { a.link.send(new ToServer.Move(x + .5 + i * .2, y + h, z + .5, 0, 0)); run(s, 1, a); h = Math.max(0, h + v * .05 - 13 * .0025); v -= 26 * .05; } assertNull(a.moved);
-            say(s, a, "/tp " + (x + 2) + " " + (y + 40) + " " + z); assertNotNull(a.moved); a.moved = null; double fy = y + 40; v = 0; while (fy > y) { v = Math.min(55, v + 1.3); fy = Math.max(y, fy - v * .05); a.link.send(new ToServer.Move(x + 2, fy, z, 0, 0)); run(s, 1, a); } assertNull(a.moved, "a long fall is no flight");
+            say(s, a, "/creative", "/tp " + (x + 2) + " " + (y + 40) + " " + z, "/survival"); assertNotNull(a.moved); a.moved = null; double fy = y + 40; v = 0; while (fy > y) { v = Math.min(55, v + 1.3); fy = Math.max(y, fy - v * .05); a.link.send(new ToServer.Move(x + 2, fy, z, 0, 0)); run(s, 1, a); } assertNull(a.moved, "a long fall is no flight");
         }
     }
     @Test void laddersCarryAndNothingElseDoes() throws Exception {
@@ -150,6 +150,12 @@ class ModeTest {
             was = a.items.get(key); a.link.send(new ToServer.Turn(x + 2, y, z)); run(s, 1, a); assertEquals(may ? Springs.turned(was) : was, a.items.get(key), mode + " " + owns);
         }
     }
+    @Test void anybodyButASpectatorSetsPegs() throws Exception {
+        for (Mode mode : Mode.values()) try (GameServer s = new GameServer(dir.resolve("d" + mode), 42)) {
+            var a = on(s, "a"); a.link.send(new ToServer.Place(x + 2, y, z, Block.PEG_DRUM.id(), (byte) 0)); run(s, 2, a); say(s, a, "/" + mode.name().toLowerCase(Locale.ROOT)); boolean may = mode != Mode.SPECTATOR;
+            a.link.send(new ToServer.Peg(x + 2, y, z, (byte) 3, (byte) 4)); a.link.send(new ToServer.Crank(x + 2, y, z)); run(s, 2, a); Tune t = a.tunes.get(Gears.key(x + 2, y, z)); assertEquals(may, t.has(3, 4), mode + ""); assertEquals(may ? 1 : 0, t.turn, mode + "");
+        }
+    }
     @Test void aSpectatorTouchesNothing() throws Exception {
         try (GameServer s = new GameServer(dir, 42)) {
             var a = on(s, "a"); say(s, a, "/give stone 10", "/give log 10", "/give chisel"); block(s, a, 1, 0, 0, Block.STONE); a.link.send(new ToServer.Place(x + 2, y, z, Block.CHEST.id())); a.link.send(new ToServer.Place(x + 3, y, z, Block.TNT.id())); a.link.send(new ToServer.Place(x + 2, y, z + 1, Block.MOTOR.id(), (byte) 0)); run(s, 2, a); float speed = a.speeds.get(Gears.key(x + 2, y, z + 1));
@@ -169,7 +175,7 @@ class ModeTest {
             var a = on(s, "a"); for (int dx = -5; dx <= 5; dx++) for (int dy = 0; dy < 9; dy++) for (int dz = -5; dz <= 5; dz++) block(s, a, dx, dy, dz, Block.STONE); block(s, a, 3, 4, 0, Block.AIR); block(s, a, 3, 5, 0, Block.AIR); block(s, a, 1, 4, 0, Block.AIR); // one hole is high enough, a nearer one is not
             say(s, a, "/spectator"); a.link.send(new ToServer.Move(x + .5, y + 4.2, z + .5, 0, 0)); run(s, 1, a); a.moved = null; say(s, a, "/" + to.name().toLowerCase(Locale.ROOT)); assertEquals(to, a.mode); assertNotNull(a.moved); assertEquals(x + 3.5, a.moved.x()); assertEquals(y + 4, a.moved.y()); assertEquals(z + .5, a.moved.z());
             // What was sent before it knew does not put it back into the rock.
-            a.link.send(new ToServer.Move(x - 4.5, y + 4.2, z + .5, 0, 0)); run(s, 1, a); a.link.send(new ToServer.Move(x + 3.5, y + 4, z + .5, 0, 0)); a.link.send(new ToServer.Say("/where")); run(s, 1, a); assertTrue(a.notes.getLast().startsWith(Math.round(x + 3.5) + " "), a.notes.getLast());
+            a.link.send(new ToServer.Move(x - 4.5, y + 4.2, z + .5, 0, 0)); run(s, 1, a); a.link.send(new ToServer.Move(x + 3.5, y + 4, z + .5, 0, 0)); a.link.send(new ToServer.Say("/where")); run(s, 1, a); assertTrue(a.notes.getLast().startsWith(String.format(Locale.ROOT, "%.0f ", x + 3.5)), a.notes.getLast());
         }
     }
     @Test void whatWasFreeCannotBeTakenBackAsMore() throws Exception {
@@ -184,6 +190,21 @@ class ModeTest {
     @Test void aBreakThatWaitsIsDroppedWithTheMode() throws Exception {
         try (GameServer s = new GameServer(dir, 42)) {
             var a = on(s, "a"); say(s, a, "/survival"); run(s, 60, a); block(s, a, 1, 0, 0, Block.STONE); a.world.set(x + 1, y, z, Block.AIR); a.link.send(new ToServer.Break(x + 1, y, z)); run(s, 2, a); say(s, a, "/spectator"); run(s, 200, a); assertEquals(Block.STONE, at(s, 1, 0, 0)); assertEquals(Block.STONE, a.world.get(x + 1, y, z));
+        }
+    }
+    @Test void survivalWalksAndWaits() throws Exception {
+        try (GameServer s = new GameServer(dir, 42)) {
+            var a = on(s, "a"); say(s, a, "/survival"); a.moved = null;
+            for (String c : List.of("/tp 10 90 -20", "/visit volcano", "/time set 3", "/weather rain", "/star")) { say(s, a, c); assertTrue(a.notes.getLast().startsWith("Not in survival"), c); }
+            a.link.send(new ToServer.Visit("OIL_GEYSER")); run(s, 2, a); assertNull(a.moved);
+            say(s, a, "/time"); assertTrue(a.notes.getLast().startsWith("It is")); say(s, a, "/creative"); say(s, a, "/tp 10 90 -20"); assertNotNull(a.moved);
+        }
+    }
+    @Test void aNewPlayerLooksAtTheGeyser() throws Exception {
+        for (long seed : new long[]{42, 7, 1234}) try (GameServer s = new GameServer(dir.resolve("w" + seed), seed)) {
+            var a = new GameServerTest.Fake(s, "a", null); run(s, 2, a); Landmark l = new Terrain(seed).find("OIL_GEYSER", 0, 0); double yaw = Math.toRadians(a.me.yaw()), dx = l.x() - a.me.x(), dz = l.z() - a.me.z();
+            assertTrue((Math.sin(yaw) * dx - Math.cos(yaw) * dz) / Math.hypot(dx, dz) > .999, "seed " + seed + " looks elsewhere");
+            assertTrue(s.hidden(new double[]{a.me.x(), a.me.y(), a.me.z()}, l) < 78, "seed " + seed + ": the geyser, 80 high, is hidden");
         }
     }
 }

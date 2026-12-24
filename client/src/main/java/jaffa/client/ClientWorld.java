@@ -17,15 +17,23 @@ final class ClientWorld implements AutoCloseable {
     /** A block on its way down. landed is the speed it hit the ground with, 0 before that; it stays in view until the ground is redrawn. */
     static final class Fall { Block block; int shape; double x, y, z, px, py, pz, age, landed, after; }
     final Map<Integer, Fall> falls = new HashMap<>(); final List<Fall> landings = new ArrayList<>();
+    /** An animal in view. p.. is where it was one message ago, age the seconds since, as for {@link Pile}. */
+    static final class Beast { jaffa.core.creature.Animal kind; jaffa.core.creature.Animal.Pose pose; int look; double x, y, z, px, py, pz, age; float yaw, pyaw; }
+    /** The animals as they are drawn. */
+    final Herd herd = new Herd(this);
+    final Map<Integer, Beast> animals = new HashMap<>();
+    final Rafting rafts = new Rafting();
     /** A tree or limb on its way down. The picture is made by the workers. */
     static final class Felled { ToClient.Fell what; volatile float[] mesh; double age; boolean thudded; }
     final List<Felled> felled = new ArrayList<>();
     static final class Tnt { double x, y, z, px, py, pz; int fuse; double age; }
 
-    final World world = new World(); final Sky sky = new Sky(); final FallingStars stars = new FallingStars();
+    final World world = new World(); final Sky sky = new Sky(); final FallingStars stars = new FallingStars(); final Music music = new Music();
     /** Chunks whose look from above may have changed. */
     final Set<Long> mapDirty = new HashSet<>();
     final List<ToClient.Chest> chests = new ArrayList<>();
+    /** Tall places around, nearest first. */
+    List<Skyline.Tall> skyline = List.of(); final Map<Landmark.Kind, TravelBook.Page> book = new LinkedHashMap<>();
     final List<ToClient.Furnace> furnaces = new ArrayList<>();
     final List<String> notes = new ArrayList<>();
     /** Machines by chunk, then by block index. */
@@ -52,8 +60,10 @@ final class ClientWorld implements AutoCloseable {
     private final ThreadPoolExecutor pool = new ThreadPoolExecutor(workers, workers, 0, TimeUnit.SECONDS, new LinkedBlockingQueue<>(), r -> { Thread t = new Thread(r, "mesher"); t.setDaemon(true); return t; });
     private volatile Throwable failure;
 
-    void receive(Link<ToClient, ToServer> link) {
-        for (ToClient m; (m = link.poll()) != null; ) switch (m) {
+    void receive(Link<ToClient, ToServer> link) { for (ToClient m; (m = link.poll()) != null; ) receive(m); }
+    void receiveAll(ToClient... messages) { for (ToClient m : messages) receive(m); }
+    private void receive(ToClient message) {
+        switch (message) {
             case ToClient.Welcome w -> welcome = w;
             case ToClient.ChunkData c -> { world.put(new Chunk(c.cx(), c.cz(), c.blocks(), c.biomes()).unpack(c.shapes())); machines.remove(Chunk.key(c.cx(), c.cz())); mapDirty.add(Chunk.key(c.cx(), c.cz())); touch(c.cx(), c.cz()); }
             case ToClient.Teleport t -> teleport = t;
@@ -68,12 +78,15 @@ final class ClientWorld implements AutoCloseable {
             case ToClient.Machine m2 -> { Block b = world.get(m2.x(), m2.y(), m2.z()); if (b.machine()) { Machine was = machine(m2.x(), m2.y(), m2.z()), now = new Machine(b, m2.axis(), m2.speed(), m2.item()); if (was != null && (b != Block.CRAFTER || m2.item() != 0)) now.work = was.work; place(m2.x(), m2.y(), m2.z(), now); } }
             case ToClient.Mode k -> mode = k.mode();
             case ToClient.Fed f -> { meal = f.meal(); mealTicks = f.ticks(); bitten |= f.bite(); }
+            case ToClient.Drum d -> music.tunes.put(Gears.key(d.x(), d.y(), d.z()), new Tune(d.pegs(), d.turn()));
             case ToClient.Sky s -> sky.hear(s);
             case ToClient.Star s -> stars.hear(s);
             case ToClient.Work w -> { Machine q = machine(w.x(), w.y(), w.z()); if (q != null) q.work = 1e-4f; works.add(w); }
             case ToClient.Bag b -> { bagItems = b.items(); bagCounts = b.counts(); bagChanged = true; }
             case ToClient.Chest c -> chests.add(c);
             case ToClient.Furnace f -> furnaces.add(f);
+            case ToClient.Horizon h -> { List<Skyline.Tall> l = new ArrayList<>(); for (int i = 0; i < h.places().length; i += 7) l.add(new Skyline.Tall(Landmark.Kind.values()[h.places()[i]], h.places()[i + 1], h.places()[i + 2], h.places()[i + 3], h.places()[i + 4], h.places()[i + 5], h.places()[i + 6])); skyline = l; }
+            case ToClient.Book b -> { book.clear(); for (int i = 0; i < b.kinds().length; i++) book.put(Landmark.Kind.values()[b.kinds()[i]], new TravelBook.Page(b.from()[i], b.been()[i])); }
             case ToClient.Note n -> notes.add(n.text());
             case ToClient.DropGone d -> { Pile p = piles.remove(d.id()); if (p != null) taken.add(p); }
             case ToClient.Drop d -> {
@@ -81,6 +94,14 @@ final class ClientWorld implements AutoCloseable {
                 if (p == null) { p = new Pile(); p.x = d.x(); p.y = d.y(); p.z = d.z(); piles.put(d.id(), p); }
                 p.px = p.x; p.py = p.y; p.pz = p.z; p.x = d.x(); p.y = d.y(); p.z = d.z(); p.item = d.item(); p.count = d.count(); p.age = 0;
             }
+            case ToClient.Animal a -> { Beast o = new Beast(); o.kind = jaffa.core.creature.Animal.values()[a.kind()]; o.pose = jaffa.core.creature.Animal.Pose.values()[a.pose()]; o.look = a.look(); o.x = o.px = a.x(); o.y = o.py = a.y(); o.z = o.pz = a.z(); o.yaw = o.pyaw = a.yaw(); animals.put(a.id(), o); }
+            case ToClient.AnimalMove a -> { Beast o = animals.get(a.id()); if (o != null) { o.px = o.x; o.py = o.y; o.pz = o.z; o.pyaw = o.yaw; o.x = a.x(); o.y = a.y(); o.z = a.z(); o.yaw = a.yaw(); o.age = 0; } }
+            case ToClient.AnimalPose a -> { Beast o = animals.get(a.id()); if (o != null) { o.pose = jaffa.core.creature.Animal.Pose.values()[a.pose()]; o.look = a.look(); } }
+            case ToClient.AnimalGone a -> animals.remove(a.id());
+            case ToClient.Raft r -> rafts.appear(r, welcome == null ? -1 : welcome.playerId());
+            case ToClient.RaftMove r -> rafts.moved(r);
+            case ToClient.RaftRider r -> rafts.rider(r, welcome == null ? -1 : welcome.playerId());
+            case ToClient.RaftGone r -> rafts.gone(r.id());
             case ToClient.Explosion e -> { tnt.remove(e.tntId()); explosions.add(e); }
             case ToClient.Tnt t -> {
                 Tnt o = tnt.get(t.id());

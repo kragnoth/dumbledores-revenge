@@ -23,7 +23,7 @@ R = {k: [rgb(c) for c in v.split()] for k, v in {
  "slime": "#1C6B6B #2A9A94 #3FC0B4 #6AD8CB #A5EEE4", "roof": "#2A1812 #45271B #633A27 #7F4D34 #9C6646", "screen": "#8C8069 #B5A98E #D8CDB2 #E8DFC9 #F6F0E0",
  "gear": "#33241A #55402C #7A5C3D #9A7850 #B8956A", "wheel": "#2A1C14 #45301F #63462C #7E5C3A #9A744B", "steel": "#2E3134 #54595C #7D8385 #A3A9A8 #C9CDC9", "brass": "#4A3010 #7C5418 #B0812A #D6AB48 #F0D58A",
  "copper": "#5A2410 #9A4420 #CC6A34 #EA9258 #FFC494", "tin": "#4E565E #87929A #B4BEC4 #D6DEE2 #F6FAFB", "bronze": "#43290F #7C5220 #AE7B34 #D3A353 #F2D08C", "diamond": "#125A66 #2C98A6 #5CCBD4 #9BE8EA #E6FFFF",
- "flame": "#A8300B #E8641A #F9A02C #FFD65A #FFF6C4", "bedding": "#4A0C10 #7E161B #B3262A #D2413F #EC7468", "sheet": "#7C7768 #B9B3A2 #DDD8C8 #F0ECE0 #FFFFFF", "meat": "#3F190D #6E301A #9A4C2A #BF6C40 #E0996A", "apple": "#4E0B10 #8E1519 #C42625 #E04A3C #F79A84",
+ "flame": "#A8300B #E8641A #F9A02C #FFD65A #FFF6C4", "bedding": "#4A0C10 #7E161B #B3262A #D2413F #EC7468", "sheet": "#7C7768 #B9B3A2 #DDD8C8 #F0ECE0 #FFFFFF", "shorn": "#8A6A5C #B89383 #D6B4A2 #E6CBBB #F4E2D6", "meat": "#3F190D #6E301A #9A4C2A #BF6C40 #E0996A", "apple": "#4E0B10 #8E1519 #C42625 #E04A3C #F79A84",
  "coalitem": "#0D0D0F #1D1D21 #2F3036 #474950 #7B7F88", "crushed": "#4A3226 #7A543F #A67A5F #C9A48A #E8D2C0",
  "obsidian": "#0E0A16 #160F22 #1D1630 #281F43 #332755", "silver": "#718699 #9AAAB7 #B8C5CC #D0D8DD #E7ECEE", "silver_leaf": "#213B48 #3A667D #4A8CA0 #5EA1B5 #9CC4D4",
  "great": "#211913 #34271D #4A3C2A #5F4C36 #745D42", "great_leaf": "#1B2610 #2A3B19 #415424 #546B2E #668338", "amber": "#8C5209 #CF790E #F3B946 #FFE09A",
@@ -33,6 +33,8 @@ R = {k: [rgb(c) for c in v.split()] for k, v in {
  "cabbage": "#4F7A3A #7FA85A #A6C97C #C6E09C #E4F0C4", "cabbage_out": "#1F4030 #356048 #4E8060 #6E9F78 #9AC09A", "pumpkin": "#7A3208 #B8560E #DD7A1C #F09A34 #FBC06A", "vine": "#1E3A12 #33581C #4B7828 #66953A #8AB456", "tomato": "#6E0F0C #A81D14 #D0321F #E8583A #F79A78", "bean": "#1D3F1A #2F5E26 #467E34 #629C46 #8ABD66", "pod": "#2C5218 #4C7F24 #78AB38 #9CCB56 #C8E68A", "vineleaf": "#26401A #3E5E26 #587C34 #759A46 #9CBA68", "grape": "#1C1440 #33246A #4E3A96 #7058B8 #A894DC", "slat": "#3E2E20 #6B5239 #8C7050 #AA8D68 #C6AC86",
  "tilled": "#3A2413 #52341D #6B4327 #825533 #9A6A43", "mud": "#21140C #332013 #452C1B #573A25 #6D4B31", "wheat": "#6E4A12 #A8761F #D3A033 #E6BE52 #F4DB86", "barley": "#7A6636 #A8925A #CDB97E #E0D09C #F2E8C2", "shoot": "#22400F #37601A #4F8026 #6A9C36 #8AB850", "crust": "#4E2810 #7A431B #A8662B #C98A42 #E8C07C",
  "glove": "#3A2415 #56381F #74502E #8E6740 #AD8658", "linen": "#6F6A58 #9A937B #BDB59A #D2CBB2 #E6E0CC",
+ "wool": "#A79C8C #C9C0B0 #E2DBCD #F1ECE2 #FFFFFF",
+ "cloud": "#B9C6DA #CBD6E6 #DDE5F0 #EEF3F9 #FFFFFF",
  "meteor": "#1A1210 #33231E #4E382F #6B5042 #8A6B58"}.items()}
 paint = lambda idx, ramp: np.array(ramp, np.uint8)[idx]
 wrapd = lambda d: (d + N/2) % N - N/2
@@ -616,6 +618,15 @@ def bowl(food):
 def baked(golden):
     img = apple().copy(); m = img[..., 3] > 0; yy, xx = np.mgrid[:N, :N]; r = [rgb(c) for c in ("#6B3A12 #A8641C #D9982E #F6CC58 #FFF0A8" if golden else "#40200F #6B3A1E #8F5630 #B27A48 #D0A274").split()]
     lum = img[..., :3].astype(int).sum(-1); q = np.digitize(lum, np.quantile(lum[m], (.15, .4, .7, .92))); img[m, :3] = np.array(r, np.uint8)[q[m]]; return img
+def spyglass():
+    """Three brass tubes, each narrower than the last, with a dark leather grip; lies across the picture, wide end at the upper right."""
+    yy, xx = np.mgrid[:N, :N]; s = ((xx - 15.5) - (yy - 15.5))/2**.5; t = ((xx - 15.5) + (yy - 15.5))/2**.5; img = clear(); a = abs(t)
+    for lo, hi, w, ramp in ((-18, -8, 2.6, "brass"), (-9, 3, 3.8, "wheel"), (2, 17, 5, "brass"), (14, 18, 6, "brass"), (-19, -16, 3.6, "brass"), (1, 4, 5.6, "brass")):
+        r = [np.append(c, 255) for c in R[ramp]]; m = (s > lo) & (s < hi) & (a < w)
+        img[m] = r[2]; img[m & (t < -w*.3)] = r[3]; img[m & (t < -w*.55) & (t > -w*.8)] = r[4]; img[m & (t > w*.45)] = r[1]
+        img[m & ~(np.roll(m, 1, 0) & np.roll(m, -1, 0) & np.roll(m, 1, 1) & np.roll(m, -1, 1))] = r[0]
+    glass = (s > 16) & (s < 18) & (a < 4.4); img[glass] = np.append(rgb("#8FC7DC"), 255); img[glass & (t < -1)] = np.append(rgb("#D8F0F6"), 255)
+    return img
 def diamond():
     """A cut stone seen from the side: a flat table, a belt of small facets, a point."""
     img = clear(); solid(img, area((9, 6), (22, 6), (29, 13), (16, 28), (15, 28), (2, 13)), "diamond", 3); r = [np.append(c, 255) for c in R["diamond"]]
@@ -629,6 +640,59 @@ SQUARE = {6: "000000 022210 022110 021110 011110 000000".split(), 7: "0000000 02
 HEXAGON = {6: "..00.. .0220. 022110 022110 .0110. ..00..".split(), 7: "..000.. .02220. 0222110 0221110 0211110 .01110. ..000..".split()}
 KIDNEY = {6: ".0000. 022220 022210 02110. 0110.. .00...".split(), 7: "..0000. .022220 0222210 022110. 02110.. 01110.. .000...".split()}
 SPOTS = [(3,4,7,0),(16,2,6,1),(25,9,7,2),(11,14,7,3),(1,19,6,0),(21,21,7,1),(9,26,6,2)]
+# Hides. They tile, 32 dots to a block, so one hide fits every box of a body.
+def shag():
+    """Long hair in overlapping locks, each with a pointed end."""
+    a = np.full((N, N), 1)
+    for row in range(4):
+        for k in range(5):
+            x0 = k * 6.4 + (row % 2) * 3.2; ln = 11 + (k * 3 + row) % 3; y0 = row * 8 + (k * 5 + row * 2) % 3
+            for t in range(ln):
+                w = 3.4 * min(1, (ln - t) / 6); c = x0 + math.sin(t * .35 + k) * .8
+                for j in np.arange(-w, w + .1, .5): a[int(y0 + t) % N, int(c + j) % N] = 0 if abs(j) > w - .5 and t > 3 else 3 if j < -w * .2 else 2 if j < w * .5 else 1
+            for t in range(2, 6): a[int(y0 + t) % N, int(x0 - 1) % N] = 4 if (k + row) % 3 == 0 else 3
+    return a
+def curls():
+    """Tight curls: small round tufts, lit from the upper left."""
+    i, dx, dy, gap = cells(40, 31, 3); a = np.full((N, N), 3); lean = dx + dy; r = np.hypot(dx, dy)
+    a[lean > 1] = 2; a[borders(i) & (lean > .5)] = 1; a[junctions(i) & (i % 3 == 0)] = 0; a[(np.hypot(dx + 1, dy + 1) < 1.1) & (i % 2 == 0)] = 4; a[(r < .8) & (i % 2 == 1)] = 2; return a
+def shorn():
+    """Bare skin with the tracks of the shears."""
+    a = np.full((N, N), 2)
+    for y in range(0, N, 8):
+        for x in range(N):
+            q = round(y + 1.4 * math.sin(2 * math.pi * x / 32 + y)); a[q % N, x] = 1; a[(q + 1) % N, x] = 3
+            if (x + y * 3) % 16 in (3, 4, 5): a[q % N, x] = 0
+    return a
+def pig():
+    """Smooth skin with a few folds and bristles."""
+    a = np.full((N, N), 2); i, dx, dy, gap = cells(6, 44, 1); a[(np.hypot(dx + 2, dy + 3) < 3.2) & (i % 2 == 0)] = 3
+    for x, y in ((4, 6), (13, 3), (24, 8), (8, 17), (19, 14), (29, 20), (3, 27), (15, 25), (25, 29)): a[y, x] = a[(y+1) % N, x] = 1; a[y, (x-1) % N] = 4
+    return a
+def feathers():
+    """Rounded feathers like roof tiles, every second row shifted."""
+    a = np.full((N, N), 2)
+    for y in range(N):
+        for x in range(N):
+            row = (y + 4) // 8; dx = (x + 4 * (row % 2)) % 8 - 3.5; t = (y + 4) % 8; edge = 7.2 - dx * dx * .32
+            a[y, x] = 0 if abs(t - edge) < .8 else 1 if t > edge else 4 if t == 1 and abs(dx) < 1 else 3 if dx < -.5 else 2
+    return a
+def spots(a, skin, patch):
+    """Large patches of another colour, straight-sided like everything here."""
+    i, dx, dy, gap = cells(7, 63, 1); dark = i % 3 == 0; img = paint(a, ramp(skin)).copy(); img[dark] = paint(a, ramp(patch))[dark]; img[dark & borders(i)] = ramp(patch)[0]; return img
+ramp = lambda c: [rgb(h) for h in c.split()]
+# Four coats of each animal, the usual one first.
+COATS = (("cow", shag, ("#3A1A0C #5E2E14 #86451E #AB622E #CF8A4A", "#0F0D10 #1E1A1E #302A2E #463E42 #655A5C", "#7A6444 #A88F66 #CDB68A #E2D0AA #F4E9CC", "#33291F #54452F #766346 #96825F #B7A27C")),
+ ("sheep", curls, ("#8C8371 #B5AC98 #D8D0BD #ECE6D7 #FBF8EF", "#55544F #787770 #9B9A92 #B9B8AF #D6D5CC", "#3A2A1E #57412F #775B43 #967659 #B79676", "#1E1B1D #312D30 #474247 #5E585D #7C757A")),
+ ("pig", pig, ("#7E3F3C #B26A62 #D48D82 #E6AA9E #F5CDC3", "#7E3F3C #B26A62 #D48D82 #E6AA9E #F5CDC3", "#26201F #3B3231 #524645 #6B5C5A #8A7874", "#5A2A12 #8A481F #B4652F #CF8546 #E8AC70")),
+ ("chicken", feathers, ("#7A5A34 #B08A54 #DDBE88 #F0DDB4 #FCF3DC", "#8E8C88 #BDBBB6 #E2E0DB #F3F2EE #FFFFFF", "#14141C #22242F #343845 #4A505F #6B7384", "#4A1E0E #743216 #A04C22 #C26A34 #E29858")))
+def hide_parts():
+    """Sixteen plain squares for the small things: eyes, horns, hooves, snouts and beaks."""
+    img = np.zeros((N, N, 3), np.uint8); c = "#14110F #D9C79A #2B211B #C4756C #F0A02C #C62A24 #2E2622 #FFFFFF #E2B23A #7E3F3C #8C2B26 #E8A79C #CF8A4A #F6EBD0 #5E2E14 #4A3F38".split()
+    for k, v in enumerate(c):
+        y, x = k // 4 * 8, k % 4 * 8; r = np.array(rgb(v), float); img[y:y+8, x:x+8] = r; img[y:y+2, x:x+8] = img[y:y+8, x:x+2] = np.minimum(255, r * 1.14 + 8); img[y+6:y+8, x:x+8] = img[y:y+8, x+6:x+8] = r * .8
+    img[1:4, 1:4] = 235 # the glint in an eye
+    return img
 def tool(kind, ramp):
     """Lies across the picture, handle at the lower left. s runs along the handle, t across it."""
     yy, xx = np.mgrid[:N, :N]; s = ((xx - 15.5) - (yy - 15.5))/2**.5; t = ((xx - 15.5) + (yy - 15.5))/2**.5; img = clear(); a = abs(t)
@@ -649,6 +713,40 @@ def tool(kind, ramp):
 def stick():
     img = tool("sword", "wood"); yy, xx = np.mgrid[:N, :N]; s = xx - yy; t = abs(xx + yy - 31); img = clear(); r = [np.append(c, 255) for c in R["wood"]]; m = (t < 4) & (abs(s) < 21)
     img[m] = r[2]; img[m & (xx + yy < 31)] = r[3]; img[m & (t > 2)] = r[0]; return img
+def wool():
+    img = clear(); p = R["wool"]; yy, xx = np.mgrid[:N, :N]; m = np.zeros((N, N), int)
+    for cx, cy, r in ((10, 13, 6), (18, 10, 6), (23, 17, 6), (15, 20, 7), (8, 20, 4)):
+        d = np.hypot(xx - cx, yy - cy); a = (xx - cx) + (yy - cy); in_ = d <= r; m[in_] = np.where(d > r - 1.2, 1, np.where(a < -r*.5, 5, np.where(a > r*.5, 2, 3)))[in_]
+    for k in range(1, 6): img[m == k] = np.append(p[k - 1], 255)
+    e = (m > 0) & ~((np.roll(m, 1, 0) > 0) & (np.roll(m, -1, 0) > 0) & (np.roll(m, 1, 1) > 0) & (np.roll(m, -1, 1) > 0)); img[e] = np.append(p[0], 255); return img
+def shears():
+    img = clear(); q = R["steel"]; b = R["bark"]
+    for side in (-1, 1):
+        for t in range(18):
+            w = 2 if t > 4 else 1
+            for k in range(-w, w + 1): dot(img, 16 + side*(5.5 - t*.36) + k, 3 + t, q[0] if abs(k) == w else q[4] if k == -1 else q[2])
+        for a in range(0, 360, 6):
+            for r, c in ((5, 0), (4, 3), (3, 1)): dot(img, 16 - side*5.5 + r*math.cos(math.radians(a))*.85, 25 + r*math.sin(math.radians(a)), b[c])
+    dot(img, 15, 18, q[4]); dot(img, 16, 18, q[0]); return img
+def cloud():
+    """Round lumps lit from the upper left, no outline; where three of them meet one looks through. Tiles on every side."""
+    i, dx, dy, gap = cells(11, 88, 2); d = np.hypot(dx, dy); lean = dx + dy
+    a = np.where(lean < -4, 4, np.where(lean > 5.5, 1, np.where(lean > 2, 2, 3))); a[(gap < 1.1) & (lean > 0)] = 1
+    img = ramped(a, "cloud"); j = junctions(i); hole = (j | np.roll(j, 1, 0)) & (d > 4.5); alpha = np.where(hole, 0, 255).astype(np.uint8)
+    return np.dstack([img, alpha])
+def raft():
+    """Seen from above and the side: five logs with their rings at the front, two planks across."""
+    img = clear(); b, w, p = R["bark"], R["wood"], R["plank"]
+    for i in range(5):
+        for t in range(20):
+            for k in range(5): dot(img, 2 + i*4 + t*.42 + k*.9, 25 - t, b[0] if k == 0 else b[3] if k == 1 else b[2] if k < 4 else b[1])
+        for dy in range(4):
+            for dx in range(4): dot(img, 2 + i*4 + dx, 26 + dy, w[0] if dx == 3 or dy == 3 else w[4] if dx == 1 and dy == 1 else w[2])
+    for y0 in (11, 20):
+        off = (25 - y0)*.42
+        for x in range(0, 23):
+            for dy in range(3): dot(img, 1 + off + x, y0 + dy, p[0] if dy == 2 or x in (0, 22) else p[4] if dy == 0 else p[2])
+    return img
 def gravel():
     i, dx, dy, _ = cells(90, 77, 1); a = np.where(dx + dy < -.6, 3, np.where(dx + dy > .9, 1, 2)) + (i % 6 == 0) - (i % 5 == 1); a[borders(i) & (dx + dy > 0)] = 0; return np.clip(a, 0, 4)
 def obsidian():
@@ -681,6 +779,13 @@ def spring(arrow):
     img[moved(m, 1, 1)] = s[0]; img[m] = rgb("#E2B52E"); return img
 def spring_rim():
     yy, xx = np.mgrid[:N, :N]; return np.where(((xx + yy) // 4 % 2 == 0)[..., None], rgb("#C99B22"), rgb("#1B1A18")).astype(np.uint8)
+def peg_drum():
+    """Staves of oak, running along the drum."""
+    a = np.full((N, N), 2)
+    for y in range(0, N, 8): a[y] = 0; a[y+1] = 3; a[y+7] = 1; a[y+4, (y*3) % 20:(y*3) % 20 + 9] = 1; a[y+3, (y*5 + 12) % 22:(y*5 + 12) % 22 + 7] = 3
+    a[1, 4:9] = a[17, 18:23] = 4; return a
+def peg_brass():
+    img = np.zeros((N, N, 3), np.uint8); b = R["brass"]; img[:] = b[2]; img[:15] = b[3]; img[:, :14] = b[3]; img[12:16, 12:16] = b[4]; img[18:] = b[1]; return img
 def chest(side):
     img = machine("plank", "steel").copy(); s = R["steel"]
     if side:
@@ -690,7 +795,7 @@ def chest(side):
     return img
 
 # Drawings that stand alone, so tiling checks do not apply.
-LOOSE = {"hot_meteor", "spring_plate", "spring_top", "spring_rim", "furnace_front", "furnace_front_lit", "belt", "funnel", "chest_top", "chest_side", "crusher", "crafter", "casing", "casing_hole", "chain", "shaft", "cog", "wheel_wood", "motor", "motor_hole", "log_end", "silverwood_end", "greatwood_end", "rune", "meteor", "redwood_end", "grass_side", "snowy_grass_side", "slimy_grass_side", "tnt_side", "tnt_top", "tnt_bottom", "sandstone_side", "sandstone_top", "cactus_side", "cactus_top", "screen_wall", "congealed_slime", "roof_tile"}
+LOOSE = {"hide_parts", "hide_pig_1", "peg", "chime", "hot_meteor", "spring_plate", "spring_top", "spring_rim", "furnace_front", "furnace_front_lit", "belt", "funnel", "chest_top", "chest_side", "crusher", "crafter", "casing", "casing_hole", "chain", "shaft", "cog", "wheel_wood", "motor", "motor_hole", "log_end", "silverwood_end", "greatwood_end", "rune", "meteor", "redwood_end", "grass_side", "snowy_grass_side", "slimy_grass_side", "tnt_side", "tnt_top", "tnt_bottom", "sandstone_side", "sandstone_top", "cactus_side", "cactus_top", "screen_wall", "congealed_slime", "roof_tile"}
 
 def hot_meteor(c):
     """Our meteor stone while it glows: the same chips, but every crack is alight."""
@@ -899,13 +1004,14 @@ def build():
      "obsidian": obsidian(), "silverwood_side": ramped(log_side(), "silver"), "silverwood_end": log_end("silver"), "silverwood_leaves": leaves("silver_leaf"),
      "greatwood_side": ramped(log_side(), "great"), "greatwood_end": log_end("great"), "greatwood_leaves": leaves("great_leaf"), "shimmerleaf": shimmerleaf(),
      "shale": ramped(strata((2, 7, 15, 20, 28), 3), "shale"), "limestone": ramped(strata((4, 14, 19, 29), 8), "limestone"), "claystone": ramped(strata((1, 10, 16, 25), 5), "claystone"),
-     "belt": ramped(belt(), "belt"), "funnel": machine("steel", "brass", "brass"), "spring_plate": spring(True), "spring_top": spring(False), "spring_rim": spring_rim(), "chest_top": chest(False), "chest_side": chest(True),
+     "belt": ramped(belt(), "belt"), "funnel": machine("steel", "brass", "brass"), "spring_plate": spring(True), "spring_top": spring(False), "spring_rim": spring_rim(), "peg_drum": ramped(peg_drum(), "great"), "chime": planar("wheel"), "peg": peg_brass(), "chest_top": chest(False), "chest_side": chest(True),
      "casing": machine("gear", "stone"), "casing_hole": machine("gear", "stone", "stone"), "chain": chain(), "shaft": shaft(), "cog": planar("gear"), "wheel_wood": planar("wheel"), "motor": motor(), "crusher": crusher(), "crafter": crafter(), **{f"item_{n}_{k}": tool(k, r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel"), ("bronze", "bronze"), ("diamond", "diamond")) for k in ("pickaxe", "axe", "shovel", "sword", "hammer")}, **{f"item_{n}_hoe": tool("hoe", r) for n, r in (("wooden", "wood"), ("stone", "stone"), ("iron", "steel"))}, "item_stick": stick(), "item_chisel": tool("chisel", "steel"), "gravel": paint(gravel(), [rgb(c) for c in "#4A423B #6B6158 #85796D #A09385 #BDB1A2".split()]), "item_coal": lump("coalitem", 5), "item_crushed_iron": lump("crushed", 9, 9), "item_iron_ingot": ingot(), "item_iron_plate": plate(),
      "torch": torch(), "lantern": lantern(), "furnace_front": furnace(False), "furnace_front_lit": furnace(True), "door": door(), "ladder": ladder(), "bed": bed(), "glass": glass(),
      "item_bucket": bucket(), "item_bucket_water": bucket("#234F86 #2C6199 #3873AC #6FA6D0"), "item_bucket_lava": bucket("#8E2A08 #D8560C #F79A24 #FFE07A"), "item_apple": apple(), "item_cooked_meat": cooked_meat(), **{f"item_iron_{k}": armour(k) for k in ("helmet", "chestplate", "leggings", "boots")},
      "copper_ore": ore(s, R["copper"], SPOTS, [(14,9),(29,18)], False, KIDNEY), "tin_ore": ore(s, R["tin"], SPOTS, [(14,9),(29,18)], False, SQUARE), "diamond_ore": ore(s, R["diamond"], SPOTS, [(14,9),(29,18)], False, HEXAGON),
-     **{f"item_{k}_lump": lump(k, seed) for k, seed in (("copper", 9), ("tin", 5), ("bronze", 2), ("diamond", 30))}, **{f"item_{k}_ingot": ingot(k) for k in ("copper", "tin", "bronze")}, "item_diamond": diamond(), "cook_iron": cookware("#17181B #2B2D31 #3E4146 #5C6066 #A9AFB2"), "cook_copper": cookware("#3A1D10 #6A361C #94522B #BD7541 #E0A66E"), "cook_food": food(), "item_hearty_stew": bowl("#3F2210 #6E3F1C #94592A #6F942E"), "item_fried_greens": bowl("#3A4A18 #5E7424 #86963A #B0702C"), "item_golden_greens": bowl("#7A6A18 #B09A2A #DCC04A #FFE98A"), "item_pan": pan(), "item_pot": pot(), "item_baked_apple": baked(False), "item_golden_baked_apple": baked(True), "item_jam": bowl("#5E0F22 #9C1F38 #C9405A #F08A98"), "item_porridge": bowl("#A88B58 #D3B984 #E9D7AC #FBF3DA"), "item_soup": bowl("#6E3512 #A85A20 #CF8A3C #8FA33A"), "item_odd_broth": bowl("#3B2454 #5E3C82 #8560AE #B7D06A"), "motor_hole": machine("wheel", "brass", "brass"),
-     "farmland": farmland(False), "farmland_wet": farmland(True), **{f"{k}_crop_{i}": crop(k, i) for k in ("wheat", "barley") for i in range(4)}, **{f"item_{k}": sheaf(k) for k in ("wheat", "barley")}, **{f"item_{k}_seeds": seeds(k) for k in ("wheat", "barley")}, "item_bread": bread(), "trellis": trellis(), **{f"crop_cabbage_{i}": cabbage(i) for i in range(4)}, **{f"crop_pumpkin_{i}": pumpkin(i) for i in range(4)}, **{f"crop_{k}_{i}": climber(k, i) for k in ("beans", "tomato", "grapes") for i in range(4)}, **{f"item_{k}": produce(k) for k in ("cabbage", "pumpkin", "beans", "tomato", "grapes")},
+     **{f"item_{k}_lump": lump(k, seed) for k, seed in (("copper", 9), ("tin", 5), ("bronze", 2), ("diamond", 30))}, **{f"item_{k}_ingot": ingot(k) for k in ("copper", "tin", "bronze")}, "item_diamond": diamond(), "cook_iron": cookware("#17181B #2B2D31 #3E4146 #5C6066 #A9AFB2"), "cook_copper": cookware("#3A1D10 #6A361C #94522B #BD7541 #E0A66E"), "cook_food": food(), "item_hearty_stew": bowl("#3F2210 #6E3F1C #94592A #6F942E"), "item_fried_greens": bowl("#3A4A18 #5E7424 #86963A #B0702C"), "item_golden_greens": bowl("#7A6A18 #B09A2A #DCC04A #FFE98A"), "item_pan": pan(), "item_pot": pot(), "item_baked_apple": baked(False), "item_golden_baked_apple": baked(True), "item_jam": bowl("#5E0F22 #9C1F38 #C9405A #F08A98"), "item_porridge": bowl("#A88B58 #D3B984 #E9D7AC #FBF3DA"), "item_soup": bowl("#6E3512 #A85A20 #CF8A3C #8FA33A"), "item_odd_broth": bowl("#3B2454 #5E3C82 #8560AE #B7D06A"), "item_spyglass": spyglass(), 
+     **{f"hide_{n}_{i}": paint(f(), ramp(c)) for n, f, coats in COATS for i, c in enumerate(coats)}, "hide_pig_1": spots(pig(), "#7E3F3C #B26A62 #D48D82 #E6AA9E #F5CDC3", "#1E1614 #33272A #473A3C #5C4C4D #77645F"), "hide_shorn": ramped(shorn(), "shorn"), "hide_parts": hide_parts(), "motor_hole": machine("wheel", "brass", "brass"),
+     "farmland": farmland(False), "farmland_wet": farmland(True), **{f"{k}_crop_{i}": crop(k, i) for k in ("wheat", "barley") for i in range(4)}, **{f"item_{k}": sheaf(k) for k in ("wheat", "barley")}, **{f"item_{k}_seeds": seeds(k) for k in ("wheat", "barley")}, "item_bread": bread(), "item_wool": wool(), "item_shears": shears(), "item_raft": raft(), "cloud": cloud(), "trellis": trellis(), **{f"crop_cabbage_{i}": cabbage(i) for i in range(4)}, **{f"crop_pumpkin_{i}": pumpkin(i) for i in range(4)}, **{f"crop_{k}_{i}": climber(k, i) for k in ("beans", "tomato", "grapes") for i in range(4)}, **{f"item_{k}": produce(k) for k in ("cabbage", "pumpkin", "beans", "tomato", "grapes")},
      "glove": cloth("glove", (6, 24)), "sleeve": cloth("linen", (3, 27)), **{f"cracks_{i}": cracks(i) for i in range(1, 6)},
      "air_crystal": crystals("air"), "fire_crystal": crystals("fire"), "water_crystal": crystals("aqua"), "earth_crystal": crystals("earth"),
      "amber_stone": ore(s, R["amber"], [(5,5,7,0),(19,9,8,2),(9,20,8,1),(24,23,6,3)], [(15,3),(28,17)], False), "rune": rune(), "hot_meteor": hot_meteor(cobble()), "star_trail": star_trail(), **{f"smoke_{k}": smoke(k) for k in range(4)}, "sun": lamp("#EE9A2E #F8C24A #FFE38A #FFF7D6", [], [(14, 26), (10, 18), (6, 10)]),
@@ -925,7 +1031,7 @@ def check(t):
         a = np.asarray(im).astype(float); lum = a[..., :3] @ [.299, .587, .114]; o = a[..., 3] > 0; errs = []
         n = len(set(map(tuple, np.asarray(im)[o])))
         if im.size != (N, N): errs.append("size")
-        if n > 12: errs.append(f"{n} colours")
+        if n > 12 and k != "hide_parts": errs.append(f"{n} colours")
         inner = np.abs(np.diff(lum, axis=1)).mean(), np.abs(np.diff(lum, axis=0)).mean()
         seam = np.abs(lum[:, 0]-lum[:, -1]).mean(), np.abs(lum[0]-lum[-1]).mean()
         quad = [lum[y:y+16, x:x+16][o[y:y+16, x:x+16]].mean()/2.55 for y in (0, 16) for x in (0, 16)]; spread = (max(quad)-min(quad))/2

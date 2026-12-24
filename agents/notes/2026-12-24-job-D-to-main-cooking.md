@@ -1,6 +1,6 @@
 # Cooking and eating
 
-From job D to the main session. Branch `agent/cooking`, on top of the newest `main`, with game modes.
+From job D to the main session. Branch `agent/cooking`, on top of `agent/skyline`, which stands on `agent/clouds` at 4b61cb6.
 
 **How it plays.** Right click with a pan or pot on the top of a furnace puts it there; the sides still open the furnace. Food in hand goes in, one piece a click. An empty hand takes out what is done, or a raw piece before the fire has touched it. A click between 4 and 6 seconds flips the pan and makes it golden. Pointing at it says what it will be and what it wants next.
 
@@ -35,7 +35,8 @@ From job D to the main session. Branch `agent/cooking`, on top of the newest `ma
 - Every note is drawn, 74 faces at most. The design hoped for 26; eight sides cost that. A row of pots is still far less than a row of fences.
 
 **Where I had to choose**
-- `StarsTest` wanted the hot stone to be the last block, which no new block can keep; it now holds its number, 100. COOKWARE is 101.
+- COOKWARE stands behind CLOUD, pan, pot and food behind SPYGLASS, as agreed.
+- `CoreTest` follows every recipe from an empty bag. It knows the stove now and really cooks: every dish can be had.
 - Golden fried greens are an item of their own, as the baked apple has one.
 - One bowl for each thing that went in, so cooking makes no extra items.
 - A piece added to a pan starts its eight seconds again; after a flip nothing more goes in.

@@ -77,6 +77,6 @@ class StarsTest {
     }
     @Test void hotStoneGivesNothingAndCannotBeHad() {
         assertFalse(Block.HOT_METEOR.breakable()); assertFalse(Block.HOT_METEOR.placeable()); assertFalse(Items.valid(Items.of(Block.HOT_METEOR))); assertFalse(Items.all().contains(Items.of(Block.HOT_METEOR))); assertFalse(Block.HOT_METEOR.shapeable()); assertTrue(Block.HOT_METEOR.solid()); assertTrue(Block.HOT_METEOR.light > Block.METEOR.light);
-        assertEquals(100, Block.HOT_METEOR.ordinal(), "its number is in saved worlds; new blocks go behind it");
+        assertEquals(Block.SPRING_PAD.ordinal() + 1, Block.HOT_METEOR.ordinal(), "saved worlds know blocks by their number");
     }
 }
