@@ -103,7 +103,7 @@ final class Models {
             }
             case CHAIN_CASE -> box(-8, -8, -8, 8, 8, 8, 0, Textures.CHAIN, Textures.CASING_HOLE);
             case GEARBOX_CASE -> box(-8, -8, -8, 8, 8, 8, 0, Textures.CASING_HOLE, CASE);
-            case PRESS_CASE -> box(-8, -8, -8, 8, 8, 8, 0, CASE, Textures.CASING_HOLE);
+            case PRESS_CASE -> box(-8, -8, -8, 8, 8, 8, 0, CASE, Textures.layer(Block.CHIME, 1));
             // Not on the shaft: always upright.
             case PRESS_HEAD -> { box(-2, -8, -2, 2, 6, 2, 0, STEEL, STEEL); box(-6.5f, -11, -6.5f, 6.5f, -8, 6.5f, 0, CRUSHER, CRUSHER); }
             case CRUSHER -> {

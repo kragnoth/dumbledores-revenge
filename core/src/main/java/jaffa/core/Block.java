@@ -34,7 +34,7 @@ public enum Block {
     FARMLAND("farmland", "dirt", "dirt", 1), WET_FARMLAND("farmland_wet", "dirt", "dirt", 1), WHEAT_CROP("wheat_crop_0", 0, CROSS, NONE), BARLEY_CROP("barley_crop_0", 0, CROSS, NONE),
     /** any {@link Farming.Plant} in a field or wild */ CROP("crop_cabbage_0", 0, CROSS, NONE), TRELLIS("trellis", 0, CROSS, NONE),
     // Which way they stand, halves, open and lit are in the shape, see Fittings.
-    FURNACE("cobblestone", 3.5f), TORCH("torch", FITTING, 14), LANTERN("lantern", FITTING, 15), DOOR("door", 2, FITTING, NONE), LADDER("ladder", 1, FITTING, NONE), BED("bed", 1, FITTING, NONE), GLASS("glass", .3f),
+    FURNACE("casing", 3.5f), TORCH("torch", FITTING, 14), LANTERN("lantern", FITTING, 15), DOOR("door", 2, FITTING, NONE), LADDER("ladder", 1, FITTING, NONE), BED("bed", 1, FITTING, NONE), GLASS("glass", .3f),
     COPPER_ORE("copper_ore", 3), TIN_ORE("tin_ore", 3), DIAMOND_ORE("diamond_ore", 4),
     /** Throws whatever steps on it, see {@link Springs}. */
     SPRING_PAD("spring_plate", 3, MACHINE, NONE),
