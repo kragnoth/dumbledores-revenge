@@ -193,7 +193,7 @@ public final class Main {
     /** Another mode begins: whatever was going on ends, and a button that is down counts for nothing until it is let go. */
     private void enter(Mode to) {
         if (to == Mode.SURVIVAL) { builderBag = bag; bag = true; } else if (mode == Mode.SURVIVAL) bag = builderBag;
-        mode = to; player.letGo(); player.ghost = to == Mode.SPECTATOR; player.fly = to == Mode.SPECTATOR || player.fly && to.flies();
+        mode = to; screen.mode(to); player.letGo(); player.ghost = to == Mode.SPECTATOR; player.fly = to == Mode.SPECTATOR || player.fly && to.flies();
         stale = true; swing.calm(); mining.forget(); laying.release(); undo.clear(); filled.clear(); sweep = null; if (screenOpen && opt.shot == null) openScreen(false);
     }
     /** What is in the hand and really there: in survival a hotbar may still show things that are used up. */
@@ -513,7 +513,7 @@ public final class Main {
     private int held() { return screen.hotbars[screen.row][screen.slot]; }
     private void toss(int n) { if (held() != 0 && mode.touches()) link.send(new ToServer.Throw(held(), n, bag)); }
 
-    private void openScreen(boolean open) { screenOpen = open; if (open) screen.open(); else { saveHotbars(); cues.closed(); } if (opt.shot == null && opt.smoke == 0) grab(!open); }
+    private void openScreen(boolean open) { screenOpen = open; if (open) { renderer.paint.need = Screen.LEAST; screen.open(); pointer(); } else { saveHotbars(); cues.closed(); } if (opt.shot == null && opt.smoke == 0) grab(!open); }
     /** Places the mouse in interface pixels. */
     private void pointer() { float[] p = stage.point(mouseX, mouseY); if (menu != null) menu.mouse(p[0], p[1]); else screen.mouse(p[0], p[1]); }
     /** Runs what needs the player's own eyes here; the server does the rest. */
@@ -590,10 +590,12 @@ public final class Main {
             }
             if (screenOpen) {
                 Screen.Key s = switch (k) { case GLFW_KEY_BACKSPACE -> Screen.Key.BACK; case GLFW_KEY_ENTER, GLFW_KEY_KP_ENTER -> Screen.Key.ENTER; case GLFW_KEY_R -> Screen.Key.RECIPE; case GLFW_KEY_U -> Screen.Key.USES; case GLFW_KEY_Q, GLFW_KEY_G -> Screen.Key.THROW; case GLFW_KEY_SLASH, GLFW_KEY_F -> Screen.Key.SEARCH; case GLFW_KEY_E, GLFW_KEY_ESCAPE -> Screen.Key.CLOSE; default -> null; };
-                boolean was = screen.typing(); pointer();
+                boolean was = screen.typing();
                 if (was && k == GLFW_KEY_ESCAPE) screen.key(Screen.Key.CLOSE, shift);
                 else if (was && s != Screen.Key.BACK && s != Screen.Key.ENTER) return; // a letter for the search box
                 else if (!was && k >= GLFW_KEY_1 && k <= GLFW_KEY_9) screen.number(k - GLFW_KEY_1);
+                else if (!was && k >= GLFW_KEY_RIGHT && k <= GLFW_KEY_UP) screen.move(k == GLFW_KEY_LEFT ? -1 : k == GLFW_KEY_RIGHT ? 1 : 0, k == GLFW_KEY_UP ? -1 : k == GLFW_KEY_DOWN ? 1 : 0);
+                else if (!was && s == Screen.Key.ENTER) screen.click(0, shift);
                 else if (s != null && screen.key(s, shift)) openScreen(false);
                 if (!was && screen.typing()) typedKey = true;
                 return;

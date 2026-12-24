@@ -93,10 +93,11 @@ Plains, snow, deserts and beaches roll in slopes; woods stay blocky. A slope giv
 - Nothing tramples fields. Three sheaves of one grain make bread; eating comes with health.
 
 ## Inventory
-Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the recipe. Right: everything, with search and "can make".
+Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the recipe. Right: everything, with search, five kinds to narrow it to, and a green tick for what you can make now (survival starts with that). The arrow keys go from thing to thing, Enter clicks.
 - Click a thing in the list for its recipe, or an ingredient to follow it; Backspace returns. R and U work on whatever is under the mouse.
 - Take: click in the bag, right click in the list. Click a hotbar slot to put it down. Or point at it and press 1-9. Shift+click sends it from bag to hotbar.
 - Shift+click in the list puts 64 in your bag (sandbox).
+- Green and red frames in a recipe show what you have and what is missing. In a chest, "Put more of these" puts in only what already lies there.
 - "Make one / all" crafts from the bag by hand, up to 3x3. "Fill crafters" lays the ingredients out in empty crafters of that shape within 12 blocks.
 - Hotbars are kept in `config/hotbars.txt`.
 
