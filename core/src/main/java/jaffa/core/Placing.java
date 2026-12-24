@@ -21,7 +21,7 @@ public final class Placing {
     public static Plan at(World w, World.Hit t, double lookX, double lookZ, Block b, Family f, boolean exact) {
         Block on = w.get(t.x(), t.y(), t.z()); int x = t.x(), y = t.y(), z = t.z(), d = side(lookX, lookZ); double e = 1e-4;
         double px = t.px() + t.nx() * e - x, py = t.py() + t.ny() * e - y, pz = t.pz() + t.nz() * e - z;
-        boolean inner = px > 0 && px < 1 && py > 0 && py < 1 && pz > 0 && pz < 1 && on == b && w.shape(x, y, z) != 0 && !Shapes.post(w.shape(x, y, z));
+        boolean inner = px > 0 && px < 1 && py > 0 && py < 1 && pz > 0 && pz < 1 && on == b && w.shape(x, y, z) != 0 && !Shapes.ground(w.shape(x, y, z)) && !Shapes.post(w.shape(x, y, z));
         if (!inner && !on.replaceable()) { x += t.nx(); y += t.ny(); z += t.nz(); px -= t.nx(); py -= t.ny(); pz -= t.nz(); }
         px = Math.max(e, Math.min(1 - e, px)); py = Math.max(e, Math.min(1 - e, py)); pz = Math.max(e, Math.min(1 - e, pz));
         if (y < 0 || y >= Chunk.HEIGHT || w.chunkAt(x, z) == null) return null;
@@ -79,7 +79,7 @@ public final class Placing {
 
     /** What a cell turns into because something beside it changed. Straight stairs and slopes may become corners, fences join. */
     public static int adjusted(World w, int x, int y, int z, boolean corners) {
-        Block b = w.get(x, y, z); int s = w.shape(x, y, z);
+        Block b = w.get(x, y, z); int s = w.shape(x, y, z); if (Shapes.ground(s)) return s;
         if (Shapes.post(s) && (s & 7 << 9) == Shapes.FENCE) return fence(w, x, y, z);
         if (corners && s != 0) for (int d = 2; d < 6; d++) for (int k = 0; k < 4; k++) if (s == straight(d, (k & 1) != 0, (k & 2) != 0)) return corner(w, x, y, z, b, d, (k & 1) != 0, false, (k & 2) != 0);
         return s;

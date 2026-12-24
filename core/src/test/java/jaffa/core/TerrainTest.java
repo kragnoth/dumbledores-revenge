@@ -24,4 +24,20 @@ class TerrainTest {
             for (int[] s : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) if (w.get(x + s[0], y, z + s[1]) == Block.AIR) n++;
         assertEquals(0, n);
     }
+    @Test void openLandSlopesWithoutGaps() {
+        for (String place : new String[]{"PLAINS", "DESERT", "SNOWY"}) {
+            int all = 0; for (long seed : new long[]{42, 3, 7}) {
+            Terrain t = new Terrain(seed); Landmark m = t.find(place, 0, 0); int X = m.x() >> 4, Z = m.z() >> 4, sloped = 0; World w = new World();
+            for (int i = 0; i < 5; i++) for (int j = 0; j < 5; j++) w.put(t.generate(X + i, Z + j));
+            for (int x = X * 16 + 1; x < X * 16 + 79; x++) for (int z = Z * 16 + 1; z < Z * 16 + 79; z++) for (int y = Terrain.SEA; y < 120; y++) {
+                int s = w.shape(x, y, z); if (!Shapes.ground(s)) continue; sloped++;
+                assertTrue(w.get(x, y - 1, z).solid() && w.shape(x, y - 1, z) == 0, "hollow under " + x + "," + y + "," + z); Block over = w.get(x, y + 1, z); assertTrue(over == Block.AIR || over.shape == Block.Shape.CROSS, over + " over a slope");
+                for (int[] d : new int[][]{{1, 0, 1, 0, 3, 2}, {0, 1, 2, 0, 3, 1}}) { // two slopes side by side share an edge
+                    int q = w.shape(x + d[0], y, z + d[1]); if (Shapes.ground(q)) { assertEquals(Shapes.corner(s, d[2]), Shapes.corner(q, d[3])); assertEquals(Shapes.corner(s, d[4]), Shapes.corner(q, d[5])); }
+                }
+            }
+            all += sloped; }
+            assertTrue(all > 300, place + " has " + all);
+        }
+    }
 }
