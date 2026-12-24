@@ -9,6 +9,8 @@
 | Shaped blocks, falling blocks, falling trees | main | waiting | shape design | |
 | Tools, ores, furnace, missing recipes | main | waiting | shaped blocks | |
 | Weight, swing, sound | main | waiting | feel notes, tools | |
+| Job D: loot and dungeon design | job D agent | done | review | `research/design/LOOT_AND_DUNGEONS.md` |
 | Hallmarked-style loot, generated dungeons, adventure | main | waiting | weight and tools | |
 | Belts, funnels, chests, cliffs, biome colours, `/what` | main | done | | |
 | Job B: weight of an open block game, measured | job B | done, waiting for review | | `research/feel/OPEN_BLOCK_GAME_FEEL.md` |
+| JOB C: weight and feel of modded combat, tools and trees (reading only) | agent C | done | | `research/feel/MODDED_FEEL_RESEARCH.md` |
