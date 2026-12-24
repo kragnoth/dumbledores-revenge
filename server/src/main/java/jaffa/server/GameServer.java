@@ -543,7 +543,7 @@ public final class GameServer implements AutoCloseable {
         for (int side = 2; side < 6; side++) { int nx = x + Funnels.SIDES[side][0], nz = z + Funnels.SIDES[side][2], was = world.shape(nx, y, nz); if (was == 0) continue; int now = Placing.adjusted(world, nx, y, nz, corners); if (now == was) continue;
             Block b = world.get(nx, y, nz); int more = Shapes.volume(now) - Shapes.volume(was);
             if (payer != null && more > 0 && !pay(payer, b, more)) continue;
-            if (payer != null && more < 0) { Items.gain(payer.bag, Items.pieces(b), -more); showBag(payer); }
+            if (payer != null && more < 0) { Items.gain(payer.bag, Items.pieces(fresh(payer, Gears.key(nx, y, nz), b) ? b : Items.crumbs(b)), -more); showBag(payer); }
             set(nx, y, nz, b, now);
         }
     }
