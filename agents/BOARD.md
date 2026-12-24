@@ -15,6 +15,7 @@
 | Job A: playtest our own game | job A | done | user's approval of the pull request; `agents/notes/job-A-bugs.md` waits for main | `research/feel/PLAYTEST_OUR_GAME.md` |
 | Job B: weight of an open block game, measured | job B | done, waiting for review | | `research/feel/OPEN_BLOCK_GAME_FEEL.md` |
 | JOB C: weight and feel of modded combat, tools and trees (reading only) | agent C | done | | `research/feel/MODDED_FEEL_RESEARCH.md` |
-| Movement feel; block breaking times | job A | in review | shaped blocks (#4) | branches `agent/movement`, `agent/digging` |
+| Movement feel; block breaking times | job A | done | shaped blocks (#4) | branches `agent/movement`, `agent/digging` |
 | Day, night and weather | job A | in review | shaped blocks (#4) | branch `agent/sky` (#18) |
 | Falling stars | job A | in review | the sky (#18) | branch `agent/falling-star` (#23) |
+| Game modes: creative, survival, spectator | job A | in review | farming (#24) | branch `agent/modes` (#28) |
