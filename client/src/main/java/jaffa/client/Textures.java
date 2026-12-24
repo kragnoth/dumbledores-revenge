@@ -18,6 +18,8 @@ final class Textures {
     }
     static final int CASING_HOLE = layer("casing_hole"), CHAIN = layer("chain"), MOTOR_HOLE = layer("motor_hole"), FURNACE = layer("furnace_front"), FURNACE_LIT = layer("furnace_front_lit"), SPRING_TOP = layer("spring_top"), SPRING_RIM = layer("spring_rim");
     static final int[] MATERIALS = java.util.Arrays.stream(Items.Material.values()).mapToInt(m -> layer("item_" + m.name().toLowerCase(Locale.ROOT))).toArray();
+    /** The streak, then four stages of smoke. */
+    static final int[] STARS = {layer("star_trail"), layer("smoke_0"), layer("smoke_1"), layer("smoke_2"), layer("smoke_3")};
     private static final int[] WHEAT = stages("wheat_crop_"), BARLEY = stages("barley_crop_");
     private static int[] stages(String n) { int[] l = new int[Farming.STEPS + 1]; for (int i = 0; i < l.length; i++) l[i] = layer(n + i); return l; }
     private static final int[][] PLANTS = Arrays.stream(Farming.Plant.values()).map(p -> stages("crop_" + p.name().toLowerCase(Locale.ROOT) + "_")).toArray(int[][]::new);

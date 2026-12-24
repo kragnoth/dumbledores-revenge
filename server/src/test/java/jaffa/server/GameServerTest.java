@@ -13,7 +13,7 @@ class GameServerTest {
     /** A client without graphics: keeps its own copy of the world, built only from messages. */
     static final class Fake {
         final Link<ToClient, ToServer> link; final World world = new World(); final List<ToClient.Explosion> bangs = new ArrayList<>(); ToClient.Welcome me; ToClient.Teleport moved; final Map<Long, Integer> items = new HashMap<>(); final Map<Long, Float> speeds = new HashMap<>(); final Map<Integer, Integer> bag = new HashMap<>(); final Map<Integer, ToClient.Drop> drops = new HashMap<>(); int cycles; final List<ToClient.Fell> felled = new ArrayList<>(); final Set<Integer> falling = new HashSet<>(), landed = new HashSet<>(); Map<Integer, Integer> chest; ToClient.Furnace furnace; final List<String> notes = new ArrayList<>();
-        ToClient.Sky sky;
+        ToClient.Sky sky; final List<ToClient.Star> stars = new ArrayList<>();
         Fake(GameServer s, String name) { var p = Link.pair(); link = p.client(); s.connect(p.server()); link.send(new ToServer.Join(name, 2)); }
         void read() {
             for (ToClient m; (m = link.poll()) != null; ) switch (m) {
@@ -32,6 +32,7 @@ class GameServerTest {
                 case ToClient.DropGone d -> drops.remove(d.id());
                 case ToClient.Work k -> cycles++;
                 case ToClient.Sky k -> sky = k;
+                case ToClient.Star k -> stars.add(k);
                 case ToClient.Note n -> notes.add(n.text());
                 case ToClient.Furnace f -> furnace = f;
                 case ToClient.Chest c -> { chest = new HashMap<>(); for (int i = 0; i < c.items().length; i++) chest.put(c.items()[i], c.counts()[i]); }
