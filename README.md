@@ -72,6 +72,22 @@ For checking pictures without a window: `--shot FILE.png [--at x,y,z,yaw,pitch |
 ## Sloping ground
 Plains, snow, deserts and beaches roll in slopes; woods stay blocky. A slope gives a whole block when dug, and anything heavy put on it levels the ground beneath.
 
+## Hands and tools
+- The hand shows what you hold. Every tool has its own stroke: wind-up, a quick strike, a short stop on contact, and the way back. Hammers are slow in the open air, swords sweep, shovels stab.
+- Digging from the bag takes strokes. The right tool and better material need fewer; hands break everything, slowly. Cracks grow with each blow and heal after five seconds.
+- Building for free, everything comes off in one quick stroke, and so does whatever you laid in the last 30 seconds.
+- For pictures: `--hold ITEM`, and `--swing SECONDS` holds the button down that long.
+
+## Tools and what they are for
+- Every block is tagged with what it is made of (`Digging.matter`). Each matter has one right tool, and some have others that help about half as much: axes for wood, woodwork and leaves; pickaxes for rock and metal, and a little for gravel; shovels for earth, sand and snow; hoes for leaves and soil.
+- A new block does not compile until somebody has tagged it.
+
+## Farming
+- Wild wheat grows in plains and forests, wild barley in plains, snowy land and redwoods, in small patches. Digging it up gives grain and seeds.
+- Right click with a hoe tills dirt or grass. Right click with seeds sows. Right click with a hoe on a ripe crop reaps it and sows it again.
+- Water within five blocks, level with the soil or one lower, keeps it wet. Wheat takes about seven minutes on wet soil and is slow on dry or cold land; barley minds neither much. Crops need the sky or something that glows close by, and grow only while a player is near.
+- Nothing tramples fields. Three sheaves of one grain make bread; eating comes with health.
+
 ## Inventory
 Left: your bag (sort button, pages by wheel) and the four hotbars. Middle: the recipe. Right: everything, with search and "can make".
 - Click a thing in the list for its recipe, or an ingredient to follow it; Backspace returns. R and U work on whatever is under the mouse.

@@ -1,13 +1,13 @@
 package jaffa.client;
 
 import jaffa.core.Block;
-import java.util.Arrays;
+import java.util.*;
 import org.joml.*;
 import org.joml.Math;
 
 /** Machine shapes, made of a few boxes each. All are drawn round the origin with their shaft along Y; sizes are in sixteenths of a block. */
 final class Models {
-    enum Part { SHAFT, HALF_UP, HALF_DOWN, COG, LARGE_COG, WHEEL, CHAIN_CASE, GEARBOX_CASE, MOTOR_CASE, PRESS_CASE, PRESS_HEAD, CRUSHER, CRAFTER_CASE, CRAFTER_GEAR, BELT, FUNNEL_IN, FUNNEL_OUT }
+    enum Part { SHAFT, HALF_UP, HALF_DOWN, COG, LARGE_COG, WHEEL, CHAIN_CASE, GEARBOX_CASE, MOTOR_CASE, PRESS_CASE, PRESS_HEAD, CRUSHER, CRAFTER_CASE, CRAFTER_GEAR, BELT, FUNNEL_IN, FUNNEL_OUT, ARM }
 
     private static final int[][] N = {{0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}, {1, 0, 0}, {-1, 0, 0}};
     private static final int STEEL = Textures.layer(Block.SHAFT, 1), GEAR = Textures.layer(Block.COG, 1), WOOD = Textures.layer(Block.WATER_WHEEL, 1), CASE = Textures.layer(Block.GEARBOX, 1), MOTOR = Textures.layer(Block.MOTOR, 1), CRUSHER = Textures.layer(Block.CRUSHING_WHEEL, 1), WINDOW = Textures.layer(Block.CRAFTER, 1);
@@ -54,8 +54,25 @@ final class Models {
         return Arrays.copyOf(m.v, m.n);
     }
 
+    /** A picture with a body: every dot at its edge gets a side, so a tool in the hand is not a sheet of paper. */
+    static float[] thick(int layer) {
+        boolean[] f = Textures.filled(layer); float d = .035f; List<float[]> q = new ArrayList<>();
+        for (int j = 0; j < 32; j++) for (int i = 0; i < 32; i++) {
+            if (!f[j * 32 + i]) continue; float x0 = i / 32f - .5f, x1 = x0 + 1 / 32f, y1 = .5f - j / 32f, y0 = y1 - 1 / 32f, u = (i + .5f) / 32, v = (j + .5f) / 32;
+            if (i == 31 || !f[j * 32 + i + 1]) q.add(new float[]{u, v, x1, y0, d, x1, y0, -d, x1, y1, -d, x1, y1, d});
+            if (i == 0 || !f[j * 32 + i - 1]) q.add(new float[]{u, v, x0, y0, -d, x0, y0, d, x0, y1, d, x0, y1, -d});
+            if (j == 0 || !f[(j - 1) * 32 + i]) q.add(new float[]{u, v, x0, y1, d, x1, y1, d, x1, y1, -d, x0, y1, -d});
+            if (j == 31 || !f[(j + 1) * 32 + i]) q.add(new float[]{u, v, x0, y0, -d, x1, y0, -d, x1, y0, d, x0, y0, d});
+        }
+        float[] flat = card(layer), out = Arrays.copyOf(flat, flat.length + q.size() * 4 * Mesher.FLOATS); int n = flat.length;
+        for (int i = 0; i < flat.length; i += Mesher.FLOATS) out[i + 2] = Math.signum(flat[i + 2]) * d;
+        for (float[] e : q) for (int c = 0; c < 4; c++) { float[] w = {e[2 + c * 3], e[3 + c * 3], e[4 + c * 3], e[0], e[1], layer, 1, .8f, 0, Mesher.NO_TINT}; System.arraycopy(w, 0, out, n, w.length); n += w.length; }
+        return out;
+    }
+
     private void add(Part p) {
         switch (p) {
+            case ARM -> { box(-2.1f, -2.1f, -2, 2.1f, 2.1f, 3, 0, Textures.GLOVE, Textures.GLOVE); box(-2.6f, -2.6f, 2.6f, 2.6f, 2.6f, 15, 0, Textures.SLEEVE, Textures.SLEEVE); }
             case SHAFT -> box(-2.5f, -8.2f, -2.5f, 2.5f, 8.2f, 2.5f, 0, STEEL, STEEL);
             case HALF_UP -> box(-2.5f, 0, -2.5f, 2.5f, 8.2f, 2.5f, 0, STEEL, STEEL);
             case HALF_DOWN -> box(-2.5f, -8.2f, -2.5f, 2.5f, 0, 2.5f, 0, STEEL, STEEL);

@@ -28,6 +28,8 @@ final class Player {
 
     /** What the player's eyes are in. */
     Block eyesIn(World w) { return w.get((int) Math.floor(body.x), (int) Math.floor(eyeY()), (int) Math.floor(body.z)); }
+    /** How far the hand sways: sideways, then down. One way for each foot. */
+    double[] sway() { double a = Math.PI * stride / BOB_STRIDE; return bob ? new double[]{bobbing * .022 * Math.sin(a), bobbing * -.028 * Math.abs(Math.sin(a))} : new double[2]; }
     double eyeY() { return body.y + Rules.EYE - lag - nod() - (bob ? BOB_DEPTH * bobbing * (1 - Math.cos(2 * Math.PI * stride / BOB_STRIDE)) / 2 : 0); }
     private double nod() {
         if (dipTime < DIP_DOWN) return dipFrom + (dip - dipFrom) * Math.sin(Math.PI / 2 * dipTime / DIP_DOWN);
@@ -81,7 +83,7 @@ final class Player {
         if (fly || swim) dipTime = 9;
         double speed = walks ? Math.hypot(body.vx - beltX, body.vz - beltZ) : 0, want = speed < .3 ? 0 : Math.min(1, speed / WALK), change = dt / BOB_FADE;
         bobbing += Math.max(-change, Math.min(change, want - bobbing));
-        stride = bobbing < 1e-9 ? 0 : (stride + speed * dt) % BOB_STRIDE;
+        stride = bobbing < 1e-9 ? 0 : (stride + speed * dt) % (2 * BOB_STRIDE);
     }
     private boolean onSlope(World w) {
         double r = body.width / 2; int y = (int) Math.floor(body.y - .01);

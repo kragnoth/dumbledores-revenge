@@ -53,8 +53,8 @@ class FittingsTest {
         Set<Integer> made = new HashSet<>(); for (Items.Recipe r : Items.recipes()) made.add(r.out().item());
         List<Integer> want = new ArrayList<>(); for (Block b : new Block[]{Block.FURNACE, Block.TORCH, Block.LANTERN, Block.DOOR, Block.LADDER, Block.BED, Block.GLASS}) want.add(Items.of(b));
         for (Material m : Material.values()) if (m.ordinal() >= Material.COPPER_LUMP.ordinal()) want.add(Items.of(m));
-        // These wait for wheat and animals; full buckets are filled in the world.
-        for (Material m : new Material[]{Material.BREAD, Material.COOKED_MEAT, Material.BUCKET_WATER, Material.BUCKET_LAVA}) want.remove((Integer) Items.of(m));
+        // This waits for animals; full buckets are filled in the world.
+        for (Material m : new Material[]{Material.COOKED_MEAT, Material.BUCKET_WATER, Material.BUCKET_LAVA}) want.remove((Integer) Items.of(m));
         for (int i : want) { assertTrue(Items.valid(i)); assertTrue(Items.all().contains(i)); assertTrue(made.contains(i), "no way to get " + Items.name(i)); }
     }
 
@@ -84,5 +84,22 @@ class FittingsTest {
         assertFalse(Fittings.fits(w, 6, 12, 6, Block.TORCH, floor), "not on the slant");
         assertTrue(Fittings.fits(w, 7, 11, 6, Block.TORCH, Fittings.of(Block.TORCH, 3)), "on its high side"); assertFalse(Fittings.fits(w, 5, 11, 6, Block.TORCH, Fittings.of(Block.TORCH, 2)), "not on its low side"); assertFalse(Fittings.fits(w, 6, 11, 7, Block.TORCH, Fittings.of(Block.TORCH, 5)), "nor on the slanting one");
         assertTrue(Fittings.fits(w, 5, 11, 6, Block.TORCH, floor), "beside it, on the stone"); w.set(6, 11, 6, Block.LEAVES, Shapes.PLACED); assertTrue(Fittings.fits(w, 6, 12, 6, Block.TORCH, floor), "a leaf somebody laid is a block");
+    }
+
+    @Test void toolsAndBlocksKeepTheirDiggingTimes() {
+        int[] pick = java.util.stream.Stream.of(Material.WOODEN_PICKAXE, Material.STONE_PICKAXE, Material.IRON_PICKAXE, Material.BRONZE_PICKAXE, Material.DIAMOND_PICKAXE).mapToInt(m -> Items.of(m)).toArray();
+        for (Block b : Block.values()) {
+            int[] n = Arrays.stream(pick).map(i -> Digging.swings(b, Items.tool(i), Items.tier(i))).toArray(); assertTrue(n[0] >= n[1] && n[1] >= n[2] && n[2] == n[3] && n[3] >= n[4], b + " " + Arrays.toString(n)); assertEquals(b.breakable(), n[4] > 0, b.name());
+        }
+        assertEquals(Digging.swings(Block.STONE, Items.Tool.PICKAXE, 2), Digging.swings(Block.COPPER_ORE, Items.Tool.PICKAXE, 2)); assertEquals(Digging.swings(Block.IRON_ORE, Items.Tool.PICKAXE, 2), Digging.swings(Block.DIAMOND_ORE, Items.Tool.PICKAXE, 2));
+        assertTrue(Digging.swings(Block.OBSIDIAN, Items.Tool.PICKAXE, 4) < Digging.swings(Block.OBSIDIAN, Items.Tool.PICKAXE, 3)); assertEquals(1, Digging.swings(Block.TORCH, Items.Tool.NONE, 0)); assertEquals(1, Digging.swings(Block.GLASS, Items.Tool.NONE, 0));
+        assertEquals(List.of(1, 2, 3), java.util.stream.Stream.of(Material.WOODEN_HOE, Material.STONE_HOE, Material.IRON_HOE).map(m -> Items.tier(Items.of(m))).toList());
+        int bronze = Items.of(Material.BRONZE_INGOT), diamond = Items.of(Material.DIAMOND), wheat = Items.of(Material.WHEAT); for (Items.Recipe r : Items.recipes()) if (r.needs().containsKey(bronze) || r.needs().containsKey(diamond)) assertTrue(r.out().item() < Items.of(Material.WOODEN_HOE) || r.out().item() > Items.of(Material.BREAD), "metal does not turn into " + Items.name(r.out().item()));
+        assertEquals(2, Items.recipes().stream().filter(r -> r.out().item() == Items.of(Material.BREAD)).count()); assertTrue(wheat > 0);
+    }
+    @Test void cropsHaveNoShapeAndALitFurnaceHelpsThemGrow() {
+        World w = room(); w.set(5, 10, 5, Block.FARMLAND); w.set(5, 11, 5, Block.WHEAT_CROP, 2); assertEquals(0, w.shape(5, 11, 5)); assertEquals(2, w.stage(5, 11, 5));
+        for (int side = 0; side < 6; side++) assertFalse(side != 0 && Fittings.fits(w, 5, 11, 5, Block.TORCH, Fittings.of(Block.TORCH, side))); assertTrue(Fittings.fits(w, 5, 11, 5, Block.TORCH, Fittings.of(Block.TORCH, 0)), "a crop can be built over");
+        assertFalse(Farming.lit(w, 5, 11, 5)); int cold = Fittings.of(Block.FURNACE, 3); w.set(7, 11, 5, Block.FURNACE, cold); assertFalse(Farming.lit(w, 5, 11, 5)); w.set(7, 11, 5, Block.FURNACE, cold | Fittings.LIT); assertTrue(Farming.lit(w, 5, 11, 5));
     }
 }

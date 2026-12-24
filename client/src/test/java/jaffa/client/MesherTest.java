@@ -74,4 +74,9 @@ class MesherTest {
         Chunk one = new Chunk(0, 0), two = new Chunk(0, 0); one.set(5, 60, 5, Block.GLASS); two.set(5, 60, 5, Block.GLASS); two.set(6, 60, 5, Block.GLASS);
         assertEquals(build(one).length / 6 * 10, build(two).length, "no panes between two blocks of glass");
     }
+
+    @Test void everythingThatCanBeHeldHasAPictureOrIsABlock() {
+        for (int item : Items.all()) { int p = Textures.picture(item); Block b = Items.block(item); assertEquals(b == Block.AIR || b.shape == Block.Shape.FITTING, p >= 0, Items.name(item)); if (p >= 0) assertTrue(Models.thick(p).length > Models.card(p).length, Items.name(item) + " cannot be held"); }
+        assertEquals(-1, Textures.picture(0)); assertEquals(-1, Textures.picture(Items.pieces(Block.STONE)));
+    }
 }
