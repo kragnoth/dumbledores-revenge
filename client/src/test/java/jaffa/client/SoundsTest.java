@@ -18,7 +18,7 @@ class SoundsTest {
 
     @Test void everySoundHasAFileAndEveryFileASound() throws IOException {
         try (Stream<Path> s = Files.list(FILES)) { assertEquals(new TreeSet<>(Sounds.names()), s.map(p -> p.getFileName().toString().replace(".wav", "")).collect(Collectors.toCollection(TreeSet::new))); }
-        assertEquals(60, Sounds.names().size());
+        assertEquals(73, Sounds.names().size());
     }
     @Test void filesAreShortMonoLoudEnoughAndNeverClip() throws IOException {
         for (String n : Sounds.names()) {
@@ -26,11 +26,14 @@ class SoundsTest {
             assertEquals(0x46464952, b.getInt(0), n + " RIFF"); assertEquals(16, b.getInt(16), n + " header"); assertEquals(1, b.getShort(20), n + " plain samples"); assertEquals(1, b.getShort(22), n + " mono");
             assertEquals(22050, b.getInt(24), n + " rate"); assertEquals(16, b.getShort(34), n + " bits"); assertEquals(0x61746164, b.getInt(36), n + " data"); assertEquals(b.capacity() - 44, b.getInt(40), n + " size");
             short[] x = new short[(b.capacity() - 44) / 2]; b.position(44).slice().order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(x);
-            double seconds = x.length / 22050.0, most = n.endsWith("_dig") || n.contains("_step") ? .25 : Sounds.LOOPS.contains(n) ? 4 : 2.3; assertTrue(seconds >= .05 && seconds <= most, n + " lasts " + seconds);
+            double seconds = x.length / 22050.0, most = n.endsWith("_dig") || n.contains("_step") ? .25 : Sounds.LOOPS.contains(n) ? 6 : n.startsWith("thunder") ? 5 : 2.3; assertTrue(seconds >= .05 && seconds <= most, n + " lasts " + seconds);
             int peak = 0; for (short v : x) peak = Math.max(peak, Math.abs(v)); assertTrue(peak < 29500, n + " peaks at " + peak);
             int w = 1102; double sum = 0, best = 0; for (int i = 0; i < x.length; i++) { sum += (double) x[i] * x[i]; if (i >= w) sum -= (double) x[i - w] * x[i - w]; best = Math.max(best, sum); }
             double loud = Math.sqrt(best / w) / 32768; assertTrue(loud > .06 && loud < .5, n + " is as loud as " + loud);
-            if (!Sounds.LOOPS.contains(n)) { assertTrue(Math.abs(x[0]) < 400 && Math.abs(x[x.length - 1]) < 400, n + " starts or ends with a click"); if (!n.startsWith("swing") && !n.equals("leaves_rush") && !n.equals("press") && !n.equals("tree_creak")) { int early = 0; for (int i = 0; i < 220; i++) early = Math.max(early, Math.abs(x[i])); assertTrue(early > peak / 6, n + " starts late"); } }
+            // Where a loop starts again, the step must be one that occurs inside it too.
+            // The cog is left out: one of its teeth strikes right there.
+            if (Sounds.LOOPS.contains(n) && !n.equals("cog")) { int[] steps = new int[x.length - 1]; for (int i = 0; i < steps.length; i++) steps[i] = Math.abs(x[i + 1] - x[i]); Arrays.sort(steps); assertTrue(Math.abs(x[0] - x[x.length - 1]) <= steps[steps.length - 3], n + " clicks at the seam"); }
+            if (!Sounds.LOOPS.contains(n)) { assertTrue(Math.abs(x[0]) < 400 && Math.abs(x[x.length - 1]) < 400, n + " starts or ends with a click"); if (!n.startsWith("swing") && !n.startsWith("thunder_far") && !n.startsWith("bird") && !n.equals("leaves_rush") && !n.equals("press") && !n.equals("tree_creak")) { int early = 0; for (int i = 0; i < 220; i++) early = Math.max(early, Math.abs(x[i])); assertTrue(early > peak / 6, n + " starts late"); } }
         }
     }
     @Test void withoutADeviceEverythingStaysSilentAndNothingBreaks() {
